@@ -1,6 +1,6 @@
 # C++ Modules (Design)
 
-**Status**: design, accepted by the owner 2026-11-19 (calls marked "my call" included). No issue yet. Spike branch `spike/cxx-modules` (commits `92b77864`, `89a2b147`, local only, throwaway), worktree `Heliogrim-CLion-wt/cxx-modules`. Earlier effort estimate: 2026-11-07 (4-8 person-months for a direct rewrite; superseded by the phased approach here).
+**Status**: implemented. Design accepted by the owner 2026-11-19 (calls marked "my call" included); phase 1 and the layered conversion along the [module layout](module-layout-design.md) merged into `feat/wip` 2026-11-24 as PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233) (`c866fa6b`). The spike and working branches are deleted. Earlier effort estimate: 2026-11-07 (4-8 person-months for a direct rewrite; superseded by the phased approach here).
 
 Markers: **Decided** = owner decision in the brainstorm. **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 

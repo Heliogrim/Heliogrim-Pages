@@ -44,7 +44,7 @@
 | Q62.3 | Paid analyzer or clang-tidy plus CodeQL? | clang-tidy plus CodeQL | W62.1 |
 | Q26.1 | FLIP threshold per test or global? | Per test with a global default | W26.1 |
 | Q64.1 | Doxygen acceptable as a fallback to `clang-doc`? | Yes, without annotations | W64.1 |
-| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | No, close unless W10.1 halves it | W10.2 |
+| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | Superseded 2026-11-24: yes, phased route adopted (PR #233); originally no, close unless W10.1 halves it | W10.2 |
 | Q06.1 | Crashpad acceptable as a vendored dependency? | Yes if its build fits CMake | W06.1 |
 | Q06.2 | Crash upload path now or local database only? | Local only, upload seam reserved | W06.1 |
 | Q18.1 | meshoptimizer vendored or in-house builder? | Vendor | W18.1 |

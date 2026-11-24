@@ -187,10 +187,11 @@
     Each commit fixes the files that had relied on the include it removed. Editor and all tests build, and 29 of 29 suites pass.
 - **Open**: the clean build time is not measured yet. sccache makes a rebuild time meaningless. A replay of each own TU without the cache (12 in parallel) was stopped because the machine ran out of memory, so the number for the system page still has to be measured.
 
-### W10.2 C++ modules decision · explore · after W10.1
+### W10.2 C++ modules decision · done 2026-11-24 (PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233), `feat/wip` 2026-11-24)
 
 - **Goal**: with the header SCC reduced by W10.1, re-estimate per-bundle modules; decide go or close.
 - **Questions**: Q10.1.
+- **Outcome**: go, by the phased route in [C++ modules](../../architecture/cxx-modules-design.md) instead of the direct rewrite the estimate assumed. The 49-bundle header SCC was broken by the [module layout](../../architecture/module-layout-design.md); every engine and editor bundle is a module. Phase-1 checkpoint, clean Debug editor build: frontend 2249 s -> 1341 s (-40 %), wall 373 s -> 274 s. Known compiler issue: [#232](https://github.com/Heliogrim/Heliogrim-Engine/issues/232).
 
 ### W10.3 Rename `Engine.PFX` to `Engine.Physics` and `Engine.GFX` to `Engine.Graphics` · execute · done 2026-11-10 (PR [#167](https://github.com/Heliogrim/Heliogrim-Engine/pull/167), merged into `feat/wip` 2026-11-11)
 
@@ -208,7 +209,7 @@
 | Q62.3 | clang-tidy plus CodeQL; no paid analyzer. |
 | Q26.1 | FLIP threshold per test, with a global default. |
 | Q64.1 | Doxygen is acceptable as a fallback to `clang-doc`, but only if it needs no additional annotations, macros or comment conventions in the source. The code stays as it is; the tool adapts. |
-| Q10.1 | C++ modules migration is not a goal; W10.2 closes it unless W10.1 halves the estimate. |
+| Q10.1 | Superseded 2026-11-24: modules adopted by the phased route (W10.2, PR #233). Originally: not a goal; W10.2 closes it unless W10.1 halves the estimate. |
 | Q62.1 | GitHub-hosted runners with lavapipe for unit and small automated tests, without stressing the runners. Evidence that needs a real GPU (performance, driver behaviour, image quality at scale) is produced on a developer workstation with the local fixture and benchmark tools and attached to the issue or ticket; W62.1 defines that evidence format and the CI job that validates an attached report. No self-hosted GPU runner for now. |
 | Rule (Q18.3) | Magic numbers and constants are `inline constexpr static` with a one-line explanation of where the value comes from. Anything that is a setting rather than a constant gets a config entry instead. Applies to page sizes, chunk sizes, thresholds and budgets across all systems. |
 
@@ -223,4 +224,4 @@
 | Q62.3 | Paid analyzer (PVS-Studio, Coverity) or clang-tidy plus CodeQL only? | W62.1 | clang-tidy plus CodeQL |
 | Q26.1 | FLIP thresholds per test, or one global threshold? | W26.1 | Per test with a global default |
 | Q64.1 | Is Doxygen acceptable as a fallback if `clang-doc` output is poor, given the no-annotation rule? | W64.1 | Yes, without annotations, as a fallback only |
-| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | W10.2 | No; close unless W10.1 changes the estimate by a factor of two |
+| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | W10.2 | Superseded 2026-11-24: yes, phased route adopted (PR #233). Originally: no; close unless W10.1 changes the estimate by a factor of two |
