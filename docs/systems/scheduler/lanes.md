@@ -218,7 +218,7 @@ Models (TLA+, beside the source, sequential consistency only):
 | `HG_PROFILE_BOOST_EVERY` | every n-th frame awaits a 100 µs Background producer; default 4, 0 = off |
 | `HG_PROFILE_ATTACH_SECONDS` | pause before the timed part, for attaching a profiler; default 0 |
 
-Only a Debug configuration is built by default, so the numbers compare before and after on one machine; they are not absolute. The measured results are in design section 15.
+Measure on RelWithDebInfo, never on Debug. The design-time results are in design section 15; the current reference values (frame time min, average, max, σ, p99 and its run-to-run σ on 1, 3 and 20 workers) are on [reference measurements](benchmarks.md). `HG_BENCH_FRAMES` (default 2000) sets the frame count of `DISABLED_Flood`; frames over 30 ms are listed with their time since start.
 
 ## Limits and known issues
 

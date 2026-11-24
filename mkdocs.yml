@@ -220,6 +220,7 @@ nav:
           - Futures: systems/scheduler/futures.md
           - Affine threads: systems/scheduler/affine-threads.md
           - Task graph: systems/scheduler/task-graph.md
+          - Reference measurements: systems/scheduler/benchmarks.md
       - Storage: systems/storage.md
       - Diagnostics: systems/diagnostics.md
       - Actors: systems/actors.md

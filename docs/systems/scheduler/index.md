@@ -5,7 +5,7 @@
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.Scheduler` (workers, fibers, the schedule, waitables, the frame runner), `Engine.Async` (fiber mutexes, lock types, promise and future), `Heliogrim/Async` (the public `hg::` surface).
 **Related**: [fiber scheduler exploration](../../architecture/fiber-scheduler-exploration.md), [waitables design](../../architecture/scheduler-waitable-design.md), [promise and future design](../../architecture/promise-future-design.md), [worker policy design](../../architecture/worker-policy-design.md), [lane policy exploration](../../architecture/lane-policy-exploration.md), [lane policy design](../../architecture/lane-policy-design.md); PRs [#159](https://github.com/Heliogrim/Heliogrim-Engine/pull/159), [#165](https://github.com/Heliogrim/Heliogrim-Engine/pull/165), [#181](https://github.com/Heliogrim/Heliogrim-Engine/pull/181), [#185](https://github.com/Heliogrim/Heliogrim-Engine/pull/185).
 
-This part has seven pages:
+This part has eight pages:
 
 | Page | Read it when you want to |
 |------|--------------------------|
@@ -16,6 +16,7 @@ This part has seven pages:
 | [Promise and future](futures.md) | hand a value from one task to another, chain work with `then`, or use `hg::async` / `hg::await` |
 | [Affine threads](affine-threads.md) | run work that must stay on one OS thread (platform, IO) |
 | [Task graph](task-graph.md) | declare a frame stage, or follow how the frame runner orders and dispatches stages |
+| [Reference measurements](benchmarks.md) | compare a change against the recorded frame times (min, average, max, σ, p99 on 1, 3 and 20 workers) |
 
 ## Purpose
 
