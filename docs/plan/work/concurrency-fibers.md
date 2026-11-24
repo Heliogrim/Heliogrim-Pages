@@ -239,6 +239,13 @@ Rules that come with it: `thread_local` is banned across suspension points (debu
     - Found while testing: `Schedule::noteRun` on a bare `Schedule` without the engine's logger crashes in its debug overrun log; the test runs inside the test runtime.
 - **Done when**: the top five scheduler entries are named with their share, and each change that was made shows its effect on frame time, fan-out pickup and Background throughput.
 
+### W02.19 Focus-dependent worker priority · design+execute · ready (owner, 2026-11-24; engine issue [#235](https://github.com/Heliogrim/Heliogrim-Engine/issues/235))
+
+- **Goal**: cut OS pre-emption spikes (#224: 0 of 32,000 frames over 30 ms at High priority class, 70 at Normal) without starving the host. Workers run above normal while the process has focus and normal otherwise; never High.
+- **Inputs**: [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224), [reference measurements](../../systems/scheduler/benchmarks.md), W02.8 worker policy (Q02.9: OS priority for affine threads), `Engine.Scheduler/Thread/Thread.cpp` `set_priority` (no above-normal step yet), platform focus events.
+- **Output**: a short design (thread priority or process class, how focus reaches the workers off the hot path, `Engine.Config` switch for servers and benchmarks, non-Windows behaviour), the code on its own branch, spike counts focused against unfocused against the High reference.
+- **Done when**: frames over 30 ms focused vs unfocused are stated next to the #224 High reference, and an unfocused process costs other processes nothing measurable against today.
+
 ## Decisions (2026-11-08)
 
 | ID | Decision |
