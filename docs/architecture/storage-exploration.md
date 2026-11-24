@@ -170,3 +170,36 @@ Desk research (agent, 2026-11-17). Vendor claims are marked as such.
 - GDeflate matches zstd's ratio closely (1.58 against 1.60), but its CPU fallback decodes 2.5 times slower than zstd.
 
 Answer: **no DirectStorage backend now.** Revisit when a BCn corpus shows that CPU decode costs more than the frame budget allows, or when `VK_EXT_memory_decompression` ships on both AMD and NVIDIA. GDeflate is the only format that extension decodes. A later switch costs only a re-cook if the chunk table records the codec per chunk; the package design should include that field.
+
+### 6.4 Engine read path after W03.6 (2026-11-24)
+
+**Setup.** As 6.1: Samsung 970 NVMe (C:), Ryzen 9 5900X, Windows 11 26300. The engine's own `IoSystem` on IOCP in a RelWithDebInfo build, file opened with `IoOpenMode::eUnbuffered`, 4 GiB of incompressible data, random request-aligned reads. Benches `IoSystemBench.DISABLED_UnbufferedThroughput` and `IoSystemBench.DISABLED_Burst` in `Engine.IO.Dispatcher.Test` (set `HG_IO_BENCH_FILE` to a path on the drive under test).
+
+Throughput, 2 GiB per point, MiB/s:
+
+| Request | cap 8 | cap 32 | cap 32, 1 MiB budget | cap 32, 2 MiB budget | W03.5 spike (QD 8 / QD 32) |
+|---|---|---|---|---|---|
+| 64 KiB | 2,614 | 2,759 | 2,751 | 2,753 | 2,562 / 2,725 |
+| 256 KiB | 3,410 | 3,400 | 3,382 | 3,314 | 3,323 / 3,311 |
+
+The engine path loses nothing against the raw spike.
+
+Burst check (Q03.9): 8,192 low-priority reads of 256 KiB (2 GiB) submitted as one batch; meanwhile one high-priority 64 KiB read every 0.5 ms, each awaited before the next. Three runs per budget, cap 32:
+
+| Byte budget | Makespan, ms (3 runs) | Bulk MiB/s | High-priority p50 | p99 |
+|---|---|---|---|---|
+| idle (no burst) | | | 0.11 ms | 0.17 ms |
+| 1 MiB | 624, 621, 624 | 3,280 to 3,297 | 0.29 ms | 0.47 to 0.51 ms |
+| 2 MiB | 625, 614, 615 | 3,278 to 3,333 | 0.58 ms | 0.73 to 1.05 ms |
+| 4 MiB | 616, 615, 607 | 3,327 to 3,372 | 1.17 ms | 1.35 to 2.02 ms |
+| 8 MiB | 618, 604, 606 | 3,316 to 3,388 | 2.34 ms | 2.47 to 3.23 ms |
+
+Findings:
+
+- The owner's caveat holds: depth costs no makespan. From 1 to 8 MiB the burst finishes within 2% (623 to 609 ms on average).
+- A high-priority read waits for the window ahead of it: its p50 doubles with every budget step, almost exactly budget ÷ drive rate.
+- **Default picked: 2 MiB** (`IoLimits::maxInFlightBytes`). That is eight 256 KiB requests, past the QD 4 knee, so the drive keeps slack for refill stalls on the engine side, which this bench does not produce (the bulk is one pre-submitted batch). It is within 1% of the 8 MiB makespan with a quarter of its high-priority latency. Engines that stream mostly small 64 KiB pieces reach their plateau at QD 8 to 32 either way, since the 32-request cap binds first.
+- Settings: `cfg::StorageConfigProperty::eIoMaxInFlight` (32) and `eIoMaxInFlightBytes` (2 MiB), read by `StorageModule::setup`.
+
+Not measured: refill stalls from fiber-driven submission, more than one device, the SATA SSD and HDDs.
+

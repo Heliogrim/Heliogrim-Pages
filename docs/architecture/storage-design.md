@@ -148,7 +148,7 @@ The fiber does the CPU work: parsing, walking archives, building objects. The IO
 ### 2.3 The IO thread loop
 
 - `submit` posts the batch to the IO thread (`AffineThread::postDetached`) and returns the batch future. The fiber then decides whether to `await` it.
-- On the IO thread, each queue keeps a FIFO of pending requests. While `inFlight < kMaxInFlight`, the thread issues the next request from the highest-priority non-empty queue. Within one priority level it takes queues round-robin. **Decided** (Q03.5): `kMaxInFlight = 64` as the starting value, measured and retuned in the W03.4 benchmark.
+- On the IO thread, each queue keeps a FIFO of pending requests. While `inFlight < kMaxInFlight`, the thread issues the next request from the highest-priority non-empty queue. Within one priority level it takes queues round-robin. **Decided** (Q03.5): `kMaxInFlight = 64` as the starting value, measured and retuned in the W03.4 benchmark. **Superseded by W03.6** (2026-11-24): `IoLimits` with a 32-request cap and a 2 MiB in-flight byte budget, both settings ([storage exploration](storage-exploration.md) 6.4).
 
 Why there is a cap, and why 64:
 
@@ -159,7 +159,7 @@ Why there is a cap, and why 64:
 - **Decided** (Q03.5), **only if measurements show inversion**: reserve part of the budget for `eHigh` and `eRealtime`, for example low and normal together may hold at most 48 of the 64 slots. A high-priority read then always finds a free slot without waiting for a low-priority read to finish.
 - Each issued request owns a slot that embeds its `OVERLAPPED`. The completion key is the slot's backend tag, and `wake_key` stays reserved. A harvested completion fills in the request's `IoCompletion`, frees the slot and issues the next pending request. When the last request of a batch finishes, the batch is marked done. The queue then resolves done batches from its front only, so batch futures resolve in FIFO order.
 - `FILE_SKIP_COMPLETION_PORT_ON_SUCCESS` and handling a synchronous success inline: **Builder's call**.
-- **Buffered overlapped I/O first** (**Proposal**). The work page asks for unbuffered, sector-aligned reads. But `FILE_FLAG_NO_BUFFERING` needs the offset, size and buffer address all aligned to the sector size, while package and archive ranges are arbitrary. Unbuffered I/O would therefore need bounce buffers or outward rounding. That code is only worth it once W03.5's numbers show a gain, so the open mode keeps a `eUnbuffered` flag that later work can turn on.
+- **Buffered overlapped I/O first** (**Proposal**). The work page asks for unbuffered, sector-aligned reads. But `FILE_FLAG_NO_BUFFERING` needs the offset, size and buffer address all aligned to the sector size, while package and archive ranges are arbitrary. Unbuffered I/O would therefore need bounce buffers or outward rounding. That code is only worth it once W03.5's numbers show a gain, so the open mode keeps a `eUnbuffered` flag that later work can turn on. **Done in W03.6** (2026-11-24): package files open unbuffered and `IoFileBlob` rounds misaligned reads out through a bounce buffer ([storage exploration](storage-exploration.md) 6.4).
 - **Pressure**: the in-flight budget is the only bound. Like the inbox, a submit never blocks (affine design section 8). Pending depth goes into a counter for S04.
 
 ### 2.4 Cancellation
