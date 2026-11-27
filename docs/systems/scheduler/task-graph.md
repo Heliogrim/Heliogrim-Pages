@@ -213,7 +213,7 @@ Pitfalls:
 - **Universe contexts**: the scene stages (`SceneBroadcastStage`, `SceneUpdateStage`, `ScenePostProcessStage`) create one static task per universe context that exists at `start()` and do not see contexts added later. The physics and actor stages walk the contexts inside their task every frame.
 - **`GraphError` is not a `Diagnostic`.** The log prints numbers for kind and key.
 - **Headless roles**: without Graphics, `RenderTick` is gone and nothing paces the frame.
-- **Teardown**: stop tasks are not graph nodes, so access keys do not order them against frame stages ([stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md)).
+- **Teardown**: stop-time destruction of frame-visible state runs on the `CorePipeline::Teardown` stage, which runs ahead of `RenderTick`, the Reflow flow and `InputTick`, so access keys exclude it from frame readers (PR #264, [stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md)).
 
 ## Changing it
 

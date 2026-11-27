@@ -105,3 +105,4 @@ The log is also the trail for decisions: a row that records an owner decision li
 
 !!! note "Keeping this page current"
     Append a row to the log in the same pull request that changes a status or records an ADR.
+| 2026-11-27 | Engine stop teardown merged as [PR #264](https://github.com/Heliogrim/Heliogrim-Engine/pull/264) (`c667a70c`, 11 commits): stop-time destruction moves onto a new `CorePipeline::Teardown` stage, removed universes drain there, render targets and swapchains wait for in-flight work ([exploration](engine-stop-teardown-exploration.md), now closed). Fixes [#178](https://github.com/Heliogrim/Heliogrim-Engine/issues/178), [#262](https://github.com/Heliogrim/Heliogrim-Engine/issues/262), [#263](https://github.com/Heliogrim/Heliogrim-Engine/issues/263); [#260](https://github.com/Heliogrim/Heliogrim-Engine/issues/260) and [#261](https://github.com/Heliogrim/Heliogrim-Engine/issues/261) stay open. |
