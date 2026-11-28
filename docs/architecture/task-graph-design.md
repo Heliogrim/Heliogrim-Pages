@@ -217,6 +217,47 @@ Observations from the table, for W02.5:
 - `Scene` is one key for all scene systems. Splitting it per system (`RenderSceneSystem`, `PhysicsSceneSystem`, later audio) is the first relaxation worth trying: broadcast and update already pass flags per phase. The key rule above applies to every split.
 - `isSkippable()` is removed; nothing reads it.
 
+### 8.1 Target stages from the engine loop (W02.11, **Proposal**, 2026-11-28)
+
+The rows below add the stages decided in the engine loop exploration (5.1d, 5.2c, 5.2k, 5.2l) to the table above. They are declarations only: each lands with its system, and no row changes the migrated frame before then. "Graph" names the two subgraphs of 5.1: **step** runs once per simulation step (variable mode is one step), **frame** once per frame. The runner for two rates is not part of this design; it belongs to the loop chunk that follows W02.11.
+
+New keys (placeholders until the types exist; each needs its `access_resource` specialisation in `AccessResources.hpp`). They are separate roots, not sub-parts of `PhysicsSceneSystem` or `acs::Registry`, so that drains and producers do not conflict with the physics tick or with every registry writer:
+
+| Key | Holds | Decided in |
+|---|---|---|
+| `physics::PhysicsInput` | BodyID-keyed impulses, kinematic and motor targets for the next tick | 5.2k, 5.2l (input flush) |
+| `physics::PhysicsEvents` | the sorted contact batch of the last step | 5.2k |
+| `animation::PoseBuffers` | local and model-space poses, root motion deltas | 5.2i, 5.2l |
+| `animation::AnimationEvents` | the sorted notify batch of the step | 5.2l |
+| `character::AgentSolver` | agent capsules, drives, contact multipliers, frame membership | 5.2l |
+| `graphics::RenderPatchQueue` | value patches into the render replica (transforms, bone palettes) | 5.2a, 5.2l |
+| `network::ActionOutbox` | action events and T0 acks flushed inside the step | 5.2c |
+| `network::NetworkReplica` | the quantised replica patched at the end of the step | 5.2c |
+
+| Stage | Graph | Lane | Reads | Writes | Edges | Notes |
+|---|---|---|---|---|---|---|
+| `ActorTickPrePhysics` (changed) | step | Critical | `core::Timing`, `input::Input` | `acs::Registry`, `physics::PhysicsInput`, `network::ActionOutbox` | as today | input is the step's timestamped slice (5.1c); impulses go through the node API into the accumulator |
+| `SceneBroadcastPrePhysics`, `SceneUpdatePrePhysics` | step | Critical | as today | as today | as today | broadcast seals the epoch (5.2d) |
+| `AnimationEvaluate` (A1) | step | Critical | `core::Timing`, `acs::Registry`, `scene::Scene` | `animation::PoseBuffers`, `animation::AnimationEvents`, `physics::PhysicsInput` | after SceneUpdatePrePhysics | kinematic and motor targets into the accumulator |
+| `CharacterMove` (C1) | step | Critical | `core::Timing`, `acs::Registry`, `scene::Scene`, `animation::PoseBuffers` | `character::AgentSolver`, `physics::PhysicsInput`, `physics::PhysicsSceneSystem` | after AnimationEvaluate | backend sweeps read the physics scene; inner bodies are written, so the whole physics key is a write |
+| `PhysicsInputFlush` | step | Critical | | `physics::PhysicsInput`, `physics::PhysicsSceneSystem` | after CharacterMove | sums per body in (BodyID, writer) order, applies, clears |
+| `PhysicsTick` (changed) | step | Critical | `core::Timing`, `scene::Scene` | `physics::PhysicsSceneSystem` | after PhysicsInputFlush (was after SceneUpdatePrePhysics) | |
+| `PhysicsReadback` (changed) | step | Critical | `scene::Scene`, `physics::PhysicsSceneSystem`, `character::AgentSolver` | `acs::Registry`, `physics::PhysicsEvents` | after PhysicsTick | publishes body and character transforms through the node API and the sorted event batch |
+| `AnimationOverride` (A2) | step | Critical | `physics::PhysicsSceneSystem`, `scene::Scene` | `animation::PoseBuffers` | after PhysicsReadback | ragdoll blend, then IK |
+| `SocketSync` (A3) | step | Critical | `animation::PoseBuffers` | `acs::Registry` | after AnimationOverride; before ActorPhysicsOverlap | see note 1 |
+| `ActorPhysicsOverlap`, `ActorPhysicsCollision` (changed) | step | Normal | `physics::PhysicsEvents` (was `physics::PhysicsSceneSystem`) | `acs::Registry`, `physics::PhysicsInput` | as today, plus after SocketSync | drain the batch; impulses for the next step |
+| `ActorTickPostPhysics` (changed) | step | Critical | `core::Timing`, `physics::PhysicsEvents`, `animation::AnimationEvents` | `acs::Registry`, `physics::PhysicsInput`, `network::ActionOutbox` | as today | animation parameters set here take effect next step |
+| `SceneBroadcastPostPhysics` (changed) | step | Critical | `acs::Registry`, `animation::PoseBuffers` | `scene::Scene`, `graphics::RenderPatchQueue` | as today | pose patches with transforms; skipped instances send nothing |
+| `NetworkReplicaPatch` | step | Normal | `scene::Scene`, `network::ActionOutbox` | `network::NetworkReplica` | after SceneUpdatePostPhysics | marks are step numbers (5.2c); server and listen builds only |
+| `RenderTick` (changed) | frame | Critical | `reflow::WindowManager`, `graphics::RenderPatchQueue` | `graphics::SceneManager` | as today | drains the patches of all steps since the last frame, interpolates with the frame's alpha |
+
+Notes:
+
+1. **SocketSync and the registry key.** 5.2l places A2 parallel to the event drain. With one `acs::Registry` key, A3 (writes socket-attached locals) and the drain stages (write the registry) conflict, so the builder needs an edge. A3 goes first, so overlap and collision handlers see this step's sockets, and that puts A2 in the chain before the drain. **Decided (owner, 2026-11-28)**: A3 before the drain, A2 in the chain until the split. The parallel slot returns when the registry key splits (for example a `scene::NodeLocals` sub-part written only through the node API), the same kind of split as the first relaxation above.
+2. **C1 writes the physics key.** Inner bodies make C1 a writer of `physics::PhysicsSceneSystem`, so C1 and the input flush cannot overlap with anything else that touches physics. That is the intended order (5.2l) and costs nothing today.
+3. **Server build.** `AnimationEvaluate` runs on the server pose only, `SceneBroadcastPostPhysics` writes no render patches without a render replica, and `RenderTick` does not exist (5.2l consequence 4). The declarations stay the same; the stages are not mounted.
+4. **Audio push** drains `animation::AnimationEvents` and `physics::PhysicsEvents`; its row is added when W05.x defines the stage.
+
 ## 9. Layering seam (handed over from W02.2, section 10a)
 
 `Engine.Async/Future/Schedule.hpp` hops continuations through `Engine::getEngine()->getScheduler()->exec`. Checked here: the fiber control block carries `ptr<Schedule> schedule`, so a `then` called on a fiber could capture it. But completions also come from affine threads (platform, IO) and from plain threads in tests, where no fiber exists, so the engine fallback stays and with it the `Engine.Core` include. A handle on the state would move the lookup without cutting the layer. **Proposal**: deferred; the cut needs `Engine.Async` to receive a scheduler handle at construction, which is W10 (layering) work. The `Engine.Accel.Lang → Engine.Async` link (for `FiberSharedMutex`) stays for the same reason.

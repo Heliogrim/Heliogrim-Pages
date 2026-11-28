@@ -94,7 +94,7 @@ What must be deterministic is small: given `(action id, start tick, parameters, 
 | **T3 Distant** | Visible beyond the perceptive range | Priority accumulator under the bandwidth budget | Lower update rate; first-order extrapolation with error threshold plus heartbeat (DIS style); actions as coarse state ("attacking") | Hundreds of ms; not noticed at distance (assumption) | None |
 | **T4 Outside interest** | Everything else | Interest policy | Not replicated | n/a | None |
 
-Transitions between tiers follow Unity and Unreal practice. They need hysteresis, and the switch is smoothed because a predicted and an interpolated timeline differ by up to two times ping. Promotion to T1 happens when interaction starts: aggro, targeting, or a projectile launch. It does not happen on distance alone, so a crowd walking past does not fill the cap.
+Transitions between tiers follow Unity and Unreal practice. They need hysteresis, and the switch is smoothed because a predicted and an interpolated timeline differ by up to two times ping. Promotion to T1 happens when interaction starts: aggro, targeting, or a projectile launch. It does not happen on distance alone, so a crowd walking past does not fill the cap. Physical contact with T0 is a promotion trigger too, with a contact horizon ahead of the player, ranking by contact hops and force, and a boundary force at the cap (engine loop exploration 5.2l, accepted 2026-11-28).
 
 ## 5. Cost per connected player
 
