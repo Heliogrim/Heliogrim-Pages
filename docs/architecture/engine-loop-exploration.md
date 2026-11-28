@@ -553,7 +553,7 @@ Today `Physics.cpp` sets no `ContactListener` and no `BodyActivationListener`; b
 
 1. In the tick, per-thread buffers receive copied records: Jolt `BodyID`s (with sequence numbers), kind, point, normal and step.
 2. In readback, the buffers are merged, sorted by (kind, pair), mapped to generational handles, and sealed with the readback epoch.
-3. Gameplay stages declare a read of "physics events of step s" and run after readback.
+3. One event stage after the socket sync (A3) and before the post-physics actor tick dispatches the batch to the handlers (task graph design 8.2, owner 2026-11-28). The tick and the frame-rate consumers read the batch after it.
 
 **Lifetimes (a)**: one batch per step, which needs measurement.
 
@@ -614,7 +614,7 @@ Built on 4.3 (Unreal, Unity), 5.2i (skeletons out of the hierarchy, sockets as p
 | Slot | Between (section 2) | Reads | Writes | Why here |
 |---|---|---|---|---|
 | **A1 Evaluate** | after 2 (pre-physics scene sync), before 3 (physics tick) | animation parameters set by the actor tick, clips, last pose and node program state, step time | pose buffers (local, model space), root motion deltas, kinematic and motor targets into the physics input array (BodyID-keyed, as 5.2k), animation events (notifies) | Physics must follow the animated pose (Unreal `TG_PrePhysics`); root motion has to reach the character controller before the step |
-| **A2 Override** | after 4 (readback), parallel to 5 (event drain) | settled world (readback contacts, scene queries), ragdoll body transforms | pose buffers only, fixed order: ragdoll blend, then foot and hand IK | IK needs the ground after the step; disjoint from the event queue, so no edge to 5 |
+| **A2 Override** | after 4 (readback), before A3; the event stage (5) follows A3 (task graph design 8.1 note 1) | settled world (readback contacts, scene queries), ragdoll body transforms | pose buffers only, fixed order: ragdoll blend, then foot and hand IK | IK needs the ground after the step; handlers must see this step's sockets, so A2 and A3 run before the event stage |
 | **A3 Socket sync** | after A2 ("pose final" edge), before 6 (post-physics actor tick) | model-space pose, socket table | locals of socket-attached nodes, through the node API (5.2h), so marks and patches apply unchanged | Post-physics gameplay sees this step's sockets; no one-frame copy |
 | **Pose patch** | in 7 (post-physics broadcast) | pose buffers of instances evaluated this step | bone palette patch into the render replica; skinning runs in the graphics cycle (W36 `SkinningPass`) | Same differential path as transforms (5.2a); a skipped instance (LOD rate) sends nothing |
 
@@ -723,20 +723,20 @@ Bevy reports pairs of systems with conflicting access and no order, and can shuf
 | Simulation at a fixed step, decoupled from the frame (5.1)? | Variable step per frame (today); fixed step with catch-up and interpolation | **Decided (owner, 2026-11-14)**: both, selectable per project with both time sources (5.1d); arguments in 5.1a, effect on the loop in 5.1b; motion-blur sub-frames deferred |
 | Network send per simulation step or per frame? | Per step; own rate; per trigger | **Decided (owner, 2026-11-15, 5.2c)**: per trigger. Action events and T0 acks flush inside the step; state goes from a quantised network replica patched at the end of each step, on the network cycle; change marks are step numbers and double as the replication sync point. Send on perceived error (C) and encode once per baseline (D) are measured in the W56.0 prototype |
 | Where do change marks live? | In the component; side array per chunk; subscribing system | **Accepted pending measurement (owner, 2026-11-16, 5.2j)**: side array per chunk, epochs, setters only (5.2d); benchmark against an `unordered_dense` set |
-| Where does the physics event queue live: physics readback or a stage of its own? | | **Decided (owner, 2026-11-17, 5.2k)**: the tick collects into per-thread buffers, readback publishes a sorted batch per step, gameplay stages drain it; impulses go to a BodyID-keyed accumulator; sleep keeps contacts |
+| Where does the physics event queue live: physics readback or a stage of its own? | | **Decided (owner, 2026-11-17, 5.2k)**: the tick collects into per-thread buffers, readback publishes a sorted batch per step, one event stage dispatches it to the handlers (task graph design 8.2, 2026-11-28); impulses go to a BodyID-keyed accumulator; sleep keeps contacts |
 | Animation: who owns pose evaluation and IK, and on which slots? | | **Accepted pending measurement (owner, 2026-11-27, 5.2l)**: A1 evaluate after the pre-physics scene sync and before the physics tick, A2 overrides (ragdoll, IK) after readback, A3 socket sync on the "pose final" edge before the post-physics actor tick, pose patches in the post-physics broadcast; per step, interpolated for presentation; character controller as stage C1 between A1 and the physics tick (proposal). Cosmetic per-frame path deferred to real load |
 
 ## 7. Next
 
 Section 6 is closed. The stage sets of the loop are written into task graph design 8.1 (2026-11-28, proposal). The edge relaxations are task graph design 8.2 (2026-11-28, proposal):
 
-- physics event handlers run at the start of the post-physics actor tick, through a per-actor index that readback builds next to the pair-sorted batch; the two drain stages go, so A2 and A3 form a chain to the post-physics tick (owner direction 2026-11-28, after Q-R1 was answered "cannot be guaranteed"). The `scene::NodeLocals` split is kept as a shape and deferred;
+- physics event handlers run in one event stage after A3 and before the post-physics tick. A handler writes its own actor and the other side at once, creates at once, destroys at the barrier, and registers as exclusive to reach anything else in a serial tail (owner, 2026-11-28). The `scene::NodeLocals` split is kept as a shape and deferred;
 - `InputTick` may run alongside `TickBegin`;
 - `Reflow::Tick` stays chained, because its declaration misses the editor camera write and the data-binding reads;
 - the per-system `Scene` split is deferred;
 - 8.1 gets a missing `NetworkReplicaPatch` edge.
 
-Next: owner answers on Q-R6, Q-R9 and Q-R10 (Q-R3 is issue #273, Q-R2 is withdrawn). The review of 8.2 is done; it found the first bullet unsafe (handlers of two actors race in a parallel tick) and proposes one event stage with a pair-exclusive handler contract instead (Q-R9). The texts of 5.2k step 3, the 5.2l A2 row and section 6 change with that ruling. After that, the two-rate runner of the loop chunk that follows W02.11.
+Next: owner answers on Q-R11 and Q-R12 (task graph design 8.2). After that, the two-rate runner of the loop chunk that follows W02.11.
 
 ## 8. Not covered
 
