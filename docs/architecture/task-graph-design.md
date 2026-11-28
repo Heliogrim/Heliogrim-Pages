@@ -258,6 +258,66 @@ Notes:
 3. **Server build.** `AnimationEvaluate` runs on the server pose only, `SceneBroadcastPostPhysics` writes no render patches without a render replica, and `RenderTick` does not exist (5.2l consequence 4). The declarations stay the same; the stages are not mounted.
 4. **Audio push** drains `animation::AnimationEvents` and `physics::PhysicsEvents`; its row is added when W05.x defines the stage.
 
+### 8.2 Relaxations (W02.11, **Proposal**, 2026-11-28)
+
+Each row drops or moves one edge of 8 or 8.1, and the conflict check (6.2 step 5) must pass on the stages that become unordered. A pass proves only that the declared sets are disjoint (6.2, "what the check proves"). So every row also says what breaks if a stage touches more than it declares, and how that gets caught while the W02.6 hash harness is deferred.
+
+**Key split: `scene::NodeLocals`, a sub-part of `acs::Registry`.** It holds the parent links, local transforms and transform-group epoch marks of 5.2d and 5.2h. These live in the ACS chunks (`HierarchyComponent` in `Engine.ACS`), and the node API is their only writer (5.2h). Under the key rule (6.1):
+
+- a stage that touches locals only through the node API declares `scene::NodeLocals` (getters read it, setters and `reparent` write it);
+- a stage that touches component values other than locals declares `acs::Registry`;
+- a stage that changes structure (spawn, destroy, relocation, component add or remove) moves the locals with the slot, so it declares both;
+- after the split, a stage that declares `acs::Registry` alone may not call the node API. That is the condition that makes the two keys disjoint state. Type-level enforcement already exists for writes: the mutable `getLocalTransform()` goes (5.2h). Reads need the check in Q-R2.
+
+Declarations per stage (reads R, writes W; "-" means the stage touches neither key):
+
+| Stage | `acs::Registry` | `scene::NodeLocals` | Why |
+|---|---|---|---|
+| `ActorTickPrePhysics` | W | W | gameplay sets components and moves nodes |
+| `SceneBroadcastPrePhysics`, `SceneBroadcastPostPhysics` | R | R | scan every change group, transforms included |
+| `AnimationEvaluate` (A1) | R | R | parameters, and the world transform for LOD |
+| `CharacterMove` (C1) | R | R | drives, character positions and their frames |
+| `PhysicsReadback` | - (was W) | W | publishes body and character transforms through the node API only |
+| `AnimationOverride` (A2) | - | R | IK needs the character's world transform |
+| `SocketSync` (A3) | - (was W) | W | writes the locals of socket-attached nodes |
+| `ActorPhysicsOverlap`, `ActorPhysicsCollision` | W | - | condition Q-R1: handlers take positions from the event batch |
+| `ActorTickPostPhysics` | W | W | as the pre-physics tick |
+| `NetworkReplicaPatch` | R | R | replicated gameplay state and locals (replaces its `scene::Scene` read for these) |
+| `ActorHousekeeping` | W | W | relocation moves locals |
+| `::Reflow::Tick`, `InputTick` | W | W | found in code, see rows 2 and 3 |
+| `RenderTick` (8) | check | check | today's render reads the camera actor; 8.1's patch path removes the read |
+| every other stage | - | - | |
+
+| # | Edge | Sets of the stages that become unordered | Verdict | Check |
+|---|---|---|---|---|
+| 1 | `SocketSync before ActorPhysicsOverlap` replaced by `SocketSync before ActorTickPostPhysics`; the drain loses `after SocketSync`. Result: `PhysicsReadback → {A2 → A3, Overlap → Collision} → ActorTickPostPhysics` (5.2l's parallel slot) | A2 R `PhysicsSceneSystem`, `Scene`, `NodeLocals`, W `PoseBuffers`; A3 R `PoseBuffers`, W `NodeLocals`; drain R `PhysicsEvents`, W `Registry`, `PhysicsInput`. No overlap | **Safe if Q-R1 holds.** Breaks if a handler reads a node: it sees a socket-attached transform half-written by A3 (torn floats), or old in one run and new in the next. On a server that is a replay divergence; on a client, a hit at the wrong socket position | Builder test: the 8.1 rows with the split build. The same rows with the drain also reading `NodeLocals` fail with `eConflict(SocketSync, ActorPhysicsOverlap, scene::NodeLocals)`. The node API assert (Q-R2). Shuffle test: a sword on a hand socket, an overlap handler logging hits, 100 steps × 8 seeds, logs and locals equal |
+| 2 | `::Reflow::Tick after SceneUpdatePostPhysics` dropped | Declared: W `WindowManager`. In code: `ReflowEngine::tick` calls `Widget::tick`, and `Viewport::tick` → `updateCameraWithCtrl` reads `core::Timing::getDeltaTime()` and writes the camera actor's local transform through the mutable `getLocalTransform()` (`Editor.UI/Widget/Viewport/Viewport.cpp`). `DataWatcher::tick` runs every bound `DataAttribute` query, which may read any state | **Not safe; keep the edge.** The declaration is incomplete. With the true set (R `Timing`, W `Registry`, `NodeLocals`), dropping the edge gives `eConflict` with the whole actor and physics chain, so the builder already refuses it. If the edge were dropped with today's declaration, the camera write would race readback and the actor ticks, and a binding query would read actor state mid-tick (a relocation in housekeeping is a use after move) | Fix the declaration first (Q-R3). The relaxation comes back when camera control goes through input and the actor tick, and bindings read the scene through a UI replica (patches, as 5.2a), not live state |
+| 3 | `InputTick after TickBegin` dropped (both become roots) | TickBegin W `Timing`. `Input::tick` emits buffered events inline (`Engine.Input/Input.cpp:72`), so listeners run inside the stage: UI routing (W `WindowManager`), `Viewport::invokeOnMouseMove` (W the camera's locals), resize (swapchain rebuild). No listener reads `Timing`: the only `Timing::` use in `Editor.UI` and `Engine.Reflow*` is `updateCameraWithCtrl`, which runs in the Reflow tick, not in a handler | **Safe**, gain near zero (TickBegin is a clock read). Do it together with the declaration fix: InputTick W `Input`, `WindowManager`, `Registry`, `NodeLocals`. Breaks if a listener starts reading `Timing`: a delta from this frame or the last, which differs between runs | Builder test: InputTick and TickBegin unordered, no conflict. Shuffle test: scripted mouse moves, camera locals equal across seeds. A listener that reads `Timing` is caught in review (it shows up in the grep above) |
+| 4 | `scene::Scene` split per scene system (`RenderSceneSystem`; `PhysicsSceneSystem` already has its own key) | After 8.1, `RenderTick` reads `RenderPatchQueue`, not `Scene`. Every `Scene` writer (broadcasts, updates, `ScenePostProcess`, `ActorHousekeeping`) sits on the chain, and the readers (A1, C1, physics, A2, network patch) are ordered against them | **Defer.** No edge of 8.1 opens with the split. Only pair it could open: `NetworkReplicaPatch` ∥ `ScenePostProcess`, if post-process writes only the render system | None until a row needs it |
+| 5 | `ActorPhysicsOverlap → ActorPhysicsCollision` | Both W `Registry` and `PhysicsInput` | **Keep the chain.** Write-write on both keys. Disjoint registry sets need the per-component keys of 6.5. Concurrent pushes into the accumulator are safe by design (per-writer buffers, summed in (BodyID, writer) order), but the builder knows only read and write | Comes back with 6.5 component keys plus an append access mode (Q-R4) |
+| 6 | Correction to 8.1: `NetworkReplicaPatch` gets `before ScenePostProcess` | It reads `Scene` and is ordered only `after SceneUpdatePostPhysics`. `ScenePostProcess` and `ActorHousekeeping` write `Scene` and are unordered against it, so 8.1 as written fails the build with `eConflict` | **Add the edge.** Housekeeping then follows it transitively | Builder test: the 8.1 rows build (they do not today) |
+
+**Shuffled serial order (exploration 5.4).** The runner's `maxInFlight = 1` (6.3) runs ready nodes in topological order. A test-only `shuffleSeed` instead picks among the ready nodes in a seeded permutation. That reorders exactly the unordered pairs, which are the relaxed edges. Each row's scenario runs under several seeds and compares only the outputs that scenario owns (handler logs, node locals), not a whole-state hash. What it catches: a stage that reads state an unordered stage writes, whenever the scenario makes the value differ. What it misses: data races (runs are serial; the conflict check covers declared keys only), and undeclared access the scenario does not exercise. For `NodeLocals`, the node API assert (Q-R2) closes that gap without a scenario.
+
+**Owner questions (W02.11, 2026-11-28).**
+
+- **Q-R1: event handlers do not touch nodes.**
+  - What: overlap and collision handlers get positions, normals and both bodies' transforms from the event batch (readback already has them). They call no node API. A move a handler wants happens in `ActorTickPostPhysics`, in the same step.
+  - Recommendation: yes.
+  - Why: it is the only way row 1 passes, and it returns A2 to its parallel slot. The alternative is the current ruling (A3 before the drain), which keeps handlers seeing this step's sockets at the cost of the chain.
+- **Q-R2: the node API checks the stage's declaration in debug builds.**
+  - What: each stage task carries its `StageDecl`. The node API's getters assert that the stage declares `NodeLocals` as a read, and its setters as a write. Release builds skip the check.
+  - Recommendation: yes, for this key only.
+  - Why: W02.6 is deferred and 6.1 defers checked access until the hash check reports misses. The node API is already the one choke point (5.2h), so the check costs one thread-local compare and catches row 1's failure deterministically. Other keys stay unchecked.
+- **Q-R3: fix the Reflow and Input declarations on master.**
+  - What: `ReflowFlowStage::decl()` gets R `Timing` and W `Registry`, `NodeLocals`. `InputTickStage::decl()` gets W `WindowManager`, `Registry`, `NodeLocals`, plus a debt note on the camera's mutable `getLocalTransform()`.
+  - Recommendation: file it as an issue now, as its own atomic change.
+  - Why: the declarations live in code today (`decl()` landed) and understate what the stages touch, so any future relaxation near them is checked against wrong sets. The camera move into the actor path is the editor's call (W43).
+- **Q-R4: an append access mode in the builder.**
+  - What: a third set, `appends`. Append against append passes the check; append against read or write conflicts. Only for keys whose type sums commutatively in a fixed order (`PhysicsInput`; the event batches while they are filled).
+  - Recommendation: not now. Record it; decide when 6.5 component keys make row 5 possible.
+  - Why: without component keys the drain pair still conflicts on `Registry`, so the mode would buy nothing yet.
+
 ## 9. Layering seam (handed over from W02.2, section 10a)
 
 `Engine.Async/Future/Schedule.hpp` hops continuations through `Engine::getEngine()->getScheduler()->exec`. Checked here: the fiber control block carries `ptr<Schedule> schedule`, so a `then` called on a fiber could capture it. But completions also come from affine threads (platform, IO) and from plain threads in tests, where no fiber exists, so the engine fallback stays and with it the `Engine.Core` include. A handle on the state would move the lookup without cutting the layer. **Proposal**: deferred; the cut needs `Engine.Async` to receive a scheduler handle at construction, which is W10 (layering) work. The `Engine.Accel.Lang → Engine.Async` link (for `FiberSharedMutex`) stays for the same reason.

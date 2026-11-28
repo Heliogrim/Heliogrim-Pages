@@ -728,7 +728,15 @@ Bevy reports pairs of systems with conflicting access and no order, and can shuf
 
 ## 7. Next
 
-Section 6 is closed. The stage sets of the loop are written into task graph design 8.1 (2026-11-28, proposal). Next: relax the edges after "world settled" one at a time with the builder's conflict check, starting with the registry key split that returns A2 to its parallel slot (8.1 note 1).
+Section 6 is closed. The stage sets of the loop are written into task graph design 8.1 (2026-11-28, proposal). The edge relaxations are task graph design 8.2 (2026-11-28, proposal):
+
+- the `scene::NodeLocals` split returns A2 to its parallel slot, if event handlers do not touch nodes (Q-R1);
+- `InputTick` may run alongside `TickBegin`;
+- `Reflow::Tick` stays chained, because its declaration misses the editor camera write and the data-binding reads;
+- the per-system `Scene` split and the drain pair are deferred;
+- 8.1 gets a missing `NetworkReplicaPatch` edge.
+
+Next: owner answers on Q-R1 to Q-R4. After that, the two-rate runner of the loop chunk that follows W02.11.
 
 ## 8. Not covered
 
