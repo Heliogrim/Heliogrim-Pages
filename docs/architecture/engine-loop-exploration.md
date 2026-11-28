@@ -730,13 +730,13 @@ Bevy reports pairs of systems with conflicting access and no order, and can shuf
 
 Section 6 is closed. The stage sets of the loop are written into task graph design 8.1 (2026-11-28, proposal). The edge relaxations are task graph design 8.2 (2026-11-28, proposal):
 
-- the `scene::NodeLocals` split returns A2 to its parallel slot, if event handlers do not touch nodes (Q-R1);
+- physics event handlers run at the start of the post-physics actor tick, through a per-actor index that readback builds next to the pair-sorted batch; the two drain stages go, so A2 and A3 form a chain to the post-physics tick (owner direction 2026-11-28, after Q-R1 was answered "cannot be guaranteed"). The `scene::NodeLocals` split is kept as a shape and deferred;
 - `InputTick` may run alongside `TickBegin`;
 - `Reflow::Tick` stays chained, because its declaration misses the editor camera write and the data-binding reads;
-- the per-system `Scene` split and the drain pair are deferred;
+- the per-system `Scene` split is deferred;
 - 8.1 gets a missing `NetworkReplicaPatch` edge.
 
-Next: owner answers on Q-R1 to Q-R4. After that, the two-rate runner of the loop chunk that follows W02.11.
+Next: owner answers on Q-R2 and Q-R3, and a fresh review of 8.2. After that, the two-rate runner of the loop chunk that follows W02.11.
 
 ## 8. Not covered
 
