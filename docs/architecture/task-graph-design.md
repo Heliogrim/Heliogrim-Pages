@@ -253,7 +253,7 @@ New keys (placeholders until the types exist; each needs its `access_resource` s
 
 Notes:
 
-1. **SocketSync and the registry key.** 5.2l places A2 parallel to the event drain. With one `acs::Registry` key, A3 (writes socket-attached locals) and the drain stages (write the registry) conflict, so the builder needs an edge. A3 goes first, so overlap and collision handlers see this step's sockets, and that puts A2 in the chain before the drain. **Decided (owner, 2026-11-28)**: A3 before the drain, A2 in the chain until the split. The parallel slot returns when the registry key splits (for example a `scene::NodeLocals` sub-part written only through the node API), the same kind of split as the first relaxation above.
+1. **SocketSync and the registry key.** 5.2l first placed A2 parallel to the event stage. With one `acs::Registry` key, A3 (writes socket-attached locals) and the event stage (writes the registry) conflict, so the builder needs an edge. A3 goes first, so the handlers see this step's sockets, and that puts A2 in the chain before the event stage. **Decided (owner, 2026-11-28)**: A3 before the event stage, A2 in the chain until the split. The parallel slot returns when the registry key splits (for example a `scene::NodeLocals` sub-part written only through the node API), the same kind of split as the first relaxation above.
 2. **C1 writes the physics key.** Inner bodies make C1 a writer of `physics::PhysicsSceneSystem`, so C1 and the input flush cannot overlap with anything else that touches physics. That is the intended order (5.2l) and costs nothing today.
 3. **Server build.** `AnimationEvaluate` runs on the server pose only, `SceneBroadcastPostPhysics` writes no render patches without a render replica, and `RenderTick` does not exist (5.2l consequence 4). The declarations stay the same; the stages are not mounted.
 4. **Audio push** drains `animation::AnimationEvents` and `physics::PhysicsEvents`; its row is added when W05.x defines the stage.
@@ -336,16 +336,14 @@ Declarations per stage (reads R, writes W; "-" means the stage touches neither k
 - **Q-R3: fix the Reflow and Input declarations on master.** **Filed (owner, 2026-11-28)**: [#273](https://github.com/Heliogrim/Heliogrim-Engine/issues/273).
 - **Q-R4: an append access mode in the builder.** **Withdrawn (2026-11-28)**: its only use was row 5, which the event stage removed. Record it again if two accumulator writers ever need to run alongside each other.
 
-**Open owner questions (2026-11-28).**
+**Confirmed (owner, 2026-11-28).** Q-R11: exclusive handlers run in the serial tail, after the pair-exclusive part (point 4). Q-R12: immediate creation gives the final handle, a resolvable ref and full configuration at once; ticks and events for the new actor start at the next phase (point 5). No owner question of this section is open.
 
-- **Q-R11: exclusive handlers run in the tail, not first.**
-  - What: inside one micro-cycle the pair-exclusive handlers run first and the exclusive ones after them. This is not about the first implementation, which runs both parts on one thread anyway.
-  - Recommendation: tail.
-  - Why: exclusive handlers are mostly aggregators (score, game mode, quest state) and should see what the local handlers did to the two actors. A tail also lets the parallel part run uninterrupted and puts the barrier directly behind the only serial section. Game code gets no promise that a local handler of the same record ran before an exclusive one, in line with point 7.
-- **Q-R12: what "immediate creation" includes.**
-  - What: point 5 gives the final handle, a resolvable ref and full configuration at once, and starts ticks and events for the new actor at the next phase.
-  - Recommendation: yes.
-  - Why: a new actor that received events in the phase that created it would bring back the order dependence that the deferred destroy removes.
+**Follow-ups (engine issues).**
+
+- [#273](https://github.com/Heliogrim/Heliogrim-Engine/issues/273): the Reflow and Input declarations (row 2, row 3).
+- [#274](https://github.com/Heliogrim/Heliogrim-Engine/issues/274): destroy deferred to the barrier of the running phase (point 6).
+- [#275](https://github.com/Heliogrim/Heliogrim-Engine/issues/275): the `ActorPhysicsEvents` stage with serial pair-exclusive dispatch and the exclusive tail (points 1 to 4). It depends on the contact listener and the event batch of 5.2k.
+- [#276](https://github.com/Heliogrim/Heliogrim-Engine/issues/276): exploration of per-worker actor allocation and handle insert (point 5). On master `7efe6d406` nothing on the spawn path is protected: `ClusterRegion` chunk list and masks, `HandleTable` free list, size and page vector, the level's actor set and the lazily filled space and region maps; `Registry::resolve` reads all of it without a lock. It gates the parallel dispatch only.
 
 ## 9. Layering seam (handed over from W02.2, section 10a)
 

@@ -148,6 +148,8 @@ The research's suggested blend: (c) inside the own actor, (a) for every cross-ac
 
 Enforcement in C++23: a `const` view or `ref<const T>` stops direct member writes but is shallow (pointer members stay mutable); a proxy view type is deep for what it exposes but costs one type per component; `propagate_const` is not standard; an access token constructible only by the scheduler gates the mutating API but can leak if copyable. Nothing closes `const_cast` or `mutable`, so the layers are: views for the common path, a review lens or clang-tidy rule against `const_cast` and `mutable` in components, and a debug write guard (thread-local current actor, generation check on write).
 
+**Decided for physics event handlers (owner, 2026-11-28; task graph design 8.2).** A handler writes its own actor and the other side of the contact at once, because the dispatch runs a pair on one worker and no other pair with either actor beside it. Creation is immediate, destroy waits for the barrier of the phase, and a handler that reaches third actors or global state registers as exclusive and runs in a serial tail. The stage is one use of the micro-cycles of 4.2. No order is promised (8.4). This fixes nothing for ticks yet, but it sets the shape a tick rule has to fit: own slot immediate, existence frozen per phase, an exclusive tail instead of a ban. Still open here: reads of a third actor during a parallel phase.
+
 Open for the owner: which model or blend; whether the mutation proxy is generated (layout descriptor, 7.1 of the archetype design) or hand-written; whether event and command application is sorted by default or only in deterministic mode (W02.6).
 
 ## 5. Serialization

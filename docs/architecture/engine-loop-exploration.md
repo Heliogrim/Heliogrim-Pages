@@ -736,7 +736,7 @@ Section 6 is closed. The stage sets of the loop are written into task graph desi
 - the per-system `Scene` split is deferred;
 - 8.1 gets a missing `NetworkReplicaPatch` edge.
 
-Next: owner answers on Q-R11 and Q-R12 (task graph design 8.2). After that, the two-rate runner of the loop chunk that follows W02.11.
+The owner questions of 8.2 are closed (2026-11-28); the follow-ups are engine issues [#273](https://github.com/Heliogrim/Heliogrim-Engine/issues/273) to [#276](https://github.com/Heliogrim/Heliogrim-Engine/issues/276). After that, the two-rate runner of the loop chunk that follows W02.11.
 
 ## 8. Not covered
 
