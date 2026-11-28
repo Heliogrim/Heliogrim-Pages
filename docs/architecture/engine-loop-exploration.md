@@ -736,7 +736,7 @@ Section 6 is closed. The stage sets of the loop are written into task graph desi
 - the per-system `Scene` split is deferred;
 - 8.1 gets a missing `NetworkReplicaPatch` edge.
 
-Next: owner answers on Q-R2, Q-R3 and Q-R5 to Q-R8. The review of 8.2 is done; it found the first bullet unsafe (handlers of two actors race in a parallel tick) and proposes one serial event stage instead (Q-R5). The texts of 5.2k step 3, the 5.2l A2 row and section 6 change with that ruling. After that, the two-rate runner of the loop chunk that follows W02.11.
+Next: owner answers on Q-R6, Q-R9 and Q-R10 (Q-R3 is issue #273, Q-R2 is withdrawn). The review of 8.2 is done; it found the first bullet unsafe (handlers of two actors race in a parallel tick) and proposes one event stage with a pair-exclusive handler contract instead (Q-R9). The texts of 5.2k step 3, the 5.2l A2 row and section 6 change with that ruling. After that, the two-rate runner of the loop chunk that follows W02.11.
 
 ## 8. Not covered
 

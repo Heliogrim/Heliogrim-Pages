@@ -381,6 +381,43 @@ My assessment: findings 1 and 2 are correct and outweigh the dispatch's gain. Th
   - Recommendation: yes.
   - Why: notify handlers are the same kind of user code. Leaving them in the tick keeps the problem this section removes for physics.
 
+**Revision after owner pushback (2026-11-28, same session).** The owner's objections: a serial drain wastes what the parallel, buffered collection set up (Q-R5); immediate destroy creates an order where none is designed (Q-R7); no order promise for game code is right (Q-R6). They hold. The block above answered "where does the stage sit" and in passing fixed a contract ("handlers may write anything, at once") that only a serial loop can ever implement. Withdrawn from the block above: points 1, 2, 3 and 6, the third bullet of point 9, point 10, Q-R7 and Q-R8. **Proposal**, nothing accepted:
+
+1. **Position and contract are two decisions.** The position stays: one event stage after A3 and before the post-physics tick, alone among stages. Open is what handler code may do inside it, and that decides how the stage runs internally.
+2. **Pick two of three**: writes anywhere at once, parallel execution, no data races. Unity and Unreal give up parallel. ECS engines give up "at once". The split below gives up "anywhere", and only for the uncommon reach:
+
+    | Reach of a handler | Semantics | How it is safe |
+    |---|---|---|
+    | Own actor and the other side of the contact | immediate, read-your-writes | the dispatch runs both sides of a pair on one worker, and no other pair with either actor at the same time |
+    | Engine sinks: impulses, action events, audio, VFX | the call returns at once; the effect lands at the sink's drain | per-worker records; the sum commutes (accumulator) or the records are sorted by source handle plus per-source counter (actor-system 4.3) |
+    | Spawn | the spawner gets a real actor at once and configures it; others see it after the barrier | create into a per-worker detached region, mount at the barrier (the create, configure, mount shape exists) |
+    | Destroy | marked at once and queryable; executed at the barrier | point 5 |
+    | Third actors and global state | the rule of actor-system 4.4, the same as in a tick | no new rule here; a handler registered as *exclusive* runs in a serial tail of the stage with the whole world writable |
+
+    "Handlers will have side effects" stays true for every row. What is not offered is an untracked write to a third actor from a handler that runs alongside others, which is the same limit a parallel tick has.
+3. **Pair-exclusive dispatch.** The batch is a graph: actors are vertices, records are edges. Bodies that did not opt in (terrain, statics) are data in the record, not vertices, so the ground does not join everything. The contract of row 1 allows three implementations, and the engine may change between them:
+    - serial in batch order (first implementation, zero machinery);
+    - per connected component (islands) in parallel;
+    - by greedy edge colouring over the sorted batch: pairs of one colour share no actor and run in parallel, colour after colour. A formation of 400 agents is one island but needs only about as many colours as the highest contact count of one agent, so this is the form that scales in the heavy case.
+
+    Cost and gain are not measured. The serial form is the baseline to measure against.
+4. **Order (Q-R6).** No order is promised to game code, across pairs or within an actor (actor-system 8.4 unchanged). That is what makes the three forms of point 3 interchangeable. One guarantee remains, and it is a state rule, not an order: for one pair, a contact begins before it ends, and the two alternate. Jolt gives at most one record per pair per collision sub-step, so the sub-step index in the record is enough. Reproducible order on one machine is a property of the implementation for tests and replays, not a promise.
+5. **Destroy is deferred to the barrier of the phase** (owner's reason, and Unity's). The set of live actors is frozen while user code of one phase runs: every actor that was alive at the start receives its events, whichever handler runs first. Otherwise "does B's handler run" depends on an order nobody designed and that point 4 refuses to promise. A destroyed actor carries a pending flag that anyone may read. Who wins a pickup that two players touch in one step is game state, not existence: the pickup's own handler runs once per pair, never in parallel with itself (row 1), sets "consumed" on itself and sees it on the second call. A game that wants a designed winner (the closest) collects in the handler and decides in its tick. The barrier is the end of the event stage and the end of each tick stage, which is the single barrier of actor-system 4.3. It also keeps the registry's structural paths on one thread.
+6. **Animation notifies** are timeline markers on a clip that fire when playback crosses them: footstep, open and close of an attack window, play a sound, spawn an effect. A1 collects them (5.2l consequence 3). A notify has one receiver, the animated actor, so it needs no pair exclusivity. It runs with the actor's own code at the start of its post-physics tick, under the reach table above without row 1's "other side". No shared stage with the physics events is needed.
+7. **Resimulation.** "No handlers in a resimulation" was too narrow: a handler that changes simulation state (a bounce pad, a slow field) must replay, or the replay diverges from the server and each correction triggers the next. Handlers follow whatever the bubble resimulation does with ticks. Outward effects already pass through engine sinks (row 2), and the sink drops a record whose key (step, source, counter) it has emitted before. Spawn and destroy inside a replay are W56.0's question, with the rest of the replay scope.
+8. **Q-R2 is withdrawn.** It is the access check at a choke point that the owner rejected with W02.6 on 2026-11-13 (misses systems that work on registered caches and callbacks). Nothing technical blocks W02.6; it was deferred as cost above value, and its deterministic mode moved to W59.1. The builder's conflict check on agreed sets stays the only check for relaxations. A debug guard for *user* code (current pair or actor, checked on mutable resolve) is part of the 4.4 decision, not of this section.
+9. **Q-R3 is filed**: [#273](https://github.com/Heliogrim/Heliogrim-Engine/issues/273).
+10. **Not solved here: reading a third actor.** A handler or tick that only reads another actor still races with that actor's own writer in the same phase. Records carry the contact data (point, normal, velocities at contact), which covers the other side. For third actors the 4.4 blend ("own slot immediate" plus "read-only views of others") has the same gap, and it has to close there.
+
+- **Q-R9: the handler contract of point 2.**
+  - What: handlers write themselves and the other side at once, reach everything else through sinks, the barrier or the 4.4 rule, and may be registered as exclusive. The engine picks the dispatch form (point 3), serial first.
+  - Recommendation: yes, as the contract. It replaces Q-R5.
+  - Why: a contract that allows writes anywhere fixes the stage to one thread for good. This one costs nothing while the dispatch is serial and leaves islands and colouring open without touching game code.
+- **Q-R10: existence is frozen per phase.**
+  - What: destroy takes effect at the end of the event stage or tick stage that called it; spawned actors become visible to others there. It replaces Q-R7.
+  - Recommendation: yes.
+  - Why: point 5. It removes the order dependence and the thread-safety problem of the registry with one rule.
+
 ## 9. Layering seam (handed over from W02.2, section 10a)
 
 `Engine.Async/Future/Schedule.hpp` hops continuations through `Engine::getEngine()->getScheduler()->exec`. Checked here: the fiber control block carries `ptr<Schedule> schedule`, so a `then` called on a fiber could capture it. But completions also come from affine threads (platform, IO) and from plain threads in tests, where no fiber exists, so the engine fallback stays and with it the `Engine.Core` include. A handle on the state would move the lookup without cutting the layer. **Proposal**: deferred; the cut needs `Engine.Async` to receive a scheduler handle at construction, which is W10 (layering) work. The `Engine.Accel.Lang → Engine.Async` link (for `FiberSharedMutex`) stays for the same reason.
