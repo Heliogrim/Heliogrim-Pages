@@ -15,6 +15,7 @@ Overview documents for the engine and editor systems. Exploration notes are not 
 | [Affine threads](affine-thread-design.md) | <span class="hg-status design">design</span> draft 2026-11-09 | One owned-thread seam for the platform pump and IO: inbox, OS waker, `post` returning a future, modal-safe drain |
 | [Task graph](task-graph-design.md) | <span class="hg-status design">design</span> draft 2026-11-11, reviewed 2026-11-12 | Declared stages `{ name, reads, writes, lane, after, before }`, a checked builder (cycles, conflicts), a counting runner with a TLA+ model, lanes stamped on the task; every frame stage with its sets |
 | [Storage](storage-design.md) | <span class="hg-status design">design</span> draft 2026-11-09 | Resolved-stack reuse (per-stage cache, invalidation after commit) and the async path: IOCP `IoSystem` with DirectStorage-shaped batches, fibers park per read, windowed archive residency |
+| [Render graph v2](render-graph-v2-design.md) | <span class="hg-status design">design</span> accepted 2026-11-25 | Effect blocks in declarative C++, demand-driven graph with shape hysteresis, views and write versions, derived barriers, memory aliasing, one-of switches and diverge zones, fiber recording; next-generation carry (W14.1) |
 | [Accel Lang](accel-lang-design.md) | <span class="hg-status design">design</span> record 2026-11-13 | Intent, layer and binding rules, IR part list, region-borrow rules and reserved names of the shader toolchain, moved from the engine-side specs |
 | [Diagnostics](diagnostics-design.md) | <span class="hg-status design">design</span> accepted 2026-11-14 | One pointer-sized, deep-copied `Diagnostic` with registered codes, four location kinds, text-edit fixes, renderer and LSP shape; `Result<T, Diagnostic>` at boundaries only, measured free on the success path; migration order ASL (done in W05.2), storage, importers, serialisation, editor |
 | [Reflow and uikit runtime](uikit-design.md) | <span class="hg-status design">design</span> accepted 2026-11-16 | W43.1: phases and phase-typed attributes, flat named slots, style cascade, polled-by-default bindings with pipes, cell-based contexts, virtualisation by extent, motion and layout transitions, tunnel and bubble events, world panels |
@@ -41,6 +42,7 @@ Overview documents for the engine and editor systems. Exploration notes are not 
 | [Scripting runtime](scripting-runtime-exploration.md) | <span class="hg-status exploration">exploration</span> | Embedded C# and fiber awaiters |
 | [Serializer evolution and VCS](serialization-evolution-exploration.md) | <span class="hg-status exploration">exploration</span> | Schema versioning, Git-friendly text form |
 | [Storage engine](storage-exploration.md) | <span class="hg-status exploration">exploration</span> | Async I/O, batching, Windows backend |
+| [Rendering composition](rendering-composition-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-24 | The owner's picture of the rendering system: engine shape, effect blocks, materials, demand-driven graph, graph-owned resources, optimiser; per work package (W14.1, W16.1 and others) |
 
 ## Overviews
 

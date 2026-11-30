@@ -1,6 +1,6 @@
 # Variant and Pipeline Cache (Design)
 
-**Status**: design accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended). Work chunk [W13.1](../plan/work/accel-lang.md) (system S13). Implementation is W13.2. Consumers: [render graph v2](render-graph-v2-design.md) (sections 5.3, 16.4, Q14.9) and the [rendering composition exploration](rendering-composition-exploration.md) (materials, unification). Language side: [accel-lang design](accel-lang-design.md) (sections 2, 7.4, 7.5).
+**Status**: design accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended). Work chunk [W13.1](../plan/work/accel-lang.md) (system S13). Implemented as W13.2 (merged in #293); section 13 records how it was built. Sections 2 and 8 describe the code before W13.2. Consumers: [render graph v2](render-graph-v2-design.md) (sections 5.3, 16.4, Q14.9) and the [rendering composition exploration](rendering-composition-exploration.md) (materials, unification). Language side: [accel-lang design](accel-lang-design.md) (sections 2, 7.4, 7.5).
 
 Markers: **Decided** = owner decision (work page Decisions table, exploration page or a named owner ruling). **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 
@@ -40,7 +40,7 @@ Shipped games compile variants at runtime. Which geometry, material and effect p
 | `VkPipelineCompiler`, `Vk*Pipeline`, `GraphicsPassSpecification` (holds `vk::Format`, `vk::PipelineColorBlendAttachmentState`) | `Engine.Accel.Compile`, `Engine.Accel.Pipeline` | Creates pipelines with no `VkPipelineCache` |
 | `AccelerationPipeline` + `BindLayout` (groups of `{Symbol*, BindType}`, push constants) | `Engine.Accel.Pipeline` | Backend-agnostic base the render graph already uses |
 | `InterfaceSource`, `PipelineGate { ready, prepare }`, `PipelineSource { pipeline }` | `Engine.Graphics.RenderGraph(.Device)` | v2 consumer interfaces |
-| `AccelInterfaceSource` | `Engine.Graphics.RenderGraph.Renderer` | Interim: linear `Vector<Entry>` keyed by effect address + feature set, readiness only, pipeline always null |
+| `AccelInterfaceSource` | `Engine.Graphics.RenderGraph.Renderer` | Interim before W13.2: linear `Vector<Entry>` keyed by effect address + feature set, readiness only, pipeline always null. Replaced by `CachedPipelineSource` |
 | `GraphCounters::pipelineCreations` | `GraphRenderer` | Counts `prepare` requests, not creations (`shortcut:`) |
 | `Tier::eBuild` (spirv-opt performance recipe, minimal checks) | `Engine.Accel.Lang/Ir/Tier.hpp` | The runtime compile path (W11.2, Decided) |
 
@@ -149,7 +149,7 @@ public:
 
 - **T0b**: entries are reference-counted by compiled graphs and by the handles passes hold. A switched-off branch keeps its pipelines (Q14.7, Decided). An entry is released only when no compiled graph references it and it has gone unused for `pipelineReleaseDelayFrames`, or under device memory pressure. Fallbacks of loaded material classes are never released while the class is loaded.
 - **T0a**: kept for the run (small, device-free). Builder's call: clear it on level unload.
-- **T1a**: LRU by a last-used run counter stored per entry, with a size cap (`artifactCacheMiB`, Builder's call); compacted on write.
+- **T1a**: a last-used run stamp per entry; an entry unused for N runs or D days is dropped on save, and T1b is rewritten from the live cache. No size cap yet. **Decided:** O4 (owner 2026-11-28: eviction deferred, retire required).
 - **T1b**: discarded and rebuilt when it passes its cap, because the driver blob cannot be pruned per entry.
 
 ## 8. Consumer API and replacing `AccelInterfaceSource`
@@ -180,7 +180,7 @@ class PipelineBackend;   // driver create, T1b, T2; the Vulkan implementation si
 
 ### 8.2 Render graph side
 
-`AccelInterfaceSource` becomes `CachedPipelineSource` (same module), a thin adapter over `PipelineCache`:
+`CachedPipelineSource` (same module, replaced `AccelInterfaceSource`) is a thin adapter over `PipelineCache`:
 
 - `InterfaceSource::interfacesOf` comes from the front end, or from the T1a `InterfaceDesc` on a hit.
 - `PipelineGate` changes from `ready(effect, spec)` / `prepare(effect, spec)` to `prepare(PassPipelineDesc) -> PipelineHandle`. It is still called from the graph compile task, and the compiled graph stores one handle per pass.
@@ -299,7 +299,9 @@ Numbered after Q13.1. All decided by the owner 2026-11-27 as recommended.
   - `Engine.Accel.Pipeline/Bind/BindLayout.hpp`
   - `Engine.Graphics.RenderGraph/Compile/InterfaceSource.hpp`
   - `Engine.Graphics.RenderGraph.Device/PipelineSource.hpp`
-  - `Engine.Graphics.RenderGraph.Renderer/AccelInterfaceSource.*`
+  - `Engine.Graphics.RenderGraph.Renderer/CachedPipelineSource.*` (was `AccelInterfaceSource.*`)
+  - `Engine.Accel.Storage/Cache/{PipelineCache,ArtifactStore,PipelineCacheFiles,PipelineStateKey}.*`
+  - `Engine.Accel.Pipeline/{PipelineArtifact,PipelineBackend}.*`
   - `Engine.Graphics.RenderGraph.Renderer/GraphRenderer.cpp`
 
 ## Artifact-driven backend build (W13.2 Task 9 revision, 2026-11-28)
@@ -349,7 +351,7 @@ No stage-location field. `isVertexAttribute` includes implicit forward inputs, a
 
 ### C. Format version 2 and loader rules
 
-`cacheFormatVersion = 2uL`; version-1 files are discarded whole. Payload appends `u32 stride, u8 rate, u32 count` + per attribute `string id, u32 location, u32 offset, u32 format` (min 16 B), then `u32 count` + per spec constant `string id, u32 constantId` (min 8 B). New limits: `maxDescriptorSets = 4uL`, `maxVertexAttributes = 32uL`, `maxVertexStride = 4096uL`, `spirvMagic = 0x07230203uL`. A failed rule drops that entry only.
+`cacheFormatVersion = 2uL` at this revision (4 as built, section 13); older files are discarded whole. Payload appends `u32 stride, u8 rate, u32 count` + per attribute `string id, u32 location, u32 offset, u32 format` (min 16 B), then `u32 count` + per spec constant `string id, u32 constantId` (min 8 B). New limits: `maxDescriptorSets = 4uL`, `maxVertexAttributes = 32uL`, `maxVertexStride = 4096uL`, `spirvMagic = 0x07230203uL`. A failed rule drops that entry only.
 
 - `stages[i]`: at least 5 words, `words[0] == spirvMagic`. `flags`: distinct.
 - `interfaces.size() == stages.size()`; `interfaces[i].stage` matches `flags[i]`.
@@ -396,3 +398,13 @@ Behaviour changes accepted in commit 4 (review 2026-11-28): the colour attachmen
 - **Q-G `BindElement` drops the symbol pointer** — yes, in commit 4.
 - **Q-I `interfacesOf`** — stays derived from the effect.
 - Risk: depth/stencil detection still matches ids `depth`/`stencil` (unchanged behaviour).
+
+## 13. As built (W13.2, 2026-11-30)
+
+- **Where.** `PipelineCache`, `ArtifactStore`, the cache files and `PipelineStateKey` live in `Engine.Accel.Storage/Cache/`. `PipelineArtifact` and `PipelineBackend` live in `Engine.Accel.Pipeline`. `CachedPipelineSource` in `Engine.Graphics.RenderGraph.Renderer` adapts the cache to the render graph.
+- **Directory.** Per user (`%LOCALAPPDATA%`, injectable, Win32 guard). Artifacts are shared across that user's GPUs; the driver blob is per GPU. No machine-wide cache. **Decided:** O3.
+- **Key.** Graph features are in neither the memory key nor the disk key, as section 3.1 says. Features reach a pipeline only through the shader key (the composed source). Two feature sets with the same shader key share one entry. The backend request carries no specialisation yet, so hashing features would only make duplicate pipelines. This replaces the earlier memory-key-only build (O1); the test is `FeaturesShareEntryUntilTheShaderKeyDiffers`.
+- **Versions.** `accelToolchainVersion = 2`, `cacheFormatVersion = 4`. Bump the toolchain version when the emitter, the layout pass or the Build-tier recipe changes output; bump the format version when the file layout changes. The first run after a bump recompiles everything once.
+- **Save point.** Saved when the frame driver is torn down. **Decided:** O2 asked for level unload and the draining `stop()`; that is not built, so a crash loses the session's new pipelines.
+- **Retire.** Per-entry run stamp as in section 7; T1a has no size cap, so the file grows until entries retire (O4).
+- **Raster state.** A pass declares raster state; the defaults reproduce the previous depth state. **Decided:** O5.
