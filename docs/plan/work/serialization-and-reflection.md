@@ -24,10 +24,10 @@
 
 | Type | Contract |
 |---|---|
-| `SchemaVersion` | `u16` per type, declared next to `access::Structure<T>` and `access::Layout<T>` as a static member; generated archetype serialisation derives it from the layout hash plus an explicit bump counter. |
-| `RecordHeader` | `{ type id: u64 hash, version: u16, length: u32 or varint, checksum: u32 }` on top-level records only (asset, actor). Every record is skippable by `length`; constant-size leaf tags remain inside records, never at record level. Nested reflected types carry a `u16` version in their struct slot; value structs carry nothing (decision Q01.1). |
-| `OpaqueRecord` | Bytes of a record the reader could not interpret, kept on the native object's side table and re-emitted on save (round-trip rule). |
-| `Upcaster<T>` | Table of `(from, to, fn(RecordView) -> Result<RecordView, Diagnostic>)` chained to the current version at load; eager by default, lazy for types flagged `LargeRecord`. No downgrade. |
+| `SchemaVersion` | Superseded 2026-11-20: no per-type static; a type's revision is the count of its registered migration steps, `@rev` written only when > 0 ([design](../../architecture/serialization-design.md) §4.2). |
+| `RecordHeader` | Dropped by owner review 2026-11-20: no typed-record header, no per-record checksum; identity stays `@type`, revision is `@rev` only when a migration exists ([design](../../architecture/serialization-design.md) §4). |
+| `OpaqueRecord` | Dropped 2026-11-20: unknown data is not preserved, its save is refused (Q01.4, design §5). |
+| `Upcaster<T>` | Now `Migration { type_id, from, fn }` in per-bundle tables, bytes steps by default, native steps last (design §4.2). |
 | `TextWriter` / `TextReader` | Canonical YAML subset emitted and parsed through the vendored `ryml` (decision Q01.3): block style only, sorted keys, scalars typed by the schema and never guessed, numbers formatted by the engine with `std::to_chars` and passed as plain scalars, binary as base64 or a blob hash, `@` symbols as `@name`, unknown keys kept as opaque subtrees for round trip; byte-identical on re-save. W01.4 first verifies that the `ryml` emitter is deterministic under these rules; if not, fall back to an own grammar. |
 | `DenseEncoding` | Behind a format flag; MessagePack-style fix forms, interned keys per archive, native-layout `Layout` payloads; adopted only after W01.3 measures size and speed. |
 | `TypeId` | Content hash of the fully qualified name plus the field layout; equal across processes and DLL reloads; `TypedMetaClass` keeps its address for fast paths but identity compares by hash. |
@@ -36,20 +36,36 @@
 | `EnumMeta` | Names and values with attributes. |
 | `BlobStore` | `put(bytes) -> Hash`, `get(Hash)`, sharded path; `Manifest` maps asset GUID to blob hashes and record metadata in the canonical text form; `LfsPointer` emission for blobs under version control. |
 
-Placement: `Engine.Serialization/Schema/{SchemaVersion,RecordHeader,Upcaster}.hpp`, `Engine.Serialization/Text/{Writer,Reader}.{hpp,cpp}`, `Engine.Reflect/{TypeId,FieldMeta,FunctionMeta,EnumMeta}.hpp`, `Engine.Resource.Package.Content/{BlobStore,Manifest,LfsPointer}`. Fixtures: `Engine.Serialization.Test/fixtures/v<N>/` one file per serialised type.
+Placement (W01.1 rev 3 supersedes the schema part, see design and plan): `Engine.Serialization/Schema/Migration.hpp`, `Engine.Serialization/Load/{LoadContext,Validate}`, `Engine.Serialization/Text/{Writer,Reader}.{hpp,cpp}`, `Engine.Reflect/{TypeId,FieldMeta,FunctionMeta,EnumMeta}.hpp`, `Engine.Resource.Package.Content/{BlobStore,Manifest,LfsPointer}`. Fixtures: `Engine.Serialization.Test/fixtures/v<N>/` one file per serialised type.
 
 ## Work chunks
 
-### W01.1 Schema versioning and record format design · design · ready
+### W01.1 Schema versioning and record format design · design · done 2026-11-24 (revision 3, owner rulings Q01.5 to Q01.7 in; executed as W01.2)
 
 - **Goal**: record header, skip and preserve, checksums, upcaster table, where a type's version lives, relation to package header version, migration of existing packages.
 - **Inputs**: exploration sections 1a, 2, 3; `Engine.Serialization/Structure`, `Processor.cpp` CRC code, archetype generated serialisation (PR #81).
-- **Output**: `architecture/serialization-design.md`; plan with the fixture scheme.
+- **Output**: [`architecture/serialization-design.md`](../../architecture/serialization-design.md) (revision 3, 2026-11-20); plan untracked at engine `docs/superpowers/plans/2026-11-20-schema-versioned-records.md` (9 tasks, branch `feat/robust-records`).
 - **Questions**: Q01.1, Q01.2.
 
-### W01.2 Implement versioned records, skip, checksums, upcasters, fixtures · execute · after W01.1
+### W01.2 Implement versioned records, skip, checksums, upcasters, fixtures · execute · in progress, PRs [#227](https://github.com/Heliogrim/Heliogrim-Engine/pull/227) to [#231](https://github.com/Heliogrim/Heliogrim-Engine/pull/231) merged 2026-11-24, on `master`; three actor fixtures wait on [#236](https://github.com/Heliogrim/Heliogrim-Engine/issues/236)
 
-- **Done when**: version-N record loads at N+1 with unknown fields preserved byte for byte; a flipped byte is reported with its record path; version-N fixtures exist for every serialised type.
+- **Done when** (edited 2026-11-24, owner ruling on #83): version-N record loads at N+1; a record with unknown fields loads with a warning and its save is refused; a flipped byte in a package is rejected with a diagnostic naming the package (checksums per package, not per record; revisit if recovering data from damaged packaged archives comes into scope); version-N fixtures exist for every serialised type. Text form moved to W01.4/W01.5.
+- **Q01.6 result** (owner, 2026-11-24): the layout copy plan measures about 10 to 15% below `memcpy` at 16 MiB and above; accepted, not blocking W01.2. Tuning toward about 5% goes to W01.6.
+- **Result (merged, 2026-11-24)**: load-panic fixes #227 (#210 to #219), #228 (#221), #229 (#222), #230 (#223), then `feat/robust-records` as #231 (closes #220; 35 signed commits, head `99bb73398`) merged into `feat/wip`. Layout hash and stream are build-config independent. Open for #83: revision 0 fixtures for CameraActor, DirectionalLightActor, PointLightActor (actor `hydrate` runs before components attach, #236).
+
+### W01.6 Layout serializer throughput · explore+execute · after W01.2
+
+- **Goal**: close the layout copy plan to about 5% of `memcpy` at 16 MiB and above, measured on an optimised build (W01.2 Task 8 recipe: pinned core, at least 10 processes, interleaved reps).
+- **Research first**: `memmove` as the baseline and as the copy primitive inside the layout passes (overlap rules, in-place loads); W01.2 measured layout/`memmove` at 0.43 to 0.71.
+- **Native fast path** (owner, 2026-11-24): mass `memcpy`/`memmove` of whole slots into allocated regions. The portable stream (L8) stays the format of record; a native section beside it is keyed by a native hash (offsets, `sizeof`, stride, build config), holds slots as they lie in memory, and loads with one copy of `count × stride` plus the ref and pointer patch pass. Only relocatable slot types (`relocatable_v`) qualify. A native hash mismatch falls back to the portable stream without error. Fits cooked packages built for one config; editor data stays portable. Open: where the native section lives (package archive or derived cache), and how padding bytes are cleared so the dump stays deterministic.
+
+### W01.7 Post-materialize reference resolution · design+plan · ready ([#246](https://github.com/Heliogrim/Heliogrim-Engine/issues/246))
+
+- **Goal**: one resolve step after a load unit (actor, level) is fully built: instantiate, hydrate, attach, then resolve references in one pass, on the structured and the layout path alike (`resolveLayout`, L5, becomes its layout case).
+- **Constraint** (owner, 2026-11-24): a no-op for strict archetypes that need no post-step, decided at compile time (no `refs`, no resolve hook means no code in the pass).
+- **Found by**: #236. The camera and light prefabs resolved their components by guid inside `hydrate`, before the components were attached; [#241](https://github.com/Heliogrim/Heliogrim-Engine/pull/241) makes them archetypes, so they no longer need it. References to other actors, a plain actor's references to its own components, and forward references within a level still have no place to resolve.
+- **Output**: section next to L5 in [`architecture/serialization-design.md`](../../architecture/serialization-design.md) (load unit, phase order, hook shape, diagnostics); plan.
+- **Open**: unit boundaries (level vs package, streaming), order with fibers and async storage (W03.4), references across units.
 
 ### W01.3 Dense encoding benchmark · explore · after W01.2
 
@@ -94,6 +110,7 @@ Placement: `Engine.Serialization/Schema/{SchemaVersion,RecordHeader,Upcaster}.hp
 | Q01.2 | Upcasters per type by choice; record bytes by default, native structs where a type opts in. |
 | Q01.3 | Canonical YAML subset through the vendored `ryml`, schema-typed scalars, deterministic emitter rules (see code design). Own grammar only if the emitter cannot be made deterministic. |
 | Q09.2 | Closed attribute set first, safe and strict in-engine types. Plugin compatibility is kept in mind for later, not built now. |
+| Q01.4 | Decided 2026-11-20 (owner review): a record the reader did not fully understand loads, its save is refused (`save-refused`). Owner review also decided: no per-type version statics or metadata; no per-asset checksum (package CRC suffices); AoS and SoA roots allowed; constant-size tag set closed, length encoding left to W01.3; structured path favours robustness, layout path raw speed proven UB-free against `memcpy`. |
 | Q01.1 | Required for evolution: type identity plus schema version, as Kubernetes' `apiVersion` and `kind` do. Top-level records (asset, actor) carry both: binary `u64` type hash plus `u16` version, text `schema: hg/Actor@3`. Nested reflected types (components, material layers) carry only a `u16` version inside their struct slot, the type being implied by the parent's field schema; plain value structs (vectors, colours, transforms) carry nothing. Length and checksum are separate concerns and exist only on top-level records: length for skipping unknown records and round-trip preservation, checksum for corruption reports with a record path. No per-package type table. Cost: about 16 bytes per top-level record, 2 bytes per nested reflected instance. |
 | Q09.1 | No overload or template reflection. Visual scripting nodes are an instruction set, each node binds one reflected function. Native C++ in the same binary uses overloads as a language feature and does not need reflection for it. Console commands with varying parameter sets are reflected as one function with defaulted or `span<Value>` arguments, or as separately named commands; the reflection table never resolves overloads. |
 
@@ -104,6 +121,9 @@ Batch 1 closed for this page. [ADR placeholders](../../adr/README.md): record sc
 | ID | Question | Blocks | Suggested default |
 |---|---|---|---|
 | Q01.1 | Where does a type's schema version live: in every record header, or once per type in the package meta section with records carrying only the type id? | W01.1 | Per record header (self-describing records survive copy-paste between packages) |
+| Q01.5 | Replace Q01.1 per-record `u16` with a revision derived from registered migration steps, written only when > 0? | W01.2 | Yes |
+| Q01.6 | Layout benchmark gate: numeric-only copy plans within 10% of `memcpy` at 16 MiB and above? | W01.2 | Yes |
+| Q01.7 | `Layout<T>` gains a `fields` member-pointer list (copy plan, replaces `Layout<T>::version`) for the 5 layout types? | W01.2 | Yes |
 | Q01.2 | Upcasters operate on record bytes, on native structs, or per type by choice? | W01.1 | Per type by choice, default record bytes |
 | Q01.3 | Text form syntax: the project's own key-value syntax, JSON or YAML? | W01.4 | Project key-value with a strict grammar (deterministic, comments allowed) |
 | Q09.1 | Does function reflection need to cover overloads and templates in v2, or free functions and non-overloaded members only? | W09.1 | Non-overloaded members and free functions |

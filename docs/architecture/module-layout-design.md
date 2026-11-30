@@ -1,6 +1,6 @@
 # Module Layout (Design)
 
-**Status**: implemented. Design draft 2026-11-21; the layered conversion followed it and merged into `feat/wip` 2026-11-24 as PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233) (`c866fa6b`). It restructures bundles so the header-level include
+**Status**: implemented. Design draft 2026-11-21; the layered conversion followed it and merged 2026-11-24 (now on `master`) as PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233) (`286b99d2`). It restructures bundles so the header-level include
 graph is acyclic and every bundle can become a module. Phase 1 of the [C++ modules design](cxx-modules-design.md)
 needs that; phase 2 (hand-written named modules) needs it even more.
 

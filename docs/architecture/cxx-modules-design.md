@@ -1,6 +1,6 @@
 # C++ Modules (Design)
 
-**Status**: implemented. Design accepted by the owner 2026-11-19 (calls marked "my call" included); phase 1 and the layered conversion along the [module layout](module-layout-design.md) merged into `feat/wip` 2026-11-24 as PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233) (`c866fa6b`). The spike and working branches are deleted. Earlier effort estimate: 2026-11-07 (4-8 person-months for a direct rewrite; superseded by the phased approach here).
+**Status**: implemented. Design accepted by the owner 2026-11-19 (calls marked "my call" included); phase 1 and the layered conversion along the [module layout](module-layout-design.md) merged 2026-11-24 (now on `master`) as PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233) (`286b99d2`). The spike and working branches are deleted. Earlier effort estimate: 2026-11-07 (4-8 person-months for a direct rewrite; superseded by the phased approach here).
 
 Markers: **Decided** = owner decision in the brainstorm. **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 
@@ -205,6 +205,84 @@ Phase-2 checklist from phase 1:
 
 - About 400 files see std and the vendor modules only through Engine.Common's `export import`. Wave 2 left out their own `import std;` because CMake 4.4 repeats `-fmodule-file` entries in module maps, which pushed sccache past the 32k Windows command line. Restore the explicit imports before Common's exports narrow.
 
+### 7.1 Splitting modules for incremental builds (revision 2026-11-28)
+
+**Status**: proposal, not yet reviewed by the owner.
+
+**Why.** A `.cpp` edit already costs one TU, because the interface is built in the provider target. A header edit
+rebuilds the bundle's BMI, then every BMI that imports it, directly or not, then every TU that imports any of those. The
+BMI chain is up to 18 modules deep, and each step waits for the one before it. Measured on `master` `26d3771e`
+(1102 TUs): header edits from 2026-09-01 on, sweeps over 80 files left out, multiplied by the TUs that see the BMI.
+
+| Module | commits that edit headers | TUs rebuilt per edit | BMIs rebuilt | cost |
+|---|---|---|---|---|
+| Engine.Common | 42 | 728 | 109 | 30.6k |
+| Engine.Scheduler | 44 | 412 | 81 | 18.1k |
+| Engine.Async | 25 | 391 | 74 | 9.8k |
+| Engine.Serialization | 20 | 403 | 67 | 8.1k |
+| Engine.Accel.Lang | 63 | 96 | 18 | 6.0k |
+| Engine.ACS | 24 | 206 | 36 | 4.9k |
+| every other module | | | | under 4k each |
+
+**What does not help** (checked against the module graph):
+
+- **Partitions.** A partition belongs to its module. Editing a partition rebuilds the primary interface, so every
+  importer of the module rebuilds. Only a separate named module cuts the cascade.
+- **Narrowing `export import` alone.** An importer still needs the BMI of every module below the one it imports, and a
+  BMI rebuilds when a BMI below it changes. Fewer re-exports change name visibility, not what gets rebuilt. Only
+  removing an import cuts the cascade.
+- **Moving rarely edited, widely used "base" types into a leaf module.** That code costs nothing today, because nobody
+  edits it. A split pays only when the edited part is used by a narrow set of importers:
+  gain = edits to the split-off part x (TUs that see the bundle today - TUs that need the split-off part).
+- **Splitting Engine.Common by folder, except Math.** Measured with each module and TU importing only the parts its own
+  text names: an edit to Collection would still rebuild 585 TUs (now 728), and an edit to Managed (Arci, Rc) 564.
+  Those types are used almost everywhere, so the gain does not pay for the sweep.
+
+**Proposal**, in order of gain:
+
+1. **`Engine.Scheduler` splits into an API module and `Engine.Scheduler.Runtime`.** About half of Scheduler's header
+   edits since September are in `Pipeline/`, `Process/Schedule*`, `Process/WorkSet/`, `CompScheduler.hpp`,
+   `Worker/`, `Thread/` and `LanePolicyConfig.hpp`. Only the six `*.Schedule` leaves, `Engine.Core.Schedule` and the
+   boot code use them (about 30 TUs outside the bundle). The API keeps what Async and the other modules use: `Task/`,
+   `Waitable/`, `Graph/` (stage declarations, used by 36 modules), `Scheduler.hpp`, `Lane.hpp`,
+   `Process/BoostCell.hpp`, and the fiber operations in `Fiber/{Fiber,Park,Cancellation}.hpp`. `FiberPool` and
+   `FiberLaunchPad` go to the runtime. Estimate: about 15k of the 18k cost goes away, and this is where the W02 work
+   is happening now.
+   - Open for the builder: `Scheduler.hpp` forward-declares `CompositePipeline` and `Stage`, and `setup()` takes a
+     `LanePolicyConfig`. Once those live in the runtime, the forward declarations break R2
+     ([module layout](module-layout-design.md)). Either the members that name them move to the runtime's concrete
+     scheduler, or the types stay in the API.
+2. **`Engine.Common.Math` (`Engine.Common/Math/`) becomes its own module.** No header of Reflect, Core, Event,
+   Scheduler, Async, Serialization, Resource.Archive, Config or Filesystem names a math type. 29 modules do, and a Math
+   edit would rebuild 412 TUs instead of 728. That saves about 4.7k at the measured rate (15 commits), and the tall
+   chain under Scheduler and Async drops out of every math edit. `Math/BuildIn.hpp` (the `hg::` aliases) moves with
+   it. `GLM.hpp` (has `#define`s) stays textual and is included by the math headers.
+3. **Remove dead module edges** wherever they turn up. Example: `Engine.Async/Future/Schedule.hpp` imports
+   `Engine.Core` but uses nothing from it. This one gains nothing on its own (Scheduler re-exports Core), but once
+   step 1 lands every edge like it counts. One way to find them: drop each header import and try-compile.
+4. **Not proposed now**: Engine.Serialization `Load/` (9 edits, 65 foreign TUs; about 3k, but ACS and Assets.Type need
+   it and sit high in the chain), `Engine.Core.Module` (Core sees few edits), Engine.Accel.Lang (cost is high, but
+   its importers are already narrow). Measure again after steps 1 and 2.
+
+**How a split is done** (phase 1 tooling, before phase 2 starts, so phase 2 never has to move files again; goal from
+the [module layout](module-layout-design.md)):
+
+- `git mv` the files into the new bundle directory, add a CMakeLists with `make_library_project`, then reconfigure.
+  Namespaces stay (R4).
+- Consumers: TUs and headers that name moved types get the new import. Find them with a token scan or with
+  `fix-from-log.ps1` on the build errors. Headers use the guarded form (4.3). The old module does not re-export the
+  new one; that would bring the cascade back.
+- Done when the editor and `Heliogrim-AllTests` build, all suites pass, and an edit to one runtime header (or math
+  header) rebuilds no TU that imports only the API (or only Common). Check that with `ninja -n -d explain`
+  after touching the header.
+
+**Habits that cost nothing**: when a function body changes often and is neither a template nor `constexpr`, move it
+from the header into the bundle's `.cpp` (CLAUDE.md "Edit `.cpp` only"). Group edits to the bottom modules
+(Common, Scheduler, Async) into one build.
+
+Analysis scripts used for this section: churn x fan-in over the module graph, plus a token scan for which modules
+and TUs name the types of each group (scratchpad, not kept in the repo).
+
 ## 8. Non-goals and anti-goals
 
 - Non-goal: MSVC `cl` support in phase 1.
@@ -219,7 +297,7 @@ Phase-2 checklist from phase 1:
 Before wave 1 and after each wave: clean `Heliogrim-Editor` Debug build with `-ftime-trace` and ClangBuildAnalyzer (same setup as 2026-11-07, sccache off), comparing total frontend time, the top header list, and wall time. Report scan-deps time separately.
 
 - **Proposal (my call)**: sccache stays on (`HELIOGRIM_USE_COMPILER_CACHE`). The wave 1 checkpoint also measures a second clean build with a warm cache, so cache misses on module units and importers show up. If sccache cannot cache them, losing those hits is accepted for module units only and recorded here; it is not a reason to turn the cache off globally.
-- **Baseline (feat/wip fd5affa5, 2026-11-19)**: `frontend_s=2249.4 scan_s=0.0 wall_s=373 tus=1368` (clean `Heliogrim-Editor`, `-ftime-trace`, sccache off, `-j 7`, `-k 0`: only `Editor.UI.Init/EditorInit.cpp` failed, pre-existing, so the editor did not link).
+- **Baseline (feat/wip 3317b186, 2026-11-19)**: `frontend_s=2249.4 scan_s=0.0 wall_s=373 tus=1368` (clean `Heliogrim-Editor`, `-ftime-trace`, sccache off, `-j 7`, `-k 0`: only `Editor.UI.Init/EditorInit.cpp` failed, pre-existing, so the editor did not link).
 - **Checkpoint (feat/cxx-modules 3f3e761d, 2026-11-19; std + header-only vendors + Asserts + Common + Vulkan)**: `frontend_s=1340.6 scan_s=202.2 wall_s=274 tus=1379`. Same setup as the baseline: clean `Heliogrim-Editor`, `-ftime-trace`, sccache off, `-j 7`, `-k 0`, and the same two pre-existing errors. Stopwatch 294 s, including the clean and trace summing.
     - Frontend is **-40.4 %**, so the 15 % checkpoint passes.
     - Frontend plus scan-deps is -31.4 %. Wall time is -26.5 % (373 s to 274 s).

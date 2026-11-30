@@ -6,7 +6,7 @@
 
 Conventions:
 
-- Engine code was read at `origin/feat/wip`, which resolved to `eb700a82` on 2026-11-14. Paths are relative to `X:\Dev\C++\Heliogrim-CLion`. "By reading" means the code was read, not built or run.
+- Engine code was read at `origin/feat/wip`, which resolved to `25f750c2` on 2026-11-14. Paths are relative to `X:\Dev\C++\Heliogrim-CLion`. "By reading" means the code was read, not built or run.
 - External claims are marked **[verified]** (read in the source by me) or **[unverified]**. Where only part of a source could be read, the mark says which part.
 - Pages docs are cited as context, not as decisions.
 - No benchmark from another engine is treated as transferable. Where a number is quoted, its setup is named.

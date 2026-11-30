@@ -7,8 +7,8 @@
 
 | Existing input | What it already settles | Still open or in tension |
 |---|---|---|
-| Accel IR milestones 1 and 2 (engine branches `feat/accel-ir`, `feat/accel-ir-coverage`, session notes 2026-11-07) | All engine shaders in `.asl`; all graphics stages plus compute in the IR; glslang-gated GLSL emitter; immutable-by-default references; SIMT loop rules; `IrSpirvGateTest.AllAssetsAreAsl` | Milestone 2 on `master` (checked 2026-11-13: `588f84a7` to `0a443b8a`); tests that read shader assets were replaced by inline sources (`b8ecfc8f`), so `AllAssetsAreAsl` is gone; GPU render never verified |
-| Region borrows spec and plan (#82, untracked `docs/superpowers/{specs,plans}/2026-11-07-ir-region-borrows*.md`) | Done: PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) merged into `feat/wip` 2026-11-08, on `master`; #82 closed | GLSL vs SPIR-V lowering of borrows left open on purpose; the spec still lives only in the engine checkout (W11.0 design page) |
+| Accel IR milestones 1 and 2 (engine branches `feat/accel-ir`, `feat/accel-ir-coverage`, session notes 2026-11-07) | All engine shaders in `.asl`; all graphics stages plus compute in the IR; glslang-gated GLSL emitter; immutable-by-default references; SIMT loop rules; `IrSpirvGateTest.AllAssetsAreAsl` | Milestone 2 on `master` (checked 2026-11-13: `e6d49eb7` to `effe16e4`); tests that read shader assets were replaced by inline sources (`80882514`), so `AllAssetsAreAsl` is gone; GPU render never verified |
+| Region borrows spec and plan (#82, untracked `docs/superpowers/{specs,plans}/2026-11-07-ir-region-borrows*.md`) | Done: PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) merged 2026-11-08, on `master`; #82 closed | GLSL vs SPIR-V lowering of borrows left open on purpose; the spec still lives only in the engine checkout (W11.0 design page) |
 | Issue #148 | Three ASL-to-GLSL name-collision gaps (`_hg_ref` hoisting, reserved names) | Bug on the GLSL path; irrelevant once SPIR-V is primary, must still be fixed while GLSL is the oracle |
 | Accel IR brainstorm (memory, 2026-10) | Goals: compute and mesh stages, sparse and bindless resources, indirect dispatch for virtualised geometry | Matches S12 and S15 prerequisites |
 | [Render graph v2 work](render-graph-gpu-driven.md) | Pass declarations read inputs and outputs from the ASL interface | The interface export format is owned here (W11.3) |
@@ -40,7 +40,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ## Work chunks
 
-### W11.0 Land milestone 2 and record ASL state on the site · execute · done 2026-11-13 (#148 fix merged via PR [#183](https://github.com/Heliogrim/Heliogrim-Engine/pull/183) into `feat/wip`; design page written)
+### W11.0 Land milestone 2 and record ASL state on the site · execute · done 2026-11-13 (#148 fix merged via PR [#183](https://github.com/Heliogrim/Heliogrim-Engine/pull/183) on `master`; design page written)
 
 - **Goal**: milestone 2 has landed (Q11.1); fix #148 on the GLSL path, write `architecture/accel-lang-design.md` from the engine-side specs so the IR shape, rules and the region-borrow spec live on the site.
 - **Done when**: branch merged (done: on `feat/wip` and `master`); #148 closed (fix `cf89c70b` on `fix/asl-reserved-names`, reviewed and squashed, off `feat/wip`: the parser rejects GLSL reserved words, `gl_`, `_hg_` and the region suffixes at module scope; 469 Lang and 45 Compile tests pass; closes on merge); the design page exists with the IR part list and the borrow rules (done: [Accel Lang design](../../architecture/accel-lang-design.md)).
@@ -50,7 +50,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 ### W11.1 Region borrows (#82) · execute · done 2026-11-08 (PR #156, on `master`; #82 closed)
 
 - **Goal**: run the existing five-task plan by subagent-driven development on `feat/accel-ir-regions`.
-- **Result**: commits `1a047450` (range borrows and region parameters) to `b6473e3e` (region helpers specialised per root), merged as PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) into `feat/wip`, now on `master`.
+- **Result**: commits `ffd3d403` (range borrows and region parameters) to `6a61ea29` (region helpers specialised per root), merged as PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) into `feat/wip`, now on `master`.
 - **Done when**: the micropolygon scratchpad layout compiles and the borrow tests pass; GLSL oracle unchanged for shaders without borrows.
 
 ### W11.2 Direct SPIR-V backend design · design · done 2026-11-16 (design and plan accepted by the owner)
@@ -63,17 +63,17 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Questions**: Q11.2, Q11.3 (decided, refined 2026-11-14).
 - **Order (owner, 2026-11-14)**: diagnostics go through the engine `Diagnostic` type from W05.2 (`feat/diagnostics`). The design includes verification on the GPU harness, so W26.1 and W26.2 come first.
 
-### W11.3 Implement SPIR-V emitter, feature analysis, interface export · execute · done 2026-11-18 (engine PR [#203](https://github.com/Heliogrim/Heliogrim-Engine/pull/203) merged into `feat/wip`, `fcc3d774`)
+### W11.3 Implement SPIR-V emitter, feature analysis, interface export · execute · done 2026-11-18 (engine PR [#203](https://github.com/Heliogrim/Heliogrim-Engine/pull/203) merged, on `master`, `ad5829b4`)
 
 - **Done when**: every engine shader compiles to SPIR-V, passes `spirv-val`, passes the GPU harness tests (W26.2; the same tests ran on the GLSL path before); `InterfaceDesc` is emitted per entry point; glslang and the GLSL emitter are removed ([design 7.8, 7.9](../../architecture/accel-lang-design.md#79-verification)).
-- **Result**: eleven signed commits on `feat/wip` `273094ef` (head `a944c909`), including a separate `fix(accel)` commit for `while` bodies that were never typechecked ([#202](https://github.com/Heliogrim/Heliogrim-Engine/issues/202)). All Done-when items met: the 21 engine shaders and every fixture compile and validate, Gpu.Test 33/33 unchanged, `InterfaceDesc` per entry, glslang out of build and vendor. Lang 603, Compile 47 pass. Every task and the whole branch reviewed (`/review-branch`, six lenses, one fix wave).
+- **Result**: eleven signed commits on `feat/wip` `a7252c7f` (head `a944c909`), including a separate `fix(accel)` commit for `while` bodies that were never typechecked ([#202](https://github.com/Heliogrim/Heliogrim-Engine/issues/202)). All Done-when items met: the 21 engine shaders and every fixture compile and validate, Gpu.Test 33/33 unchanged, `InterfaceDesc` per entry, glslang out of build and vendor. Lang 603, Compile 47 pass. Every task and the whole branch reviewed (`/review-branch`, six lenses, one fix wave).
 - **Numbers for the PR** (Debug, 21 shaders, sum of min-of-5): GLSL path 143 ms compose plus 8549 ms glslang; SPIR-V path 252 ms compose including emit plus 90 ms `spirv-val` (Dev tier only). Module size 22374 words (glslang) to 21082 words. `spirv-opt` on the Build-tier output: performance recipe 17151 to 10786 words in 953 ms, size recipe 10681 words in 753 ms, all still valid; the Build tier stays without `spirv-opt` until the owner picks a list (design 7.7).
 - **Owner rulings (2026-11-17)**: `spirv-val` stays out of the shipped Build tier (design 7.4); Dev-tier `OpName` keeps the generated `$` locals (design 7.5); the Build tier ships with the `spirv-opt` performance recipe, and any other list is judged by GPU run time, not size or optimiser time (design 7.7, W11.7); a vendor directory without `CMakeLists.txt` fails the configure loudly. Style residue, the literal diagnostic span and the `impure()` index checks are fixed on the PR branch. Release validation and the editor build stay as in W26.2.
 
-### W11.4 Uniformity and interface check passes · execute · done 2026-11-19 (engine PR [#207](https://github.com/Heliogrim/Heliogrim-Engine/pull/207) merged into `feat/wip`, `1cc9e75c`)
+### W11.4 Uniformity and interface check passes · execute · done 2026-11-19 (engine PR [#207](https://github.com/Heliogrim/Heliogrim-Engine/pull/207) merged, on `master`, `2795a882`)
 
 - **Done when**: a barrier in divergent flow and an interface mismatch with a pass declaration are diagnostics with both locations.
-- **Result**: three signed commits, rebase-merged onto `feat/wip` `fd5affa5` (`ed53eba3`, `74f822fd`, `1cc9e75c`), run subagent-driven without an owner plan review (owner instruction 2026-11-17). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-17-accel-checks-both-locations.md` (three tasks: divergence cause, both locations on interface errors, pass contract). Barrier diagnostics label the divergent condition (outermost `if`, loop condition, divergent `return`/`break`, also through calls). Interface entries carry their declaration span, kept out of equality and keys (design 7.5); stage-chain and contract errors point at both sides. `StageContract` is a pass-declaration record (`ContractEntry`, `ir::declared` with `std::source_location`, owner ruling 2026-11-17), carried by `EffectSpecification::stageContract()`; no specification declares one yet, render-graph wiring is W14. New codes `ASL0075 contract-class-mismatch`, `ASL0076 contract-type-mismatch`. Lang 623, Compile 54, Gpu 33 pass. Rulings R-F1 to R-F3 (required ids survive the target slice, a contract constrains only the ids it names, both locations on stage-chain mismatches) stand: the owner merged without review comments.
+- **Result**: three signed commits, rebase-merged onto `feat/wip` `3317b186` (`eb89e69a`, `dc32468f`, `2795a882`), run subagent-driven without an owner plan review (owner instruction 2026-11-17). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-17-accel-checks-both-locations.md` (three tasks: divergence cause, both locations on interface errors, pass contract). Barrier diagnostics label the divergent condition (outermost `if`, loop condition, divergent `return`/`break`, also through calls). Interface entries carry their declaration span, kept out of equality and keys (design 7.5); stage-chain and contract errors point at both sides. `StageContract` is a pass-declaration record (`ContractEntry`, `ir::declared` with `std::source_location`, owner ruling 2026-11-17), carried by `EffectSpecification::stageContract()`; no specification declares one yet, render-graph wiring is W14. New codes `ASL0075 contract-class-mismatch`, `ASL0076 contract-type-mismatch`. Lang 623, Compile 54, Gpu 33 pass. Rulings R-F1 to R-F3 (required ids survive the target slice, a contract constrains only the ids it names, both locations on stage-chain mismatches) stand: the owner merged without review comments.
 - **Parked**: a cached `at` goes stale after line-only edits (by design 7.5, locations stay out of the key); a provided `typeName` is keyed but not checked; `exportLast_ = false` drops `requires_` silently.
 
 ### W11.5 ASL language extensions after GLSL · design · after W11.2 (core semantics); each item before its first consumer
@@ -114,6 +114,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Goal**: compute, mesh and task, ray-tracing (SBT), work-graph placeholder across `Accel.Compile`, `Accel.Pipeline`, `Driver.Vulkan`; first consumers in order (sky LUT, particles, mesh test, ray-query shadow).
 - **Output**: `architecture/pipeline-kinds-design.md`; plan.
 - **Questions**: Q12.1, Q12.2 (shared with S15 minimum spec).
+- **Owner input (2026-11-24)**: which stages and pipeline kind a material needs is derived from the blocks it reaches; the owner names AMDX shader enqueue as a targeted approach, which is in tension with Q12.1. See [tensions](../../architecture/rendering-composition-exploration.md#tensions-with-existing-pages), Q12.3 and Q16.6.
 
 ### W12.2 Implement compute and indirect dispatch · execute · after W12.1
 
@@ -129,6 +130,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Owner, 2026-11-16**: shipped games compile variants at runtime; the permutation set between geometry, materials and effects cannot be known at cook time, since game code may change material assignments and parameters. While a variant compiles on the client, a generalised (uber) shader of the material class is served and swapped out when the variant is ready; the generalisation comes from W16.1's merge and uber-shader analysis. The compile path used at runtime is the minimal Build tier of W11.2; heavier checks never run there.
 - **Output**: `architecture/pipeline-cache-design.md`; plan.
 - **Questions**: Q13.1.
+- **Owner input (2026-11-24)**: prototype unification ([materials](../../architecture/rendering-composition-exploration.md#materials-proposal)) reduces the number of variants and dispatches; it meets variant deduplication and the uber fallback here.
 
 ### W13.2 Implement the cache · execute · after W13.1, W02.2, W03.4
 

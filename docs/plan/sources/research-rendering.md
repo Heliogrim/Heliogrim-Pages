@@ -36,8 +36,8 @@ Open risks / measure:
 ## 2. Virtualized geometry, meshlets, mesh shaders
 
 State of the art:
-- Nanite: hierarchical cluster DAG (about 128 triangles per cluster), error-driven LOD with crack-free grouping, streaming of pages, hardware raster for large triangles and software compute raster for tiny ones, visibility buffer output. `unverified` (SIGGRAPH 2021, Karis, Stubbe, Wihlidal)
-- Nanite quoted data rates: about 9 B/tri in memory, 5.6 B/tri on disk (per DGF paper summary). `unverified`
+- Nanite: hierarchical cluster DAG (about 128 triangles per cluster), error-driven LOD with crack-free grouping, streaming of pages, hardware raster for large triangles and software compute raster for tiny ones, visibility buffer output. `verified (full text)` (SIGGRAPH 2021, Karis, Stubbe, Wihlidal; slides and notes read 2026-11-23, see [entry](research-siggraph-2019-2023.md#nanite-deep-dive))
+- Nanite quoted data rates: about 9 B/tri in memory, 5.6 B/tri on disk (per DGF paper summary). `verified (full text)` (5.6 B on disk confirmed by the slides; 9 B in memory matches their 7.67 GB for 882M triangles, see [entry](research-siggraph-2019-2023.md#nanite-deep-dive))
 - DGF (AMD, HPG 2024): dense geometry format for meshlets, hardware-friendly, ray-tracing compatible random access; compression comparable to Nanite. `unverified`
 - Kuth et al., "Towards Practical Meshlet Compression" (arXiv 2024; VMV 2024 and best-paper status not confirmed): GPU mesh shader decompression, 16:1 index-buffer compression versus vertex pipeline, crack-free quantization; journal extension "Real-time meshlet decompression" (Computers & Graphics 131, 2025) reports 9.5 bits per triangle with generalized triangle strips. `unverified`
 - Mlakar, Steinberger, Schmalstieg. "End-to-End Compressed Meshlet Rendering". Computer Graphics Forum 43(1), 2024. Same compressed format in storage and GPU memory, decoded in mesh shaders; compared against commonly used compressed meshlet formats. The "laced wires smallest memory" and "Nanite-style" claims were not confirmed by the abstract. `unverified` (details), paper verified
@@ -45,7 +45,7 @@ State of the art:
 - Open source references: meshoptimizer (Arseny Kapoulkine, meshlet builder and cone culling), Nanite-like clones (e.g. Nabla, The Forge) of varying quality. `unverified`
 
 Sources:
-- Karis, Stubbe, Wihlidal (all Epic). "A Deep Dive into Nanite Virtualized Geometry". SIGGRAPH 2021 "Advances in Real-Time Rendering in Games" course, Part I, 10 Aug 2021. https://advances.realtimerendering.com/s2021/ . Slides PDF is 16 MB, not opened; the per-triangle byte figures above remain unchecked. `verified (abstract/landing page)`
+- Karis, Stubbe, Wihlidal (all Epic). "A Deep Dive into Nanite Virtualized Geometry". SIGGRAPH 2021 "Advances in Real-Time Rendering in Games" course, Part I, 10 Aug 2021. https://advances.realtimerendering.com/s2021/ . Slides and notes read in full on 2026-11-23 ([entry](research-siggraph-2019-2023.md#nanite-deep-dive)). `verified (full text)`
 - Kuth, Oberberger, Kawala, Reitter, Michel, Chajdas, Meyer. "Towards Practical Meshlet Compression". arXiv 2404.06359 (v1 9 Apr 2024, v2 13 Aug 2024), 8 pages. Measured (abstract): 16:1 index-buffer compression vs vertex pipeline; 15.5 M triangles decompress and render in 0.59 ms on AMD Radeon RX 7900 XTX. VMV 2024 venue not stated on arXiv page. `verified (abstract/landing page)`
 - Mlakar, Steinberger, Schmalstieg. "End-to-End Compressed Meshlet Rendering". CGF 43(1), e15002, Jan 2024, doi 10.1111/cgf.15002 (open access). `verified (abstract/landing page)` (via search summary)
 - Barczak, Benthin, McAllister (AMD). "DGF: A Dense, Hardware-Friendly Geometry Format for Lossily Compressing Meshlets with Arbitrary Topologies". PACMCGIT 7(3), Art. 46, Aug 2024, doi 10.1145/3675383; 128-byte blocks, up to 64 positions/64 triangles per block. `verified (abstract/landing page)` (via search summary)
@@ -59,7 +59,7 @@ Applicability to Heliogrim:
 
 Open risks / measure:
 - Cluster DAG build time and quality on the project's real assets; LOD error metric correctness.
-- Software raster vs hardware raster crossover on target GPUs.
+- Software raster vs hardware raster crossover on target GPUs (first data point: [owner's thesis](research-siggraph-2019-2023.md#msc-hybrid-raster-vulkan), RX Vega 56).
 - Streaming and page residency complexity (largest engineering cost); decide scope before committing.
 - Mesh shader availability on the minimum-spec GPU.
 
@@ -115,13 +115,13 @@ Open risks / measure:
 ## 5. Global illumination, multi-bounce
 
 State of the art:
-- Lumen (UE5): screen-space probes + radiance cache, SDF/mesh-card tracing, software or hardware RT, lots of heuristics. `unverified` (Wright et al., SIGGRAPH 2022)
+- Lumen (UE5): screen-space probes + radiance cache, SDF/mesh-card tracing, software or hardware RT, lots of heuristics. `unverified` (Wright et al., SIGGRAPH 2022). The SIGGRAPH 2021 final-gather talk (Wright) is `verified (full text)`, see [entry](research-siggraph-2019-2023.md#lumen-radiance-caching-2021).
 - DDGI (Majercik et al. JCGT 8(2), 2019): irradiance probe grid updated with ray tracing, visibility-aware filtering, multi-bounce from probe feedback. `unverified`
 - ReSTIR DI (Bitterli et al., SIGGRAPH 2020), ReSTIR GI (Ouyang et al., HPG 2021), ReSTIR PT (Lin et al., SIGGRAPH 2022): resampled importance sampling with temporal/spatial reuse; large variance reduction at high cost, requires RT. `unverified`
-- Radiance cascades: Sannikov 2023, Path of Exile 2 uses it for screen-space illumination (game claim not re-checked). Never submitted to a journal (README says it uses the JCGT template but was not published there); PDF on GitHub (https://github.com/Raikiri/RadianceCascadesPaper). `verified (abstract/landing page)` (repo README read; PDF and year not shown on page)
+- Radiance cascades: Sannikov 2023, Path of Exile 2 uses it for screen-space illumination (game claim not re-checked). Never submitted to a journal (README says it uses the JCGT template but was not published there); PDF on GitHub (https://github.com/Raikiri/RadianceCascadesPaper). `verified (full text)` (repo README read 2026-11-07; the draft PDF read in full 2026-11-23, see [entry](research-siggraph-2019-2023.md#radiance-cascades-sannikov))
 - Holographic Radiance Cascades for 2D GI. Freeman, Sannikov, Margel. arXiv 2505.02041, submitted 4 May 2025, 9 pages. Claimed visually indistinguishable from 2D reference; 1.85 ms at 512x512 and 7.67 ms at 1024x1024 on an RTX 3080 Laptop GPU. 2D only. `verified (abstract/landing page)`
 - Split Radiance Cascades: real-time GI via sparse radiance probes. Freeman, Sannikov, Pitt-Francis. arXiv 2607.20384, v1 22 Jul 2026, v2 11 Oct 2026, 13 pages. Extends RC to 3D world space with sparse hashmap probes plus "ray splitting". ID and date confirmed to exist. `verified (abstract/landing page)`
-- Surfel GI: EA SEED "Global Illumination Based on Surfels", SIGGRAPH 2021 (Halen, Wright et al.), used in Frostbite. `unverified`
+- Surfel GI: EA SEED "Global Illumination Based on Surfels", SIGGRAPH 2021 (Halen, Hayward, Brinck, Bei; base algorithm by Stachowiak), used in Frostbite. `verified (full text)` (speaker notes read 2026-11-23, see [entry](research-siggraph-2019-2023.md#gibs-surfels-2021); authors corrected)
 - Neural radiance caching: Müller et al. "Real-time Neural Radiance Caching for Path Tracing", SIGGRAPH 2021. Needs tensor-core-class hardware for real time. `unverified`
 
 Sources (primary):
@@ -230,7 +230,7 @@ Open risks / measure:
 ## Source reliability summary
 - Verified (first pass): Khronos PBR Neutral README.
 - Verified (2026-11-07 pass, abstract/landing level unless noted): all bibliographic entries in the Verification pass section below. Full text opened only for the Vulkan refpages and the FSR 2 page. Treat design claims (state-of-the-art bullets, byte rates, hardware lists) as still `unverified` unless a source line above says otherwise.
-- Still unverified: Weidlich-Wilkie, Karis TAA, Wihlidal, Engel, Schied-Dachsbacher, Lumen/surfel/NRC, UE docs, NRD, Narkowicz, VK_EXT_hdr_metadata. JCGT page fetches returned empty twice; JCGT entries were confirmed via search summaries instead.
+- Still unverified: Weidlich-Wilkie, Karis TAA, Wihlidal, Engel, Schied-Dachsbacher, Lumen 2022, NRC, UE docs, NRD, Narkowicz, VK_EXT_hdr_metadata. JCGT page fetches returned empty twice; JCGT entries were confirmed via search summaries instead.
 
 ## Verification pass (2026-11-07)
 
@@ -238,10 +238,10 @@ Level key: full = page opened and read; abstract = landing page or abstract (fet
 
 | Source | Status | URL |
 |---|---|---|
-| Nanite deep dive (Karis, Stubbe, Wihlidal) | abstract | https://advances.realtimerendering.com/s2021/index.html |
+| Nanite deep dive (Karis, Stubbe, Wihlidal) | full (2026-11-23) | https://advances.realtimerendering.com/s2021/index.html |
 | FrameGraph (O'Donnell only; author corrected) | abstract | https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in |
 | DDGI (Majercik et al.) | abstract (search) | https://research.nvidia.com/publication/2019-05_dynamic-diffuse-global-illumination-ray-traced-irradiance-fields |
-| Radiance Cascades (Sannikov) | abstract (repo README) | https://github.com/Raikiri/RadianceCascadesPaper |
+| Radiance Cascades (Sannikov) | full (draft PDF, 2026-11-23) | https://github.com/Raikiri/RadianceCascadesPaper |
 | Holographic RC, arXiv 2505.02041 | abstract (fetched) | https://arxiv.org/abs/2505.02041 |
 | Split RC, arXiv 2607.20384 (exists, 22 Jul 2026) | abstract (fetched) | https://arxiv.org/abs/2607.20384 |
 | WBOIT (McGuire, Bavoil) | abstract (search) | https://jcgt.org/published/0002/02/09/ |
@@ -263,4 +263,4 @@ Level key: full = page opened and read; abstract = landing page or abstract (fet
 
 Corrections made: FrameGraph is a single-speaker talk (O'Donnell); MBOIT is PACMCGIT 1(1) presented at I3D 2018, not HPG; Kuth VMV 2024 / best-paper claim not confirmed (arXiv only); Mlakar is CGF 43(1) and its "laced wires" claim is unconfirmed; mesh-shader GPU support list is not on the Vulkan page; ReSTIR GI authors are Ouyang, Liu, Kettunen, Pharr, Pantaleoni.
 
-Not verified: all state-of-the-art design claims (Nanite bytes per triangle, Frostbite aliasing savings, etc.), since slide decks and PDFs were not opened; JCGT hosts returned empty pages so JCGT entries rest on search summaries; sources listed under "Still unverified" above.
+Not verified: all state-of-the-art design claims (Nanite bytes per triangle, Frostbite aliasing savings, etc.), since slide decks and PDFs were not opened (the Nanite figures were later confirmed, see section 2); JCGT hosts returned empty pages so JCGT entries rest on search summaries; sources listed under "Still unverified" above.

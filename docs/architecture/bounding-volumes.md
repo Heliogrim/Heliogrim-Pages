@@ -142,3 +142,5 @@ Tile-based navmeshes (Detour-style tile cache with obstacles) already rebuild on
 - Design review (Gemini, raw): [sources/bounding-volumes-gemini-review.md](sources/bounding-volumes-gemini-review.md)
 - Existing bounds: `src/Engine.Common/Math/Bounding.hpp`, `src/Engine.Graphics/Aabb.hpp`, `src/Engine.Graphics/Geometry/Sphere.hpp`
 - Related: [Audio and DSP (exploration)](audio-dsp.md), [Actor system (exploration)](actor-system.md)
+- Tight enclosing cages as cooked conservative bounds: PR-Cage, SIGGRAPH 2026 ([source](../plan/sources/research-siggraph-2026.md#p3811300))
+- Carved sphere bounds for SDF and CSG zones: Sphere Carving, SIGGRAPH 2025 ([source](../plan/sources/research-siggraph-2022-2025.md#sphere-carving))

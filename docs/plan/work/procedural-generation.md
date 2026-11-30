@@ -49,10 +49,12 @@ Placement: `Engine.World.Procedural/{Generator,CellSeed,PointSet,GenCache}`, `En
 
 ### W33.3 Erosion bake in the worker role · execute · after W33.2, W27.2, W58.2
 
+- **Inputs**: [geotransport](../sources/research-siggraph-2026.md#p3811336), [multi-scale amplification](../sources/research-siggraph-2019-2023.md#p3658200); the spike measures each alone and chained. Output includes a drainage or flow map for S32.
 - **Done when**: an eroded 10 km² terrain bakes and loads as tiles.
 
 ### W33.4 Roads and structures · execute · after W33.2, W28.2
 
+- **Inputs**: rivers as a spline network beside roads ([rivers](../sources/research-siggraph-2019-2023.md#p3618350), QSG.19), seeded from drainage area above a threshold after pit filling (Peytavie 2019, [terrain hydrology](../sources/research-open-topics.md#terrain-hydrology)); example-driven structure layouts ([graph grammars](../sources/research-siggraph-2019-2023.md#p3592119), patent pending).
 - **Done when**: a road network generates across cells and deforms terrain through the op log.
 
 ### W33.5 Graph authoring through the S47 compiler · execute · after W47.3, W33.2

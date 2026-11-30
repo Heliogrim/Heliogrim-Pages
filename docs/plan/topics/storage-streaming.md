@@ -21,7 +21,7 @@
 - Windows IOCP and overlapped IO need sector-aligned unbuffered reads; io_uring is the Linux analogue for servers.
 - Virtual textures (Mittring 2008, Barrett 2008, van Waveren 2009; unverified): feedback-driven page requests, per-frame upload budget, LRU or clock eviction, a pinned low-mip fallback.
 - mmap as a primary path is argued against (Crotty et al. CIDR 2022, unverified): page faults stall the faulting thread, which on a fiber worker stalls every fiber on it.
-- Compression: Oodle (commercial, vendor-stated numbers only), zstd and LZ4 (zstd README table verified: lzbench on Silesia, i7-9700K; zstd 1.5.7 level 1 about 1550 MB/s decompress at ratio 2.9, LZ4 about 3850 MB/s at ratio 2.1), GDeflate (DirectStorage PC README confirms GPU decompression; numbers unverified). Measure on our own assets regardless.
+- Compression: Oodle (commercial, vendor-stated numbers only), zstd and LZ4 (zstd README table verified: lzbench on Silesia, i7-9700K; zstd 1.5.7 level 1 about 1550 MB/s decompress at ratio 2.9, LZ4 about 3850 MB/s at ratio 2.1), GDeflate (DirectStorage PC README confirms GPU decompression; numbers unverified). Measure on our own assets regardless. Geometry pages may want a separate LZ-shaped disk format ([Nanite](../sources/research-siggraph-2019-2023.md#nanite-deep-dive)).
 - Large-world coordinates (verified, UE5 docs): double on CPU, camera-relative "translated world space" early so shaders use floats; the old 256k tile-plus-offset scheme lost precision at tile boundaries.
 
 ## Guidance

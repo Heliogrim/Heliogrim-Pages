@@ -1,8 +1,8 @@
 # Fibers and Workers
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), 2026-11-16; worker setup, submission, lanes, the worker loop, park and wake, limits and tests re-checked at [`fd5affa5`](https://github.com/Heliogrim/Heliogrim-Engine/tree/fd5affa5b5d9fcb81dafbb1b8ef3fbeedfb87fab), 2026-11-19
-**Modules**: `Engine.Scheduler` ([`CompScheduler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/CompScheduler.cpp), [`Process/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Process/Schedule.cpp), [`Worker/Worker`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Worker/Worker.cpp), [`Fiber/Fiber`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Fiber/Fiber.cpp), [`Fiber/FiberPool`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Fiber/FiberPool.cpp), [`Fiber/Park`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Fiber/Park.cpp), [`Task/Task`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Task/Task.hpp))
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16; worker setup, submission, lanes, the worker loop, park and wake, limits and tests re-checked at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), 2026-11-19
+**Modules**: `Engine.Scheduler` ([`CompScheduler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/CompScheduler.cpp), [`Process/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Process/Schedule.cpp), [`Worker/Worker`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Worker/Worker.cpp), [`Fiber/Fiber`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Fiber.cpp), [`Fiber/FiberPool`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/FiberPool.cpp), [`Fiber/Park`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Park.cpp), [`Task/Task`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Task/Task.hpp))
 **Related**: [worker policy design](../../architecture/worker-policy-design.md) (PR [#181](https://github.com/Heliogrim/Heliogrim-Engine/pull/181)), [waitables design](../../architecture/scheduler-waitable-design.md) section 6.2 (the park handshake), [lane policy design](../../architecture/lane-policy-design.md) (PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208)), [lanes and priority](lanes.md), [fiber scheduler exploration](../../architecture/fiber-scheduler-exploration.md)
 
 How a task gets from `exec` onto a worker, what the worker does with the fiber afterwards, and how idle workers park and wake. Part of the [fiber scheduler](index.md); waiting on things is on the [waitables page](waitables.md), the frame stages on the [task graph page](task-graph.md).
@@ -108,7 +108,7 @@ const_cast<ptr<task::TaskDelegate>>(task_)->lane() = Lane::eFrame;
 
 ## The worker loop
 
-`Worker::handle` ([`Worker.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/fd5affa5b5d9fcb81dafbb1b8ef3fbeedfb87fab/src/Engine.Scheduler/Worker/Worker.cpp)) is the whole worker. Trimmed to the essentials (asserts and the debug hook removed):
+`Worker::handle` ([`Worker.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Worker/Worker.cpp)) is the whole worker. Trimmed to the essentials (asserts and the debug hook removed):
 
 ```cpp
 while (not worker->_interrupt.load(std::memory_order::acquire)) [[likely]] {
@@ -188,7 +188,7 @@ Both re-queue paths (here and in `unpark`) use `pushBoostable(task, fiber->boost
 
 ## Park and wake
 
-Idle workers park in the kernel on `Schedule::_pushEpoch` with `WaitOnAddress`. The rules from the worker policy design, as built in [`Schedule.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/fd5affa5b5d9fcb81dafbb1b8ef3fbeedfb87fab/src/Engine.Scheduler/Process/Schedule.cpp):
+Idle workers park in the kernel on `Schedule::_pushEpoch` with `WaitOnAddress`. The rules from the worker policy design, as built in [`Schedule.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/Schedule.cpp):
 
 ```cpp
 bool Schedule::push(const non_owning_rptr<const task::TaskDelegate> task_) {
@@ -265,7 +265,7 @@ Tests (`Heliogrim-Engine.Scheduler.Test`):
 - `Park.cpp`: `fiber::self::current()` on threads and in tasks, the two orders of the park handshake (`UnparkBeforeWorkerParkedRunsOnce`, `UnparkAfterWorkerParkedRunsOnce`), plain yield still reschedules.
 - `Cancellation.cpp`, `test.cpp` (`RuntimeTest.PrioritySorting`: Interactive before Background with one worker).
 - Lane policy tests (`LanePolicy.cpp`, `LaneResolution.cpp`, `LaneSlice.cpp`, `LaneBoost.cpp`) are listed on [lanes](lanes.md#verification).
-- Model: [`Process/Schedule.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/fd5affa5b5d9fcb81dafbb1b8ef3fbeedfb87fab/src/Engine.Scheduler/Process/Schedule.tla) + `.cfg` covers push, pop with floor, Frame and reserve claim, leave, roll, epoch, bounded park, cascade and stop, with a Frame and one lower lane. Safety and the drain liveness pass at 2 workers. Any change to the order "load epoch, pop, wait" or to who wakes on push must be re-checked there; the eight mutations in its header (among them epoch loaded after the pop, no wake in `wakeAll`, no cascade) must still fail, except (g), which passes by design.
+- Model: [`Process/Schedule.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/Schedule.tla) + `.cfg` covers push, pop with floor, Frame and reserve claim, leave, roll, epoch, bounded park, cascade and stop, with a Frame and one lower lane. Safety and the drain liveness pass at 2 workers. Any change to the order "load epoch, pop, wait" or to who wakes on push must be re-checked there; the eight mutations in its header (among them epoch loaded after the pop, no wake in `wakeAll`, no cascade) must still fail, except (g), which passes by design.
 
 Tests boot a minimal engine (`TestSchedulerEngine.hpp`, `structuredRuntimeTest`) because the free `exec` functions and futures go through `Engine::getEngine()`.
 

@@ -4,7 +4,7 @@
 
 **Origin**: owner conversation 2026-11-14. The owner walked through one tick as intended and asked for a data-dependency graph, research on how other engines structure their loop, the stages not modelled yet (animation and IK, network send and replication, audio in detail), and whether nodes can be skipped under overload to keep the simulation interval.
 
-## 1. The frame today (checked on `feat/wip` `bf9a8a11`, 2026-11-14)
+## 1. The frame today (checked on `feat/wip` `37eb8c5e`, 2026-11-14)
 
 Seventeen stages, one strict chain (task graph design 8). All lanes critical except the two actor physics callback stages. Stubs: the three actor tick stages and both callback stages (`// TODO: Tick actor`).
 

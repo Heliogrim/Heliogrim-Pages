@@ -7,7 +7,7 @@
 
 | Existing page | What it already settles | Still open or in tension |
 |---|---|---|
-| [Render graph system page](../../systems/render-graph.md) | Placeholder only | W14.0 writes the "as is" page before the v2 design |
+| [Render graph system page](../../systems/render-graph.md) | The "as is" graph (W14.0, verified on `master` `67dfe30b`): lifecycle, symbols, semaphore chain, limits, and what v2 keeps | Whether `Diverge`, `Converge`, `Selector` and `Bin` survive for data-dependent paths (W14.1) |
 | [Engine vision note](../vision.md) and memory (2026-10-31) | Double world positions and camera-relative rendering are required by the MMO target; float ulp at 10 km is about 1 mm (jitter claim overstated) | Rebasing threshold decided by measurement, not by the claim |
 | [Bounding volumes exploration](../../architecture/bounding-volumes.md) | Options for CPU spatial queries | GPU culling owns its own bounds; CPU bounds stay for picking (S44) and interest |
 | [Actor archetypes design](../../architecture/actor-archetypes-design.md) | Scene mirror from archetype components | The render scene becomes GPU tables fed by the mirror |
@@ -48,10 +48,11 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 ## Work chunks
 
-### W14.0 Write the render graph "as is" system page · explore · ready
+### W14.0 Write the render graph "as is" system page · explore · done 2026-11-24
 
 - **Goal**: read `Engine.Graphics.RenderGraph` and `.Compile`, the subpass implementations and `VkRCmdTranslator`; describe the lifecycle with source links; list what v2 keeps.
 - **Output**: `systems/render-graph.md` filled from the template.
+- **Result**: [Render graph system page](../../systems/render-graph.md), first written 2026-11-16 against `a7252c7f`, re-verified on `master` `67dfe30b` (the modules conversion moved `RenderTarget` to `Engine.Graphics.Render`, `Graphics` to `Engine.Graphics.Core` and `SubPass` to `Engine.Graphics.RenderGraph`; behaviour unchanged). New section [What v2 keeps](../../systems/render-graph.md#what-v2-keeps): keep the compile/runtime split, gather-before-record phases, resource descriptions, imported targets, the command buffer and translator, the renderer registry; replace links and visitors, the semaphore chain, per-pass fence waits, pass-owned textures; delete the `rep` adapter; open for W14.1: the data-dependent node types. No engine change.
 
 ### W07.1 Large-world coordinates design · design · ready
 
@@ -64,16 +65,19 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 - **Done when**: a test world 100 km from the origin renders without jitter; transforms fold translation in double; `Engine.Math` is its own bundle.
 
-### W14.1 Render graph v2 design · design · after W14.0, W11.2 (interface shape)
+### W14.1 Render graph v2 design · design · done 2026-11-25
 
 - **Goal**: declaration API, compile and cache, barrier derivation with synchronization2, aliasing, queue assignment, fiber recording, editor versus game composition fragments.
 - **Output**: `architecture/render-graph-v2-design.md`; plan.
 - **Questions**: Q14.1, Q14.2.
+- **Result**: [Render graph v2 design](../../architecture/render-graph-v2-design.md), accepted by the owner 2026-11-25 after a builder check and a review of design and plan. Owner decisions in the design and the [exploration](../../architecture/rendering-composition-exploration.md): Q14.3 to Q14.11 and Q15.4 (blocks in declarative C++, shape hysteresis, settings recompile, switches one-of with diverge zones, release delay, reorder-only optimiser, material outputs as own resource set, channel packing designed but off, dynamic rendering after a benchmark, side-by-side migration with a legacy rename). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-25-render-graph-v2.md` (22 tasks: legacy split, device-free core with next-generation fixtures, Accel storage access, device layer, migration, measurements).
+- **Owner input (2026-11-24)**: the owner's picture of the whole rendering system is recorded in [Rendering composition](../../architecture/rendering-composition-exploration.md): engine shape, effect blocks and materials feed one demand-driven graph that owns resources and gets an optimiser step. Proposed for this chunk, not confirmed: block format, [demand flow](../../architecture/rendering-composition-exploration.md#demand-flow-proposal), [resources](../../architecture/rendering-composition-exploration.md#resources-and-intermediates-proposal), [optimiser](../../architecture/rendering-composition-exploration.md#optimiser-proposal); follow-up questions Q14.3 to Q14.8 are [listed there](../../architecture/rendering-composition-exploration.md#open-questions-for-the-owner).
 
-### W14.2 Implement render graph v2 and migrate existing passes · execute · after W14.1, W11.3
+### W14.2 Implement render graph v2 and migrate existing passes · execute · ready (W14.1 and W11.3 done)
 
 - **Also (from W11.2, 2026-11-16)**: delete the `rep` symbol adapter of [Accel Lang design 7.8](../../architecture/accel-lang-design.md#78-what-is-removed); resource binding moves to interface string ids.
 - **Done when**: the existing passes run as declarations; validation layer reports no synchronisation errors; transient memory drops measurably.
+- **Owner input (2026-11-24)**: the graph allocates its own resources with a stable, delayed release; the two-generation cache that already exists is unwired, see the [reality check](../../architecture/rendering-composition-exploration.md#current-code-reality-check). BRDF-IBL is the owner's example of a block that is skipped when no material uses it.
 
 ### W15.0 Decide the GPU minimum spec · explore · ready
 
@@ -84,7 +88,8 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 - **Goal**: GPU tables and upload rings, culling pipeline, visibility buffer, classification and resolve (geometry-effect variants before the visibility pass, Q15.2), bindless set, the mirror's dirty tracking, feedback buffer slot for S17.
 - **Output**: `architecture/gpu-driven-design.md`; plan.
-- **Questions**: Q15.2, Q15.3.
+- **Questions**: Q15.2, Q15.3 (recommended: 2x32 until S18 stage 3, then one 64-bit target per QSG.16; see [visibility buffer](../sources/research-open-topics.md#visibility-buffer)).
+- **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement; intermediates such as the G-buffer belong to the system. See [layers](../../architecture/rendering-composition-exploration.md#layers-proposal) and the open Q15.4 (one render path or several) under [open questions](../../architecture/rendering-composition-exploration.md#open-questions-for-the-owner).
 
 ### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W14.2, W07.2, W11.5 (B6)
 
@@ -104,9 +109,9 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 | Q07.2 | Per-region offset first; the Jolt double-precision build is evaluated in W34.0. |
 | Q14.1 | Hint-only in the render graph v2 that W14.2 implements: passes declare queue affinity and the graph derives the barriers, but everything submits on the graphics queue. Async compute is enabled after a measurement, with no API change. Intended async-compute work once enabled: GI probe updates, SSAO and SSR denoise, particle simulation, next-frame cluster culling, VSM page allocation, froxel integration, light culling and atmosphere LUTs, overlapped with the shadow and depth passes that leave ALUs idle. |
 | Q14.2 | One primary command buffer per pass, recorded in parallel on fibers and submitted in graph order. Secondaries only if a single pass needs parallel recording inside one render pass instance, which dynamic rendering makes rare. |
-| Q15.3 | Visibility buffer as 2x32 for the hardware raster path; the 64-bit atomic path arrives with the software rasteriser in S18. |
+| Q15.3 | Visibility buffer as 2x32 for the hardware raster path; the 64-bit atomic path arrives with the software rasteriser in S18. Conflict: Nanite writes 64-bit atomics from both raster paths; how the S18 hardware path writes the 64-bit target is open (QSG.16), the [thesis](../sources/research-siggraph-2019-2023.md#msc-hybrid-raster-vulkan) used fragment-shader atomics into the same storage buffer; see [conflicts](../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan). |
 
-| Q15.2 | Resolve the visibility buffer into a thin G-buffer through material-classified resolve passes; transparency and exotic BRDFs forward. Two additions from the owner: materials with tessellation, displacement or other geometry effects need a separate geometry variant that runs before the visibility buffer is written; and W16.1 analyses whether materials can be merged, up to uber-shaders per material class, to cut control and dispatch overhead in the resolve. |
+| Q15.2 | Resolve the visibility buffer into a thin G-buffer through material-classified resolve passes; transparency and exotic BRDFs forward. Two additions from the owner: materials with tessellation, displacement or other geometry effects need a separate geometry variant that runs before the visibility buffer is written; and W16.1 analyses whether materials can be merged, up to uber-shaders per material class, to cut control and dispatch overhead in the resolve. Counter-evidence for the merge analysis: [TLOU2](../sources/research-siggraph-2019-2023.md#tlou2-tech-art) kept one G-buffer shader per material and de-duplicated only depth and shadow. |
 
 ## Questions for the owner
 

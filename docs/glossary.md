@@ -48,6 +48,9 @@ Cascade (shadow)
 Cell
 :   The unit of streaming, persistence and server ownership in the world partition: a fixed-size leaf (256 m to start) under a quadtree, as a 2D column with optional authored *height layers* (Q40.1, Q40.2).
 
+CJK
+:   Chinese, Japanese and Korean scripts. Typing them needs an *IME*, a candidate window placed next to the caret, and glyph coverage and shaping from the text service (W42.3), so full CJK input waits for W42.3; uikit text fields ship the composition hook first (W43.8).
+
 Comb filtering
 :   The hollow, metallic sound of a signal summed with a delayed copy of itself; the symptom *delay compensation* prevents.
 
@@ -120,6 +123,9 @@ Hysteresis
 
 Horizon (volumetrics)
 :   The distance to which fog and clouds are modelled, 32 km; beyond the *froxel* far plane it uses analytic, not voxelised, scattering (Q21.1).
+
+IME
+:   Input Method Editor: the OS component that turns several key presses into one character, used for *CJK* and many other scripts. While composing it sends an uncommitted composition string, which the text field shows inline, then commits the final text. Distinct from keyboard layouts, which map single keys to characters.
 
 IR / IL
 :   Intermediate representation or intermediate language: the compiler's in-between form between source and target code, built so passes can analyse and rewrite it. See *IR (accel)* for the shader compiler's own IR; *SPIR-V* is the IL it emits.

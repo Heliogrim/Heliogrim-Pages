@@ -203,3 +203,80 @@ Findings:
 
 Not measured: refill stalls from fiber-driven submission, more than one device, the SATA SSD and HDDs.
 
+
+## 7. Crash-Safe Package Commits (W03.8, 2026-11-26)
+
+**Status**: explored in an autonomous run; the recommendation below awaits the owner. Issue [#234](https://github.com/Heliogrim/Heliogrim-Engine/issues/234). Decisions, fable validations (V1 on the method, V2 on the recommendation) and the run ledger: engine worktree `crash-safe-commits`, `.superpowers/sdd/2026-11-26-crash-safe-commits/`.
+
+### 7.1 Today's commit
+
+`commit_package_changes` (`Engine.Storage.Package/Processor.cpp`) runs when a package mutation is released. It reads the whole content region into memory, rewrites every archive in place from the first one, writes index, header and tail, re-reads the whole file for the footer crc32, writes the footer, and trims. So a commit is already O(package) in reads, writes and memory, whatever the size of the change. No blob ever calls `FlushFileBuffers`, so even a finished commit is not safe against power loss.
+
+### 7.2 Method
+
+A standalone spike (`/O2`, Win32 and zlib) reproduces the IO pattern of each candidate. It does not run the engine code. Spike source: engine checkout `docs/superpowers/spikes/w03-8-crash-safe-commits/` (untracked). Ryzen 9 5900X, 32 GB, Windows 11 26300. Drives: C: Samsung 970 NVMe with NTFS, and X: WDC SATA SSD with ReFS. The X: numbers mix device and filesystem. Reads are unbuffered (package reads are unbuffered since Q03.7), in 1 MiB chunks at queue depth 1. Writes are buffered. Archives are 64 KiB. The change is either one archive or 10 % of them. Numbers are medians of 5 runs (3 at 4 GiB). The headline metric is the flushed total: the time until the commit is durable.
+
+Candidates: **in place** (today), **backup** (copy the package to `.bak`, then in place), **replace** (stream into a sibling temp file, flush, rename over the package), **clone** (replace, but unchanged archives are block-cloned on ReFS), **flip** (append the changed archives and a new index, flush, then write the other of two 4 KiB header slots, each with sequence number, index crc and its own crc, and flush again).
+
+### 7.3 Kill test
+
+A child process commits a 4 MiB package and terminates itself before write step k, for every k. The parent reopens and classifies the file as the old state, the new state or corrupt. In the "torn" variant only the first 16 bytes of the killed write land.
+
+| Candidate | Kill points | Corrupt | Torn: corrupt |
+|---|---|---|---|
+| in place | 8 | 4 | 4 |
+| backup | 9 | 4 (the `.bak` holds the old state, but open has no fallback) | 4 |
+| replace | 9 | 0 | 0 |
+| flip | 5 | 0 | 0 (the older slot is picked) |
+| clone (X:) | 9 | 0 | |
+
+A kill keeps the OS cache, so this checks the order of the steps and the open's old-or-new pick. It says nothing about power loss: unflushed writes can be lost or reordered, and some drives ignore flushes. Replace is old-or-new after power loss only if the temp file is flushed before the rename and the rename is flushed after it. Flip needs data and index flushed before the slot write. Both are argued from the write order. Per Q03.13 there is no power-loss test: power loss is assumed to tear every write sequence in flight, so the design may rely only on flushes between steps.
+
+### 7.4 Renaming over an open package
+
+| Handle holding the package | `MoveFileExW(REPLACE_EXISTING)` | POSIX rename by handle (`FileRenameInfoEx`, `REPLACE_IF_EXISTS \| POSIX_SEMANTICS`) |
+|---|---|---|
+| shares delete (`IoSystem` opens this way) | fails, access denied | works; the open reader keeps reading the old data |
+| does not share delete (`std::fstream`, as in `LfsSyncBlob`) | fails | fails, sharing violation |
+
+Same on NTFS and ReFS. Replace therefore needs the POSIX rename, and every engine handle on a package must share delete.
+
+### 7.5 Cost
+
+Flushed total in ms, one 64 KiB archive changed (in brackets: 10 % changed):
+
+| Drive | Size | in place | backup | replace | clone | flip |
+|---|---|---|---|---|---|---|
+| C: NVMe NTFS | 100 MiB | 156 (250) | 231 (463) | 149 (250) | | 10 (26) |
+| C: NVMe NTFS | 4 GiB | 10,590 (8,970) | 13,065 (12,145) | 9,590 (8,394) | | 16 (323) |
+| X: SATA ReFS | 100 MiB | 925 (789) | 810 (535) | 827 (537) | 14 (50) | 3 (29) |
+| X: SATA ReFS | 4 GiB | 22,621 (22,957) | 26,629 (28,973) | 29,107 (26,375) | 414 (2,095) | 16 (1,003) |
+
+At 1 MiB every candidate takes 2 to 18 ms. Raw rows, including the unflushed runs: `results-C.csv`, `results-X.csv` in the spike folder.
+
+- Replace costs about what today's commit costs on NVMe. It drops the 1.5 to 1.7 s crc re-read at 4 GiB, but adds the flush. On the SATA ReFS drive it is up to 29 % slower at 4 GiB. Peak disk space is twice the package.
+- The read side dominates every O(package) candidate (about 6 s of the 4 GiB commit on C: at queue depth 1). A real implementation would read deeper.
+- Flip writes only the change plus a full index (1.6 MiB for 65,536 archives at 4 GiB). Over 20 flushed 64 KiB commits on a 100 MiB package it took 5.9 to 10.2 ms each and grew the file by 104 KB per commit, to 1.02 times the live size. Dead space needs a compaction, which is itself a replace.
+- Clone is ReFS only. Most users are on NTFS, but a Dev Drive is ReFS, so it is a possible speed-up for compaction, not a strategy.
+
+### 7.6 Recommendation (proposal, owner decides)
+
+1. **All-or-nothing for every package kind.** Losing a saved package is the main risk, and replace costs no more than today's commit on NVMe.
+2. **Stage 1, no format change: replace as the only commit.**
+    - A unique temp sibling opened exclusively. Old archives are streamed in and the old footer crc is checked on the way, so damage is caught before it is rewritten. The new crc is computed over the bytes as they are written.
+    - `FlushFileBuffers` on the temp, POSIX rename by handle, flush again.
+    - If the rename fails (antivirus, indexer, a second editor, a mapped section): bounded retry, then delete the temp and report a failed save, with the original untouched. Where POSIX rename is missing (FAT, exFAT, network shares): `ReplaceFileW`, otherwise refuse the save. Never fall back to in place.
+    - Every engine handle on a package shares delete, so the `std::fstream` blob changes or goes. Storage caches drop the package after the rename, so later reads and commits do not use the old file.
+    - One log line per commit (size, bytes written, ms) feeds the stage 2 trigger.
+3. **Stage 2, format change: flip for every package that is written more than once.** Ruled (Q03.11): it is planned work, not trigger-based. Editors edit multi-GB packages (micropolygon mesh imports, terrain), saves must not wait on O(package) rewrites, and a cook updates already cooked multi-GB packages. Two header slots and per-archive crcs in the index, reserved in the next format bump (Q03.12). Compaction uses the stage 1 replace: when dead space passes 50 % of the live size, and forced for cook, export and profiling builds so they ship without dead space. Stage 1 is therefore not a stopgap: replace stays the compaction path.
+    - **Parallel saves** (from the Q03.11 ruling): saving all open edits commits the dirty packages in parallel, one commit per package at a time, so the save waits for the slowest package, not the sum of all. The design sets the concurrency limit (IO queue depth, disk space for parallel replace temps).
+4. **No block clone** for now; it is noted as a compaction speed-up on ReFS.
+5. **No backup variant.** It costs more than replace and still needs a fallback on open.
+
+### 7.7 Questions
+
+- **Q03.11**: are multi-GB packages edited incrementally in the editor (embedded binaries, re-imports), or only written whole (cook, first import)? Suggested default: yes for embedded binary data, so stage 2 follows stage 1 directly and stage 1 is the stopgap. **Ruled 2026-11-26: yes.** Multi-GB packages are edited incrementally (micropolygon mesh imports, generated and edited terrain), saving open edits must not wait long, and cooking and export update already cooked multi-GB packages. Cook, export and profiling builds force a compaction. Saving all open edits must not wait long, so dirty packages commit in parallel (7.6, item 3).
+- **Q03.12**: put the two header slots and per-archive crcs into the next package format bump (with the W01.x versioning), before stage 2 code exists? Suggested default: yes, so stage 2 needs no second migration. **Ruled 2026-11-26: yes**, as suggested.
+- **Q03.13**: run a power-loss test in a VM (forced power-off of the virtual disk) before stage 1 merges? Suggested default: no for stage 1 (the same guarantee as any temp-and-rename save), yes before stage 2. **Ruled 2026-11-26: no test at all.** Power loss is taken to tear or break every write sequence in flight: writes lost, reordered or partial, possibly with filesystem damage. The design relies only on flush ordering, so the old state stays valid until the step that switches to the new one; damage to the filesystem itself is out of scope.
+
+Not measured: HDDs, a nearly full or fragmented volume, a ReFS volume on the NVMe (to separate filesystem from device), deeper read queues, and power loss. **Engine cross-check** (V1): the real `commit_package_changes` on an `LfsSyncBlob`, RelWithDebInfo, C:, 100 MiB, one 64 KiB archive replaced, no flush: 447 to 454 ms over 5 commits. The spike's in-place model takes 121 ms (median, cold reads) for the same IO. The file was just written, so the engine's reads hit a warm cache. Most of today's cost is therefore CPU and copies (whole-package scratch buffer, `std::fstream`, crc re-read), not the device. The spike understates today's commit, so a lean replace commit should cost less than today's, not about the same. Bench: `PackageBench.DISABLED_CommitReplaceOneArchive` (set `HG_COMMIT_BENCH_DIR`) in the engine worktree, uncommitted.

@@ -212,7 +212,7 @@ Before and after, on the owner's machine, editor started and left idle on the de
 
 ## 14. Wake-up fan-out (W02.15, draft 2026-11-20)
 
-Work chunk [W02.15](../plan/work/concurrency-fibers.md), owner rulings Q02.14 and Q02.17 in the [lane policy review](lane-policy-review.md). Inputs checked against `feat/wip` `c1b79c8d`. Markers as above. Replaces the wake rules of 6.3 where they differ.
+Work chunk [W02.15](../plan/work/concurrency-fibers.md), owner rulings Q02.14 and Q02.17 in the [lane policy review](lane-policy-review.md). Inputs checked against `feat/wip` `d1bd944e`. Markers as above. Replaces the wake rules of 6.3 where they differ.
 
 ### 14.1 Intent
 
@@ -227,7 +227,7 @@ A fan-out today reaches its helpers through a chain: the worker that pops wakes 
 
 ### 14.3 Where k is known: batch tasks and `parallelFor` (**Decided** by the owner 2026-11-20 in direction; shape **Proposal**)
 
-State of `BatchTask` (checked on `feat/wip` `c1b79c8d`): `invoke()` is `_fnc(0)` with a `TODO`, `make_batch_task(fn, lane)` takes no size, nothing in the engine creates one; `CompositeSlot` counts it as one signal. A task holds exactly one fiber (`task->fiber()`), so one task object cannot run on several workers at once.
+State of `BatchTask` (checked on `feat/wip` `d1bd944e`): `invoke()` is `_fnc(0)` with a `TODO`, `make_batch_task(fn, lane)` takes no size, nothing in the engine creates one; `CompositeSlot` counts it as one signal. A task holds exactly one fiber (`task->fiber()`), so one task object cannot run on several workers at once.
 
 Owner's intent: a batch of size N runs its delegate N times, once per index `0..N-1`, in no guaranteed order, across as many workers as are free; worst case one worker runs all N. Completion is reported so the batch can be awaited later. Two forms:
 
@@ -276,7 +276,7 @@ And one fan-out shape against the FIFO: **caller participates** (`parallelFor`: 
 
 Load matters (owner): idle machines over-represent wake and park costs, the real editor and game run a full pipeline with several views and scenes, and the hot path must stay simple under that load. So each configuration runs at three loads: idle (no flood), the cooperating flood and the non-cooperating flood, on 3 and 20 workers, fan-out widths 8 and 32 (`HG_BENCH_FANOUT`), three runs each, Debug plus one RelWithDebInfo pair if it builds. Reported: fan-out pickup and completion p99, frame p99, Background throughput, futile wakes where countable; and the idle editor's busy cores for the chosen strategy. "Before" is `feat/wip` with `wakeOnFramePush` off and on. **Done when** of the chunk: pickup p99 before and after with its idle cost, the model result, the owner's acceptance.
 
-#### 14.7.1 Results (2026-11-20, spike `spike/wake-fanout` off `feat/wip` `c1b79c8d`, throwaway)
+#### 14.7.1 Results (2026-11-20, spike `spike/wake-fanout` off `feat/wip` `d1bd944e`, throwaway)
 
 Spike: a `wakeMode` knob (0 = today's cascade, 1 = direct, 2 = tree), quiet pushes in the worker loop and in `CompositeSlot::submit` (wakes after the slot lock), the takeable cascade of 14.4 rule 3, and benchmark knobs `HG_BENCH_FANOUT`, `HG_BENCH_SHAPE` (0 = push and wait, 1 = caller takes part). Scheduler tests 134/134 in mode 0. Debug, 5900X, **under load from two other agent sessions** (builds), so "idle" is not idle and absolute numbers are high; the three modes of one point run back to back, so the comparison holds. Runs: 72 planned, 63 done (the run was stopped by the host on low memory; runs 1 and 2 are complete, run 3 misses nine 3-worker points). Medians over the runs, µs unless stated.
 
@@ -307,7 +307,7 @@ Reading:
 
 **Proposal**: the tree rule (mode 2): a worker push wakes one only when the lane was empty before it, a push from outside the workers always wakes one, the cascade wakes two while takeable work remains (Q02.14's "two while queued", Q02.23 answered by measurement), quiet re-pushes, `submit` wakes after its lock. `parallelFor` takes part in its own batch. `wakeOnFramePush` goes (subsumed). Not measured: RelWithDebInfo, a quiet machine, the idle editor's busy cores (gate before merge).
 
-#### 14.7.2 Results (2026-11-23, feat/wake-fanout ef8dc894f vs feat/wip c1b79c8d, RelWithDebInfo)
+#### 14.7.2 Results (2026-11-23, feat/wake-fanout ef8dc894f vs feat/wip d1bd944e, RelWithDebInfo)
 
 72 runs, median of 3, the three variants interleaved per point. Cells: fan-out pickup p50 / p99 / frame time p99 in us, median of 3 runs; after adds wake calls per frame (sum over the frame's fan-out windows, can include unrelated wakes). Shape 0 = push and wait, 1 = caller takes part (pickup = start of the last claimed index). `(frames N)` = fewer than 2000 frames completed in the worst run.
 

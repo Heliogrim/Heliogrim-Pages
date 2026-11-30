@@ -50,6 +50,7 @@ Placement: `Engine.Graph.Ir/`, `Engine.Graph.Emit.Cpp/`, `Engine.Graph.Emit.Asl/
 
 - **Goal**: IR, validation, effects and phases, lowering, emitter contracts, interpreter, source maps, build integration.
 - **Output**: `architecture/graph-compiler-design.md`; plan (IR and interpreter first, C++ emitter second, ASL third, node programs fourth).
+- **Owner input (2026-11-24)**: the node editor is how game developers build materials: texture slots, inputs, outputs and pre-defined function nodes that state their required inputs. See [materials](../../architecture/rendering-composition-exploration.md#materials-proposal) and Q47.3 under [open questions](../../architecture/rendering-composition-exploration.md#open-questions-for-the-owner).
 
 ### W47.2 Implement IR, validation and interpreter · execute · after W47.1
 

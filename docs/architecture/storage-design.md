@@ -1,6 +1,6 @@
 # Storage (Design)
 
-**Status**: design, draft 2026-11-09. Section 1 is work chunk [W03.1](../plan/work/storage-streaming.md) (issue [#85](https://github.com/Heliogrim/Heliogrim-Engine/issues/85), absorbs [#24](https://github.com/Heliogrim/Heliogrim-Engine/issues/24)). Section 2 is work chunk [W03.3](../plan/work/storage-streaming.md) (same issue): the async request path and the IOCP backend. Builds on the [storage exploration](storage-exploration.md) and the [affine threads design](affine-thread-design.md) (sections 8, 10, 12, 14a). The implementation plans live untracked in the engine checkout (`docs/superpowers/plans/2026-11-09-resolved-stack-reuse.md`, `docs/superpowers/plans/2026-11-09-async-storage-iocp.md`).
+**Status**: design, draft 2026-11-09. Section 1 is work chunk [W03.1](../plan/work/storage-streaming.md) (issue [#85](https://github.com/Heliogrim/Heliogrim-Engine/issues/85), absorbs [#24](https://github.com/Heliogrim/Heliogrim-Engine/issues/24)). Section 2 is work chunk [W03.3](../plan/work/storage-streaming.md) (same issue): the async request path and the IOCP backend. Section 3 is work chunk [W03.8](../plan/work/storage-streaming.md) (issue [#234](https://github.com/Heliogrim/Heliogrim-Engine/issues/234)): crash-safe package commits, accepted by the owner 2026-11-26 (hardening 3.8a added on request). Builds on the [storage exploration](storage-exploration.md) and the [affine threads design](affine-thread-design.md) (sections 8, 10, 12, 14a). The implementation plans live untracked in the engine checkout (`docs/superpowers/plans/2026-11-09-resolved-stack-reuse.md`, `docs/superpowers/plans/2026-11-09-async-storage-iocp.md`).
 
 Markers: **Decided** = owner decision (the [work page](../plan/work/storage-streaming.md) Decisions table). **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 
@@ -225,7 +225,7 @@ Measurement (in the PR, not in a test): IOCP versus `BlockingBackend` throughput
 
 ### 2.10 Revalidated against the merged stack cache (2026-11-13)
 
-Checked on `feat/wip` at `027985d2`, after PR #169. Still true as written in sections 2.1 to 2.7: the `IoThread` skeleton (asserts on any key but `wake_key`, harvests 64), the unused `Dispatcher` stub, the six `todo_panic` async overloads, `StorageModule` without an IO member, the stop order in both engines (`_platform->tidy()`, then `_resources->destroy()` and `_scheduler->destroy()`), `GameEngine` never calling `_storage.setup`, `hg::async` in `Engine.Async/Future/Async.hpp`, and `StorageReadonlyArchive` reading through a `cref<Blob>`. Changes this section makes to 2.5 and the plan:
+Checked on `feat/wip` at `f67477e6`, after PR #169. Still true as written in sections 2.1 to 2.7: the `IoThread` skeleton (asserts on any key but `wake_key`, harvests 64), the unused `Dispatcher` stub, the six `todo_panic` async overloads, `StorageModule` without an IO member, the stop order in both engines (`_platform->tidy()`, then `_resources->destroy()` and `_scheduler->destroy()`), `GameEngine` never calling `_storage.setup`, `hg::async` in `Engine.Async/Future/Async.hpp`, and `StorageReadonlyArchive` reading through a `cref<Blob>`. Changes this section makes to 2.5 and the plan:
 
 - **Branch base is `feat/wip`**, where the stack cache landed; the PR targets `feat/wip`, as the W02 and W03.2 PRs did.
 - **Archive stages are already built per query** (1.9, "Cursor resources are not shared"). The archive accessor owns its `WindowedBlob` next to its `StorageReadonlyArchive` (archive base offset 0, size = linked size); the window source is the cached package's blob. There is no cached archive stage left to strip down to "offset, size, type".
@@ -237,7 +237,7 @@ Checked on `feat/wip` at `027985d2`, after PR #169. Still true as written in sec
 
 ### 2.11 As built (W03.4, 2026-11-13)
 
-Engine branch `feat/async-storage` (8 commits, [PR #180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180), merged into `feat/wip` 2026-11-16, head `f9ee8b8f`). Where the build departs from 2.2 to 2.10:
+Engine branch `feat/async-storage` (8 commits, [PR #180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180), merged into `feat/wip` 2026-11-16, head `eb5a2cb1`). Where the build departs from 2.2 to 2.10:
 
 - **`keepAlive` is `Arci<IoKeepAlive>`**, not `Arci<void>`, because an intrusive `Arci<void>` cannot exist. Callers derive from `IoKeepAlive`. The batch releases it when the batch resolves, not when each request completes.
 - **Aborted reads**: an `ERROR_OPERATION_ABORTED` that moved bytes reports `eShort` with the byte count. `eCancelled` always means zero bytes were written.
@@ -247,3 +247,338 @@ Engine branch `feat/async-storage` (8 commits, [PR #180](https://github.com/Heli
 - **Archive ranges from the package linker** are checked for overflow and against the package size; a bad range fails the query with `AccessError`.
 - **The async overloads return `Future<R, E>`**, because `hg::async` flattens the `Result`.
 - **Tests run without a live drive measurement.** The Debug, page-cached sweep flattens at 16 in flight, but that is dispatch overhead. The cap stays 64 until W03.5 measures unbuffered reads.
+
+## 3. Crash-safe package commits
+
+Work chunk [W03.8](../plan/work/storage-streaming.md) (issue [#234](https://github.com/Heliogrim/Heliogrim-Engine/issues/234)), written 2026-11-26 after the exploration ([storage exploration](storage-exploration.md) section 7) and the owner rulings Q03.11 to Q03.13. Stage 1 is copy and replace with no format change; it is executed as W03.9. Stage 2 is append and flip with a format bump; it is executed as W03.10, after W03.9 and after W01.2's versioned records (merged on `master` 2026-11-24, fixtures still open). Each execute chunk gets its own plan. Stage 1 is not a stopgap: it stays the compaction path of stage 2. The editor save flow and the cook's failure policy are deferred chunks (3.9).
+
+### 3.1 Intent
+
+- **Decided**: a commit is all-or-nothing for every package kind. After a failure, a kill or a power loss, the next open sees the old package or the new one, never a third state.
+- **Decided** (owner, 2026-11-26): a failed save never closes or crashes the process. The failure goes back to whoever asked for the save, with a reason the user can act on (free disk space, close the locking process, disable the scanner, retry later, make a backup).
+- **Decided** (owner, 2026-11-26): the edited objects in memory (editor assets, cook output) are the source of truth until a commit is durable. The storage change list is derived from them at save time, so a failed commit may drop its change list; the caller keeps its objects dirty and a retry rebuilds the change list. Storage never reports success before the new state is durable.
+- **Decided** (Q03.13): no power-loss test. Power loss is taken to tear every write sequence in flight, so the design relies only on flush ordering: the old state stays valid until the single step that switches to the new one.
+- **Non-goals**: protecting against filesystem damage itself; backups or version history (VCS owns those); block clone (noted as a compaction speed-up on ReFS, 7.6 of the exploration).
+- **Anti-goals**: an in-place fallback when the safe path is unavailable; retrying a failed flush; any `assertrt` or `panic` on a path a disk, a lock or a scanner can reach.
+
+### 3.2 Today (checked 2026-11-26, `master` `821780e01`)
+
+- `releaseStaticPackMutation` (`Engine.Storage.Boot/Action/BlobPack.cpp`) calls `commit_package_changes` (`Engine.Storage.Package/Processor.cpp`) and asserts on its result. Stage release functions return `void`; `IoMutationGuard::error_type` holds `AccessError`, `IllegalArgumentError`, `IllegalTypeError`, `std::invalid_argument`, `std::bad_alloc` and `std::runtime_error`, none of which carries a commit failure back to the caller.
+- `ExtendedStorageSystem::execMutation` holds the primary's stack lock from acquire until release has finished, and its `InvalidateOnExit` guard invalidates every cached stack over the primary after any mutation, failed ones included. Both the package and the file mutation stage reopen their objects per mutation and drop them afterwards.
+- `resolveStaticPackBlob2PackMutation` creates a new package by writing header, linker and footer straight into the empty blob, each under `assertrt`.
+- Memory-backed packages (`ByteSpanBlob` over a borrowed span) exist only in tests and boot wiring.
+- `commit_archive_changes` reads the whole content region into one scratch buffer, moves the deltas out of the linker while it applies them, and rewrites the package from offset `sizeof(PackageHeader)`. `commit_package_changes` then writes index, header and tail, re-reads the whole file for the crc32 and writes footer and trim. Several steps `assertrt`.
+- No blob flushes. `LfsSyncBlob` holds a `std::fstream`, which does not share delete; `IoSystem` opens with `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`. Mutations use `IoOpenMode::eReadWrite` (buffered) when the IO thread runs, `LfsSyncBlob` otherwise.
+- Package diagnostics use codes `STO0001` to `STO0003` (`Engine.Storage.Package/Diagnostic/Codes.hpp`).
+
+### 3.3 Commit failure as a value
+
+- **Proposal**: `CommitError` in `Engine.Storage.Package` (or `Engine.Storage.Action` if the guard must name it; builder's call) carries:
+    - `kind`: `eDiskFull`, `eLocked`, `eAccessDenied`, `eReadOnly`, `eUnsupportedVolume`, `eDamagedSource`, `eDeviceError`, `eFlushFailed`, `eUnknown`;
+    - `scope()`: `eVolume` for `eDiskFull`, `eDeviceError`, `eFlushFailed`, `eUnsupportedVolume`; `eFile` for the rest. The cook threshold (3.9) and the editor toast both read it;
+    - `path` of the package, the OS error code, `bytesNeeded` (for `eDiskFull`), the locking processes (pid and image name, best effort, see 3.5), and how long the rename was retried;
+    - a diagnostic code: new `STO0004` `package-commit-failed` with the kind as a note, or one code per kind (builder's call; numbers are frozen once published).
+- **Proposal**: stage release functions return `Result<void, CommitError>` (only the package mutation stage produces one today); `Mutation::release` returns the first error and still releases every stage below; `IoMutationGuard::error_type` gains `CommitError`, so `StorageSystem::mutate` on a package returns it. Callers that ignore it today must at least log it (builder lists them; the editor UI is W03.11).
+- **Proposal**: on any commit error the `ReadWritePackage` object is dropped from the object store as today (`invalidate`), so the next mutation reopens the untouched file. The linker is never updated before the commit has succeeded.
+- One log line per commit: package, old and new size, bytes written, ms, and the kind on failure.
+
+### 3.4 Stage 1: copy and replace
+
+Sequence for a file-backed package:
+
+1. **Plan the layout in memory.** Compute the new offset of every live archive and the new index from the linker and its deltas, without changing the linker. Estimate the new size.
+2. **Check space.** Free space on the volume below the new size plus a margin fails with `eDiskFull` and `bytesNeeded` before anything is written (`GetDiskFreeSpaceExW`). A disk-full error during the write maps to the same kind.
+3. **Open a temp sibling.** `<package>.<random>.hgtmp` in the same directory, `CREATE_NEW`, sharing read and delete. A name clash retries with a new name. Stale temps from an earlier kill are removed when a package is opened for mutation (builder's call whether also at storage start).
+4. **Stream the new package.** Header, then every live archive in order: unchanged ones copied from the old file in bounded windows (no whole-package buffer), changed ones serialized from their deltas; then index, tail and footer. The old file is read once in full; its crc32 is computed on the way and compared with the old footer, a mismatch fails with `eDamagedSource`. The new crc32 is computed over the bytes as they are written, so the re-read goes away. Every write result is checked.
+5. **Flush the temp** (`FlushFileBuffers`). A failed flush fails with `eFlushFailed`; the temp is deleted, never flushed again (PostgreSQL's fsync lesson).
+6. **Rename by handle** over the package: `SetFileInformationByHandle(FileRenameInfoEx)` with `FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS`. On a sharing violation or access denied: bounded retry (**proposal**: 5 tries over about 2 s; builder's call), then `eLocked` or `eAccessDenied`. Where POSIX semantics are not supported (FAT, exFAT, some network shares): close the temp and package handles, then `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)` once, otherwise `eUnsupportedVolume` with the old file intact. Never in place.
+7. **Flush the renamed file**, so the rename is durable. A failure here reports `eFlushFailed`, but the package on disk is already the new one; the caller must treat the save as failed and keep its objects dirty (a retry rewrites the same content).
+8. **Close.** The temp handle is closed. The package and file mutation objects are dropped as today, so no handle adoption is needed; the next access reopens the package path, which now names the new file. A file blob is spent after the swap: it releases its old handle, and its reads, writes and further replaces fail.
+
+Any failure in steps 2 to 6 deletes the temp and leaves the package untouched.
+
+- **Blob shape (proposal)**: `Blob` gets `beginReplace() -> Result<Rc<Blob>, CommitError>` and `finishReplace(mref<Rc<Blob>>) -> Result<void, CommitError>`. `IoFileBlob` and `LfsSyncBlob` implement steps 3 and 5 to 8. **My call** for the memory blob: `beginReplace` returns an owned heap blob, `finishReplace` copies the finished image into the borrowed span in one write and trims (memory packages are not durable, so there is no crash meaning; they exist only in tests and boot). So there is one commit path and the in-place code in `Processor.cpp` is deleted. Builder's call if a separate interface fits the codebase better.
+- **New packages (my call)**: creating a package goes through the same replace: the empty package image is written to a temp and renamed into place, so a kill during creation never leaves a file that is non-empty but unparsable. The three `assertrt` in `resolveStaticPackBlob2PackMutation` become `CommitError`s.
+- **Readers during a commit (my call)**: `execMutation` keeps the primary's stack lock for the whole commit, flush and rename retries included. Queries on that package wait, as they already do for today's O(package) in-place commit, so stage 1 is no regression; stage 2 cuts the wait to O(change). Dropping the lock before flush and rename is not part of this design.
+- **IO thread**: flush and rename are `IoSystem` operations, so a fiber parks instead of blocking a worker on a multi-second flush. The temp is opened read-write through `IoSystem`; writes may stay buffered (Q03.7 covers reads).
+- **Handles share delete**: the file mutation stage below still holds its handle on the old package while the package stage renames over it, so every engine handle on a package must share delete. `LfsSyncBlob` drops `std::fstream` for a native handle that shares delete (Win32 guarded per STYLE.md; POSIX `rename` plus `fsync` of file and directory). Without this the rename always fails while the sync path holds the package.
+- **Parallel commits**: commits on different packages share no lock (each holds only its primary's exclusive mutation), so save-all can run them in parallel. Peak disk use is the sum of the packages committing at once; `eDiskFull` reports the package's own need. The concurrency limit belongs to the caller (W03.11).
+
+### 3.5 Lock owners
+
+- **Deferred** (owner, 2026-11-26): not part of W03.9; the error carries kind, path and OS error. Lock owners follow in a later chunk (a Win32 support module). The earlier proposal: on `eLocked` and `eAccessDenied`, ask the Windows Restart Manager (`RmStartSession`, `RmRegisterResources`, `RmGetList`, `RmEndSession`; link `rstrtmgr`) which processes hold the package or the temp, and put pid and image name into the error. Best effort: an empty list is valid. Not on the hot path, only after the retries are spent.
+
+### 3.6 Readers and caches
+
+- An open handle keeps reading the old file after the rename (POSIX semantics, exploration 7.4). Engine queries cannot hold one across a commit, because the stack lock serialises them with the mutation; a handle outside storage (another process, a tool) can.
+- `execMutation`'s `InvalidateOnExit` already invalidates every cached stack over the primary after each mutation, so a later query opens the new file. No new invalidation code; stage 1 adds a test for it.
+
+### 3.7 Stage 2: append and flip (format bump)
+
+- **Decided** (Q03.11): planned work for every package written more than once, not trigger-based. **Decided** (Q03.12): the header slots and per-archive crcs land in this format bump, so no second migration follows.
+- **Layout v2 (proposal)**: two 4 KiB header slots at offsets 0 and 4096; content starts at 8192. A slot holds the current header fields plus `sequence` (u64), `indexOffset`, `indexSize`, `indexCrc32`, `liveBytes`, `parentCrc32` (the crc of the previous slot) and its own crc32. Each index entry gains the crc32 of its archive. The whole-file footer crc goes away for v2; open checks the chosen slot and the index crc, and an archive's crc is checked when the archive is read (builder's call whether on every read or once per open stage).
+- **Decided** (Q53.3, owner 2026-11-27): v2 reserves the signature block now, so package signing (W53.4) needs no further format bump. A slot gains `signatureOffset` and `signatureSize` (u64 each, both 0 = unsigned, covered by the slot crc). The block itself (a manifest of per-archive SHA-256 hashes plus its signature and certificate chain) lives in the content area, because a certificate chain can outgrow a 4 KiB slot. Editor commits always write 0/0; the cook writes the block after compaction. A dev build reads past an unsigned package; verification is W53.4's.
+- **Open**: read both slots, take the valid one with the higher `sequence`; neither valid is `package-malformed`. With two slots there is no quorum (TigerBeetle keeps four copies and needs a read quorum against misdirected reads); a misdirected read that hides the newer slot falls back to the older state. Accepted.
+- **Commit**: append changed archives and the new index at the end; meta and compression data stay where they are (nothing in the code changes them today; their offsets go into the slot), and only compaction rewrites them; flush, write the slot not in use with `sequence + 1`, flush. A torn slot write fails its own crc and the other slot still names the old state. Data appended before a failed slot write is dead space; the next compaction removes it. Same failure rules as stage 1 (3.3, 3.4 steps 5 and 7).
+- **Compaction** is the stage 1 replace writing a fresh v2 file: automatic when dead space passes 50 % of `liveBytes`, and forced (**decided**, Q03.11) by cook, export and profiling builds through an explicit `compact` entry point, so shipped packages have no dead space.
+- **Migration**: v1 packages stay readable; the first commit to a v1 package is a replace that writes v2. `PackageVersion` goes to 2; readers reject anything newer (`package-newer`). The bump goes through the W01 versioning rules where they apply to package headers (builder checks [serialization and reflection](../plan/work/serialization-and-reflection.md) W01.2).
+- **Decided** (owner 2026-11-27): 4 KiB slots stay, sized to the largest common physical sector so the two slots never share one (owner drives: three report 512 B, one HDD 4096 B; a package moves between drives, so the format takes the largest). About 7.5 KiB padding per package is accepted, also for a few thousand small files (2k packages ~ 16 MiB).
+- Unbuffered reads (W03.6) and 4 KiB slots line up with the sector size; appended regions need no alignment unless a later chunk table asks for it.
+
+Layout v2 (design, planned as W03.10):
+
+```hg-diagram
+flowchart TB
+    subgraph FILE["package file v2"]
+        direction TB
+        SA["Slot A, offset 0, 4 KiB<br/>header fields, sequence<br/>indexOffset, indexSize, indexCrc32<br/>liveBytes, parentCrc32<br/>signatureOffset, signatureSize<br/>own crc32"]
+        SB["Slot B, offset 4096, 4 KiB<br/>same fields"]
+        subgraph CONTENT["content area, from offset 8192"]
+            direction TB
+            AR["archives"]
+            IX["index, one crc32 per archive"]
+            MT["meta"]
+            CD["compression data"]
+            AP["appended regions<br/>changed archives, newer indexes"]
+            SG["signature block, optional<br/>manifest, signature, certificate chain"]
+        end
+        SA --- SB --- AR --- IX --- MT --- CD --- AP --- SG
+    end
+    SA -. "indexOffset, indexSize, indexCrc32" .-> IX
+    SA -. "signatureOffset, signatureSize<br/>both 0 = unsigned" .-> SG
+    SA -. "parentCrc32 = crc of the previous slot" .-> SB
+```
+
+Append-and-flip commit and open:
+
+```hg-diagram
+flowchart TD
+    subgraph COMMIT["commit"]
+        direction TB
+        C1["append changed archives<br/>and the new index at the end"] --> C2["flush"]
+        C2 --> C3["write the slot not in use<br/>with sequence + 1"]
+        C3 --> C4["flush"]
+    end
+    subgraph OPEN["open"]
+        direction TB
+        O1["read slot A and slot B"] --> O2{"how many slots<br/>pass their crc32?"}
+        O2 -->|"both"| O3["take the higher sequence"]
+        O2 -->|"one"| O4["take that slot"]
+        O2 -->|"none"| O5["package-malformed"]
+    end
+    C3 -. "torn write fails its own crc32,<br/>the other slot still names the old state" .-> O4
+```
+
+### 3.8 Tests
+
+Stage 1, in `Engine.Storage.Package.Test` and `Engine.Storage.Test`, bad paths first:
+
+- A fault hook in the IO layer (or a failing test blob) fails each step in turn: space check, temp open, every write, flush, rename, post-rename flush. After each, the package opens with its old content (or the new one after step 7), the temp is gone, and `mutate` returns the right `CommitError` kind. No assert fires.
+- A handle without share-delete (or a second process) blocks the rename: `eLocked` after the retries, package untouched.
+- A corrupted old package (one flipped byte after open) fails with `eDamagedSource`.
+- A raw handle opened with share-delete before the commit (standing in for another process) still reads the old content; an engine query after the commit reads the new content.
+- A kill-free failure while creating a new package leaves no file (or the temp only, swept on next open).
+- Two packages committed in parallel both succeed.
+- The memory blob commit gives the same result as the file commit for the same deltas.
+- Every existing package commit test passes unchanged.
+
+Stage 2: slot choice (newer valid, newer torn, both invalid), v1 read, v1 to v2 on first commit, bytes written per commit O(change) plus index, dead space accounting and the 50 % compaction, forced compaction, an archive crc mismatch reported on read.
+
+### 3.8a Hardening
+
+- **Decided** (owner, 2026-11-26): the commit path and the package open it relies on are hardened: no undefined behaviour and no AddressSanitizer or UndefinedBehaviorSanitizer reports, as long as it costs no measurable performance.
+- **Untrusted input**: header, slot and index fields come from disk. Every offset and size is checked for overflow before it is added or multiplied (one checked-arithmetic helper, reused if `Engine.Common` has one), and every archive range is checked against the file size before it is read or copied, as the W03.4 query path already does. A failed check is `eDamagedSource` (commit) or `package-malformed` (open), never an assert.
+- **No type punning**: bytes from disk or into a packed struct go through `std::memcpy` or `std::bit_cast` of whole values, never through a cast pointer. Today's footer write (`*std::bit_cast<ptr<u64>>(footer.crc32.data()) = ...` in `Processor.cpp`) is undefined (alignment and aliasing) and is replaced. No pointer or reference to a member of a `pack(1)` struct escapes.
+- **Conversions**: `streamoff` (signed) to `size_t` and `u64` to `streamoff` conversions are checked where the value comes from disk; no silent wrap.
+- **Buffers**: the copy uses bounded windows; no span is built past its buffer; Win32 calls get lengths that fit `DWORD`, split otherwise.
+- **Verification**: the stage 1 and stage 2 tests (3.8) also pass in an AddressSanitizer plus UndefinedBehaviorSanitizer build (`-DSANITIZERS=Address;Undefined`, `cmake/Sanitizers.cmake`) with zero reports. A fuzz target in `Heliogrim.Fuzz` opens and commits mutated packages (a valid fixture with bytes flipped, sizes and offsets changed) and must end in an error value, never a crash or sanitizer report; run for a fixed budget in the sanitizer build. **Builder's call**: the fuzz budget and whether the target joins the existing structured fuzzer.
+- **Cost**: the checks are O(1) per archive and per header field, against a commit that is O(package) or O(change) in IO, so no measurable cost is expected; the commit log line (3.3) shows it. Sanitizers run only in test builds.
+
+### 3.9 Deferred chunks
+
+- **W03.11 Editor save on crash-safe commits** (after W03.9, W43.13 notifications, W45.3 asset sessions): keep assets dirty on a failed commit, the error toast with kind, path, lock owners and bytes needed, save-all committing dirty packages in parallel with a limit by IO queue depth and free disk space.
+- **W03.12 Commit failures in unattended runs** (after W03.10, W53.3 cook CLI): a failed package keeps its old state and is retried at the end of the run or by a second run; a `scope() == eVolume` error stops the run at once; file-scope errors stop it past a threshold (**proposal**: 3 in a row or 5 % of commits, a setting); any unrecovered failure ends the run as failed; cook, export and profiling builds force compaction.
+
+### 3.10 Left to the builder
+
+The exact type and file placement, the retry timing, the temp name, window sizes for the copy, how the fault hook is wired, and whether stale temps are also swept at storage start. Read deeper than queue depth 1 during the copy if measurement shows the read side dominates, as it did in the spike.
+
+### 3.11 As built (W03.9, 2026-11-27)
+
+Merged into `master` 2026-11-28 via [PR #268](https://github.com/Heliogrim/Heliogrim-Engine/pull/268) ([`7efe6d406`](https://github.com/Heliogrim/Heliogrim-Engine/commit/7efe6d40675ce23e24626a5c818d4bbce0f11f74), 11 commits): IO file ops (temp sibling, flush, rename by handle), `CommitError`, memory and file blob replace, the copy-and-replace package commit, the mutation store guard, `mutate` returning `CommitError`, editor save reporting, the commit bench, CRC-32 through zlib, and dropping CRCpp. System page: [package commits](../systems/package-commits.md).
+
+Differs from the proposal above (the code wins): the space check (3.4 step 2) uses `std::filesystem::space` with a margin of `max(1 MiB, size / 64)`, not `GetDiskFreeSpaceExW`; rename retries also cover lock violations (error 33), and a read-only target fails at once as `eReadOnly`; the by-name fallback also triggers on error 50 (not supported), not only 87; the v1 file order is header, archive content, index, tail (meta, compression data), footer.
+
+Differences from the design above:
+- Step 8: a file blob is spent after the swap (handle released, reads and writes fail with `error_invalid_handle`); it does not adopt the temp's handle. Callers reopen by path.
+- 3.5 lock owners: deferred to W03.13.
+- 3.6: a mutation drops the cached query stacks of its package right after the exclusive lock, so the by-name fallback is not blocked by a cached handle.
+- Rename retries yield the fiber (shortcut until the scheduler has a timed park); plain threads sleep.
+- Out of memory in the commit becomes `eDeviceError` instead of terminating the noexcept release.
+- 3.8a: not met. No ASan/UBSan build of this tree with clang-cl 22.1.3; fuzz targets blocked by `Integral128.hpp` specializing std traits under MSVC STL 14.52. Owner decides (D35).
+
+Tests: `Engine.IO.Dispatcher` 30, `Engine.Storage` 177, `Engine.Storage.Package` 59 (Debug); every commit builds and passes the suites it touches. Bench in 3.12.
+
+### 3.12 Platforms, hardening and throughput
+
+Written 2026-11-27 for the stage 1 branch (W03.9). Windows is implemented and tested. Linux and macOS are designed here, not implemented (W03.14, decision D32: no Linux or macOS toolchain, WSL or CI was available, and never-compiled fsync code would read as support); today their stubs fail closed with `eUnsupportedVolume`.
+
+#### Support matrix
+
+| Filesystem | Windows | Linux | macOS |
+|---|---|---|---|
+| NTFS | Supported | n/a | n/a |
+| ReFS | Best suited | n/a | n/a |
+| FAT32 | Supported with warning | Not supported | Not supported |
+| exFAT | Supported with warning | Not supported | Not supported |
+| ext4 | n/a | Supported | n/a |
+| XFS | n/a | Best suited | n/a |
+| btrfs | n/a | Best suited | n/a |
+| ZFS | n/a | Supported with warning | n/a |
+| APFS | n/a | n/a | Best suited |
+| HFS+ | n/a | n/a | Supported |
+| SMB | Supported with warning | Supported with warning | Supported with warning |
+| NFS | n/a | Supported with warning | Supported with warning |
+
+Legend: **Best suited** = atomic replace plus cheap reflink or clone for unchanged ranges (later compaction speed-up, not used by stage 1). **Supported** = atomic replace and a durable flush, no clone. **Supported with warning** = the commit runs, but durability or atomicity is weaker or unverified; the log line names the volume class. **Not supported** = fails closed with `eUnsupportedVolume`, old file intact. **n/a** = the pairing does not exist or is not a target.
+
+- NTFS and ReFS on Windows: rename by handle with POSIX semantics. ReFS is "best suited" for block clone (`FSCTL_DUPLICATE_EXTENTS`), not used yet.
+- FAT32 and exFAT on Windows: no POSIX-semantics rename, so the `MoveFileExW` fallback runs. It replaces the file but is not crash-safe (D35); hence a warning rather than "supported".
+- FAT32 and exFAT on Linux and macOS: no atomic replace guarantee (macOS drivers have no `renamex_np`, `F_FULLFSYNC` may be unsupported); fail closed.
+- ext4: dir fsync stays mandatory; `auto_da_alloc` only covers replace-via-rename and replace-via-truncate patterns, not our guarantee.
+- XFS and btrfs: reflink (`FICLONERANGE`) exists; XFS needs `reflink=1`.
+- ZFS: durability rests on the ZIL; reflink needs OpenZFS 2.2.1 or later, on by default since 2.3.0 (D36). Detect by feature probe, not by version.
+- APFS: `clonefile` exists (whole file, destination must not exist); durability needs `F_FULLFSYNC`.
+- HFS+: atomic rename, no clone.
+- SMB: server-side rename; a handle without share-delete gives a sharing violation (`eLocked`), POSIX-semantics rename is not offered, so the by-name fallback may run. Flush durability is the server's.
+- NFS: close-to-open consistency only; `ESTALE` for readers holding the replaced file; no `renameat2` flags.
+
+#### Step sequence per OS
+
+**Windows (as built)**:
+1. Open a temp sibling in the same directory, write the new package.
+2. `FlushFileBuffers(temp)`. A failure deletes the temp and is never retried.
+3. `SetFileInformationByHandle(FileRenameInfoEx)` with `FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS`; bounded retry on sharing violation or access denied.
+4. Flush the target handle, so the rename is durable.
+5. Fallback where step 3 is unsupported: close both handles, `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)` once, flush by name; otherwise `eUnsupportedVolume`.
+
+**Linux (planned)**: `open(dir, O_DIRECTORY)`; `open(tmp, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC)` in the same directory (rename needs one mount); write; `fsync(tmp)`; `rename(tmp, target)`; `fsync(dirfd)`. The directory is always fsynced (D36). A failed `fsync` aborts the commit: temp deleted, never retried on the same fd (a failed fsync may leave pages marked clean). A failed directory fsync reports `eFlushFailed` with the new file already visible (`replaced = true`).
+
+**macOS (planned)**: the same order with `fcntl(fd, F_FULLFSYNC)` on the file and plain `fsync(dirfd)` on the directory (D36). `F_FULLFSYNC` unsupported (network or FAT-like volumes) falls back to `fsync` and marks the commit weak.
+
+#### Diagrams
+
+```hg-diagram
+sequenceDiagram
+    participant C as Caller
+    participant S as StorageSystem
+    participant P as Processor
+    participant B as Blob
+    participant O as OS
+    C->>S: mutate(package, changes)
+    S->>P: commit_package_changes (stack lock held)
+    P->>P: plan layout, linker untouched
+    P->>B: beginReplace
+    B->>O: space check, create temp sibling
+    P->>B: write windows (crc on the way)
+    P->>B: finishReplace
+    B->>O: flush temp
+    B->>O: rename over target (retry if locked)
+    B->>O: flush target
+    B-->>P: ok or CommitError
+    P-->>S: result
+    S-->>C: result, cached stacks invalidated
+```
+
+```hg-diagram
+stateDiagram-v2
+    [*] --> BeforeSwap
+    BeforeSwap --> OldIntact: plan, space, write or temp flush fails
+    BeforeSwap --> OldIntact: rename locked after retries (eLocked, eAccessDenied)
+    BeforeSwap --> OldIntact: no rename support (eUnsupportedVolume)
+    BeforeSwap --> Swapped: rename ok
+    Swapped --> Durable: target flush ok
+    Swapped --> NewVisible: target flush fails (eFlushFailed, replaced=true)
+    OldIntact --> [*]: temp deleted, caller keeps objects dirty
+    NewVisible --> [*]: caller treats save as failed, retry rewrites same content
+    Durable --> [*]
+```
+
+Other kinds on the "before swap" arrow: `eDiskFull`, `eReadOnly`, `eDamagedSource`, `eDeviceError`, `eUnknown`.
+
+```hg-diagram
+flowchart TD
+    A[Commit on volume] --> B{Platform implemented?}
+    B -- Linux or macOS today --> X[eUnsupportedVolume, old file intact]
+    B -- Windows --> C{Rename by handle with POSIX semantics supported?}
+    C -- yes --> D[Replace by handle, retry on lock]
+    C -- no --> E{Close handles, MoveFileExW by name works?}
+    E -- yes --> F[Replace by name, warn: not crash-safe]
+    E -- no --> X
+    F -. query handle open .-> G[eLocked]
+```
+
+#### Hardening table
+
+Test names are from the coverage review (`7ab9b048f..876ad4702`) plus the tests added since.
+
+| Fault case | Behaviour | Test |
+|---|---|---|
+| Archive mutation over a file package (editor save path), package locked, then released | `CommitError` from the archive mutate; retry succeeds | `ArchiveMutateLockedThenSucceeds` |
+| Many packages committed in parallel | all succeed; shared context stores are locked | `ManyPackagesInParallelStress` |
+| Query on the same package during a commit | query sees old or new bytes, never a short read | `ConcurrentQueryDuringMutate` |
+| Rename locked while the commit runs on a fiber | fiber yields and retries; success once released | `MutateAsyncRetriesLockOnFiber` |
+| Runtime stopped with a commit in flight | package old or new, no hang | `StopDuringCommitLeavesOldOrNew` |
+| Bad header, index or delta shape | `eDamagedSource`, bytes untouched | `PlanRejectsBadLayout` |
+| New package routes resolve to the static mutation | no dynamic mutation over a package | `PackageRoutesResolveStatic` |
+| Memory package grows past its span | `eDiskFull`, `path` = storage name | `MemoryPackageOutgrowingSpanFailsWithDiskFull` |
+| Volume without rename by handle | by-name fallback swaps content | `ByNameFallbackSwapsContent` |
+| By-name fallback while a query handle is open | blocked (`eLocked`), old file intact | `ByNameFallbackBlockedByQueryHandle` |
+| Foreign or repeated replacement handed to `finishReplace` | rejected with an error | `FinishRejectsForeignAndRepeatedReplacement` |
+| Rename fails once, then succeeds | commit succeeds after retry | `RetryThenSuccess` |
+| Space check in a missing directory | OS error reported, not a crash | `SpaceCheckInMissingDirectoryReportsOsError` |
+| Temp sibling in a missing directory | creation fails with an error | `CreateTempSiblingInMissingDirectoryFails` |
+| Heap blob read or write out of range | bounds error | `HeapBlobBounds` |
+| Async completion fails | the failure is reported | `FailedCompletionIsReported` |
+| Short write into a real temp | target kept, no temp left | `ShortWriteIntoRealTempKeepsFileAndLeavesNoTemp` |
+| Memory versus file commit of the same deltas | identical bytes (both blob kinds) | `MemoryAndIoFileGiveSameBytes` |
+| CRC32 empty update mid-stream | running value kept (`crc32_z` with null resets it, guarded) | `Crc32` `EmptyUpdateKeepsRunningValue` |
+| CRC32 large unaligned buffer | equals the bytewise reference | `Crc32` `LargeUnalignedBufferMatchesReference` |
+
+Already covered before (see the coverage review): `EveryStepFailureKeepsOldPackage`, `LockedPackageReturnsCommitError`, `LockedAfterRetries`, `FlippedContentByteIsDamagedSource`, `FailedFileCommitLeavesNoTemp`, `ReaderHandleOldQueryNew`, `SpentAfterReplace`, `TwoPackagesInParallel`, `FlushFailureAfterSwapFollowsNewFile`.
+
+**Needs an editor or manual run** (not unit-testable): editor level save, reload and restart (`SaveLevel`, `UniverseInit`); power-loss durability; real FAT, exFAT and SMB volumes and antivirus locks; engine shutdown with a save in flight; AddressSanitizer and UndefinedBehaviorSanitizer runs (the 3.8a line is unmet on Windows, D35); an unopenable package path at startup (aborts today, follow-up issue); Linux and macOS (W03.14).
+
+#### Throughput
+
+Commit of a 100 MiB package replacing one 64 KiB archive, ReFS on a SATA SSD (about 550 MB/s), Ryzen 9 5900X, 1 MiB windows. Phases before the CRC change (warm cache; harness replay plus the real bench):
+
+| Phase | ms |
+|---|---|
+| Read old file | 15-22 |
+| CRC32, two passes (old verify, new) | 345-365 |
+| Write temp (page cache) | 20-30 |
+| `FlushFileBuffers(temp)` | 215-260 (device bound, the one unavoidable wait for a full rewrite) |
+| Flush target after rename | 0.5-5 |
+| Unexplained (real run vs harness) | 80-200 |
+
+The post-change split of the remaining time was not measured, so there is no breakdown chart for it.
+
+Bottlenecks:
+
+| Id | Where | Cost | Fix | Status |
+|---|---|---|---|---|
+| B1 | CRCpp single-slice table, two passes | ~350 of ~750 ms | zlib `crc32_z` in `Crc32::update` (same IEEE polynomial, no format change) | done |
+| B2 | read, crc, write strictly serial per window | 80-120 ms warm; read time added when cold (~190 ms est.) | double-buffer the next window | follow-up; `Blob` has no async read |
+| B3 | full flush after the complete write | 215-260 ms | none for a full rewrite | removed by stage 2 |
+| B4 | whole-file rewrite for one 64 KiB change | everything scales with file size | append and flip | stage 2 (its motivation) |
+| B5 | per-call lock and `GetFileSizeEx` in `LfsSyncBlob` | < 10 ms | skip | accepted, measured neutral |
+| B6 | unexplained 80-200 ms gap | 10-25 % | in-process phase timers in `CommitStats`, remeasure | follow-up |
+
+Window size (64 KiB to 8 MiB) and flushing in pieces were measured neutral and are not levers. An `IoFileBlob` read splits into 256 KiB requests and bounces unaligned reads (est. 10-30 ms warm); the bench only covered `LfsSyncBlob` (follow-up B7).
+
+**Measured update** (D37, RelWithDebInfo bench, ReFS on SATA SSD, 15 rounds each): median ~816 ms (733-1402) before, ~505 ms (472-565) after moving the CRC to `crc32_z`. A 30 s loop (`PackageBench.DISABLED_CommitReplaceLoop`, RelWithDebInfo, 44 rounds, warm cache) gave median 536 ms, p90 629 ms (459-1012). CRC32C was rejected because the format stores CRC-32 IEEE.
+
+**Stage 2 (append and flip)** removes B3 and B4 outright, and with them the per-file-size read, write and CRC cost of B1 and B2: a commit writes the changed archive, the index and a header slot, estimated under 20 ms (not measured). B1 still helps verification and compaction.
+
+Sources (checked 2026-11-27): [fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html), [ext4 admin guide](https://docs.kernel.org/admin-guide/ext4.html), [open(2) O_TMPFILE](https://man7.org/linux/man-pages/man2/open.2.html), [syncfs(2)](https://man7.org/linux/man-pages/man2/syncfs.2.html), [LWN: PostgreSQL's fsync() surprise](https://lwn.net/Articles/752063/), [LWN: errseq and block-layer error handling](https://lwn.net/Articles/724307/), [Rebello et al., USENIX ATC 2020](https://www.usenix.org/conference/atc20/presentation/rebello), [Pillai et al., OSDI 2014](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/pillai), [LWN: ext4 and data loss](https://lwn.net/Articles/322823/), [SQLite forum on directory sync](https://sqlite.org/forum/info/903a8f2277bf773330b0cd30d624776d12f7c9e4787f3c772e1fae8bdbc1f466), [Apple fcntl(2) man page mirror](https://keith.github.io/xcode-man-pages/fcntl.2.html), [OpenZFS block cloning commit](https://github.com/openzfs/zfs/commit/479dca51c66a731e637bd2d4f9bba01a05f9ac9f).

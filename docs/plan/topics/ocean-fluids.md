@@ -16,6 +16,8 @@
 
 - Ocean: Tessendorf 2001 spectral height field with dispersion evolved in frequency space and an inverse FFT per frame; choppy horizontal displacement; three to four cascades at different world scales; foam from the Jacobian fold detection. Gerstner sums (Fournier and Reeves 1986) are exactly evaluable on CPU and GPU with the same code. Sea of Thieves ("The Technical Art of Sea of Thieves", SIGGRAPH 2018 Talk, Ang, Catling, Cifariello Ciardi, Kozin; abstract verified) uses Tessendorf's FFT technique, not a Gerstner sum as earlier recalled; whether its ship physics samples the same field on the CPU is not stated in the abstract. Buoyancy samples hull points and applies spring, damping and displaced volume; Gerstner horizontal displacement needs an iterative inverse. Shoreline: amplitude attenuation by depth, depth-based foam and colour; boundary-aware wavelets (Jeschke et al. 2018, 2020) as a lead.
 - Fluids: FLIP (Zhu and Bridson 2005), APIC (Jiang et al. 2015), PBF (Macklin and Müller 2013), SPH survey (Koschier et al. 2019, 2022), Stable Fluids (Stam 1999), sparse grids (OpenVDB 2013, NanoVDB 2021). Real-time at scale means bounded domains and 10^5 to 10^6 particles; world water stays a height field with local inserts; gameplay queries use an analytic or low-resolution CPU field the server can evaluate too.
+- SIGGRAPH 2026 ([source](../sources/research-siggraph-2026.md), full text read 2026-11-22): only [Mixed MPM](../sources/research-siggraph-2026.md#p3811345) (Daviet, TOG 45(4) 151) is interactive: about 20 FPS for 673K sand particles two-way coupled to rigid bodies on a workstation GPU; candidate for a bounded granular region (sand, snow, mud), not in scope today. Spatiotemporal FLIP, MPM Lite and LBM-MPM are offline.
+- SIGGRAPH 2025 ([source](../sources/research-siggraph-2022-2025.md), full text read 2026-11-22): [Leapfrog Flow Maps](../sources/research-siggraph-2022-2025.md#p3731180) (TOG 44(4), CC BY 4.0) runs gas at 5.6 ms per step at 128³ on an RTX 4090, rendering included; gas only, no free surface, a quality tier over the Stable Fluids grid and first input to W31.4 together with [Cirrus](../sources/research-siggraph-2022-2025.md#p3731190) (offline, adaptive GPU grid). [Quadtree Tall Cells](../sources/research-siggraph-2022-2025.md#p3721238-3730652) is a lead for local liquid basins (W31.5).
 
 ## Guidance
 
@@ -31,7 +33,7 @@
 ### S31 Fluid dynamics
 
 - Bounded-domain GPU solver as a simulation stage of the particle system (S24): PBF liquids for splashes and small pools, a Stable-Fluids grid for smoke with a sparse brick allocator (NanoVDB-like, also useful for SDFs and fog media); surface extraction by screen-space fluid rendering or a marching-cubes pass for small volumes.
-- Local interactive water (rivers, wakes near ships): bounded 2D shallow-water grids coupled to the ocean height at their borders.
+- Local interactive water (rivers, wakes near ships): bounded 2D shallow-water grids coupled to the ocean height at their borders. River paths, width and depth come from the S33 river network ([source](../sources/research-siggraph-2019-2023.md#p3618350), QSG.19).
 - Gameplay proxy: flow and depth as low-resolution CPU fields the server evaluates; visuals are client-only.
 
 ## Done when
@@ -44,3 +46,4 @@
 - Gerstner versus direct spectral components for the authoritative layer (precision and cost per sample).
 - Cascade count and resolution for the target view distance.
 - Whether fluids ship as part of S24 or as their own bundle.
+- Whether a bounded granular region (MPM sand, snow, mud coupled to Jolt) is in scope; see [Mixed MPM](../sources/research-siggraph-2026.md#p3811345).

@@ -61,9 +61,9 @@ Placement: `Engine.Config/{ProcessRole,Capabilities}`, `Heliogrim.Roles/`, `Engi
 
 ### W53.1 Build system design · design · after W41.1, W58.1
 
-- **Goal**: descriptor, SDK export, cook, package, sign (pluggable signer and the guided CA workflow, Q53.2), module layout (static game code, DLL path for runtimes and third-party dependencies, Q53.1), CLI shape, editor UI later; the unified runtime representation per asset type and use case that the cook emits, agreed with W49.1 (format libraries stay editor-only, Q49.1).
+- **Goal**: descriptor, SDK export, cook, package, sign (pluggable signer and the guided CA workflow, Q53.2; executables by Authenticode, cooked packages by a signed content manifest, Q53.3), module layout (static game code, DLL path for runtimes and third-party dependencies, Q53.1), CLI shape, editor UI later; the unified runtime representation per asset type and use case that the cook emits, agreed with W49.1 (format libraries stay editor-only, Q49.1).
 - **Output**: `architecture/game-build-design.md`; plan.
-- **Questions**: Q53.1, Q53.2.
+- **Questions**: Q53.1, Q53.2, Q53.3.
 
 ### W53.2 Implement SDK export and the template project CI check · execute · after W53.1
 
@@ -75,6 +75,8 @@ Placement: `Engine.Config/{ProcessRole,Capabilities}`, `Heliogrim.Roles/`, `Engi
 
 ### W53.4 Signing, symbol upload, patch packages · execute · after W53.3, W06.3
 
+- **Done when**: a shipping build signs its executables and its cooked packages through the pluggable signer; a shipping runtime refuses a package whose manifest signature or archive hash does not verify, and a development build only warns.
+
 ### W53.5 Editor build UI · execute · after W53.3, W43.3
 ## Decisions (2026-11-09)
 
@@ -82,6 +84,7 @@ Placement: `Engine.Config/{ProcessRole,Capabilities}`, `Heliogrim.Roles/`, `Engi
 |---|---|
 | Q53.1 | Game modules static in shipping, DLL in development. Shipping still has to load DLLs: allocators, the C++ runtime and third-party libraries a game developer pulls in (SQLite or any other framework, tool or utility), so the module layout keeps a DLL path for dependencies even when game code links statically. |
 | Q53.2 | Signing is required at some point and is the game developer's authority: obtaining a certificate from a public CA or running an own CA is their job, the engine provides tooling and infrastructure. Default is a local certificate workflow with a pluggable signer, plus a guided user flow that leads a game developer from an unsigned build to artifacts signed with a publicly accepted CA or their own CA. |
+| Q53.3 | Decided 2026-11-27 (owner): cooked packages carry a manifest of per-archive SHA-256 hashes, signed by the Q53.2 signer (Ed25519 or an X.509 chain); the shipping runtime verifies it at mount, a development build warns. CRC32 stays the commit integrity check and is no signature. Package format v2 (W03.10) already reserves the signature block (storage design 3.7), so W53.4 needs no further format bump. |
 | Q58.1 | Plain Kubernetes probes and StatefulSets for the single shard now; an Agones mapping as an adapter later. The orchestration contract stays an adapter, so Kubernetes is the first target, not a hard dependency. |
 | Q58.2 | A Linux toolchain (clang on Ubuntu) enters CI as soon as W58.2 lands; no earlier date. |
 

@@ -99,15 +99,24 @@ nav:
           - GPU test harness: architecture/gpu-test-harness-design.md
           - Storage: architecture/storage-design.md
           - Accel Lang: architecture/accel-lang-design.md
+          - Variant and pipeline cache: architecture/pipeline-cache-design.md
+          - Render graph v2: architecture/render-graph-v2-design.md
           - Diagnostics: architecture/diagnostics-design.md
+          - Serialisation: architecture/serialization-design.md
           - Reflow and uikit runtime: architecture/uikit-design.md
           - Editor UI screens: architecture/editor-ui-design.md
+          - Module layout: architecture/module-layout-design.md
+          - C++ modules: architecture/cxx-modules-design.md
+          - Engine module access: architecture/engine-module-access-design.md
       - Explorations:
           - Actor system: architecture/actor-system.md
+          - Reactors (W02.18): architecture/reactor-design.md
+          - Reactors, game-code guide: architecture/reactor-guide.md
           - Agent and player sync: architecture/agent-sync-exploration.md
           - Audio and DSP: architecture/audio-dsp.md
           - Bounding volumes: architecture/bounding-volumes.md
           - Editor UI and UX: architecture/editor-ui-exploration.md
+          - "Uikit: editor widget review": architecture/uikit-exploration.md
           - Engine loop: architecture/engine-loop-exploration.md
           - Engine stop teardown: architecture/engine-stop-teardown-exploration.md
           - Fiber scheduler iteration: architecture/fiber-scheduler-exploration.md
@@ -115,6 +124,7 @@ nav:
           - Navmesh library fit: architecture/navigation-exploration.md
           - Observability and profiling: architecture/observability-exploration.md
           - Pointer sets: architecture/pointer-sets-exploration.md
+          - Rendering composition: architecture/rendering-composition-exploration.md
           - Scene layer and spatial index: architecture/scene-layer-exploration.md
           - Scheduler lanes and priority: architecture/lane-policy-exploration.md
           - Scripting by native codegen: architecture/scripting-native-codegen-exploration.md
@@ -129,6 +139,7 @@ nav:
           - Bounding volumes review: architecture/sources/bounding-volumes-gemini-review.md
           - Cross-object mutation: architecture/sources/actor-mutation-research.md
           - Archetype iteration: architecture/sources/archetype-iteration-research.md
+          - Reactor exploration notes: architecture/sources/reactor-exploration-notes.md
   - Battle plan:
       - plan/index.md
       - Vision: plan/vision.md
@@ -176,6 +187,11 @@ nav:
           - SPIR-V backend: plan/sources/research-spirv-backend.md
           - Simulation: plan/sources/research-simulation.md
           - Editor and quality: plan/sources/research-editor-quality.md
+          - SIGGRAPH 2026: plan/sources/research-siggraph-2026.md
+          - SIGGRAPH 2022 to 2025: plan/sources/research-siggraph-2022-2025.md
+          - SIGGRAPH 2019 to 2023: plan/sources/research-siggraph-2019-2023.md
+          - Open rendering topics: plan/sources/research-open-topics.md
+          - Editor shell prior art: plan/sources/research-editor-shell.md
       - Work packages:
           - plan/work/index.md
           - Questions for the owner: plan/work/questions.md
@@ -223,6 +239,7 @@ nav:
           - Task graph: systems/scheduler/task-graph.md
           - Reference measurements: systems/scheduler/benchmarks.md
       - Storage: systems/storage.md
+      - Package commits: systems/package-commits.md
       - Diagnostics: systems/diagnostics.md
       - Actors: systems/actors.md
       - GPU test harness: systems/gpu-test-harness.md

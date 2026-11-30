@@ -1,7 +1,7 @@
 # Accel Shader Toolchain
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4), the head of PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) (`feat/accel-ir-regions` into `feat/wip`), 2026-11-08. Not on `master` yet.
+**Verified against**: engine commit [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4), the head of PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) (`feat/accel-ir-regions` into `feat/wip`), 2026-11-08. On `master` since 2026-11-24.
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.Accel.Lang` (ASL front-end, IR, passes, GLSL emitter), `Engine.Accel.Compile` (stage composition, layout, SPIR-V), with `Engine.Accel.Pipeline`, `Engine.Accel.Effect` and `Engine.Accel.Pass` as consumers.
 **Related**: [Accel Lang topic](../../plan/topics/accel-lang.md) (battle plan S11/S12), [Accel Lang work packages](../../plan/work/accel-lang.md), issues [#78](https://github.com/Heliogrim/Heliogrim-Engine/issues/78) (migration, all stages) and [#82](https://github.com/Heliogrim/Heliogrim-Engine/issues/82) (region borrows).
 

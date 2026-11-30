@@ -1,6 +1,6 @@
 # Scheduler Lanes and Priority (Design)
 
-**Status**: design, accepted by the owner on 2026-11-18 as the starting point to iterate on (work chunk [W02.14](../plan/work/concurrency-fibers.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84)). Built on `feat/lane-policy` the same day and merged into `feat/wip` on 2026-11-19 (PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208), head `fd5affa5`); results and what changed while building are in section 15, the owner's decisions in 15.7. How it works as built: [Lanes and Priority](../systems/scheduler/lanes.md). Implements the direction of the [lane policy exploration](lane-policy-exploration.md) section 3 (agreed 2026-11-13, decision Q02.8) on top of the [worker policy](worker-policy-design.md), the [waitables](scheduler-waitable-design.md) and the [task graph](task-graph-design.md) as built.
+**Status**: design, accepted by the owner on 2026-11-18 as the starting point to iterate on (work chunk [W02.14](../plan/work/concurrency-fibers.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84)). Built on `feat/lane-policy` the same day and merged on 2026-11-19 (now on `master`) (PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208), head `3317b186`); results and what changed while building are in section 15, the owner's decisions in 15.7. How it works as built: [Lanes and Priority](../systems/scheduler/lanes.md). Implements the direction of the [lane policy exploration](lane-policy-exploration.md) section 3 (agreed 2026-11-13, decision Q02.8) on top of the [worker policy](worker-policy-design.md), the [waitables](scheduler-waitable-design.md) and the [task graph](task-graph-design.md) as built.
 
 Markers: **Decided** = owner decision (exploration or work page Decisions table). **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 
@@ -10,7 +10,7 @@ The frame is what ships. Today every task that is not a frame stage is queued as
 
 This chunk gives the scheduler three lanes by deadline, makes a task's lane follow from who spawned it, removes ageing, and adds the three mechanisms that keep the lower lanes honest without ageing: a time floor so nothing starves, cooperative slices so a busy worker returns to the frame within about a millisecond, and a wait boost so work the frame really waits for runs at frame priority.
 
-## 2. State and inputs (checked 2026-11-18 on `origin/feat/wip` `f9ee8b8f`)
+## 2. State and inputs (checked 2026-11-18 on `origin/feat/wip` `eb5a2cb1`)
 
 - `Schedule` (`Engine.Scheduler/Process/Schedule.{hpp,cpp}`): four `FifoWorkSet`s (one spin lock each), one `_queued` count, the push epoch workers park on. `pop` walks the sets downward from the worker's mask. `tick()` transfers each set one step up; its only caller is the end of `CompositePipeline::complete` (`CompositePipeline.cpp:299`).
 - `Worker::handle` pops, wakes one peer if work is left (cascade), runs the task's fiber, and re-pushes the task when the fiber yielded or was unparked in the meantime. Every worker is constructed with `TaskMask::eAll`.
