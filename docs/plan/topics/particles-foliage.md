@@ -15,7 +15,7 @@
 ## Research summary (all unverified)
 
 - Particles: Niagara and VFX Graph use fixed-capacity SoA attribute buffers, dead and alive lists, indirect dispatch and draw, bitonic or radix sort for blended particles, depth-buffer and global-SDF collisions, froxel or clustered lighting, soft particles, half-resolution rendering for overdraw-heavy effects, motion vectors for TAA. Emitter graphs compile to compute.
-- Foliage: GPU instancing with octahedral impostors; hierarchical instance culling; Nanite foliage (UE 5.x, programmable raster for masked and world-position-offset materials; assemblies and voxel far LOD in later versions, status unverified); wind as hierarchical vertex bending (Sousa, GPU Gems 3, 2007); dithered LOD cross-fade under TAA; overdraw of alpha-tested leaves dominates cost; volumetric aggregate LOD (Loubet and Neyret 2017, 2018) is research grade.
+- Foliage: GPU instancing with octahedral impostors; hierarchical instance culling; Nanite foliage (UE 5.x, programmable raster for masked and world-position-offset materials; assemblies and voxel far LOD in later versions, verified 2026-11-23 from Epic's Nanite Foliage page (Experimental) and the GDC 2024 programmable raster talk, see [far-field proxies](../sources/research-open-topics.md#far-field-proxies); Nanite 2021 lists aggregates and masked materials as unsupported and overdraw-bound, [source](../sources/research-siggraph-2019-2023.md#nanite-deep-dive)); wind as hierarchical vertex bending (Sousa, GPU Gems 3, 2007); dithered LOD cross-fade under TAA; overdraw of alpha-tested leaves dominates cost; volumetric aggregate LOD (Loubet and Neyret 2017, 2018) is research grade.
 
 ## Guidance
 

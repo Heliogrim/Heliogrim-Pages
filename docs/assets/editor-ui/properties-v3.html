@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Properties v3</title>
+<style>
+:root{--n0:#060607;--n1:#0b0b0d;--n2:#111113;--n3:#151518;--n4:#1b1b1f;--n5:#232328;--n6:#2e2e34;--n7:#3d3d44;--n8:#55555d;--n9:#75757e;--n10:#9a9aa2;--n11:#c4c4ca;--n12:#ececee;
+--ember:#ff6a1f;--frost:#5cc8ff;--frost8:#115079;--frost9:#0b3550;--ok:#3fbf7f;--warn:#f2c94c;--bad:#f0555a;--x:#f0564f;--y:#7cc24f;--z:#4a8ff0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 Inter,"IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
+h1{font-weight:300;letter-spacing:.3em;text-transform:uppercase;font-size:15px;color:var(--n12);margin:0 0 4px}
+.lead{color:var(--n9);margin:0 0 22px;max-width:980px}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--n10);font-weight:500;margin:34px 0 10px}
+.note{color:var(--n9);font-size:12px;max-width:1180px;margin:10px 0 0}.note b{color:var(--n11);font-weight:500}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#86d7ff}
+.stage{background:var(--n1);border-radius:12px;padding:22px;display:flex;gap:22px;align-items:flex-start;max-width:1500px;flex-wrap:nowrap;min-width:1460px}
+/* island */
+.isl{width:400px;background:var(--n3);border:1px solid var(--n5);border-radius:10px;overflow:visible;position:relative}
+.ih{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}
+.ih .t{color:var(--n12);font-weight:500}
+.ih .s{color:var(--n9);font-size:12px}
+.ib{margin-left:auto;display:flex;gap:2px}
+.ibtn{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--n9);cursor:pointer}
+.ibtn:hover{background:var(--n5);color:var(--n11)}
+.ibtn.on{background:var(--frost9);color:var(--frost)}
+.comp{display:flex;gap:4px;padding:0 12px 8px;flex-wrap:wrap}
+.cc{height:22px;padding:0 8px;border-radius:11px;font-size:11px;background:var(--n4);border:1px solid var(--n5);color:var(--n10);display:inline-flex;align-items:center;gap:5px}
+.cc.on{background:var(--n6);color:var(--n12);border-color:var(--n7)}
+.srch{margin:0 12px 6px;height:28px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);display:flex;align-items:center;padding:0 8px;gap:6px;color:var(--n12)}
+.srch .q{color:var(--n9)}
+.srch mark,.hl{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padding:0 1px}
+.lockbar{margin:0 12px 8px;padding:5px 8px;border-radius:6px;background:var(--frost9);color:#b3e7ff;font-size:11.5px;display:flex;gap:6px;align-items:center}
+/* sections */
+.sec{border-top:1px solid var(--n5);padding:4px 0 12px}
+.sh{display:flex;align-items:center;gap:6px;padding:8px 12px 6px;cursor:pointer;color:var(--n11);font-weight:500}
+.sh{margin:0 6px;border-radius:6px;padding-left:6px!important;transition:background .12s}
+.sh:hover,.sh.hov{background:var(--n4);color:var(--n12)}
+.sh:hover .chev,.sh.hov .chev{color:var(--n11)}
+.sh .chev{color:var(--n8);width:12px}
+.sh .cnt{margin-left:auto;font-size:11px;color:var(--n8);font-weight:400}
+.adv{display:flex;align-items:center;gap:6px;margin:6px 12px 0;padding:4px 8px;border-radius:6px;color:var(--n9);font-size:12px;cursor:pointer}
+.adv:hover{background:var(--n4)}
+/* rows */
+.r{position:relative;display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:8px;min-height:30px;padding:0 12px}
+.r+.r{margin-top:4px}
+.r label{color:var(--n10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.r label.mod{color:var(--n12)}
+.r label.mod:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--frost);flex:none}
+.rst{display:none}
+.r label .rs{margin-left:auto;color:var(--n9);font-size:11px;opacity:0;padding:0 3px;border-radius:4px}
+.r:hover label .rs,.r.hov label .rs{opacity:1}
+.r label .rs:hover{background:var(--n5);color:var(--n12)}
+.r.hov{background:rgba(255,255,255,.025);border-radius:6px}
+.f{height:28px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);display:flex;align-items:center;padding:0 8px;gap:6px;color:var(--n12);min-width:0}
+.f:hover{border-color:var(--n7);background:var(--n4)}
+.f.focus{border-color:var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.18);background:var(--n2)}
+.f.bad{border-color:var(--bad);box-shadow:0 0 0 3px rgba(240,85,90,.15)}
+.f.dis{opacity:.45}
+.f .u{margin-left:auto;color:var(--n9);font-size:11.5px}
+.f .caret{margin-left:auto;color:var(--n8)}
+.f.num{cursor:ew-resize}
+.cur{display:inline-block;width:1px;height:15px;background:var(--frost);animation:blink 1.06s steps(1) infinite;margin-left:-4px}
+@keyframes blink{50%{opacity:0}}
+.sel{background:rgba(92,200,255,.3)}
+.vec{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.ax{padding-left:0;overflow:hidden}
+.ax b{width:18px;align-self:stretch;display:grid;place-items:center;font-size:10.5px;font-weight:600;border-radius:5px 0 0 5px;margin-right:2px}
+.bx{background:rgba(240,86,79,.18);color:#ff9a95}.by{background:rgba(124,194,79,.18);color:#b5e38f}.bz{background:rgba(74,143,240,.2);color:#9cc2ff}
+.seg{display:inline-flex;min-width:0;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;gap:2px;white-space:nowrap}
+.seg span{padding:3px 10px;border-radius:5px;color:var(--n10);cursor:pointer}
+.seg.fill{display:flex}.seg.fill span{flex:1;text-align:center;padding:3px 4px}
+.seg span.on{background:var(--n6);color:var(--n12);box-shadow:0 0 0 1px var(--n7)}
+.tog{width:30px;height:16px;border-radius:8px;background:var(--n6);position:relative}
+.tog:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--n10)}
+.tog.on{background:var(--frost8)}.tog.on:after{left:16px;background:var(--frost)}
+.err{grid-column:2/3;color:#f7a3a6;font-size:11.5px;margin-top:-1px;display:flex;gap:5px}
+/* asset slot */
+.slot{display:flex;gap:10px;align-items:center;padding:6px;border-radius:8px;background:var(--n2);border:1px solid var(--n6);cursor:pointer;min-width:0}
+.slot:hover{background:var(--n4);border-color:var(--n7)}
+.pv{width:52px;height:52px;border-radius:6px;background:var(--n5);position:relative;flex:none;display:grid;place-items:center;overflow:hidden}
+.pv .ty{position:absolute;left:3px;bottom:3px;width:16px;height:16px;border-radius:4px;background:rgba(11,11,13,.8);display:grid;place-items:center}
+.sm .pv{width:36px;height:36px}
+.st{min-width:0;flex:1}
+.st .n{color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .sub{color:var(--n9);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sa{display:flex;gap:2px;flex:none}
+.slotrow{padding:0 12px}
+.slotrow+.slotrow{margin-top:6px}
+.slotlbl{color:var(--n10);font-size:12px;margin:2px 0 4px;display:flex;gap:6px}
+.slotlbl span{color:var(--n8)}
+/* popovers */
+.pop{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.6);z-index:5}
+.pk{width:360px}
+.pk .srch{margin:10px 10px 6px;background:var(--n2)}
+.pk .tabs{display:flex;gap:4px;padding:0 10px 6px}
+.pk .grp{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);padding:8px 14px 4px}
+.pi{display:flex;gap:10px;align-items:center;padding:5px 8px;margin:0 6px;border-radius:7px;cursor:pointer}
+.pi:hover{background:var(--n5)}
+.pi.act{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.pk .ft{border-top:1px solid var(--n6);padding:7px 12px;font-size:11.5px;color:var(--n9);display:flex;gap:12px;margin-top:6px}
+kbd{font:10.5px ui-monospace,Consolas,monospace;background:var(--n6);border-radius:4px;padding:1px 5px;color:var(--n11)}
+/* color + direction + curve */
+.sw{width:22px;height:20px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.cp{width:250px;padding:12px}
+.sv{height:140px;border-radius:6px;background:linear-gradient(transparent,#000),linear-gradient(90deg,#fff,#ffb36b);position:relative}
+.sv i{position:absolute;left:62%;top:14%;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0008;transform:translate(-50%,-50%)}
+.bar{height:12px;border-radius:6px;margin-top:10px;position:relative}
+.bar i{position:absolute;top:-2px;width:8px;height:16px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px #0008}
+.kel{background:linear-gradient(90deg,#ff7a1a,#ffb36b,#ffe4c4,#fff6ee,#dbe8ff,#a9c6ff)}
+.hue{background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.slider{position:relative;height:28px;display:flex;align-items:center;flex:1}
+.slider .tr{height:4px;border-radius:2px;background:var(--n6);flex:1;position:relative}
+.slider .fill{position:absolute;top:0;bottom:0;background:var(--frost8);border-radius:2px}
+.slider .h{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--n12);transform:translate(-50%,-50%);box-shadow:0 0 0 3px var(--n3)}
+.inline{display:flex;align-items:center;gap:8px;min-width:0}
+.dir{display:flex;gap:10px;align-items:center}
+.curve{height:62px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);position:relative;overflow:hidden;cursor:pointer}
+.curve:hover{border-color:var(--n7)}
+.link{color:#86d7ff;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.link:hover{text-decoration:underline}
+/* states strip */
+.states{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 22px;background:var(--n3);border:1px solid var(--n5);border-radius:10px;padding:16px 18px;max-width:1240px}
+.states .lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);margin-bottom:6px}
+.states .d{font-size:11.5px;color:var(--n9);margin-top:5px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-geo" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3z M3 5l5 3 5-3 M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-mat" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 6.5c2 1 6 1 8 0" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-dots" viewBox="0 0 16 16"><g fill="currentColor"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></g></symbol>
+<symbol id="i-find" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-open" viewBox="0 0 16 16"><path d="M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-code" viewBox="0 0 16 16"><path d="M6 4L2 8l4 4M10 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-actor" viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 14c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+</defs></svg>
+
+<h1>Properties · v3</h1>
+<p class="lead">Two property panels for one actor each, with the asset picker and the color picker open, and a strip of field states below. The asset slots reuse the tile anatomy from the asset browser: preview, type badge bottom-left, name, subline.</p>
+
+<div class="stage">
+<!-- ============ P1 : mesh actor ============ -->
+<div class="isl">
+  <div class="ih"><svg width="16" height="16" style="color:var(--n10)"><use href="#i-actor"/></svg><span class="t">Knight_01</span><span class="s">Actor</span>
+    <div class="ib"><span class="ibtn" title="Open class in IDE"><svg width="14" height="14"><use href="#i-code"/></svg></span><span class="ibtn on" title="Lock to this selection"><svg width="14" height="14"><use href="#i-lock"/></svg></span><span class="ibtn"><svg width="14" height="14"><use href="#i-dots"/></svg></span></div></div>
+  <div class="lockbar"><svg width="12" height="12"><use href="#i-lock"/></svg>Locked to Knight_01 · selection in the scene no longer changes this panel</div>
+  <div class="comp"><span class="cc">Knight_01</span><span class="cc on">◆ Body · SkinnedMesh</span><span class="cc">Sword · StaticMesh</span><span class="cc">Capsule</span><span class="cc" style="color:var(--n12);border-color:var(--n7)">+27 ▾</span><span class="cc">+ Add</span></div>
+  <div class="note" style="margin:-2px 12px 8px;font-size:11px">One row only. The rest folds into “+27”, which opens the component tree (searchable, nested by attachment) — the same search box filters it.</div>
+  <div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span>mat</span><span class="cur" style="margin-left:0"></span><span class="q" style="margin-left:auto;font-size:11px">names and values · 4 hits</span></div>
+
+  <div class="sec">
+    <div class="sh"><span class="chev">▾</span>Transform</div>
+    <div class="r hov"><label class="mod">Location<span class="rs" title="Reset X, Y, Z">↺</span></label><div class="vec">
+      <span class="f num ax"><b class="bx">X</b>12.40</span><span class="f num ax"><b class="by">Y</b>0.00</span><span class="f num ax"><b class="bz">Z</b>−3.25</span></div><span class="rst" title="Reset to default">↺</span></div>
+    <div class="r"><label>Rotation</label><div class="vec">
+      <span class="f num ax"><b class="bx">X</b>0°</span><span class="f num ax focus"><b class="by">Y</b><span class="sel">90</span><span class="cur"></span>°</span><span class="f num ax"><b class="bz">Z</b>0°</span></div></div>
+    <div class="r"><label>Scale</label><div class="vec">
+      <span class="f num ax"><b class="bx">X</b>1.0</span><span class="f num ax"><b class="by">Y</b>1.0</span><span class="f num ax"><b class="bz">Z</b>1.0</span></div><span class="rst" title="Uniform scale">🔗</span></div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="chev">▾</span>Rendering<span class="cnt">2 hits</span></div>
+    <div class="slotrow"><div class="slotlbl">Mesh</div>
+      <div class="slot"><div class="pv" style="background:radial-gradient(circle at 50% 35%,#4a4f5a,#23252b)"><svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 2c4 0 6 3 6 6s-2 5-2 5l6 4-2 8h-3l1 11h-4l-2-9-2 9H9l1-11H7L5 17l6-4s-2-2-2-5 2-6 6-6z" fill="#8d96a5"/></svg><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div>
+        <div class="st"><div class="n">SK_Knight_Body</div><div class="sub">Skinned mesh · 48.2k tris · 64 bones</div></div>
+        <div class="sa"><span class="ibtn" title="Show in asset browser"><svg width="14" height="14"><use href="#i-find"/></svg></span><span class="ibtn" title="Open in editor"><svg width="14" height="14"><use href="#i-open"/></svg></span></div></div></div>
+    <div class="slotrow"><div class="slotlbl">Materials <span>2 slots · drop an asset onto a slot</span></div>
+      <div class="slot sm" style="border-color:var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.15)"><div class="pv" style="background:radial-gradient(circle at 35% 30%,#c9ccd3,#5a5f69 60%,#2a2c31)"><span class="ty"><svg width="11" height="11" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div>
+        <div class="st"><div class="n"><span class="hl">M</span>_Steel_Worn <span style="color:var(--n8);font-size:11px">· 0 Armor</span></div><div class="sub"><span class="hl">Mat</span>erial · Content/<span class="hl">Mat</span>erials/Metal</div></div>
+        <div class="sa"><span class="ibtn"><svg width="14" height="14"><use href="#i-open"/></svg></span></div></div>
+      <div class="slot sm" style="margin-top:6px"><div class="pv" style="background:radial-gradient(circle at 35% 30%,#d9b07a,#7a5226 60%,#2c1d0f)"><span class="ty"><svg width="11" height="11" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div>
+        <div class="st"><div class="n">M_Leather_Brown <span style="color:var(--n8);font-size:11px">· 1 Straps</span></div><div class="sub"><span class="hl">Mat</span>erial instance · of M_Leather</div></div>
+        <div class="sa"><span class="ibtn"><svg width="14" height="14"><use href="#i-open"/></svg></span></div></div></div>
+    <div class="r" style="margin-top:10px"><label>Shadows</label><span class="seg fill"><span>Off</span><span>Static</span><span class="on">Dynamic</span></span></div>
+    <div class="r"><label>Visible in</label><span class="seg fill"><span class="on">Always</span><span>Editor</span><span>Hidden</span></span></div>
+    <div class="adv"><span class="chev">▸</span>Advanced · 7 more <span style="margin-left:auto;color:var(--n8)">LOD bias, bounds scale, custom depth…</span></div>
+  </div>
+
+  <div class="sec">
+    <div class="sh hov"><span class="chev">▸</span>Physics<span class="cnt">hover: lift, chevron and label brighten · 6 properties</span></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><span class="chev">▾</span>Behaviour</div>
+    <div class="r"><label>Logic</label><span class="f" title="Open in IDE" style="cursor:pointer"><svg width="13" height="13" style="color:#86d7ff;flex:none"><use href="#i-code"/></svg><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">KnightController.cpp<span style="color:var(--n8);margin-left:6px">: 42</span></span><svg width="13" height="13" style="margin-left:auto;color:var(--n9);flex:none"><use href="#i-open"/></svg></span></div>
+  </div>
+
+  <!-- asset picker popover -->
+  <div class="pop pk" style="left:392px;top:300px">
+    <div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span>steel</span><span class="cur" style="margin-left:0"></span><span class="q" style="margin-left:auto;font-size:11px">t:Material</span></div>
+    <div class="tabs"><span class="cc on">Matches 6</span><span class="cc">Recent</span><span class="cc">Used in scene</span><span class="cc">Favourites</span></div>
+    <div class="grp">Best match</div>
+    <div class="pi act"><div class="pv" style="width:40px;height:40px;background:radial-gradient(circle at 35% 30%,#c9ccd3,#5a5f69 60%,#2a2c31)"><span class="ty"><svg width="11" height="11" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div><div class="st"><div class="n">M_<span class="hl">Steel</span>_Worn</div><div class="sub">Material · Metal · used 14× · current</div></div></div>
+    <div class="pi"><div class="pv" style="width:40px;height:40px;background:radial-gradient(circle at 35% 30%,#eef1f6,#8a909b 60%,#30333a)"><span class="ty"><svg width="11" height="11" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div><div class="st"><div class="n">M_<span class="hl">Steel</span>_Polished</div><div class="sub">Material · Metal · 2.1 MB · today 14:02</div></div></div>
+    <div class="pi"><div class="pv" style="width:40px;height:40px;background:radial-gradient(circle at 35% 30%,#a7826b,#5a4030 60%,#22180f)"><span class="ty"><svg width="11" height="11" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div><div class="st"><div class="n">MI_<span class="hl">Steel</span>_Rusted</div><div class="sub">Material instance · of M_Steel_Worn</div></div></div>
+    <div class="grp">Wrong type for this slot</div>
+    <div class="pi" style="opacity:.45;cursor:not-allowed"><div class="pv" style="width:40px;height:40px;background:#6b6f78"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="st"><div class="n">SM_<span class="hl">Steel</span>Beam</div><div class="sub">Static mesh · not a material</div></div></div>
+    <div class="ft"><span><kbd>↑↓</kbd> move</span><span><kbd>Enter</kbd> assign</span><span><kbd>Alt</kbd> preview in scene</span></div>
+  </div>
+</div>
+
+<!-- ============ P2 : directional light ============ -->
+<div class="isl" style="margin-left:370px">
+  <div class="ih"><svg width="16" height="16" style="color:var(--warn)"><use href="#i-sun"/></svg><span class="t">Sun</span><span class="s">Directional light</span>
+    <div class="ib"><span class="ibtn" title="Lock to this selection"><svg width="14" height="14"><use href="#i-lock"/></svg></span><span class="ibtn"><svg width="14" height="14"><use href="#i-dots"/></svg></span></div></div>
+  <div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span class="q">Filter properties and values</span></div>
+
+  <div class="sec">
+    <div class="sh"><span class="chev">▾</span>Light</div>
+    <div class="r"><label class="mod">Color</label><span class="f" style="border-color:var(--frost)"><span class="sw" style="background:#ffe1bd"></span>5600 K<span class="u">#FFE1BD</span></span><span class="rst">↺</span></div>
+    <div class="r"><label>Intensity</label><div class="inline"><span class="f num" style="flex:1">110 000</span><span class="f" style="width:78px">lux<span class="caret">▾</span></span></div></div>
+    <div class="r"><label>Direction</label>
+      <div class="dir">
+        <svg width="64" height="64" viewBox="0 0 64 64" style="cursor:grab;flex:none">
+          <circle cx="32" cy="32" r="28" fill="#111113" stroke="#3d3d44"/>
+          <ellipse cx="32" cy="32" rx="28" ry="9" fill="none" stroke="#2e2e34"/>
+          <path d="M32 4v56" stroke="#2e2e34"/>
+          <text x="29" y="13" fill="#55555d" font-size="7">N</text>
+          <path d="M45 15L28 38" stroke="#f2c94c" stroke-width="2" stroke-linecap="round"/>
+          <path d="M28 38l1.5-6.5 4.5 3.5z" fill="#f2c94c"/>
+          <circle cx="45" cy="15" r="4" fill="#f2c94c"/>
+        </svg>
+        <div style="display:grid;gap:4px;flex:1">
+          <span class="f num">Azimuth<span class="u">142°</span></span>
+          <span class="f num">Elevation<span class="u">38°</span></span>
+        </div>
+      </div></div>
+    <div class="r"><label>Source angle</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="left:0;width:22%"></div><div class="h" style="left:22%"></div></div></div><span class="f num" style="width:64px">0.53°</span></div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="chev">▾</span>Shadows</div>
+    <div class="r"><label>Method</label><span class="seg fill"><span class="on">Cascaded</span><span>Virtual (VSM)</span></span></div>
+    <div class="note" style="margin:2px 12px 6px;font-size:11px">Rows below depend on the method; Virtual (VSM) shows its own set.</div>
+    <div class="r"><label>Distance</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="left:4%;width:58%"></div><div class="h" style="left:4%"></div><div class="h" style="left:62%"></div></div></div><span class="f num" style="width:94px;font-size:12px">0.1 – 320 m</span></div></div>
+    <div class="r"><label>Cascades</label><span class="f num bad">9<span class="u">1 – 4</span></span><span class="rst">↺</span></div>
+    <div class="r" style="margin-top:0"><span></span><span class="err">⚠ Cascades must be between 1 and 4. The last valid value (4) is used until fixed.</span></div>
+    <div class="r"><label>Cascade split</label><div style="display:grid;gap:4px">
+      <svg width="100%" height="30" viewBox="0 0 240 30" preserveAspectRatio="none"><rect x="0" y="6" width="240" height="14" rx="3" fill="#111113" stroke="#2e2e34"/>
+        <rect x="1" y="7" width="12" height="12" fill="#115079"/><rect x="13" y="7" width="32" height="12" fill="#0b3550"/><rect x="45" y="7" width="75" height="12" fill="#115079" opacity=".7"/><rect x="120" y="7" width="119" height="12" fill="#0b3550" opacity=".7"/>
+        <g fill="#ececee"><rect x="12" y="3" width="2" height="20" rx="1"/><rect x="44" y="3" width="2" height="20" rx="1"/><rect x="119" y="3" width="2" height="20" rx="1"/></g>
+        <g fill="#75757e" font-size="7"><text x="2" y="29">0</text><text x="8" y="29">4</text><text x="40" y="29">22</text><text x="113" y="29">96</text><text x="225" y="29">320 m</text></g></svg>
+      <div class="inline"><span style="color:var(--n9);font-size:11.5px;white-space:nowrap">Linear</span><div class="slider"><div class="tr"><div class="fill" style="left:0;width:75%"></div><div class="h" style="left:75%"></div></div></div><span style="color:var(--n9);font-size:11.5px;white-space:nowrap">Log</span></div>
+    </div></div>
+    <div class="adv"><span class="chev">▸</span>Advanced · 5 more <span style="margin-left:auto;color:var(--n8)">bias, filter, contact shadows…</span></div>
+  </div>
+
+  <!-- color picker popover -->
+  <div class="pop cp" style="left:410px;top:96px">
+    <div class="inline" style="margin-bottom:10px"><span class="seg"><span class="on">Temperature</span><span>RGB</span><span>HSV</span></span></div>
+    <div class="sv"><i></i></div>
+    <div class="bar kel"><i style="left:44%"></i></div>
+    <div class="inline" style="margin-top:6px;justify-content:space-between;font-size:10.5px;color:var(--n8)"><span>1900 K candle</span><span>5600 K day</span><span>10 000 K sky</span></div>
+    <div class="inline" style="margin-top:10px"><span class="sw" style="width:40px;height:28px;background:linear-gradient(90deg,#fff3e6 50%,#ffe1bd 50%)"></span><span class="f" style="flex:1">#FFE1BD</span><span class="f" style="width:70px">5600 K</span></div>
+    <div style="margin-top:10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8)">Recent</div>
+    <div class="inline" style="margin-top:6px;gap:5px"><span class="sw" style="background:#ffe1bd"></span><span class="sw" style="background:#ffb36b"></span><span class="sw" style="background:#a9c6ff"></span><span class="sw" style="background:#ff6a1f"></span><span class="sw" style="background:#5cc8ff"></span><span class="sw" style="background:#ffffff"></span><span class="ibtn" title="Pick from screen">⌖</span></div>
+  </div>
+</div>
+</div>
+<p class="note"><b>Calls I made:</b> sections breathe with 12 px below and a hairline between; a <b>frost dot</b> marks a value changed from the default, and ↺ resets it; components of the actor are chips at the top; search filters by property names <i>and</i> values and highlights the hit; the lock pins the panel to its selection; cascade splits are a bar of cascade ends on the distance axis with draggable borders, plus the usual linear-to-log blend (the curve in v1 showed the same blend, but less directly); "Virtual (VSM)" swaps the cascade rows for page and resolution settings, and spot, point and area lights get their own shadow sets; unit choice sits beside the number (lux for directional, lumen or candela for point and spot); an invalid value keeps the last valid one in effect and says so.</p>
+
+<h2>Field states</h2>
+<div class="states">
+  <div><div class="lbl">Idle</div><span class="f num">12.40<span class="u">m</span></span><div class="d">dark well, n6 border</div></div>
+  <div><div class="lbl">Hover</div><span class="f num" style="border-color:var(--n7);background:var(--n4)">12.40<span class="u">m</span></span><div class="d">lift + scrub cursor on numbers</div></div>
+  <div><div class="lbl">Focus · editing</div><span class="f focus"><span class="sel">12.40</span><span class="cur"></span><span class="u">m</span></span><div class="d">frost ring, caret; on focus the whole value is selected</div></div>
+  <div><div class="lbl">Dragging (scrub)</div><span class="f num focus" style="cursor:ew-resize">12.85<span class="u" style="color:var(--frost)">↔ +0.45</span></span><div class="d">delta shown, Shift fine, Ctrl snap</div></div>
+  <div><div class="lbl">Mixed (multi-select)</div><span class="f" style="color:var(--n9);font-style:italic">mixed<span class="u" style="font-style:normal">m</span></span><div class="d">typing overwrites all</div></div>
+  <div><div class="lbl">Changed from default</div><div class="r hov" style="padding:0 4px;grid-template-columns:72px 1fr"><label class="mod">Range<span class="rs">↺</span></label><span class="f num">40<span class="u">m</span></span></div><div class="d">dot in the label; ↺ only on row hover, no extra column</div></div>
+  <div><div class="lbl">Invalid</div><span class="f bad">−2<span class="u">m</span></span><div class="d" style="color:#f7a3a6">must be ≥ 0 · last valid kept</div></div>
+  <div><div class="lbl">Disabled · read-only</div><span class="f dis">12.40<span class="u">m</span></span><div class="d">not-allowed cursor, tooltip says why</div></div>
+</div>
+</body></html>

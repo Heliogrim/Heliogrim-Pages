@@ -44,7 +44,7 @@
 | Q62.3 | Paid analyzer or clang-tidy plus CodeQL? | clang-tidy plus CodeQL | W62.1 |
 | Q26.1 | FLIP threshold per test or global? | Per test with a global default | W26.1 |
 | Q64.1 | Doxygen acceptable as a fallback to `clang-doc`? | Yes, without annotations | W64.1 |
-| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | No, close unless W10.1 halves it | W10.2 |
+| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | Superseded 2026-11-24: yes, phased route adopted (PR #233); originally no, close unless W10.1 halves it | W10.2 |
 | Q06.1 | Crashpad acceptable as a vendored dependency? | Yes if its build fits CMake | W06.1 |
 | Q06.2 | Crash upload path now or local database only? | Local only, upload seam reserved | W06.1 |
 | Q18.1 | meshoptimizer vendored or in-house builder? | Vendor | W18.1 |
@@ -88,7 +88,7 @@
 | Q20.1 | Trace scene: global SDF, voxels, or ray queries? | SDF plus voxelised static; ray queries as tier | W20.1 |
 | Q20.2 | Probe grid first, or cascades as the primary bet? | Probe grid | W20.1 |
 | Q20.3 | Ray-traced GI a target tier in the first release? | No; reflections and shadows only | W20.1 |
-| Q21.1 | Target view distance for fog and clouds? | 32 km horizon, 2 km froxel far plane | W21.1 |
+| Q21.1 | Target view distance for fog and clouds? | 32 km horizon, 2 km froxel far plane (under review: [froxel range](../sources/research-open-topics.md#froxel-range)) | W21.1 |
 | Q21.2 | Cloud technique by spike, or voxel authoring a product requirement? | Spike decides | W21.0 |
 | Q24.1 | Share the S47 graph IR from the start or a particle-specific stage compiler first? | Particle-specific first | W24.1 |
 | Q24.2 | Bundle name `Engine.VFX` for particles? | Yes | W24.1 |
@@ -180,6 +180,8 @@ Questions raised after the six batches closed, by design chunks. Each one has a 
 
 **Q03.5 and Q03.6 answered 2026-11-09**: both defaults accepted; decisions on the [storage work page](storage-streaming.md).
 
+**Q03.11 to Q03.13 raised and answered 2026-11-26** (W03.8): multi-GB packages are edited incrementally, so append and flip is planned work; header slots and per-archive crcs go into the next format bump; no power-loss test. Decisions on the [storage work page](storage-streaming.md) and in [storage exploration](../../architecture/storage-exploration.md) 7.7.
+
 | ID | Question | Default | Blocks |
 |---|---|---|---|
 | Q02.7 | Lift the `workers_ = 1` override in `CompScheduler::setup`? ([task graph design](../../architecture/task-graph-design.md) 6.3) | Yes; auto worker count, `USE_WORKER_COUNT` to force, editor run as the check | W02.5 Task 6 |
@@ -188,6 +190,43 @@ Questions raised after the six batches closed, by design chunks. Each one has a 
 | Q02.10 | Access keys: restrict to a closed set so a derived-type key (`GameScene` next to `SceneBase`) cannot hide an overlap? ([task graph design](../../architecture/task-graph-design.md) 6.1) | `AccessKey::of<T>()` only, registry of root types | W02.5 edge relaxation |
 | Q03.5 | In-flight cap for the IO thread: 64 tuned by benchmark, with a slot reservation for high priority if inversion shows? ([storage design](../../architecture/storage-design.md) 2.3) | 64 to start, reservation only on evidence | W03.4 |
 | Q03.6 | Dropped batch future: "keep buffer alive until resolved" contract, or an optional buffer owner in `IoRequest`? ([storage design](../../architecture/storage-design.md) 2.4) | Optional owner | W03.4 |
+| Q01.4 | **Decided 2026-11-20**: an older editor that loads data from a newer schema may view it, its save is refused (`save-refused`). ([serialisation design](../../architecture/serialization-design.md) 5) | Refuse | W01.2 |
+| Q01.5 | Replace Q01.1's `u16` on every reflected record with a revision derived from registered migration steps, written as `@rev` only when > 0? ([serialisation design](../../architecture/serialization-design.md) 4.2) | Yes | W01.2 |
+| Q01.6 | Layout benchmark gate: numeric-only copy plans within 10% of `memcpy` at 16 MiB and above? ([serialisation design](../../architecture/serialization-design.md) 7) | Yes | W01.2 |
+| Q01.7 | `Layout<T>` gains a `fields` member-pointer list (copy plan, replaces `Layout<T>::version`) for the 5 layout types; acceptable under the no-per-type-metadata rule? ([serialisation design](../../architecture/serialization-design.md) 7) | Yes | W01.2 |
+
+## SIGGRAPH review questions
+
+Raised 2026-11-22 by the [SIGGRAPH 2026](../sources/research-siggraph-2026.md) and [2022 to 2025](../sources/research-siggraph-2022-2025.md) reviews; QSG.10 to QSG.26 on 2026-11-23 by the [2019 to 2023](../sources/research-siggraph-2019-2023.md) review. Scope calls only; spikes and checks are in the [follow-ups](../sources/research-siggraph-2026.md#follow-ups-from-the-siggraph-reviews).
+
+| ID | Question | Default | Blocks |
+|----|----------|---------|--------|
+| QSG.1 | Strand hair and grooms (simulation, multiple-scattering shading, groom import) as a new system? | No; revisit after M4 | none |
+| QSG.2 | A bounded granular region (MPM sand, snow, mud coupled to Jolt, deformation written to terrain) in scope? | No for the first release; optional spike stays listed | S31, S28 |
+| QSG.3 | Destruction and fracture as a system? | Not now; record as a gap | S34 |
+| QSG.4 | Character customisation with body-variant garment refit at import? | No for the first release | S36, S49 |
+| QSG.5 | May the asset pipeline host a Python or PyTorch worker for cook-time optimisers (garment refit, inverse design, material suggestion)? | No; C++ only, tools reimplemented when adopted | S49, S58 |
+| QSG.6 | Finger and grasp IK in S36? | Later than the first animation milestone | S36 |
+| QSG.7 | Which system owns local-light culling and a lights-per-pixel budget? | S15 GPU-driven renderer, with S19 for shadowed lights; [Filament froxels](../sources/research-siggraph-2019-2023.md#filament) are the reference design, and RDR2 volumetrics read the light cluster volume ([source](../sources/research-siggraph-2019-2023.md#rdr2-atmosphere)); Z-binning alternative in [local-light culling](../sources/research-open-topics.md#local-light-culling) | S15, S19, S20 |
+| QSG.8 | Mesh validation (watertight, manifold) as a required import step with a repair fallback? | Yes, validate and report; repair only on request | S49, S18, S34 |
+| QSG.9 | One shared GPU noise library for S33, S21 and S16? | Yes, under the ASL standard library | S21, S33, S16 |
+| QSG.10 | Must GI state persist per streaming cell across unload and reload (S20 "done when"), or is a warm start from a camera-centred cache acceptable? | Warm start is enough. Per-cell payloads stay optional (baked fallback, far field); see [per-cell persistence](../sources/research-open-topics.md#per-cell-gi-persistence) | W20.1, W20.2, S40 |
+| QSG.11 | Polygonal or rect area lights as a light type (LTC shading in raster, sampled ray-query shadows in W19.4)? | Yes, rect and convex polygon, for M3 ([area lights](../sources/research-open-topics.md#area-lights-ltc)) | W19.1, W19.4, S16 |
+| QSG.12 | Is a GI tier below the ray-query baseline in scope (screen-space cascades or SSGI only)? | No; the baseline has ray query (Q12.2); see [Lumen 2022](../sources/research-open-topics.md#lumen-2022) | W20.0 |
+| QSG.13 | Adopt physical light units (lux for directional, lumen for point, spot and area, candela for IES, cd/m² for IBL and emissive) and an EV100 physical camera as the engine convention? | Yes, Filament's table; editor shows EV100 and a luminance-stops debug view ([physical units](../sources/research-open-topics.md#physical-light-units)) | W16.1, W23.1, S19, S20 |
+| QSG.14 | Add anisotropy to the fixed S16 layer set (Q16.1)? | Yes, as a base-layer option (tangent-frame roughness), not a separate layer; OpenPBR mapping `alpha_t^2 + alpha_b^2 = 2 alpha^2` ([reference model](../sources/research-open-topics.md#brdf-reference-model)) | W16.1 |
+| QSG.15 | Should the local-light froxel grid and the S21 fog froxel volume share one slice function? | Share the depth-slice function and near-slice rule; keep separate resolutions ([froxel slice sharing](../sources/research-open-topics.md#froxel-slice-sharing)) | QSG.7, W21.1 |
+| QSG.16 | Should the S18 hardware raster path write 64-bit atomics into the same visibility buffer as the software path (no depth target), replacing the Q15.3 2x32 target once S18 stage 3 lands? | Yes; one buffer, no merge pass | W18.5, W15.1 |
+| QSG.17 | May the GPU culling rely on persistent threads (forward progress not promised by the API)? | Not by default; level-by-level dispatch first, persistent threads only behind a measured win on the minimum-spec GPUs | W18.3, W18.5 |
+| QSG.18 | Should S18 own a far-field proxy (impostor or merged mesh) for tiny instances, or does that belong to world streaming (S40)? | S18 owns per-mesh impostors; merged proxies stay with S40 | W18.4, S40 |
+| QSG.19 | Should river networks be a first-class S33 output: a channel graph with width, depth and flow per sample, feeding S28 carve deltas, S31 shallow-water inserts and flow proxy, S25 scatter and S37 navmesh? | Yes. A `RiverNetwork` spline type beside `RoadNetwork` in W33.4, seeded from the erosion bake's drainage; meander simulation later as an editor tool | W33.1, W33.4, W31.3 |
+| QSG.20 | Is fire that spreads through vegetation (wildfire, burnable forests) in scope? | No for the first release; gas-fire VFX only (Q31.2); record as a gap | S31, S25, S32 |
+| QSG.21 | Should terrain import real-world elevation data (DEM, GeoTIFF) as a base for authoring? | No for the first release; noise and authored macro shapes go into the erosion bake | S27, S33 |
+| QSG.22 | Should the material system have surface blend layers with inheritance from a material library (dirt over concrete), separate from the fixed lobe set of Q16.1? | Yes, as a later S16 feature behind the open-stack seam; W16.1 records the seam | W16.1 |
+| QSG.23 | Decals as a system: G-buffer decals that blend against the surface below, with a height channel? | Yes, scoped in W16.1, implemented after W16.2 (recommended change: see [decals](../sources/research-open-topics.md#decals)) | W16.1, S15 |
+| QSG.24 | Should the thin G-buffer (Q15.2) reserve space for a second (specular) normal? | No; forward path for the few materials that need it, revisit after the W16.1 bit budget | W15.1, W16.1 |
+| QSG.25 | Cosmetic, render-only deformation (footprints, tracks) separate from the replicated S28 brush-op log? | Not for the first release; record as a gap | S28, S16 |
+| QSG.26 | Should geometry that never goes through import (procedural, editor-generated, runtime-deformed) have a path into the S18 software rasteriser without meshlets and a DAG, as in the thesis, or always go through the hardware path? | Hardware path only; revisit if procedural micro-detail appears | W18.5 |
 
 ## How to answer
 

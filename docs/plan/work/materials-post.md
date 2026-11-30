@@ -37,9 +37,10 @@ Placement: `Engine.Graphics.Material/{MaterialModel,ParameterBlock,Requirements}
 
 ### W16.1 Material system v2 design · design · after W15.1 (table layout, Q15.2)
 
-- **Goal**: layer model with the open-stack seam (Q16.1), parameter blocks, requirement export and back-propagation, emissive list, importer mapping onto the engine's canonical parameters (Q16.2), geometry-effect variants, and the material merge and uber-shader analysis (Q15.2).
+- **Goal**: layer model with the open-stack seam (Q16.1), parameter blocks, requirement export and back-propagation, emissive list, importer mapping onto the engine's canonical parameters (Q16.2), geometry-effect variants, and the material merge and uber-shader analysis (Q15.2). Base-layer BRDF set from [Filament](../sources/research-siggraph-2019-2023.md#filament) with a multiscatter LUT; white furnace golden per OpenPBR's list ([white furnace](../sources/research-open-topics.md#brdf-white-furnace)); EON diffuse, Zeltner LTC sheen and Burley normalised-diffusion subsurface as candidates.
 - **Output**: `architecture/material-v2-design.md` (also records the back-propagation brainstorm); plan.
 - **Questions**: Q16.1, Q16.2.
+- **Owner input (2026-11-24)**: shader code belongs to a `MaterialPrototype`, objects bind `MaterialInstance`s; node-editor materials state their needs through function nodes such as a lighting model node; similar prototypes may be unified when provable. See [materials](../../architecture/rendering-composition-exploration.md#materials-proposal); follow-up questions Q16.3 to Q16.6 are [listed there](../../architecture/rendering-composition-exploration.md#open-questions-for-the-owner).
 
 ### W16.2 Implement materials v2 · execute · after W16.1, W15.3, W13.2
 

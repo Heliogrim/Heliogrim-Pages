@@ -16,7 +16,7 @@ This design fixes waiting only (**Decided**, Q02.2): the global per-priority FIF
 
 | Input | Work page assumed | Found in the engine |
 |---|---|---|
-| #77 split-count `Arci` | a prerequisite to design | landed on master 2026-11-01 (`5ea82a6d`, `ce8b3db3`), `Arci<const T>` and `View` included; weak-memory verification still open, issue not closed |
+| #77 split-count `Arci` | a prerequisite to design | landed on master 2026-11-01 (`c7278feb`, `ee889ccc`), `Arci<const T>` and `View` included; weak-memory verification still open, issue not closed |
 | `SpinLock` ownership bug | to be fixed in W02.2 | fixed: `unlock()` resets `_owns` (`Engine.Async/Primitive/SpinLock.hpp`) |
 | `Future::wait` blocks workers | a live stall | latent: production code reaches futures only through `hg::await(ptr<await_signal_sub_type>)`, which polls; only `Engine.Async.Test` calls the blocking `get()` |
 | 77 call sites in 30 files | | 52 lines in 23 files match the wait helpers; the classes are listed in section 9 |
@@ -300,7 +300,7 @@ Builder check (2026-11-08, independent reviewer reading this page cold) found fo
 
 ## 13. The last polling waits (W02.10, 2026-11-13)
 
-Follow-up from [W02.10](../plan/work/concurrency-fibers.md). With parked workers ([worker policy design](worker-policy-design.md)) a fiber that waits by `fiber::self::yield()` in a loop keeps one worker cycling for the whole wait. Checked against master `7f33eae5`; three sites were named, the source holds these:
+Follow-up from [W02.10](../plan/work/concurrency-fibers.md). With parked workers ([worker policy design](worker-policy-design.md)) a fiber that waits by `fiber::self::yield()` in a loop keeps one worker cycling for the whole wait. Checked against master `796ed69a`; three sites were named, the source holds these:
 
 | Site | What it waits for | Replacement |
 |---|---|---|
@@ -341,4 +341,4 @@ Model: `CompositePipeline.tla` gains the counter, the bit and a stopper that wai
 
 ### 13.4 As built (2026-11-13)
 
-Built as written on engine branch `refactor/park-polling-waits` (now `754e2939`, `38bdb1cc`, `a1e091b2`, plus tests `235df4ba`, `95ed5260`, after the 2026-11-14 review). The frame-end `fetch_or` is relaxed: the releaser's `acq_rel` `fetch_sub` is a later read-modify-write on the same word and sees it. `CompositePipeline.tla` passes at 3 workers (28,975 distinct states after the review tightened the frame bound); mutations (c) release at the frame end and (d) bit read after the decrement fail `NoCallAfterRelease`, (e) no stop bit at the frame end deadlocks. The swapchain `assertrt` replaces both the debug `breakpoint` and the release spin, so every build runs it; the owner's 2026-11-14 editor run reached it every viewport frame through shutdown. PR [#185](https://github.com/Heliogrim/Heliogrim-Engine/pull/185) into `feat/wip`.
+Built as written on engine branch `refactor/park-polling-waits` (now `754e2939`, `38bdb1cc`, `a1e091b2`, plus tests `235df4ba`, `95ed5260`, after the 2026-11-14 review). The frame-end `fetch_or` is relaxed: the releaser's `acq_rel` `fetch_sub` is a later read-modify-write on the same word and sees it. `CompositePipeline.tla` passes at 3 workers (28,975 distinct states after the review tightened the frame bound); mutations (c) release at the frame end and (d) bit read after the decrement fail `NoCallAfterRelease`, (e) no stop bit at the frame end deadlocks. The swapchain `assertrt` replaces both the debug `breakpoint` and the release spin, so every build runs it; the owner's 2026-11-14 editor run reached it every viewport frame through shutdown. PR [#185](https://github.com/Heliogrim/Heliogrim-Engine/pull/185), now on `master`.

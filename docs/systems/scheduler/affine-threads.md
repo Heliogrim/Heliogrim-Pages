@@ -1,8 +1,8 @@
 # Affine Threads
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), the head of `feat/wip`, 2026-11-16. Built in PR [#164](https://github.com/Heliogrim/Heliogrim-Engine/pull/164).
-**Modules** (see the [module map](../../architecture/modules.md)): `Engine.Async` ([`Affine/AffineThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Async/Affine/AffineThread.hpp)), `Support.Platform.Win32` ([`WinPlatform`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Support.Platform.Win32/WinPlatform.cpp)), `Engine.IO.Dispatcher` ([`IoThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.IO.Dispatcher/IoThread.cpp)), `Engine.Scheduler` (the affine flag in [`Thread/Thread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler/Thread/Thread.hpp))
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. Built in PR [#164](https://github.com/Heliogrim/Heliogrim-Engine/pull/164).
+**Modules** (see the [module map](../../architecture/modules.md)): `Engine.Async` ([`Affine/AffineThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Affine/AffineThread.hpp)), `Support.Platform.Win32` ([`WinPlatform`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Support.Platform.Win32/WinPlatform.cpp)), `Engine.IO.Dispatcher` ([`IoThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.IO.Dispatcher/IoThread.cpp)), `Engine.Scheduler` (the affine flag in [`Thread/Thread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Thread/Thread.hpp))
 **Related**: [affine threads design](../../architecture/affine-thread-design.md) (the reasoning and the measurements), [engine stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84). Scheduler pages: [overview](index.md), [fibers and workers](fibers-and-workers.md), [waitables](waitables.md), [futures](futures.md).
 
 ## Purpose
@@ -65,7 +65,7 @@ public:
 };
 ```
 
-Trimmed from [`AffineThread.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Async/Affine/AffineThread.hpp). Both built clients pass an empty waker to the constructor and call `setWaker` from inside the loop, because the window or completion port the waker needs is created on the affine thread itself.
+Trimmed from [`AffineThread.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Affine/AffineThread.hpp). Both built clients pass an empty waker to the constructor and call `setWaker` from inside the loop, because the window or completion port the waker needs is created on the affine thread itself.
 
 ### The loop contract
 
@@ -86,7 +86,7 @@ for (;;) {
 
 ### The inbox
 
-[`AffineThread.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Async/Affine/AffineThread.cpp) keeps an intrusive multi-producer, single-consumer list in one atomic word, `_head`. Each item is a `UniqueFn<void(), 128>` in a heap node.
+[`AffineThread.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Affine/AffineThread.cpp) keeps an intrusive multi-producer, single-consumer list in one atomic word, `_head`. Each item is a `UniqueFn<void(), 128>` in a heap node.
 
 - **Push** is a CAS loop that prepends a node. Only the push that turns the head from empty to non-empty calls the waker; later pushes find the loop already signalled.
 - **Close** is bit 0 of the head (`closed_bit`; nodes are aligned, so the bit is free). `stop()` sets it. A push that sees it destroys its node and fails.
@@ -144,7 +144,7 @@ On exit the loop removes the event watch, sets an empty waker (a late `stop()` w
 
 ### Shutdown order
 
-`EditorEngine::shutdown` and `GameEngine::shutdown` call `_platform->tidy()` before `_resources->destroy()` and `_scheduler->destroy()` ([`EditorEngine.cpp:386-391`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Editor.Core/EditorEngine.cpp#L386-L391)). The platform thread's final drain resolves promises and may call `scheduler::exec` (the SDL quit event does), so the scheduler must still run. `WinPlatform::tidy` stops the thread, reports undestroyed windows (with a debug breakpoint) and calls `SDL_Quit`.
+`EditorEngine::shutdown` and `GameEngine::shutdown` call `_platform->tidy()` before `_resources->destroy()` and `_scheduler->destroy()` ([`EditorEngine.cpp:386-391`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Editor.Core/EditorEngine.cpp#L386-L391)). The platform thread's final drain resolves promises and may call `scheduler::exec` (the SDL quit event does), so the scheduler must still run. `WinPlatform::tidy` stops the thread, reports undestroyed windows (with a debug breakpoint) and calls `SDL_Quit`.
 
 ## Using it
 
@@ -190,7 +190,7 @@ The threads are named (`SetThreadDescription`), so they show as `Platform Thread
 
 ## Changing it
 
-- Tests: `Heliogrim-Engine.Async.Test` ([`Engine.Async.Test/AffineThread.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Async.Test/AffineThread.cpp): FIFO per producer from many threads, stop runs queued items then rejects, post before start, throwing item, nested drain keeps FIFO, late waker, stop before the waker is set, concurrent stop waits for the join, depth warning once per crossing, stop from itself asserts, priority). `Heliogrim-Engine.IO.Dispatcher.Test` ([`IoThread.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.IO.Dispatcher.Test/IoThread.cpp): post wakes and resolves, clean stop, double stop, foreign key asserts). `Heliogrim-Engine.Scheduler.Test` (`Waitable.cpp`: the affine flag is per thread, `Signal::wait` asserts on a marked thread).
+- Tests: `Heliogrim-Engine.Async.Test` ([`Engine.Async.Test/AffineThread.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async.Test/AffineThread.cpp): FIFO per producer from many threads, stop runs queued items then rejects, post before start, throwing item, nested drain keeps FIFO, late waker, stop before the waker is set, concurrent stop waits for the join, depth warning once per crossing, stop from itself asserts, priority). `Heliogrim-Engine.IO.Dispatcher.Test` ([`IoThread.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.IO.Dispatcher.Test/IoThread.cpp): post wakes and resolves, clean stop, double stop, foreign key asserts). `Heliogrim-Engine.Scheduler.Test` (`Waitable.cpp`: the affine flag is per thread, `Signal::wait` asserts on a marked thread).
 - The platform loop, the drag nudge and modal draining have no automated test; check them in the editor (open a file dialog, drag an asset out, move and resize a window).
 - The inbox is an atomic protocol in `Engine.Async`, so the repository's concurrency verification rule (TLA+ model beside the source, Relacy, stress test) applies to changes. There is no `AffineThread.tla` beside the source at this commit.
 - Never reorder `_platform->tidy()` after `_scheduler->destroy()`, and never let a client loop check `stopping()` before its first drain.

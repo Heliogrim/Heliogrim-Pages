@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Search Anywhere v4</title>
+<style>
+:root{--n0:#060607;--n1:#0b0b0d;--n2:#111113;--n3:#151518;--n4:#1b1b1f;--n5:#232328;--n6:#2e2e34;--n7:#3d3d44;--n8:#55555d;--n9:#75757e;--n10:#9a9aa2;--n11:#c4c4ca;--n12:#ececee;
+--ember:#ff6a1f;--frost:#5cc8ff;--frost8:#115079;--frost9:#0b3550;--ok:#3fbf7f;--warn:#f2c94c;--bad:#f0555a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 Inter,"IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
+h1{font-weight:300;letter-spacing:.3em;text-transform:uppercase;font-size:15px;color:var(--n12);margin:0 0 4px}
+.lead{color:var(--n9);margin:0 0 22px;max-width:1100px}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--n10);font-weight:500;margin:34px 0 10px}
+.note{color:var(--n9);font-size:12px;max-width:1300px;margin:10px 0 0}.note b{color:var(--n11);font-weight:500}
+kbd{font:10.5px ui-monospace,Consolas,monospace;background:var(--n6);border-radius:4px;padding:1px 5px;color:var(--n11)}
+mark{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;box-shadow:0 0 0 1px rgba(92,200,255,.22)}
+/* fake editor behind */
+.scr{position:relative;width:1400px;height:780px;border-radius:12px;overflow:hidden;border:1px solid var(--n4);background:var(--n1)}
+.bg{position:absolute;inset:0;filter:blur(3px) saturate(.7);transform:scale(1.01)}
+.bg .hb{height:38px;display:flex;align-items:center;padding:0 12px;gap:14px;color:var(--n10)}
+.bg .tabs{height:36px;margin:4px 10px 0;background:var(--n0);border:1px solid var(--n5);border-radius:8px}
+.bg .row{display:flex;gap:10px;padding:8px 10px;height:calc(100% - 82px)}
+.bg .i{background:var(--n3);border:1px solid var(--n5);border-radius:10px}
+.bg .vp{flex:1;background:radial-gradient(ellipse at 50% 30%,#2a3a4a,#12161b 70%);border-radius:10px;position:relative}
+.bg .vp:after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(#1f3018,#0f170b);border-radius:0 0 10px 10px}
+.dim{position:absolute;inset:0;background:rgba(6,6,7,.62)}
+/* modal */
+.modal{position:absolute;left:50%;top:72px;transform:translateX(-50%);width:720px;background:var(--n3);border:1px solid var(--n6);border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}
+.qbar{display:flex;align-items:center;gap:10px;padding:12px 14px 10px}
+.qf{flex:1;height:36px;border-radius:8px;background:var(--n2);border:1px solid var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.18);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px;color:var(--n12)}
+.qf .q{color:var(--n9)}
+.tok{font:12px ui-monospace,Consolas,monospace;padding:1px 6px;border-radius:5px;background:var(--n5);color:#86d7ff;white-space:nowrap}
+.tok b{color:var(--n9);font-weight:400}
+.cur{display:inline-block;width:1px;height:17px;background:var(--frost);animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cnt{color:var(--n9);font-size:12px;white-space:nowrap}
+.vt{display:flex;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;gap:2px}
+.vt span{width:26px;height:26px;border-radius:5px;display:grid;place-items:center;color:var(--n9)}
+.vt span.on{background:var(--n6);color:var(--n12)}
+.chips{display:flex;gap:4px;padding:0 14px 10px;border-bottom:1px solid var(--n5)}
+.ch{height:24px;padding:0 10px;border-radius:12px;font-size:12px;background:var(--n4);border:1px solid var(--n5);color:var(--n10);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ch i{font-style:normal;color:var(--n8);font-size:11px}
+.ch.on{background:var(--n6);color:var(--n12);border-color:var(--n7)}
+.ch.on i{color:var(--n10)}
+.chips .tip{margin-left:auto;color:var(--n8);font-size:11.5px;align-self:center}
+.mb{display:flex;height:auto;max-height:560px}
+.list{flex:1;overflow:hidden;padding:4px 0 8px}
+.grp{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);padding:10px 16px 4px;display:flex}
+.grp span{letter-spacing:0;text-transform:none;margin-left:auto;color:var(--n8)}
+.it{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 8px;margin:0 6px;border-radius:7px;cursor:pointer}
+.it:hover{background:var(--n5)}
+.it.on{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.it .keys{display:none;gap:10px;margin-top:4px;font-size:11px;color:var(--n9)}
+.it.on .keys{display:flex}
+.more{margin:2px 6px 0 56px;padding:3px 8px;border-radius:6px;font-size:11.5px;color:var(--n9);cursor:pointer;width:max-content}
+.more:hover{background:var(--n5);color:var(--n11)}
+.ql{position:absolute;width:300px;background:var(--n4);border:1px solid var(--n6);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.7);padding:10px;display:flex;flex-direction:column;gap:10px}
+.acx{position:absolute;left:44px;top:46px;width:max-content;min-width:240px;max-width:320px;background:var(--n4);border:1px solid var(--n6);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.6);padding:4px;z-index:6;font-size:12px}
+.acx div{display:flex;gap:8px;align-items:center;height:26px;padding:0 8px;border-radius:5px;color:var(--n10);white-space:nowrap;min-width:0}
+.acx div>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.acx div.on{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
+.acx div i{font-style:normal;color:var(--n12)}
+.acx div em{font-style:normal;margin-left:auto;color:var(--n8);font-size:11px}
+.acx .f2{border-top:1px solid var(--n6);margin-top:4px;border-radius:0;height:24px;color:var(--n8);font-size:11px;white-space:nowrap;gap:12px}
+.pv{width:40px;height:40px;border-radius:6px;background:var(--n5);position:relative;display:grid;place-items:center;overflow:hidden;flex:none}
+.pv .ty{position:absolute;left:3px;bottom:3px;width:15px;height:15px;border-radius:4px;background:rgba(11,11,13,.8);display:grid;place-items:center}
+.it .n{color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .sub{color:var(--n9);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .sub b{color:var(--n10);font-weight:400}
+.it .r{display:flex;gap:6px;align-items:center;color:var(--n8);font-size:11px;white-space:nowrap}
+.fold{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:10px;background:var(--n5);color:var(--n10);font-size:11px}
+.it.kid{grid-template-columns:28px minmax(0,1fr) auto;margin-left:52px;padding:2px 8px}
+.it.kid .pv{width:28px;height:28px}
+.kids{position:relative}
+.kids:before{content:"";position:absolute;left:34px;top:0;bottom:4px;width:1px;background:var(--n6)}
+.cmd .pv{background:var(--n4);border:1px solid var(--n6);color:var(--n10)}
+.star{color:var(--warn)}
+/* preview pane */
+.pane{flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.big{height:250px;border-radius:10px;position:relative;overflow:hidden;border:1px solid var(--n5)}
+.big .ty{position:absolute;left:8px;bottom:8px;height:22px;padding:0 8px;border-radius:6px;background:rgba(11,11,13,.8);display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--n11)}
+.big .vw{position:absolute;right:8px;top:8px;display:flex;gap:2px;background:rgba(11,11,13,.7);border-radius:6px;padding:2px}
+.big .vw span{padding:2px 8px;border-radius:4px;font-size:11px;color:var(--n10)}
+.big .vw span.on{background:var(--n6);color:var(--n12)}
+.pt{font-size:15px;color:var(--n12);font-weight:500}
+.path{font:11.5px ui-monospace,Consolas,monospace;color:var(--n9)}
+.path .var{color:#86d7ff}.path .leaf{color:var(--n12)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;font-size:12px}
+.kv span:nth-child(odd){color:var(--n9)}
+.kv span:nth-child(even){color:var(--n11)}
+.texs{display:flex;gap:5px}
+.texs div{width:38px;height:38px;border-radius:5px;position:relative}
+.texs div i{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-style:normal;font-size:9.5px;color:var(--n8)}
+.acts{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{height:28px;padding:0 11px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;background:var(--n5);border:1px solid var(--n6);color:var(--n11);white-space:nowrap;font-size:12.5px}
+.btn kbd{margin-left:2px}
+.btn.pri{background:rgba(255,106,31,.13);border-color:rgba(255,106,31,.45);color:#ffab7a}
+.ft{display:flex;gap:16px;padding:8px 16px;border-top:1px solid var(--n5);font-size:11.5px;color:var(--n9)}
+.ft .rt{margin-left:auto}
+/* grid view */
+.grid{flex:1;padding:12px 14px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-content:start}
+.tile{border-radius:8px;background:var(--n4);overflow:hidden;position:relative}
+.tile .im{height:96px;position:relative}
+.tile .im .ty{position:absolute;left:5px;bottom:5px;width:16px;height:16px;border-radius:4px;background:rgba(11,11,13,.8);display:grid;place-items:center}
+.tile .nm{padding:5px 7px 1px;font-size:11px;color:var(--n11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .fo{padding:0 7px 6px;font-size:10.5px;color:var(--n8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.on{box-shadow:0 0 0 2px var(--frost)}
+.grid .gh{grid-column:1/-1;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);margin:2px 2px -4px;display:flex}
+.grid .gh span{letter-spacing:0;text-transform:none;margin-left:auto}
+/* syntax card */
+.syn{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 28px;background:var(--n3);border:1px solid var(--n5);border-radius:10px;padding:16px 20px;max-width:1400px;font-size:12.5px}
+.syn .k{font:12px ui-monospace,Consolas,monospace;color:#86d7ff}
+.syn .d{color:var(--n9);font-size:12px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-find" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-mat" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 6.5c2 1 6 1 8 0" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-geo" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3z M3 5l5 3 5-3 M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-img" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 11l3.5-3.5 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-map" viewBox="0 0 16 16"><path d="M2 4l4-1.5 4 1.5 4-1.5v9.5L10 13.5 6 12l-4 1.5z M6 2.5V12M10 4v9.5" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-run" viewBox="0 0 16 16"><path d="M3 8h8M8 4.5L11.5 8 8 11.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4L5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-list" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 16 16"><path d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-tree" viewBox="0 0 16 16"><path d="M8 1.5l4 5H9.8l3 4H9v4H7v-4H3.2l3-4H4z" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+</defs></svg>
+
+<h1>Search Anywhere · v4</h1>
+<p class="lead">v3: rows never change size; the highlighted row only changes colour. One action: Enter opens the hit, or focuses its document tab when it is already open. Quick look is dropped. The autocomplete footer no longer wraps.</p>
+
+<!-- ============ A: list + preview ============ -->
+<h2>A · "grass", list view with preview</h2>
+<div class="scr">
+  <div class="bg"><div class="hb">File Edit View Build Window Help</div><div class="tabs"></div>
+    <div class="row"><div class="i" style="width:260px"></div><div class="vp"></div><div class="i" style="width:340px"></div></div></div>
+  <div class="dim"></div>
+  <div class="modal">
+    <div class="qbar">
+      <div class="qf"><svg width="15" height="15" class="q"><use href="#i-find"/></svg><span>grass</span><span class="cur"></span></div>
+      <span class="cnt">312 hits · 41 rows</span>
+      <span class="vt"><span class="on" title="List"><svg width="14" height="14"><use href="#i-list"/></svg></span><span title="Grid"><svg width="14" height="14"><use href="#i-grid"/></svg></span></span>
+    </div>
+    <div class="chips"><span class="ch on">All <i>312</i></span><span class="ch">Scenes <i>3</i></span><span class="ch">Assets <i>297</i></span><span class="ch">Commands <i>2</i></span><span class="ch">Settings <i>4</i></span><span class="ch">Code <i>5</i></span><span class="ch">Logs <i>1</i></span><span class="tip"><kbd>Tab</kbd> next scope</span></div>
+    <div class="mb">
+      <div class="list">
+        <div class="grp">Recent and used here<span>3 of 14</span></div>
+        <div class="it on"><div class="pv" style="background:radial-gradient(circle at 40% 30%,#8fc25a,#3f6a22 60%,#1b2e10)"><span class="ty"><svg width="10" height="10" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div>
+          <div style="min-width:0"><div class="n">M_<mark>Grass</mark>_Meadow</div><div class="sub">Material · <b>Foliage/Meadow</b> · in Courtyard.scene</div></div>
+          <div class="r"><span class="fold">▸ 6 textures</span><span class="star">★</span></div></div>
+        <div class="it"><div class="pv" style="background:linear-gradient(160deg,#3d5a2a,#1e2a16 60%,#2a3a4a)"><span class="ty"><svg width="10" height="10" style="color:var(--n11)"><use href="#i-map"/></svg></span></div>
+          <div style="min-width:0"><div class="n"><mark>Grass</mark>lands_Test</div><div class="sub">Scene · <b>Maps/Sandbox</b> · opened yesterday</div></div><div class="r"></div></div>
+        <div class="it"><div class="pv" style="background:radial-gradient(circle at 40% 30%,#6f9a48,#2f4a1c 60%,#16240c)"><span class="ty"><svg width="10" height="10" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div><div style="min-width:0"><div class="n">MI_<mark>Grass</mark>_Meadow_Short</div><div class="sub">Material instance · <b>Foliage/Meadow</b> · opened 2 h ago</div></div><div class="r"></div></div>
+        <div class="more">Show 11 more recent and used here</div>
+
+        <div class="grp">Assets<span>297 · 38 rows after folding</span></div>
+        <div class="it"><div class="pv" style="background:radial-gradient(circle at 40% 30%,#b8b25e,#6a6326 60%,#2a2810)"><span class="ty"><svg width="10" height="10" style="color:#ffab7a"><use href="#i-mat"/></svg></span></div>
+          <div style="min-width:0"><div class="n">M_<mark>Grass</mark>_Dry</div><div class="sub">Material · <b>Foliage/Steppe</b></div></div><div class="r"><span class="fold">▾ 5 textures</span></div></div>
+        <div class="kids">
+          <div class="it kid"><div class="pv" style="background:#a49a4c"></div><div style="min-width:0"><div class="n">T_<mark>Grass</mark>_Dry_Albedo</div><div class="sub">Texture · 2048² · BC7</div></div><div class="r">albedo</div></div>
+          <div class="it kid"><div class="pv" style="background:#8080ff"></div><div style="min-width:0"><div class="n">T_<mark>Grass</mark>_Dry_Normal</div><div class="sub">Texture · 2048² · BC5</div></div><div class="r">normal</div></div>
+          <div class="it kid"><div class="pv" style="background:linear-gradient(90deg,#c84 33%,#6a6 33% 66%,#36a 66%)"></div><div style="min-width:0"><div class="n">T_<mark>Grass</mark>_Dry_ARM</div><div class="sub">Texture · 1024² · BC7</div></div><div class="r">arm</div></div>
+          <div class="it kid" style="color:var(--n9);font-size:11.5px;padding:4px 8px;display:block">+ 2 more</div>
+        </div>
+        <div class="it"><div class="pv" style="background:radial-gradient(circle at 50% 70%,#6aa040,#26401a 70%)"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 22c1-6 2-10 1-16M10 22c0-5 1-9 3-14M15 22c0-4 2-8 5-11" stroke="#9fd068" stroke-width="1.5" fill="none"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div>
+          <div style="min-width:0"><div class="n">SM_<mark>Grass</mark>_Clump_A</div><div class="sub">Static mesh · <b>Foliage/Meadow</b> · 3 LODs · used 4 120×</div></div><div class="r"><span class="fold">+3 variants</span></div></div>
+
+        <div class="grp">Commands</div>
+        <div class="it cmd"><div class="pv"><svg width="15" height="15"><use href="#i-run"/></svg></div>
+          <div style="min-width:0"><div class="n">Place <mark>grass</mark> with brush</div><div class="sub">Landscape · Populate · opens the paint tool with the selected mesh</div></div><div class="r"><kbd>Shift G</kbd></div></div>
+      </div>
+
+    </div>
+    <div class="ft"><span><kbd>↑↓</kbd> move</span><span><kbd>Enter</kbd> open · focuses the tab if already open</span><span><kbd>→</kbd> unfold textures</span><span><kbd>Ctrl G</kbd> grid</span><span><kbd>Esc</kbd> close</span><span class="rt">t:Material · in:Foliage · &gt; commands · @ settings · # code</span></div>
+  </div>
+</div>
+<p class="note"><b>Calls I made:</b> a material's textures fold under it ("▸ 6 textures"), meshes fold their variants ("+3 variants"), so 312 hits turn into 41 rows. Recent, used-in-this-scene and favourites (★) rank first. Every row's subline names the folder. The preview pane shows the highlighted hit large, with where it's used and its texture set. One action, Enter: open, or focus the document tab if it is already open; a command runs and the modal closes. Highlight changes colour only, never size. A second action, if one turns out to be needed, gets one explicit key; anything beyond that goes into a context menu.</p>
+
+<!-- ============ B: grid ============ -->
+<h2>B · "tree in:Foliage", grid view</h2>
+<div class="scr" style="height:720px">
+  <div class="bg"><div class="hb">File Edit View Build Window Help</div><div class="tabs"></div>
+    <div class="row"><div class="i" style="width:260px"></div><div class="vp"></div><div class="i" style="width:340px"></div></div></div>
+  <div class="dim"></div>
+  <div class="modal" style="top:60px">
+    <div class="qbar">
+      <div class="qf"><svg width="15" height="15" class="q"><use href="#i-find"/></svg><span>tree</span><span class="tok"><b>in:</b>Foliage</span><span class="tok"><b>t:</b>StaticMesh</span><span class="cur"></span></div>
+      <span class="cnt">64 hits · 18 tiles</span>
+      <span class="vt"><span title="List"><svg width="14" height="14"><use href="#i-list"/></svg></span><span class="on" title="Grid"><svg width="14" height="14"><use href="#i-grid"/></svg></span></span>
+    </div>
+    <div class="chips"><span class="ch">All <i>64</i></span><span class="ch">Scenes <i>0</i></span><span class="ch on">Assets <i>64</i></span><span class="ch">Commands <i>0</i></span><span class="tip">Filters are tokens: Backspace removes the last one</span></div>
+    <div class="mb" style="height:470px">
+      <div class="grid">
+        <div class="gh">Foliage/Forest<span>9</span></div>
+        <div class="tile on"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M50 10l18 30H58l14 22H54v20h-8V62H28l14-22H32z" fill="#4e8a34"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Spruce_A</div><div class="fo">+4 variants</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M50 14l14 26H56l12 20H54v22h-8V60H32l12-20H36z" fill="#3c7428"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Fir_Old</div><div class="fo">+2 variants</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#5a6b2a,#1f240f 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><circle cx="50" cy="40" r="24" fill="#6c8a34"/><rect x="47" y="58" width="6" height="26" fill="#5a3d22"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Oak_Large</div><div class="fo">+3 variants</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#6b5a2a,#241c0f 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><circle cx="50" cy="38" r="22" fill="#b07a2e"/><rect x="47" y="56" width="6" height="28" fill="#5a3d22"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Oak_Autumn</div><div class="fo">+1 variant</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3b4b3a,#141a12 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M50 84V30M50 50l-16-14M50 44l14-16M50 62l-12-8" stroke="#7a6a52" stroke-width="3" fill="none"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Dead_01</div><div class="fo">+5 variants</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><ellipse cx="50" cy="40" rx="14" ry="28" fill="#4a7a30"/><rect x="48" y="64" width="4" height="20" fill="#5a3d22"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Poplar</div><div class="fo"></div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#2b4b2a,#10180f 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M50 84V40" stroke="#6a4a32" stroke-width="4"/><path d="M30 44c10-20 30-20 40 0" fill="#3f6a2a"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Stump_Mossy</div><div class="fo"></div></div>
+        <div class="gh">Foliage/Swamp<span>4</span></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3a4b3a,#111811 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M50 84V36M50 36c-14 6-20 18-22 30M50 36c14 6 20 18 22 30M50 46c-8 6-10 16-12 26M50 46c8 6 10 16 12 26" stroke="#506a40" stroke-width="3" fill="none"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Willow</div><div class="fo">+2 variants</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3a4b3a,#111811 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M44 84l4-50M56 84l-4-50" stroke="#5a4a3a" stroke-width="3"/><circle cx="50" cy="30" r="14" fill="#3f5a32"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Mangrove</div><div class="fo">+1 variant</div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3a4b3a,#111811 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M50 84V30" stroke="#6a5a42" stroke-width="5"/><path d="M50 30l-18-6M50 30l18-6M50 30l-12 10M50 30l12 10" stroke="#5a7a3a" stroke-width="4"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Cypress_Bald</div><div class="fo"></div></div>
+        <div class="tile"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3a4b3a,#111811 75%)"><svg width="100%" height="96" viewBox="0 0 100 96"><path d="M30 84c10-6 30-6 40 0" stroke="#6a5a42" stroke-width="5" fill="none"/></svg><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="nm">SM_<mark>Tree</mark>_Log_Rotten</div><div class="fo"></div></div>
+      </div>
+    </div>
+    <div class="ft"><span><kbd>←↑↓→</kbd> move</span><span><kbd>Space</kbd> variants</span><span><kbd>Ctrl G</kbd> list</span><span class="rt">drag a tile into the viewport to place it</span></div>
+  </div>
+</div>
+<p class="note"><b>Calls I made:</b> typing <code>in:</code> or <code>t:</code> turns the filter into a token chip with autocompletion (folders from the asset tree, types from the type list); the grid groups by folder so "where it should be" shows at a glance. The grid remembers itself per scope: assets reopen in grid if you left them there. Dragging a tile out of the modal into the viewport places it (and closes the modal).</p>
+
+<h2>C · Filter autocompletion: "t:Ma"</h2>
+<div class="scr" style="height:330px">
+  <div class="bg"><div class="hb">File Edit View Build Window Help</div><div class="tabs"></div><div class="row"><div class="i" style="width:260px"></div><div class="vp"></div></div></div>
+  <div class="dim"></div>
+  <div class="modal" style="top:40px">
+    <div class="qbar" style="position:relative">
+      <div class="qf"><svg width="15" height="15" class="q"><use href="#i-find"/></svg><span>grass</span><span class="tok" style="background:transparent;padding:0"><b>t:</b>Ma<span class="cur" style="height:14px;margin:0 1px -2px"></span><span style="color:var(--n8)">terial</span></span></div>
+      <span class="cnt">312 hits</span>
+      <div class="acx"><div class="on"><svg width="12" height="12" style="color:#ffab7a"><use href="#i-mat"/></svg><span>Ma<i>terial</i></span><em>24</em></div><div><svg width="12" height="12" style="color:#ffab7a"><use href="#i-mat"/></svg><span>Ma<i>terialInstance</i></span><em>61</em></div><div><svg width="12" height="12" style="color:var(--n10)"><use href="#i-map"/></svg><span>Ma<i>p</i> <span style="color:var(--n8)">· alias of Scene</span></span><em>3</em></div><div class="f2"><span><kbd>Tab</kbd> complete</span><span><kbd>↑↓</kbd> pick</span><span style="margin-left:auto">hits left</span></div></div>
+    </div>
+    <div style="height:150px"></div>
+  </div>
+</div>
+<p class="note"><b>Calls I made:</b> after a key (<code>t:</code> <code>in:</code> <code>tag:</code> <code>is:</code> <code>used:</code>) the rest of the best value shows dim; Tab accepts and turns it into a token, so <code>t:Ma⇥ in:Fo⇥</code> gives two chips. Each suggestion shows how many hits it would leave. Typing a bare <code>t</code> or <code>i</code> followed by <code>:</code> is what starts it; a plain word never triggers it.</p>
+
+<!-- ============ syntax ============ -->
+<h2>Filter syntax (same as the asset browser)</h2>
+<div class="syn">
+  <div><div class="k">t:Material  t:Texture  t:Scene</div><div class="d">Type. Several t: means "any of".</div></div>
+  <div><div class="k">in:Foliage  in:Foliage/Meadow</div><div class="d">Folder and everything below it; completes from the asset tree.</div></div>
+  <div><div class="k">used:here  used:none</div><div class="d">Used in the open scene, or unused anywhere (cleanup).</div></div>
+  <div><div class="k">tag:wind  is:fav  is:changed</div><div class="d">Tags, favourites, unsaved or changed since last commit.</div></div>
+  <div><div class="k">&gt; reset shader   @ streaming   # Spruce.cpp</div><div class="d">Leading character jumps to a scope: commands, settings, code. Same as the chips.</div></div>
+  <div><div class="k">-dry   "grass dry"</div><div class="d">Exclude a word; quotes for an exact phrase. Otherwise words match in any order, fuzzy.</div></div>
+</div>
+</body></html>

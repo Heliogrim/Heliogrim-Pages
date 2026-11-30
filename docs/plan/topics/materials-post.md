@@ -17,9 +17,13 @@
 
 ## Research summary
 
-- Materials (unverified): Disney principled BRDF (Burley 2012) is the de-facto parameterisation; layering per Weidlich-Wilkie 2007 and Belcour 2018; OpenPBR (ASWF) and Autodesk Standard Surface as interchange specs; Unreal Substrate as a shipped layered system. Emissive as a GI source needs light sampling of emissive triangles or probe injection.
+- Materials (unverified): Disney principled BRDF (Burley 2012) is the de-facto parameterisation; layering per Weidlich-Wilkie 2007 and Belcour 2018; OpenPBR (ASWF) and Autodesk Standard Surface as interchange specs; Unreal Substrate as a shipped layered system. Emissive as a GI source needs light sampling of emissive triangles or probe injection. OpenPBR v1.1.2 is since verified: fuzz (Zeltner 2022), coat, thin film, an EON diffuse base and an anisotropy mapping ([reference model](../sources/research-open-topics.md#brdf-reference-model)).
 - Transparency (unverified): weighted blended OIT (McGuire and Bavoil 2013) is cheap and approximate; moment-based OIT (Münstermann et al., PACMCGIT 1(1), I3D 2018) is better at fixed memory; per-pixel linked lists are exact but unbounded; visibility-buffer pipelines keep transparency forward.
 - Tone mapping: Khronos PBR Neutral (verified) has no hue shift, an analytic inverse and sRGB output only; ACES has hue skew; AgX is neutral with desaturated highlights. HDR output on Windows is scRGB or HDR10 via `VK_EXT_swapchain_colorspace` (unverified). Temporal upscaling (FSR 2 and 3, DLSS, XeSS) all need jittered projection, motion vectors, depth and exposure; AMD's FSR 2 page (verified) states under 1.3 ms for Quality mode at 4K on an RX 6800 XT.
+- SIGGRAPH 2026 ([source](../sources/research-siggraph-2026.md#p3811194)): the multi-bounce Smith BRDF paper is offline only, but shows S16 lacks multiple-scattering energy compensation (Kulla and Conty 2017, Turquin 2019; cited there, verified in [open topics](../sources/research-open-topics.md#brdf-energy-compensation)).
+- SIGGRAPH 2025 ([source](../sources/research-siggraph-2022-2025.md#gaps-in-the-plan-these-papers-expose)): no specular anti-aliasing or normal-map filtering (Toksvig, LEAN) is planned; the glint papers there are offline. [Texture carving](../sources/research-siggraph-2022-2025.md#p3714408) cuts texture size at bake.
+- Filament ([source](../sources/research-siggraph-2019-2023.md#filament)): a complete realtime PBR reference (GGX, height-correlated Smith, Schlick, Lambert; Turquin-style energy compensation stored in the DFG LUT; clear coat, anisotropy, Charlie sheen cloth; photometric light units and an EV100 camera); proposed as the S16 base-layer baseline. Its subsurface and anti-aliasing chapters are TODO. Its Lambert diffuse and fast approximate visibility are mobile shortcuts; the path-traced reference bar below wins ([conflicts](../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan)).
+- Naughty Dog, TLOU Part II ([source](../sources/research-siggraph-2019-2023.md#tlou2-tech-art)): surface blend layers with inheritance, decals as a virtual G-buffer layer, height in cm, separate specular and diffuse normals; one G-buffer shader per material.
 
 ## Guidance
 
@@ -34,11 +38,11 @@
 ### S22 Transparency
 
 - Weighted blended OIT first (two targets and a composite pass), measured; moment-based OIT as the upgrade if glass quality demands it; per-object sorted forward for the few surfaces that need refraction, which samples a copy of the opaque colour buffer.
-- Fog (S21) and GI (S20) are applied in the transparent forward pass from the shared froxel volume and probes. Transparent motion vectors are written for TAA.
+- Fog (S21) and GI (S20) are applied in the transparent forward pass from the shared froxel volume and probes; if S20's opaque path is not a world probe grid, transparents need their own probe clipmap ([GIBS](../sources/research-siggraph-2019-2023.md#gibs-surfels-2021)). Sources found: froxels sample the world probe layer ([GI for transparents and fog](../sources/research-open-topics.md#gi-transparents-fog)). Transparent motion vectors are written for TAA.
 
 ### S23 Post-processing
 
-- Chain as graph fragments: exposure (histogram), bloom, depth of field, motion blur, TAA or upscaler, tone map, colour grading (3D LUT in log space), output transform (sRGB, scRGB, HDR10 chosen by swapchain capability query), UI composite.
+- Chain as graph fragments: exposure (histogram, in EV100 with physical light units, see [Filament](../sources/research-siggraph-2019-2023.md#filament), Frostbite §4.1 and §5.1 and the Unreal units docs in [physical units](../sources/research-open-topics.md#physical-light-units), and QSG.13), bloom, depth of field, motion blur, TAA or upscaler, tone map, colour grading (3D LUT in log space), output transform (sRGB, scRGB, HDR10 chosen by swapchain capability query), UI composite.
 - Default tone map: PBR Neutral or AgX behind a stable effect interface; ACES available as an option.
 - Produce jitter and motion vectors from the first version so an upscaler (FSR first, portable) can be integrated without pipeline changes.
 
@@ -53,3 +57,6 @@
 - Deferred G-buffer resolve or forward-from-visibility-buffer (shared with S15).
 - OIT technique after the measurement.
 - Upscaler vendor SDKs (licence and Vulkan support).
+- Multiple-scattering energy compensation table for the base layer (Kulla and Conty or Turquin). Filament uses the Turquin form in the DFG LUT at negligible cost ([source](../sources/research-siggraph-2019-2023.md#filament)). Primary sources verified 2026-11-23: Kulla and Conty, Turquin's note, and Fdez-Agüera JCGT 2019 for IBL ([energy compensation](../sources/research-open-topics.md#brdf-energy-compensation)).
+- Specular anti-aliasing and normal-map filtering for the base layer. Filament gives a per-material contract (variance 0.15, threshold 0.2) but no algorithm and no normal-map prefiltering ([source](../sources/research-siggraph-2019-2023.md#filament)). Its source cites Kaplanyan 2016 and Tokuyoshi and Kaplanyan 2019; JCGT 2021 gives a drop-in kernel; normal-map prefiltering still needs a cook step ([specular AA](../sources/research-open-topics.md#brdf-specular-aa)).
+- Decals and surface blend layers (QSG.22, QSG.23; see [TLOU2](../sources/research-siggraph-2019-2023.md#tlou2-tech-art)). Sources found: clustered decals per DOOM 2016 and RNM normal blending; recommended change to QSG.23: see [decals](../sources/research-open-topics.md#decals) and [blend layers](../sources/research-open-topics.md#blend-layers).

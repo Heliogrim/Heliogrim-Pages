@@ -49,12 +49,8 @@ def state(status):
 
 
 def landing(status):
-    """Where an execute chunk's code is: master, the feat/wip integration branch, or nowhere yet."""
-    if "master" in status:
-        return "master"
-    if "feat/wip" in status:
-        return "wip"
-    return ""
+    """Whether an execute chunk's code is on master (feat/wip was retired into master on 2026-11-24)."""
+    return "master" if "master" in status or "feat/wip" in status else ""
 
 
 def phase(kind):
@@ -124,11 +120,11 @@ def render(tracks, systems):
         "",
         f"Legend per chunk, in page order (hover a dot for its id): {dot('done')} done · {dot('active')} in progress or in review · "
         f"{dot('ready')} ready · {dot('blocked')} blocked (after or needs) · {dot('deferred')} deferred. "
-        "**Landed** counts execute chunks whose code is on `master` and, separately, only on the `feat/wip` integration branch.",
+        "**Landed** counts execute chunks whose code is on `master`.",
         "",
         "## Milestones",
         "",
-        "| Milestone | Systems | Chunks done | | In flight | Ready | Landed on `master` / `feat/wip` |",
+        "| Milestone | Systems | Chunks done | | In flight | Ready | Landed on `master` |",
         "|---|---|---|---|---|---|---|",
     ]
     by_ms = defaultdict(list)
@@ -140,8 +136,7 @@ def render(tracks, systems):
         out.append(
             f"| [{ms} {MILESTONES.get(ms, '')}](#{ms.lower()}) | {len(rows)} | {done} / {len(ch)} | `{bar(done, len(ch))}` "
             f"| {sum(c['state'] in ('review', 'active') for c in ch)} | {sum(c['state'] == 'ready' for c in ch)} "
-            f"| {sum(c['land'] == 'master' and c['kind'] == 'execute' and c['state'] == 'done' for c in ch)} / "
-            f"{sum(c['land'] == 'wip' and c['kind'] == 'execute' and c['state'] == 'done' for c in ch)} |")
+            f"| {sum(c['land'] == 'master' and c['kind'] == 'execute' and c['state'] == 'done' for c in ch)} |")
     for ms, rows in sorted(by_ms.items()):
         out += ["", f"## {ms}", "", f"{MILESTONES.get(ms, '')}. Done when: see the [roadmap](roadmap.md#{ms.lower()}-{MILESTONES.get(ms, '').lower().replace(' ', '-')}).", "",
                 "| System | Track | Done | | Explore | Design | Execute | Landed | Now |",
@@ -150,7 +145,7 @@ def render(tracks, systems):
             ch = s["chunks"]
             done = sum(c["state"] == "done" for c in ch)
             ex = [c for c in ch if c["kind"] == "execute" and c["state"] == "done"]
-            landed = " / ".join(str(sum(c["land"] == k for c in ex)) for k in ("master", "wip")) if ex else "–"
+            landed = str(sum(c["land"] == "master" for c in ex)) if ex else "–"
             out.append(f"| {sid} {s['name']} | {s['track']} | {done} / {len(ch)} | `{bar(done, len(ch), 6)}` "
                        f"| {cell(ch, 'explore')} | {cell(ch, 'design')} | {cell(ch, 'execute')} | {landed} | {now(ch)} |")
     out += ["", "Tracks: " + " · ".join(f"**{k}** {v.lower()}" for k, v in sorted(tracks.items())) + ".", ""]

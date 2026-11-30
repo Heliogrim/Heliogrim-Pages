@@ -209,3 +209,163 @@ Before and after, on the owner's machine, editor started and left idle on the de
 7. Platform and IO affine threads start at `eHigh` (7.3).
 8. Two `u32` config keys, `0` = auto; no environment variables (8, owner).
 9. `Schedule.tla` checks the park/wake protocol (9).
+
+## 14. Wake-up fan-out (W02.15, draft 2026-11-20)
+
+Work chunk [W02.15](../plan/work/concurrency-fibers.md), owner rulings Q02.14 and Q02.17 in the [lane policy review](lane-policy-review.md). Inputs checked against `feat/wip` `d1bd944e`. Markers as above. Replaces the wake rules of 6.3 where they differ.
+
+### 14.1 Intent
+
+A fan-out today reaches its helpers through a chain: the worker that pops wakes one peer, which pops and wakes one, so N helpers arrive after N hops of 5 to 10 µs (section 3). A task pushed from inside a running task wakes nobody until that task returns (Q02.17). The owner's rule (**Decided**, 2026-11-19): when the number k of runnable tasks is known, wake `min(k, parked)` directly; when it is not, wake two while tasks are still queued. Success is fan-out pickup latency (p99, widths 8 and 32, on 3 and 20 workers) at an idle cost the owner accepts.
+
+### 14.2 Where the code wakes today
+
+- `Schedule::push`: one `WakeByAddressSingle` when the pusher is not a worker, or on a Frame push with `wakeOnFramePush` (off by default).
+- `Worker::handle`: after a pop, one wake if `queued() > 0` (the cascade). `queued()` sums all lanes, so while only lower work is queued that the reserve forbids, every pop wakes one peer that cannot take it (lane policy design 15.5).
+- `rollFrame`: one wake when the reserve drops (`next < prev`) with lower work queued; `resetReserve`: one wake whenever lower work is queued. Stop: `wakeAll`.
+- Fan-outs: `CompositeSlot::submit` pushes a stage's tasks one by one; it runs from `CompositePipeline::complete` → `dispatch`, which runs inside `onComplete` at the tail of the completing task (`Task.cpp`), so on a worker. `execOnStage` only enqueues into a slot and reaches the schedule through `submit`. The engines' module setup and shutdown loop `exec` from the main thread, which already wakes per push. The benchmark's fan-out (`LaneFloodBenchmark.cpp` `stageBody`) loops `exec` from a running stage and then waits on a `JoinCounter`, so its children wake nobody until the stage parks.
+
+### 14.3 Where k is known: batch tasks and `parallelFor` (**Decided** by the owner 2026-11-20 in direction; shape **Proposal**)
+
+State of `BatchTask` (checked on `feat/wip` `d1bd944e`): `invoke()` is `_fnc(0)` with a `TODO`, `make_batch_task(fn, lane)` takes no size, nothing in the engine creates one; `CompositeSlot` counts it as one signal. A task holds exactly one fiber (`task->fiber()`), so one task object cannot run on several workers at once.
+
+Owner's intent: a batch of size N runs its delegate N times, once per index `0..N-1`, in no guaranteed order, across as many workers as are free; worst case one worker runs all N. Completion is reported so the batch can be awaited later. Two forms:
+
+- **Batch** (fire, await later): `auto batch = hg::batch(n, [](u32 index_) { ... }, lane);` returns an awaitable completion (`hg::await(batch)`), the same join the futures use. Ownership of the shared state is counted (`Arci`), so dropping the handle does not cancel or dangle.
+- **`parallelFor(n, fn)`** (blocking the calling fiber): runs the batch and returns when all N indices are done. The caller takes part: it claims indices itself before it parks on the join, so the core that already has the data in cache does the work first, and a batch no one helps with costs no FIFO round trip (owner 2026-11-20, point 3). Outside a fiber the calling thread takes part the same way and waits on the batch's `Signal` (an `atomic::wait`), so a plain thread also gets helpers (plan's call, 2026-11-20).
+
+**Revised by the owner 2026-11-24: part model.** The count is a `BatchCount` (`enum class BatchCount : u16 { eAuto = 0 }`, any other value is the count), and the callback gets the index and the resolved count, `fn(u16 index, u16 count)`. `eAuto` resolves to the worker count; the callback splits its data with `hg::sliceOf(range, index, count)` (Engine.Common `Algo/Slice.hpp`: an even split, a `std::span` for contiguous ranges, a `subrange` for other random-access ranges). A per-element callback cost one indirect call and one contended `fetch_add` per element; per part it costs one of each per part, and the inner loop is plain code. `u16` matches one compute-dispatch dimension (Vulkan's guaranteed `maxComputeWorkGroupCount` minimum, 65,535) and keeps the claim counter (`u32`, at most count plus shards) from wrapping. `parallelFor` borrows its callback as `FnRef` (it blocks until every part is done, and a shard that starts late only claims and stops without calling it); `batch` owns a `std::function` and points the state's `FnRef` at it. Consequence: `BatchCount { 0 }` is `eAuto`, so a count computed at runtime that is zero runs one part per worker; with `sliceOf` each gets an empty slice, but direct indexing would go out of bounds. The text below keeps the original element model for the record.
+
+Mechanism: one shared batch state `{ fn, n, next: atomic<u32>, remaining: atomic<u32>, join }`; `k = min(n, workers)` shard tasks (for `parallelFor`, `min(n, workers) - 1` plus the caller) are pushed in the batch's lane, each loops `i = next.fetch_add(1)` while `i < n` and calls `fn(i)`; the one whose decrement takes `remaining` to zero signals the join. A shard that finds nothing left returns at once. Grain: one index per claim at first; a claim size is a later knob, decided by measurement. Nothing in the engine dispatches a `BatchTask`, so it leaves `DynamicStageDispatcher` and `CompositeSlot::disposeTask`; a stage that needs a fan-out calls `parallelFor` inside its task (plan's call, 2026-11-20). `BatchTask` and `make_batch_task` as they stand are replaced, not finished in place.
+
+Wakes: the batch is the case where k is known exactly. The pushes of its k shards wake `min(k, parked)` (14.4 rule 1). `WakeByAddressSingle` only wakes a waiter that exists, so no parked count is needed; a call with nobody parked costs about 2 ns (section 3). A batch wake (`WakeByAddressAll`) is not faster than k single wakes (section 3).
+
+Continuations (checked, owner asked): `Future::then` pushes the continuation as a task through `execBoostable` when its producer completes (`Engine.Async/Future/Schedule.hpp` `scheduleContinuation`); only the engine's own forwarder for a flattened future runs inline (`runInline`). The continuation push follows 14.4 rule 1. `hg::async` is `Future<void>::ready(lane).then(fn)`, so the same.
+
+### 14.4 The rule (**Proposal**, implementing Q02.14 and Q02.17)
+
+1. **Every push wakes one**, from any thread, in every lane, unless it is quiet.
+2. **A push is quiet** when the pusher's own worker pops next, so it is itself the awake worker for that task:
+    - the re-push of a yielded or already-woken task in `Worker::handle`;
+    - the first push of the dispatch that a completing task runs (`CompositePipeline::complete`), once per `complete` call, not per slot, and only on a worker. A chain of single-task stages therefore stays without a kernel call per stage, which was the reason for 6.3's quiet worker pushes;
+    Everything else wakes, in particular `exec`, `async` and continuation pushes from a running task, the unpark in `Park.cpp` when a signaller sets a `Signal` from a worker, and every `promote` re-push (**Proposal**, builder check: of its three callers only the first hop of `await`'s boost is followed by a park; `Future.hpp` boosts from a continuation that keeps running, the `BoostCell` walk promotes up to 1,024 tasks, and `pushBoostable` reaches `promote` from any thread; and `pop` serves a due floor turn before Frame. Boosts are rare, so they wake rather than carry a flag through the boost path).
+3. **The cascade** wakes after a pop only while *takeable* work remains: Frame depth above zero, or lower depth above zero with either `lowerRunning < workers - effectiveReserve(now)` or that lane's floor due (`now - lastStart >= floor`, which ignores the cap). The floor clause keeps today's cover of floor-due work, which otherwise waits for the park timeout, rounded up to whole milliseconds (**Proposal**, builder check). This removes the futile wake per pop of lane policy design 15.5. Count per pop: two, the owner's rule for unknown k (but see 14.8).
+4. `wakeOnFramePush` is subsumed by rule 1 (a Frame push from a worker wakes). It is measured once in the "before" runs, then deleted with its config key and benchmark knob unless the numbers argue for it (the chunk's question).
+5. `rollFrame`, `resetReserve` and stop are unchanged.
+
+Mechanism (**Builder's call** within this): a `wake` flag on `push` and `pushBoostable` defaulting to waking, passed `false` at the two quiet sites; `CompositeSlot::submit` takes the flag for its first push from `dispatch`. `submit` pushes every task quietly under its spin lock `_mtx` and issues its wakes (n, or n − 1 for the quiet dispatch) after releasing it, so no kernel call runs under the slot lock (**Proposal**, builder check).
+
+### 14.5 Cost
+
+- Frame chain: unchanged for single-task stages, one quiet push per stage completion. A stage with n tasks now wakes n − 1 peers at dispatch (about 1.4 µs each on the dispatching worker, after the slot lock is released) instead of reaching them through the chain.
+- New wakes: every mid-task push from a worker while some worker is parked. Each costs the waker about 1.4 µs and the woken worker one park cycle; when the pusher returns and takes the task itself first, the wake is futile. Gate: idle editor busy cores before and after (section 10's method), and Background throughput in the benchmark.
+- Over-wake at fan-outs: k pushes wake up to k; each pop that still sees takeable work wakes up to two more. With more parked workers than k those extra wakes find nothing, so a fan-out of k can cost up to about 2k futile wakes on a wide machine. Measured, not guessed (14.7).
+
+### 14.6 Model
+
+`Schedule.tla` follows the code: the push wakes unless quiet, the re-push in the worker loop is quiet, the cascade wakes up to two while takeable work remains (the takeable check reads the depths, `lowerRunning`, the reserve and `floorDue` in one step; today `WCasc` reads only the depth sum, so this is new modelling, abstracted like `WCasc`'s single read). New scenario: after pushing L, F holds its worker until L is done (a non-cooperating wait), so L can only run on a peer that parked before the push. Required: the committed configuration passes at N = 2 (N = 3 only if it finishes in about 15 minutes, Q02.22), and the mutation "no wake on a worker push" fails (`EveryTaskRuns` or the deadlock check: the peer stays parked, F never finishes). The existing mutations (a) to (h) are re-run; the cascade mutation (c) removes both cascade wakes. Once worker pushes wake, only quiet pushes need the cascade and N = 2 has one peer, so (c) may pass; if it does, it is recorded as latency, not liveness, as for (g), with no extra scenario built for it (**Proposal**).
+
+### 14.7 Measurement
+
+Two wake strategies for a fan-out, measured against each other (owner 2026-11-20: measure both):
+
+- **Direct**: every non-quiet push wakes one (`min(k, parked)` for k pushes); the cascade wakes one while takeable work remains. The pusher pays every real wake, about 1.4 µs each, serially.
+- **Tree**: a worker push wakes one only when it is the first of a burst (the lane was empty before it); the cascade wakes two while takeable work remains. The pusher pays one wake, the rest spread over the woken workers, in about log2 k hops.
+
+And one fan-out shape against the FIFO: **caller participates** (`parallelFor`: the stage claims indices itself before it parks) against **push and wait** (today's benchmark: `exec` k children, then `JoinCounter::wait`).
+
+Load matters (owner): idle machines over-represent wake and park costs, the real editor and game run a full pipeline with several views and scenes, and the hot path must stay simple under that load. So each configuration runs at three loads: idle (no flood), the cooperating flood and the non-cooperating flood, on 3 and 20 workers, fan-out widths 8 and 32 (`HG_BENCH_FANOUT`), three runs each, Debug plus one RelWithDebInfo pair if it builds. Reported: fan-out pickup and completion p99, frame p99, Background throughput, futile wakes where countable; and the idle editor's busy cores for the chosen strategy. "Before" is `feat/wip` with `wakeOnFramePush` off and on. **Done when** of the chunk: pickup p99 before and after with its idle cost, the model result, the owner's acceptance.
+
+#### 14.7.1 Results (2026-11-20, spike `spike/wake-fanout` off `feat/wip` `d1bd944e`, throwaway)
+
+Spike: a `wakeMode` knob (0 = today's cascade, 1 = direct, 2 = tree), quiet pushes in the worker loop and in `CompositeSlot::submit` (wakes after the slot lock), the takeable cascade of 14.4 rule 3, and benchmark knobs `HG_BENCH_FANOUT`, `HG_BENCH_SHAPE` (0 = push and wait, 1 = caller takes part). Scheduler tests 134/134 in mode 0. Debug, 5900X, **under load from two other agent sessions** (builds), so "idle" is not idle and absolute numbers are high; the three modes of one point run back to back, so the comparison holds. Runs: 72 planned, 63 done (the run was stopped by the host on low memory; runs 1 and 2 are complete, run 3 misses nine 3-worker points). Medians over the runs, µs unless stated.
+
+**20 workers, fan-out pickup p99** (today / direct / tree):
+
+| Width, shape | idle | flood, cooperating | flood, non-cooperating |
+|---|---|---|---|
+| 8, push and wait | 148 / 153 / **80** | 169 / 232 / **87** | 239 / 224 / 229 |
+| 8, caller takes part | 1,428 / 141 / **98** | 1,169 / 217 / **85** | 1,412 / **93** / 209 |
+| 32, push and wait | 482 / 429 / **371** | 513 / 405 / 423 | 467 / 430 / **337** |
+| 32, caller takes part | 6,397 / 454 / **374** | 1,539 / 442 / **296** | 4,776 / 433 / **293** |
+
+**20 workers, frame p99** (ms, today / direct / tree): width 8 push and wait 5.96 / 6.01 / 5.47 idle, 6.50 / 6.25 / 7.19 non-cooperating; width 32 push and wait 9.36 / 9.13 / 7.91 idle; caller takes part, width 32: 52.6 / 8.74 / 7.91 idle, 32.0 / 8.32 / 7.40 non-cooperating.
+
+**20 workers, futile wakes** (a pop that fails right after a park, per frame, today / direct / tree): width 8 push and wait 1 / 214 / 111 idle, 61 / 65 / 36 non-cooperating; width 32 push and wait 1 / 165 / 8 idle, 34 / 140 / 10 non-cooperating.
+
+**Background throughput** (tasks/s, 20 workers, push and wait): within the run spread across modes (about 2,000 to 2,120 at width 8). With the caller taking part, today's mode drops to about 190 tasks/s (frames ten times longer); direct and tree 2,150 to 2,320.
+
+**3 workers**: push and wait is capacity-bound and the three modes are equal (width 8 pickup about 618 idle, 1,218 non-cooperating; width 32 about 2,640 and 4,050). With the caller taking part, today's mode is 2.3 times slower than direct and tree at width 8 idle (1,414 against 610) and width 32 idle (6,320 against 2,600); direct and tree are equal.
+
+Reading:
+
+1. **Today's rule fails the caller-takes-part shape**: the helpers are pushed quietly from a running worker and wake nobody, so the caller runs every index alone (pickup ≈ width × 200 µs). This is Q02.17 measured; both new modes fix it.
+2. **Tree is at least as good as direct** in pickup and frame time on 20 workers in 10 of 12 cells, and wastes far fewer wakes (width 32: 8 to 13 futile wakes per frame against 134 to 168). The pusher pays one wake, not one per task, which keeps the cost of a push constant under load.
+3. **Under load the modes converge** (non-cooperating flood, width 8: 239 / 224 / 229): with few parked workers the wake rule matters little, as the owner expected. The differences live in the partly idle machine.
+4. **Caller takes part costs nothing measurable** against push and wait under the new modes (tree, width 8: 98 against 80 idle, 85 against 87 cooperating; 3 workers equal). The benchmark spins and touches no data, so the cache benefit the owner expects is not measured here.
+5. Wake calls with nobody parked are cheap (section 3) and not a cost signal; tree issues slightly more calls than direct and wakes fewer workers for nothing.
+
+**Proposal**: the tree rule (mode 2): a worker push wakes one only when the lane was empty before it, a push from outside the workers always wakes one, the cascade wakes two while takeable work remains (Q02.14's "two while queued", Q02.23 answered by measurement), quiet re-pushes, `submit` wakes after its lock. `parallelFor` takes part in its own batch. `wakeOnFramePush` goes (subsumed). Not measured: RelWithDebInfo, a quiet machine, the idle editor's busy cores (gate before merge).
+
+#### 14.7.2 Results (2026-11-23, feat/wake-fanout ef8dc894f vs feat/wip d1bd944e, RelWithDebInfo)
+
+72 runs, median of 3, the three variants interleaved per point. Cells: fan-out pickup p50 / p99 / frame time p99 in us, median of 3 runs; after adds wake calls per frame (sum over the frame's fan-out windows, can include unrelated wakes). Shape 0 = push and wait, 1 = caller takes part (pickup = start of the last claimed index). `(frames N)` = fewer than 2000 frames completed in the worst run.
+
+| Width | Shape | Workers | Load | before wake=0 | before wake=1 | after (+ wake calls/frame) |
+|---|---|---|---|---|---|---|
+| 8 | 0 | 3 | idle | 410 / 611 / 8388 | 408 / 609 / 8424 | 408 / 611 / 8461 / 128 |
+| 8 | 0 | 3 | flood-coop | 608 / 812 / 9790 | 608 / 812 / 9816 | 608 / 836 / 9831 / 134 |
+| 8 | 0 | 3 | flood-noncoop | 608 / 1208 / 10403 | 608 / 1222 / 10430 | 608 / 1208 / 10400 / 132 |
+| 8 | 0 | 20 | idle | 72 / 202 / 6008 | 93 / 209 / 6058 | 63 / 138 / 5743 / 128 |
+| 8 | 0 | 20 | flood-coop | 87 / 266 / 6768 | 55 / 332 / 7748 | 43 / 338 / 6568 / 145 |
+| 8 | 0 | 20 | flood-noncoop | 94 / 273 / 7498 | 52 / 254 / 7512 | 40 / 253 / 6563 / 132 |
+| 8 | 1 | 3 | idle | 1401 / 1417 / 16130 | 407 / 609 / 8464 | 412 / 612 / 8483 / 112 |
+| 8 | 1 | 3 | flood-coop | 806 / 1004 / 11711 | 607 / 652 / 9803 | 609 / 658 / 9810 / 128 |
+| 8 | 1 | 3 | flood-noncoop | 1401 / 1417 / 15367 | 609 / 1401 / 10368 | 609 / 1401 / 10321 / 116 |
+| 8 | 1 | 20 | idle | 1401 / 1409 / 16432 | 71 / 134 / 5642 | 56 / 91 / 5373 / 112 |
+| 8 | 1 | 20 | flood-coop | 630 / 973 / 10256 | 38 / 114 / 5720 | 40 / 178 / 5683 / 125 |
+| 8 | 1 | 20 | flood-noncoop | 1401 / 1405 / 15361 | 37 / 190 / 5700 | 40 / 208 / 5768 / 118 |
+| 32 | 0 | 3 | idle | 2015 / 2622 / 21555 | 2014 / 2622 / 21671 | 2015 / 2626 / 21746 / 513 |
+| 32 | 0 | 3 | flood-coop | 2214 / 2900 / 23086 | 2216 / 2896 / 23184 | 2213 / 2886 / 23212 / 530 |
+| 32 | 0 | 3 | flood-noncoop | 3014 / 4016 / 27972 | 3012 / 4015 / 28033 | 3012 / 4015 / 27990 / 524 |
+| 32 | 0 | 20 | idle | 302 / 509 / 8559 | 303 / 482 / 8308 | 253 / 453 / 8279 / 512 |
+| 32 | 0 | 20 | flood-coop | 309 / 470 / 8448 | 387 / 771 / 9214 | 268 / 1485 / 34537 / 517 |
+| 32 | 0 | 20 | flood-noncoop | 313 / 502 / 8968 | 389 / 787 / 9598 | 254 / 466 / 14945 / 514 |
+| 32 | 1 | 3 | idle | 6204 / 6357 / 51987 (frames 1163) | 2009 / 2606 / 21518 | 2011 / 2607 / 21497 / 497 |
+| 32 | 1 | 3 | flood-coop | 2416 / 3026 / 25027 | 2211 / 2882 / 23579 | 2212 / 2840 / 23059 / 512 |
+| 32 | 1 | 3 | flood-noncoop | 4202 / 5403 / 41015 (frames 1633) | 3009 / 3185 / 28188 | 3007 / 4009 / 64137 / 507 |
+| 32 | 1 | 20 | idle | 6204 / 6316 / 50783 (frames 1196) | 284 / 359 / 7316 | 243 / 269 / 6846 / 496 |
+| 32 | 1 | 20 | flood-coop | 865 / 1534 / 12589 | 365 / 458 / 7988 | 246 / 271 / 6862 / 499 |
+| 32 | 1 | 20 | flood-noncoop | 2880 / 4738 / 30980 | 369 / 492 / 8620 | 254 / 451 / 8244 / 497 |
+
+Reading:
+
+- At 20 workers after is at or below before in 8 of 12 pickup p99 cells; it misses in flood-coop at width 8 and 32 (shape 0) and against wake=1 in two width 8 shape 1 cells.
+- Shape 1 before wake=0 shows the caller running alone (1409 us at width 8, 6316 us at width 32 idle); wake=1 and after both remove it.
+- The frame-push wake alone closes most of the gap; after adds a little at idle and little under load.
+- Wake calls per frame in the fan-out windows are about 4x width (can include unrelated wakes).
+
+Re-measure (task-5c, shape 0, flood-coop, 20 workers, 7 runs per variant; one before-wake=1 width 8 run was lost to host memory pressure). Values from `task-5c-raw.log`; pickup p99 in us:
+
+| Width | before wake=0 | before wake=1 | after |
+|---|---|---|---|
+| 32 | 543 median | 836 median | 453 median |
+| 8 | ~257 (147-342) | ~283 (186-339) | ~383 (218-1030) |
+
+Width 32 holds: the 5b miss came from outlier runs. Width 8 is worse after and varies a lot; this is the one open cell.
+
+Frame time p99 tail (open, cause unknown, host noisy): it shows only in after, shape 0 push and wait under flood, and only in some runs.
+
+- Width 8 coop: after 6.2 to 32.4 ms, before 5.8 to 9.6 ms (one before-wake=0 run at 12.5 ms).
+- Width 32, 5b: 34.5 to 36.6 ms in 2 of 3 coop runs and 14.9 to 23.7 ms in 2 of 3 noncoop runs; before 10 ms or less.
+- Width 32, 5c: clean in 7 of 7 runs (7.3 to 8.4 ms).
+- Shape 1 is not fully clean (corrected 2026-11-24): width 32, 3 workers, flood-noncoop, after 64.1 ms against 28 to 41 ms before.
+- Update 2026-11-24 ([reference measurements](../systems/scheduler/benchmarks.md#frame-time-spikes), issue [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224)): the "after"-only build has spikes over 30 ms in every configuration, including one worker without a flood, and none at High priority class (0 of 32,000 frames, against 70 at Normal). The tail is most likely the host pre-empting the process while other sessions ran, and "after" ran last in every triple. Not settled until W02.16 re-measures on a quiet host.
+- After ran last in every triple, so variant order is confounded with the memory pressure.
+
+Decision recorded: the branch is kept as built (owner's tree rule, two cascade wakes). Merge waits for owner acceptance. Follow-up in W02.16.
+
+### 14.8 Open for the owner
+
+- Q02.23: with every non-quiet push waking (14.3), the cascade only matters for quiet pushes and lost races; at fan-outs its second wake mostly finds nothing (14.5). Keep two per pop as ruled, or one? **Suggested default**: build two as ruled, measure one as the alternative, decide on the numbers. Folded into 14.7 as the direct and tree strategies.
+- Continuation demand (owner 2026-11-20): a system's fan-out (physics jobs, for example) goes to the end of the lane FIFO although it is the blocker of the system's next step, and switching to unrelated work costs cache. `parallelFor` with the caller taking part (14.3) covers the case where the caller waits for its own fan-out. Running an awaited, still-queued child on the waiting worker ("help first", the queue removal `promote` already does) is the general form; it is not proposed until the 14.7 numbers show the FIFO round trip matters under load.

@@ -3,6 +3,7 @@
 **Date**: 2026-11-19 (owner, D1 and D3)
 **Status**: accepted
 **Source**: [work and release workflow](../guides/work-and-release.md)
+**Implemented**: 2026-11-24, `feat/wip` re-signed, landed on `master` at `286b99d2` and deleted ([retiring `feat/wip`](../guides/work-and-release.md#retiring-featwip-done-2026-11-24))
 
 ## Context
 

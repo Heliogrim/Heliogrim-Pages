@@ -76,11 +76,12 @@ Placement: `Engine.World.Ocean/{WaveFunction,OceanParams,BuoyancyService}`, `Eng
 ### W31.4 Next-generation gas solver spike · explore · after W31.0
 
 - **Goal**: survey state-of-the-art and unified solvers for the gas scope (smoke, fire, dust): the Weta FX unified solver ("everything is forces" in the owner's words), recent Eulerian and hybrid solvers, and what of their quality survives at real-time budgets on the baseline GPU; recommend the solver family W31.1 designs for and what it can grow into.
+- **Inputs so far** (2026-11-22): [Leapfrog Flow Maps](../sources/research-siggraph-2022-2025.md#p3731180) (5.6 ms per step at 128³ on an RTX 4090, gas only), [Cirrus](../sources/research-siggraph-2022-2025.md#p3731190) (adaptive GPU flow maps, offline), [Mixed MPM](../sources/research-siggraph-2026.md#p3811345) for granular media. The Weta FX solver is still uncited. [Fire in Paradise](../sources/research-siggraph-2019-2023.md#p3450626-3459954) couples tree combustion with an atmosphere grid (smoke, vapour, pyrocumulus): 82 ms per step at 160³ on a GTX 1080; fire-spread reference only (QSG.20).
 - **Output**: `architecture/fluids-solver-exploration.md` with a comparison table and a recommendation; W31.1 reads it.
 
 ### W31.5 Local 3D liquid, large-scale liquid, world-scale gas · execute · after W31.3, scope per owner decision
 
-- **Goal**: the later fluid scopes the owner wants on the list (FLIP or PBF basins and waterfalls, carving rivers and floods across cells, volcano plumes and weather fronts as simulation); each becomes its own chunk once W31.3 lands.
+- **Goal**: the later fluid scopes the owner wants on the list (FLIP or PBF basins and waterfalls, carving rivers and floods across cells ([rivers](../sources/research-siggraph-2019-2023.md#p3618350)), volcano plumes and weather fronts as simulation); each becomes its own chunk once W31.3 lands.
 
 ## Decisions (2026-11-09)
 

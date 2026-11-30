@@ -1,6 +1,6 @@
 # Engine Stop Teardown (Exploration)
 
-**Status**: exploration. Nothing here is decided. Accepted parts move to an ADR in [`adr/`](../adr/README.md).
+**Status**: closed. C + D accepted by the owner on 2026-11-26 and implemented in [PR #264](https://github.com/Heliogrim/Heliogrim-Engine/pull/264) (merged 2026-11-27, `c667a70c`). See [Outcome](#outcome-2026-11-27).
 
 **Origin**: editor stop crash [#178](https://github.com/Heliogrim/Heliogrim-Engine/issues/178) on 2026-11-13, on `feat/task-graph` with the #158 fixes merged. Related: [#150](https://github.com/Heliogrim/Heliogrim-Engine/issues/150) (stop phases between `TickEnd` and `TickBegin`), [#158](https://github.com/Heliogrim/Heliogrim-Engine/issues/158), [#160](https://github.com/Heliogrim/Heliogrim-Engine/issues/160).
 
@@ -67,3 +67,21 @@ Plan: engine checkout, untracked, `docs/superpowers/plans/2026-11-13-stop-teardo
 - **Q-ST2** (answered 2026-11-13, default): no general device deferred-deletion queue now; add it when a second owner needs it.
 - **Q-ST3** (answered 2026-11-13, default): R5 (`Graphics::destroy` order) gets its own issue ([#179](https://github.com/Heliogrim/Heliogrim-Engine/issues/179)) and atomic commit, outside the #178 plan. `Surface::destroy` (`Surface.cpp:57-67`) also destroys its `smr` swapchain explicitly, same pattern as R2.
 - **Q-ST4** (answered 2026-11-13, default): universe removal during stop moves onto a scene stage the same way, tracked in #158, not in #178.
+
+## Re-check against master (2026-11-26)
+
+C + D still hold, with one change to D. A node's static and dynamic tasks are pushed together (`CompositeSlot::submit`), so a teardown posted to `Reflow::Tick` or `RenderTick` would race that stage's own work. The teardown therefore goes to a dedicated, otherwise empty stage, `CorePipeline::Teardown`. That stage declares writes on `WindowManager` and `RenderSceneManager` and runs after `TickBegin`.
+
+C stays for GPU work already submitted, with one limit. A surface swapchain keeps its explicit destroy, because Vulkan requires it before `destroySurfaceKHR`. That destroy runs only after the target has been released and the present queue is idle.
+
+There is a second crash site with the same cause: `presentNext` on an emptied `_images` (#178).
+
+## Outcome (2026-11-27)
+
+Implemented as C + D in [PR #264](https://github.com/Heliogrim/Heliogrim-Engine/pull/264); [#178](https://github.com/Heliogrim/Heliogrim-Engine/issues/178) closed.
+
+- **D:** `CorePipeline::Teardown` runs ahead of every frame stage; `RenderTick`, the Reflow flow and `InputTick` are ordered after it. Reflow destroys its windows there, Graphics unregisters removed scenes there.
+- **Universe removal:** queued, drained serially by the core on `Teardown`, which emits `UniverseRemoveEvent` inside the drain; stop waits for an empty queue. Subscribers only react (Q-ST4 resolved here, not in #158).
+- **C:** the viewport releases its swapchain instead of destroying it; render targets and swapchains wait for in-flight work before they are freed. The render scene manager's target tables are guarded by a spin mutex and handed out as snapshots.
+- **Pre-existing defects fixed on the way:** [#262](https://github.com/Heliogrim/Heliogrim-Engine/issues/262) (WindowManager input listeners), [#263](https://github.com/Heliogrim/Heliogrim-Engine/issues/263) (universe remove hook unhooked under the wrong event type).
+- **Left open:** teardown write keys are hard-coded in core ([#260](https://github.com/Heliogrim/Heliogrim-Engine/issues/260)); swapchain destroy does not wait for present completion ([#261](https://github.com/Heliogrim/Heliogrim-Engine/issues/261)); the late drain after module `stop()` and two races raised in review are checked by review only. A (frame-boundary queue) stays the documented fallback.

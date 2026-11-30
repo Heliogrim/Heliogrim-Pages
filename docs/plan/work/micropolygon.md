@@ -25,10 +25,10 @@
 |---|---|
 | `Meshlet` | About 128 triangles, local index buffer, bounds and cone; built at import by meshoptimizer (vendored algorithm) or an in-house builder per Q18.1. |
 | `ClusterDag` | Nodes `{ meshlets, parent group, error, bounds }`; groups with locked boundary edges; built offline by simplification per level; serialised as pages. |
-| `GeometryPage` | Fixed-size page (Q18.3) of clusters with a header; a pinned coarse page per asset; pages are the residency unit. |
-| `ClusterSelect` | Compute pass: traverses the DAG by projected error against the view; emits clusters into a hardware list or a software list by screen size. |
+| `GeometryPage` | Fixed-size page (Q18.3) of clusters with a header; a pinned coarse page per asset; pages are the residency unit. Nanite streams at cluster-group granularity, lets groups span consecutive pages and keeps hierarchy metadata always resident ([source](../sources/research-siggraph-2019-2023.md#nanite-deep-dive)). |
+| `ClusterSelect` | Compute pass: traverses the DAG by projected error against the view; emits clusters into a hardware list or a software list by screen size. Conflict: Nanite walks a hierarchy over cluster groups keyed by parent error, not the DAG; owner confirms in W18.3, see [conflicts](../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan). Reference and recommended change: `clusterlod.h` in [cluster LOD builders](../sources/research-open-topics.md#cluster-lod-builders). |
 | `SoftwareRaster` | Compute rasteriser for pixel-sized clusters writing 64-bit `{ depth, id }` with atomics into the visibility buffer; scratchpad layout from #82. |
-| `MeshShaderPath` | Optional mid-size path behind the S12 mesh pipeline and the minimum-spec flag. |
+| `MeshShaderPath` | Optional mid-size path behind the S12 mesh pipeline and the minimum-spec flag. Conflict: Q12.2 and Q18.2 made mesh shaders required, so "optional" is stale; see [conflicts](../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan). |
 | `PageFeedback` | Page requests emitted by `ClusterSelect` for missing children; served through `ResidencyManager`. |
 
 Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,ClusterSelect}`, `Engine.Graphics.Render.SoftwareRaster/`, `Editor.Graphics.Geometry.Build/`. Tests: harness equality between software and hardware paths; DAG build determinism on fixtures; streaming fly-through as a scene fixture.
@@ -37,9 +37,10 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 
 ### W18.1 Stage 1 design: meshlets and page format · design · after W15.1
 
-- **Goal**: comparison table of meshlet builder options (Q18.1); meshlet build at import, page format, hardware raster through S15's culling, measurement plan per stage on the baseline GPU.
+- **Goal**: comparison table of meshlet builder options (Q18.1); meshlet build at import, page format, hardware raster through S15's culling, measurement plan per stage on the baseline GPU. The comparison scores builders as the stage-2 split step too ([Nanite](../sources/research-siggraph-2019-2023.md#nanite-deep-dive)).
 - **Output**: `architecture/micropolygon-design.md` part 1; plan.
 - **Questions**: Q18.1, Q18.3.
+- **Owner input (2026-11-24)**: micropolygon rendering is one of the engine effect blocks that brings its own passes and declared resources into the graph; see [per system and work package](../../architecture/rendering-composition-exploration.md#per-system-and-work-package).
 
 ### W18.2 Implement stage 1 · execute · after W18.1, W15.2
 
@@ -55,8 +56,9 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 
 ### W18.5 Stage 3 design: software rasteriser · design · after W18.4, W11.1 (borrows), W11.5 (B7)
 
+- **Inputs**: [owner's thesis](../sources/research-siggraph-2019-2023.md#msc-hybrid-raster-vulkan) (crossover, lock-free 64-bit atomics, wave-size workgroups, mixed-wave pitfall; reference code msc-vhr).
 - **Output**: design part 3; plan.
-- **Questions**: Q18.2.
+- **Questions**: Q18.2, QSG.16 ([visibility buffer](../sources/research-open-topics.md#visibility-buffer)), QSG.17 ([forward progress](../sources/research-open-topics.md#forward-progress)).
 
 ### W18.6 Implement software rasteriser and the mesh-shader path · execute · after W18.5, W12.3, W11.5 (B2)
 

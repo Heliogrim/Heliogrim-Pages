@@ -1,11 +1,11 @@
 # Fiber Scheduler
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), the head of `feat/wip`, 2026-11-16; the lane model (schedule, priorities, limits) re-checked at [`fd5affa5`](https://github.com/Heliogrim/Heliogrim-Engine/tree/fd5affa5b5d9fcb81dafbb1b8ef3fbeedfb87fab), 2026-11-19. Not on `master` yet.
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16; the lane model (schedule, priorities, limits) re-checked at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), 2026-11-19. On `master` since 2026-11-24.
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.Scheduler` (workers, fibers, the schedule, waitables, the frame runner), `Engine.Async` (fiber mutexes, lock types, promise and future), `Heliogrim/Async` (the public `hg::` surface).
 **Related**: [fiber scheduler exploration](../../architecture/fiber-scheduler-exploration.md), [waitables design](../../architecture/scheduler-waitable-design.md), [promise and future design](../../architecture/promise-future-design.md), [worker policy design](../../architecture/worker-policy-design.md), [lane policy exploration](../../architecture/lane-policy-exploration.md), [lane policy design](../../architecture/lane-policy-design.md); PRs [#159](https://github.com/Heliogrim/Heliogrim-Engine/pull/159), [#165](https://github.com/Heliogrim/Heliogrim-Engine/pull/165), [#181](https://github.com/Heliogrim/Heliogrim-Engine/pull/181), [#185](https://github.com/Heliogrim/Heliogrim-Engine/pull/185).
 
-This part has seven pages:
+This part has eight pages:
 
 | Page | Read it when you want to |
 |------|--------------------------|
@@ -16,6 +16,7 @@ This part has seven pages:
 | [Promise and future](futures.md) | hand a value from one task to another, chain work with `then`, or use `hg::async` / `hg::await` |
 | [Affine threads](affine-threads.md) | run work that must stay on one OS thread (platform, IO) |
 | [Task graph](task-graph.md) | declare a frame stage, or follow how the frame runner orders and dispatches stages |
+| [Reference measurements](benchmarks.md) | compare a change against the recorded frame times (min, average, max, σ, p99 on 1, 3 and 20 workers) |
 
 ## Purpose
 
@@ -86,7 +87,7 @@ Three rules carry the design:
 
 ## A first example
 
-From [`Engine.Scheduler.Test/Waitable.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Scheduler.Test/Waitable.cpp), trimmed (the test's watchdog is left out): the test thread starts three tasks and waits for all of them with a join counter.
+From [`Engine.Scheduler.Test/Waitable.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler.Test/Waitable.cpp), trimmed (the test's watchdog is left out): the test thread starts three tasks and waits for all of them with a join counter.
 
 ```cpp
 engine::scheduler::JoinCounter counter { 3 };
@@ -105,7 +106,7 @@ for (u32 i = 0; i < 3; ++i) {
 counter.wait();
 ```
 
-The same `counter.wait()` called from inside a task would park that task's fiber instead of blocking a thread; the caller does not need to know which case it is in. The future form of the same idea, from [`Engine.Async.Test/Future.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Async.Test/Future.cpp):
+The same `counter.wait()` called from inside a task would park that task's fiber instead of blocking a thread; the caller does not need to know which case it is in. The future form of the same idea, from [`Engine.Async.Test/Future.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async.Test/Future.cpp):
 
 ```cpp
 auto f = async([] { return 7; });

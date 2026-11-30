@@ -41,7 +41,7 @@ The [progress board](../plan/progress.md) is generated from chunk headings, so h
 | `done`, `code done`, `desk study done` | ● done |
 | `deferred` | – deferred |
 
-Write where the code is: `on master` once it is on the default branch. While `feat/wip` exists, `into feat/wip` marks code that is merged but not landed; the board counts the two separately.
+Write where the code is: `on master` once it is on the default branch. `feat/wip` was retired on 2026-11-24; older statuses that said `into feat/wip` now read `on master`.
 
 ## Branches and pull requests
 
@@ -61,15 +61,15 @@ Proposal for D10, not checked against the engine's current CMake options:
 - **Runtime switch only when both paths must run in one build**, for example to measure them against each other (the lane policy's A/B runs). It is a setting, not a define.
 - **CI builds once with every feature on**, so code behind a default-off switch does not rot.
 
-### Retiring `feat/wip`
+### Retiring `feat/wip` (done 2026-11-24)
 
-On 2026-11-18 `feat/wip` is 414 commits ahead of `master` and 18 behind, and the latest 100 commits on it show as *unsigned* on GitHub, while `master` requires signed commits. The [quality work page](../plan/work/quality-and-process.md) also records that `Heliogrim-Editor` did not build on `feat/wip` on 2026-11-16. Order of work:
+On 2026-11-18 `feat/wip` was 414 commits ahead of `master` and 18 behind, and most of its commits showed as unsigned or unverified on GitHub, while `master` requires signed commits. It was retired on 2026-11-24:
 
-1. No new PRs into `feat/wip`; open PRs (#176) are retargeted to `master` after step 4.
-2. Fix the signing gap (see [signed commits](#signed-commits-and-rebase-merges)): commits whose signature GitHub cannot verify are refused by `master`.
-3. Make `feat/wip` build and pass (editor included) on top of `master`.
-4. Land it with a local rebase and push, then delete the branch.
-5. Rewrite `into feat/wip` statuses on the work pages to `on master`; the board's "Landed" column must then show everything under `master`.
+1. The last PRs into it merged (#225, #227 to #231, #233, #237); the editor builds on it (#209 closed by #237).
+2. All 588 commits since the fork point `2a214e6a` were re-signed with the owner's registered key (`git rebase -f --gpg-sign --committer-date-is-author-date`): same trees, authors and dates; GitHub verifies every one.
+3. `master` was pointed at the re-signed tip `286b99d2` (forced, under a temporary bypass). The 18 commits only on `master` were already on `feat/wip` as equal patches.
+4. Open PRs #238 and #176 were rebased and retargeted to `master`; `feat/wip` was deleted.
+5. Work pages now say `on master`; the board counts one "Landed" column. Issues whose PRs said `Closes #N` but went into `feat/wip` were closed by hand (#77 stays open for its weak-memory check). Commit hashes cited in these docs before 2026-11-24 were rewritten to the re-signed ones.
 
 ## History and merging
 
@@ -96,7 +96,7 @@ So a rebase merge on GitHub and signed commits on `master` cannot be combined. O
 | B. Merge queue | GitHub's queue picks the merge method itself | Cannot keep your signatures either; not useful here |
 | C. Drop required signatures | GitHub's rebase merge button works | Commits on `master` are unsigned; weakens the supply-chain record the CRA asks for |
 
-Also part of D8: the commits on `feat/wip` show as unsigned on GitHub, even though they were made as signed commits. The likely cause is that the signing key is not registered on the GitHub account *(unverified)*. Register the key, then check one commit with `gh api repos/Heliogrim/Heliogrim-Engine/commits/<sha> --jq .commit.verification`.
+Also part of D8 (checked 2026-11-24): commits signed with the owner's key `DE610853C39AF68F` verify on GitHub; commits signed with the agent subkey `0662BABF7F091A1C` show `unknown_key`, because that subkey is not registered on the GitHub account. Agent commits that land on `master` are signed with the registered key, or the subkey is registered first. Check one commit with `gh api repos/Heliogrim/Heliogrim-Engine/commits/<sha> --jq .commit.verification`.
 
 ## Releases
 
@@ -191,25 +191,25 @@ CI on every pull request is the default, as in any enterprise setup. What it tes
 
 ### Bisect guarantee starts at a cutoff
 
-Nothing so far guaranteed that every commit on `master` or `feat/wip` builds, so old history cannot be bisected reliably and is not repaired. The guarantee starts at a cutoff commit, the first commit on `master` after `feat/wip` lands, which the roadmap records as "bisectable from `<sha>`":
+Nothing before 2026-11-24 guaranteed that every commit builds, so old history cannot be bisected reliably and is not repaired. `feat/wip` landed on `master` at `286b99d2`; the guarantee starts at the cutoff commit, the first commit on `master` after it, which the roadmap records as "bisectable from `<sha>`" once it exists:
 
 - From the cutoff on, every commit on `master` **builds** (checked at landing with `rebase --exec`). Tests are required at the head of each PR only; a commit in the middle may fail a test, but never the build.
 - Before the cutoff, `git bisect skip` steps over commits that do not build; `git bisect start <bad> <cutoff>` keeps searches after the cutoff.
-- `feat/wip` lands as it is, without repairing its 414 commits; its commits come before the cutoff.
+- `feat/wip` landed as it was, without repairing its commits; they come before the cutoff.
 
 ## Owner decisions
 
 | ID | Decision | State |
 |---|---|---|
-| D1 | Integration model | Accepted 2026-11-19, [ADR-0012](../adr/0012-trunk-based-linear-history.md); rename to `main` later |
+| D1 | Integration model | Accepted 2026-11-19, [ADR-0012](../adr/0012-trunk-based-linear-history.md); `feat/wip` retired 2026-11-24; rename to `main` later |
 | D2 | Rename `master` to `main` | Deferred |
 | D3 | History | Accepted 2026-11-19, [ADR-0012](../adr/0012-trunk-based-linear-history.md) |
 | D4 | Release model | Accepted 2026-11-19 with versions, tag pipeline and assets, [ADR-0013](../adr/0013-versioned-forward-only-releases.md) |
 | D5 | Milestone marker | Accepted 2026-11-19: milestones are release tags, [ADR-0013](../adr/0013-versioned-forward-only-releases.md) |
 | D6 | Security policy | Accepted 2026-11-19, [ADR-0014](../adr/0014-security-policy.md); response times later |
 | D7 | License and contribution terms | Open; recommendation: CLA now, MPL-2.0 or Apache-2.0 after legal advice |
-| D8 | Keeping signatures with rebase landing | Open; recommendation: option A, land locally with a checking script; register the signing key |
-| D9 | Per-commit check | Proposal: every commit builds from a cutoff after `feat/wip` lands; tests at PR head; checked at landing with `rebase --exec` |
+| D8 | Keeping signatures with rebase landing | Open; recommendation: option A, land locally with a checking script. Signing cause found 2026-11-24: the agent subkey is not registered |
+| D9 | Per-commit check | Proposal: every commit builds from the cutoff after `286b99d2` (`feat/wip` landed 2026-11-24); tests at PR head; checked at landing with `rebase --exec` |
 | D10 | Default switch for unfinished systems | Open; proposal: build-time `hg_feature`, runtime setting only for A/B, CI with all on |
 | D11 | Direct-load window per stored format | Open; set per format in its design |
 | D12 | CRA manufacturer setup (entity, support period, reporting) | Deferred until Heliogrim is monetised; the cheap parts are built now |

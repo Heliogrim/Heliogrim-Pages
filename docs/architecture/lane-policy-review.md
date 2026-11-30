@@ -1,6 +1,6 @@
 # Scheduler Lanes and Priority (Owner Review)
 
-**Status**: closed 2026-11-19. Work chunk [W02.14](../plan/work/concurrency-fibers.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84), PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208) merged into `feat/wip` on 2026-11-19 (ten signed commits, head `fd5affa5`). The [design](lane-policy-design.md) was built on `feat/lane-policy` in one autonomous run while the owner was away; this page then collected what the owner had to decide and every ruling made on the owner's behalf. All questions Q02.11 to Q02.22 are decided (table below section 1); the open ones moved to W02.15 and W02.16. The system page is [Lanes and Priority](../systems/scheduler/lanes.md).
+**Status**: closed 2026-11-19. Work chunk [W02.14](../plan/work/concurrency-fibers.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84), PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208) merged on 2026-11-19 (now on `master`) (ten signed commits, head `3317b186`). The [design](lane-policy-design.md) was built on `feat/lane-policy` in one autonomous run while the owner was away; this page then collected what the owner had to decide and every ruling made on the owner's behalf. All questions Q02.11 to Q02.22 are decided (table below section 1); the open ones moved to W02.15 and W02.16. The system page is [Lanes and Priority](../systems/scheduler/lanes.md).
 
 Sources: the [design](lane-policy-design.md) (sections 15.1 to 15.6 hold the numbers), the [prior-art record](lane-policy-exploration.md) section 6, and PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208). The plan and the run ledger were local scratch files and were deleted after the merge; their rulings are in section 2.
 
@@ -88,7 +88,7 @@ In the order they were made. "Cost if wrong" is what reverting it takes or what 
 
 | # | Ruling | Cost if wrong |
 |---|---|---|
-| R25 | The branch starts from the `feat/wip` head of the day (`fcc3d774`), not the hash the plan named | None |
+| R25 | The branch starts from the `feat/wip` head of the day (`ad5829b4`), not the hash the plan named | None |
 | R26 | Task 4 could touch `Task.hpp` although its file list omitted it; the Task 6 model got an extra mutation and a reachable reserve rise so its cap invariant can fail; the roll's wake was not forced to look necessary in the model | None |
 | R27 | The pop policy task ran on Opus instead of Sonnet; research ran on Sonnet (owner rule: no Fable for research) | Tokens |
 | R28 | The run's scratch report on the sweep had loose wording; it was corrected here and in design 15, not in the scratch file | None |
@@ -117,4 +117,4 @@ Left, each with an owner:
 2. Wake rule `min(k, parked)` / two while queued: [W02.15](../plan/work/concurrency-fibers.md) (Q02.14 and Q02.17).
 3. Where `hg::checkpoint()` goes first (Q02.15): an owner editor run in Debug, frame time idle and during an asset import; every logged overrun becomes an issue.
 4. The ADR for Q02.8 with the decisions taken here.
-5. `graphify update .` on `feat/wip`; an MSVC `cl` and a Release build of the scheduler tests.
+5. `graphify update .` on `master`; an MSVC `cl` and a Release build of the scheduler tests.

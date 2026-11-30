@@ -225,7 +225,7 @@ A reviewer read this revision as a builder would. Answered from the brainstorm: 
 
 ## Migration
 
-1. **Runtime core** (W43.2): phase flags and phase-typed attributes, layout skipping and layout boundaries (#10), render-version early exit (#43). Existing widgets keep working; their attributes get phases. Paint caching and compose follow the canvas (see above). Built 2026-11-18, merged into `feat/wip` on 2026-11-19 as [PR #205](https://github.com/Heliogrim/Heliogrim-Engine/pull/205) (`c1b79c8d`). As built:
+1. **Runtime core** (W43.2): phase flags and phase-typed attributes, layout skipping and layout boundaries (#10), render-version early exit (#43). Existing widgets keep working; their attributes get phases. Paint caching and compose follow the canvas (see above). Built 2026-11-18, merged on 2026-11-19 (now on `master`) as [PR #205](https://github.com/Heliogrim/Heliogrim-Engine/pull/205) (`d1bd944e`). As built:
     - The only layout boundary for now is a `BoxLayout` with absolute `min == max` on both axes.
     - Theme cascades stay conservative and mark layout.
     - A wrap of the u16 render tick resets every widget's render versions, so the tree renders fully once.
@@ -236,6 +236,239 @@ A reviewer read this revision as a builder would. Answered from the brainstorm: 
 5. **Surfaces**: in-game overlays and world panels in texture mode with ray input; then the asset form of descriptions and the project-UI composer (after S01 serialisation); direct drawing in the scene pass last.
 
 Each step lands on today's Reflow drawing; the canvas (W42.2) replaces drawing underneath without changing this layer.
+
+## Editor rework split (W43.3, 2026-11-24)
+
+**Status**: accepted 2026-11-24 after a builder check. Output of the W43.3 split session. W43.3 as written ("lists, trees, tables, docking, dialogs, menus, notifications", done when a 100k-row list scrolls) is too large for one chunk and starts at the wrong end for the editor as it is used today.
+
+### Why this order
+
+The owner's pain is everyday editing in the property panel, not long lists: inputs give no feedback (no caret, no hover, focus or invalid state), assets cannot be dragged onto fields, material and geometry pickers are flat menus, text areas and GUID fields are missing. Lists and the virtualiser follow soon after, because once the editor maintains content the asset browser and hierarchy fill up. Docking, dialogs and notifications are required to rework the editor at all, and they shape focus, layers and input routing, so their design comes first even though their build comes later.
+
+Owner rulings (2026-11-24): existing input widgets and widgets in general may be redesigned, not only moved; look and brand come later through theme tokens, so chunks build states and behaviour and expose them to the theme, they do not design visuals.
+
+### Current state (checked 2026-11-24, `master` `3c985ce28`)
+
+| Area | Today |
+|---|---|
+| Text entry | Append and backspace only in `InputText::invokeOnKeyDown`; no caret, selection, clipboard, IME, text-input event (`SDL_EVENT_TEXT_INPUT` is not handled), US-layout uppercasing; the key filter swallows `-` (bug); no tab order |
+| States | `InteractiveStateFlagBits` (focus, hover, disable, press, drag, selected) and theme state variants exist; only `uikit::Button` and tree rows apply them. `Input<T>` tracks valid, invalid, pending, disabled, but nothing displays it |
+| Drag and drop | OS file and text drops only, dispatched as `invokeOnDrop` (no enter, over, leave); no in-UI drag source; the only target is the unused `InputAsset` |
+| Asset fields | Static geometry and materials use `InputSelect` with a flat menu of every asset of the type; skybox geometry is a GUID text field; no texture field; `InputAsset` is unused and its search button has no handler |
+| Layers, focus | `Window::requestLayer` appends a `Host` as an extra window child; popups close on blur; no modality; `FocusPath` rebuilt on mouse-down only; `Widget/Dialog` is empty |
+| Shell | No docking, tabs, splits or notifications; `SceneEditorView` is hard-coded nested layouts |
+| Lists | Tree view and asset browser rebuild every row on change; `VScrollBox` has no virtual range |
+| Data | `DataWatcher` polls per frame; selection change rebuilds the whole property view |
+
+### Chunks
+
+W43.3 is replaced by the chunks below. IDs continue after W43.4. Each execute chunk gets its own plan in its session; this section is their design input together with sections 3 to 9 above.
+
+| Chunk | Kind | After | Goal | Done when |
+|---|---|---|---|---|
+| W43.5 Shell model | design | W43.2 | Layer and overlay stack per window (popups, menus, dialogs, drag previews, notifications), modality and input blocking, focus scopes with tab order and focus restore, popup anchoring, global drag state across windows, dock tree (splits, tab stacks, persisted layout), dialog and notification contracts | Design section on this page accepted; plan for W43.6 |
+| W43.6 Routing and focus core | execute | W43.5 | Section 9 routing (hit path, tunnel and bubble, replies, pointer capture) replaces today's dispatcher; every panel's handlers are ported in the same chunk. Router-set hover, pressed, focus; tab order, modality and layer stack from W43.5. Popups (`InputSelect`, context menus) move onto it | Tab cycles inputs in the property panel; a popup blocks input below it and returns focus on close; all editor panels work on the router |
+| W43.7 Authoring core | execute | W43.6 | The authoring part of migration step 2: flat named attribute sets, the section 3 cascade with combined states (a field can be focused and invalid at once), section 5 contexts (focus, input and context-menu scopes become contexts), the description tree and mount, with the adapter so existing atoms keep working | Existing widgets render unchanged through the cascade; one widget built as a description shows combined state styles |
+| W43.8 Interaction baseline | execute | W43.7 | One text-edit core for every text-like input: text-input events, keyboard layouts and an *IME* composition hook (full *CJK* waits for W42.3), caret, selection, clipboard, word and line navigation, undo inside the field; a focused text field takes editing keys before editor shortcuts. State styling on every input from router states through the cascade; validation feedback (invalid, clamped, rejected) through theme tokens; fix the `-` filter | Typing in any property field shows a caret and selection, supports copy and paste and non-US layouts; an invalid value is visible on the field |
+| W43.9 Drag and drop and asset fields | execute | W43.7 | Section 9 drag and drop in one window (`DragSource<T>`, `DropTarget<T>`, enter, over, leave, drop, drop-zone feedback; drag state global per W43.5, so cross-window drags extend it later); asset browser and hierarchy items as drag sources; one asset field (type icon and name, picker with search and type filter, drop target, reset) replacing the material and geometry `InputSelect` pickers and the skybox GUID field, plus a texture field. Writes go straight to the component through one mutation function that Actions v2 (W45.1) replaces; no undo yet. The picker list is a plain filtered list until W43.12. OS drops stay as `DragSource<FileList>` | A material, mesh or texture dragged from the asset browser onto its property field assigns it; the picker filters by name and type |
+| W43.10 Input set | execute | W43.8 | Text area (#31), GUID input, checkbox (#33), switch (#34), radio group (#36), select (#35) and buttons rebuilt as descriptions on the W43.7 and W43.8 cores; `InputSelect` and the menu molecule move into uikit, one menu (`reflow::Menu` and the editor `Menu` merged) | All inputs from #27 to #36 are uikit components with states and tests; the editor uses no editor-local input |
+| W43.11 Data bindings | execute | W43.7 | The data part of migration step 2 (section 4): sources, pipes and bindings replacing `DataWatcher` and hand marks; the property panel updates in place on selection change; scene hierarchy rewritten as the proof | No hand `markAsPending` in inputs; selecting another actor rebinds the property panel without a rebuild |
+| W43.12 Virtualiser, lists, trees, tables | execute | W43.11 | Section 7 virtualiser; asset browser grid, hierarchy tree and the W43.9 picker list on it, with keyed expansion and selection; table | A 100k-row asset list scrolls at full frame rate; expansion and selection survive data changes |
+| W43.13 Docking, dialogs, notifications | execute | W43.7 | The W43.5 shell: dockable panels with tabs and splits and a persisted layout, modal and non-modal dialogs, a notification host per window; `SceneEditorView` rebuilt on the dock tree | Panels can be rearranged and the layout survives a restart; a confirm dialog and a toast work in the editor |
+| W43.14 Asset thumbnails | design | W43.9 | Rendered previews for materials, meshes and textures: render to texture, a cache keyed by asset and version, async generation; the W43.9 asset field and the asset browser show them | Design section accepted; plan |
+
+Order: W43.5, W43.6, W43.7, then W43.8 and W43.9 (either order), W43.10, W43.11, W43.12; W43.13 any time after W43.7; W43.14 after W43.9. W43.4 (semantic tree) stays independent; the W43.6 router and the W43.7 contexts are its natural attachment points.
+
+### Settled after the builder check (2026-11-24)
+
+| Question | Answer |
+|---|---|
+| Inputs built on today's widget classes, then rebuilt for step 2? | **Owner:** no; the authoring core (W43.7) lands before the inputs, sources and bindings stay in W43.11 |
+| Asset field preview | **Owner:** type icon and name; thumbnails are their own chunk (W43.14) |
+| *IME* and *CJK* scope | Author's call: layouts plus a composition hook in W43.8; candidate window and CJK glyphs with the text service (W42.3) |
+| Old dispatcher next to the new router? | Author's call: W43.6 replaces it and ports every panel; never two input paths |
+| Write path for drops and picks | Author's call: one mutation function writing the component directly; W45.1 replaces it with actions and undo |
+| Picker list before the virtualiser | Author's call: plain filtered list, moved onto the virtualiser in W43.12 |
+| Key precedence in text fields | Author's call: a focused text field consumes editing keys first; in-field undo is W43.8 |
+| Drag across engine windows | Author's call: drag state global (W43.5 design), W43.9 builds one window first |
+| Focus scopes as contexts | Author's call: they are section 5 contexts, delivered by W43.7 |
+
+### Not in these chunks
+
+- Visual design, brand, icons and theme values (owner, later); chunks expose states and tokens only.
+- Actions v2, undo and shortcuts (W45.1, S39); W43.6 routes keys but does not define the action registry.
+- Canvas drawing (W42.2); every chunk draws through today's atoms.
+
+## Shell model (W43.5, 2026-11-24)
+
+**Status**: <span class="hg-status accepted">accepted</span> by the owner 2026-11-25 after a builder check. Output of the W43.5 brainstorm with the owner. It defines the window, layer, modality, focus, popup, drag, dock, dialog and notification contracts that W43.6 (routing and focus), W43.9 (drag and drop) and W43.13 (docking, dialogs, notifications) build. It extends section 9 and replaces the "editor shell layout, docking and tabs" line under [Out of scope](#out-of-scope). Prior art: [shell prior art](../plan/sources/research-editor-shell.md) (web summaries, not read against source).
+
+### Intent
+
+The editor is the owner's daily workplace across one to several monitors. People arrange it per task: a running scene on the main screen and a behaviour tree on the left screen while debugging NPCs; a near-full-screen sculpt view with a second camera on another screen; a large animation viewport over a full-width sequencer. The shell must let users build such arrangements once and then keep them: every editor opens where its kind last lived, the arrangement survives a restart and a missing monitor, and nothing can freeze, vanish off screen or swallow focus.
+
+### Goals
+
+- One main window on the main monitor by default; any number of further OS windows created by tearing out tabs.
+- A dock tree per window (splits and tab stacks), collapsible edge strips, floating windows with their own dock tree.
+- Everything the user arranges is remembered per user: each window's rectangle and monitor, each panel's window, dock place, size and collapsed state, and the place where each editor kind last opened.
+- An application-wide modal dialog that locks every window, with focus returned on close.
+- Keyboard focus that stays where the user put it, with a clear order for which scope a key reaches.
+- Toast notifications and a notification history, with progress in the status footer.
+
+### Non-goals (this chunk)
+
+- Visual design: card look, colours, icons, motion and sizes come from theme tokens (owner, later).
+- Named task layouts (Blender workspaces, Houdini desktops). The owner arranges one layout that evolves; the file format leaves room for names later.
+- Popups or tooltips as separate OS windows that leave the client area of their window.
+- Drag out of the editor into other applications; notification history across restarts.
+- The action registry, shortcut binding and undo (W45.1, S39). This design fixes key routing, not the action set.
+
+### Anti-goals: what would make it a failure even if it works
+
+- A window restored off screen or onto a monitor that is gone (Godot, ImGui and Unreal all have reports of this).
+- A modal dialog hidden behind another editor window while input is blocked.
+- A layout file from an older build that fails to load and resets the user's arrangement without notice.
+- A panel that can no longer be reached (closed floating window, hidden edge strip) with no way back short of deleting files.
+- Toasts that cover the running game or stack into a wall of repeats.
+
+### Owner decisions (2026-11-24)
+
+| Topic | Decision |
+|---|---|
+| Default | One main window on the main monitor with the default layout: hierarchy left (collapsible), viewport centre, properties right, asset browser bottom. Multi-monitor arrangements are the user's |
+| Persistence | Save, per window, where each panel is docked, whether it starts collapsed, and where the window sits across all monitors |
+| Where an editor opens | An opened model, texture, data asset or other document opens where its kind of editor last lived |
+| Second asset of the same kind | Opens as a new tab next to the first, in the same tab stack |
+| Modality | A modal dialog locks the whole editor (every window) until it is answered; reason: safety |
+| Toasts | Bottom right of the main window; card with a severity icon on the left, title and description on the right, optional call to action. An error from a user-initiated action stays until dismissed |
+| History | Every toast is also kept in a list; clicking the status and notification area at the bottom right of the footer opens a tile list of the history |
+| Toast refinements | All five accepted (severity rules, grouping and a visible cap, progress turning into the result, quiet while playing, click and unread count), with proper UX and visual design |
+| Ctrl+S, Ctrl+Shift+S | Ctrl+S saves the focused editor only; Ctrl+Shift+S saves everything in every window. Focus stays where it is |
+| Delete in a tree | Runs the delete action on the focused selection and then selects the next entry |
+| Ctrl+W | Closes the focused tab; focus moves to the next tab in the same stack (like Chrome) |
+| Multi-window scene rendering | Wanted, but its own chunk (W43.15); until then scene views stay in the main window |
+
+### 1. Windows and monitors
+
+- **Main window**: exists for the life of the editor; closing it quits (after the save prompt). It hosts the header bar, the status footer and the notification host.
+- **Secondary windows**: created by tearing out a tab or by restoring a layout; each holds its own dock tree. A secondary window closes when its last panel closes or moves out; its record (rectangle, monitor) stays in the layout so the next panel of a kind that lived there reopens it in place.
+- **Monitor identity**: stored as the display name plus its bounds and scale at save time. A window record stores its rectangle in virtual-desktop coordinates, its monitor, and maximised or fullscreen state.
+- **Restore rule** (every restore path, at start and on display change, not only at start): a window whose monitor is gone, or of which less than a visible title-bar strip lies on an attached monitor, moves to the main monitor and is clamped to its work area. Leaving fullscreen or maximised re-runs the clamp. *Author's call*: when a whole secondary window is displaced at startup it is clamped onto the main monitor, not merged into the main window; the record keeps its original monitor, and the next start with that monitor present restores it there.
+- **Platform need**: display enumeration and display-change events (SDL3 `SDL_GetDisplays`, `SDL_EVENT_DISPLAY_*`) are not used today; `Engine.Platform` exposes them. `WindowManager::requestWindow` already creates further OS windows.
+
+### 2. Layer stack per window
+
+Each window has a fixed order of layers, bottom to top. Each layer is a separate root in the hit path (section 9), tested from the top down.
+
+| Band | Layer | Notes |
+|---|---|---|
+| 0 | Content | Title bar, dock tree, footer |
+| 1 | Dock overlay | Drop markers while a panel or tab is dragged |
+| 2 | Popups | Menus, select lists, pickers, hover cards; nested popups chain |
+| 3 | Dialogs | Modal and non-modal dialogs owned by this window |
+| 4 | Notifications | Toast host; main window only |
+| 5 | Drag preview | Follows the pointer; never hit-tested |
+| 6 | Tooltip | Never hit-tested |
+
+This replaces `Window::requestLayer`, which appends a `Host` as an extra window child without order. A layer that contains a modal dialog blocks hit testing of every band below it; bands above it (notifications, drag preview, tooltips) stay live so toasts can still be dismissed.
+
+### 3. Modality
+
+- **Scope**: application-wide (owner). While a modal dialog is open, pointer and key input to every window is blocked except the dialog's own subtree and the notification layer of the main window.
+- **Placement**: the dialog sits in the dialog band of the window that raised it, centred on that window. That window is raised and given OS focus. A click into a blocked window raises the owning window and flashes the dialog, so it can never sit hidden behind another editor window.
+- **Who raises modals**: only user-initiated actions (close, delete, overwrite, quit). Background work never raises a modal; its failures are notifications (section 10). So a modal never appears while the user is typing elsewhere.
+- **Queue**: one modal at a time. A second modal request (closing a window with three unsaved documents asks three times) waits in a FIFO queue and opens after the first closes. *Author's call*: a modal raised from inside a modal's own handler (confirm inside confirm) nests instead of queueing.
+- **Work continues**: background tasks, toasts, progress and a running play session continue; only user input is blocked.
+- **Non-modal dialogs** (find and replace, kept-open import options) live in the dialog band and block nothing.
+- **OS window actions** (move, minimise) on blocked windows stay allowed; closing a blocked window is refused.
+
+### 4. Focus and keyboard
+
+- **Focus scopes** are section 5 contexts (delivered by W43.7; W43.6 builds them as plain router state first): application, window, panel (a tab's content) and dialog. Each scope remembers its last focused widget.
+- **Active window** follows OS focus. Clicking a panel focuses the clicked widget if it is focusable, otherwise the panel's remembered widget, otherwise the panel itself. Focus never moves on its own when work finishes or a toast appears.
+- **Key routing**: a key event tunnels from the window root to the focused widget and bubbles back (section 9). A focused text field consumes editing keys first (settled 2026-11-24). Unhandled keys then resolve shortcuts from the innermost scope outward: widget, panel (the editor: Ctrl+S saves this editor's document), window, application (Ctrl+Shift+S saves all). The binding table itself is W45.1; until then W43.13 binds Ctrl+S, Ctrl+Shift+S and Ctrl+W directly at their scopes.
+- **Tab order**: Tab and Shift+Tab move within the focused panel scope in structural order, with overrides; they wrap inside the scope. Inside a modal dialog focus is trapped. *Author's call*: Ctrl+Tab and Ctrl+Shift+Tab switch tabs in the focused tab stack; F6 and Shift+F6 cycle panels in the window.
+- **Focus restore**: opening a popup or dialog records the focused widget; closing restores it. If that widget is gone, focus goes to its nearest surviving ancestor in the same scope, then the panel.
+- **Closing a tab** (Ctrl+W, close button): the next tab to the right in the same stack becomes active and focused, else the one to the left; an empty stack is removed and focus goes to the panel that takes its place.
+- **Delete in lists and trees**: after the delete action removes the focused entries, selection and focus move to the entry that followed the last removed one, else the one before. The rule is recorded here and built with the list and tree widgets (W43.12; today's tree in W43.6 if cheap).
+
+### 5. Popups
+
+- A popup is placed from an **anchor**: a rectangle in window coordinates (a widget's bounds or the pointer), a preferred side and alignment. If it does not fit inside the window's client area it flips to the opposite side, then shifts along the edge; it never leaves the window (OS-level popups are a non-goal).
+- Popups close on outside click, Escape, owning window losing OS focus, or their anchor widget unmounting. A nested popup (submenu) chains to its parent; closing a parent closes its children.
+- `InputSelect`, context menus and the asset picker (W43.9) use this placement; W43.6 moves `InputSelect` and context menus onto it.
+
+### 6. Drag state
+
+- One drag state per process: payload (a value), source, preview, current target, and the window under the pointer. A drag starts after a distance threshold (section 9). The preview lives in the drag-preview band of the window under the pointer and moves between windows with it.
+- Dock moves are ordinary drags with a panel payload; dock drop markers are drop targets in the dock-overlay band, so they always draw above content and floating windows in the same window.
+- W43.9 builds drags inside one window; the state is global from the start so cross-window drops extend it without a redesign. OS file drops stay a `DragSource<FileList>` from outside (settled 2026-11-16).
+
+### 7. Dock tree
+
+- **Panel**: one unit of content with a **kind** (stable string id, e.g. `editor.scene-hierarchy`, `editor.mesh`) and an **instance key**. Three classes: **tool panels** exist once (empty key); **documents** once per asset (key: asset GUID); **views** any number of times (key: a small number, e.g. viewport 1 and viewport 2 of the same scene, the second camera of the sculpt setup).
+- **Dock tree** per window: a node is either a **split** (axis, child nodes, size fractions) or a **tab stack** (ordered panels, active index). There is no special document area; any stack holds any panel.
+- **Edge strips**: a panel can be collapsed to the left, right or bottom edge strip of its window. A collapsed panel opens as an overlay on hover or click and keeps its docked place for when it is expanded; "collapsed" is part of the saved state.
+- **Tear out**: dropping a tab outside every window creates a secondary window at the drop point holding that panel. Dropping it onto a window's markers docks it there (split left, right, top, bottom, or into a stack). **Owner (2026-11-24)**: until multi-window scene rendering exists (W43.15), panels that render a scene (viewports, previews) cannot be torn out and dock only inside the main window; every other panel can.
+- **Opening a document** (owner rules plus the author's resolution order):
+    1. Already open: activate and focus its tab.
+    2. Else open a new tab after the active tab in the stack where this kind was last placed.
+    3. Else, if that stack is gone, in the first stack of the window it lived in, reopening a closed secondary window at its recorded rectangle (subject to the restore rule).
+    4. Else in the main window's central stack (the viewport's stack in the default layout).
+- **Last placement** of a kind is updated whenever a panel of that kind is opened, moved or torn out; it is the stack and window, not the asset.
+- **Recovering panels**: the View menu lists every tool panel kind; choosing one shows it where it last lived, or in the main window if that place is gone. Closing a tool panel's floating window docks nothing away for good.
+- **Reset layout**: restores the built-in default without a restart; the built-in default cannot be overwritten.
+
+### 8. Layout persistence
+
+- **Scope**: per user, not per project (monitor setups belong to the machine). *Left to the builder*: the location, following the engine's user-config conventions.
+- **Content**: format version; windows (id, rectangle, monitor, state, dock tree); panels (kind, instance key, collapsed edge, sizes); last placement per kind. Open documents are stored per project (each record carries the project id) inside the same per-user file: opening project B hides project A's document tabs and keeps them for when A is opened again; the arrangement itself (windows, stacks, tool panels, views) is shared.
+- **Format**: versioned text. Unknown panel kinds (a plugin not loaded) are kept as placeholders, not dropped, so their place survives. A panel saved but not created yet (lazy panels, documents whose asset is missing) restores as a placeholder that resolves when it is created, or is dropped with its tab if its asset no longer exists.
+- **Versions**: an older format is migrated; a newer or unreadable file is renamed aside, the default loads, and a warning notification says so (never a silent reset).
+- **When**: written debounced after a change and at exit; read once at start. Restore on start is separate from "reset layout" and from any later "load layout".
+
+### 9. Dialogs
+
+- A dialog has a title, a body subtree, buttons with roles (primary, cancel, destructive), one default button and one cancel button, and returns its result through a callback or future.
+- Keys: Enter activates the default button, Escape the cancel button; focus starts on the default button unless the body requests otherwise.
+- Modal or non-modal per section 3. Standard confirmations ("save changes?", "delete?", "overwrite?") are modal.
+
+### 10. Notifications
+
+- **Notification**: id, severity (info, success, warning, error), origin (user-initiated or background), title, description, up to two actions, optional progress handle, optional group key, timestamp. Posting is thread-safe; posts are applied in the reflow stage.
+- **Host**: the main window's notification band, bottom right, newest at the bottom. At most three visible; the rest go to the history only.
+- **Lifetime**: info and success fade after a short time, warnings after a longer one (*author's call*: about 4 s and 8 s, theme-tunable); a user-initiated error stays until dismissed; hover pauses the fade.
+- **Background errors** do not toast; they add to the unread count on the footer's notification area.
+- **Grouping**: posts with the same group key while one is visible update it with a count ("20 shaders failed", action "Show all").
+- **Progress**: a notification with a progress handle shows progress and becomes its own result card in place. When it is dismissed while running, its progress stays in the footer.
+- **During play-in-editor** only errors toast; everything else goes to the history.
+- **Footer**: the bottom-right area shows running tasks as collapsed progress and the unread count. Clicking it opens the history as a popup (section 5) anchored to the footer: a tile list, newest first, with each entry's actions. Opening it clears the unread count. Clicking a toast opens its history entry or runs its primary action.
+- **History**: kept for the session, capped (*author's call*: 500 entries, oldest dropped).
+
+### 11. Ownership across bundles
+
+| Bundle | Gets |
+|---|---|
+| `Engine.Platform` | Display enumeration and display-change events |
+| `Engine.Reflow` | Layer bands, application-wide modality and queue, focus scopes and restore, popup placement, the drag state |
+| `Engine.Reflow.Uikit` | Split, tab stack and edge-strip widgets, drop markers, dialog, toast card, notification host, history list |
+| `Editor.UI` | Panel kinds and their registry, document opening and last placement, layout file, the default layout, the footer, key bindings until W45.1 |
+
+### 12. What each chunk builds
+
+| Chunk | From this design |
+|---|---|
+| W43.6 | Section 9 router with layer bands (section 2), application-wide modality with queue (3), focus scopes as router state, tab order, focus restore (4), popup placement (5); `InputSelect` and context menus ported. Until the dock tree exists, today's panel cards (the MVC panel triples in `SceneEditorView`) are marked as panel scopes; W43.13 moves the marker onto tab stack content. Done when stays as written |
+| W43.9 | The drag state (6), one window first |
+| W43.15 | Scene views (viewports, previews) in secondary windows: one swapchain per window, scene output shared or per window, frame pacing across windows. Lifts the tear-out restriction of section 7 |
+| W43.13 | Display enumeration and the restore rule (1), dock tree and edge strips (7), the tab-close focus rule and Ctrl+Tab and F6 (4), persistence (8), dialogs (9), notifications and footer (10), `SceneEditorView` on the dock tree |
+
+### Left to the builder
+
+- Data structures for the dock tree, layer bands, focus scopes and the notification queue.
+- The layout file's location, exact schema and migration code.
+- Animation of toasts, edge-strip overlays and drop markers (later, through section 8 and theme tokens).
 
 ## Evidence
 
@@ -250,7 +483,7 @@ Research of 2026-11-16, primary sources where marked; the full notes are in the 
 
 ## Out of scope
 
-The canvas, text shaping and MSDF (W42); the widget catalogue (W43.3); the semantic tree and accessibility (W43.4, Q43.1); the project-UI composer tool; editor shell layout, docking and tabs; the design guide's component specs.
+The canvas, text shaping and MSDF (W42); the widget catalogue (W43.3); the semantic tree and accessibility (W43.4, Q43.1); the project-UI composer tool; editor shell layout, docking and tabs (now [Shell model](#shell-model-w435-2026-11-24)); the design guide's component specs.
 
 ## Left to the builder
 

@@ -22,6 +22,8 @@
 - Live editing: GPU brush stamps on height and material tiles, propagation to physics heightfields and LOD or VT caches, dirty-tile invalidation.
 - World tiling in shipped engines (UE5 World Partition and Landscape; Frostbite; Dunia) is only partially recalled.
 - MMO scale: integer-keyed tile grid, server-authoritative height, edits as a replicated delta log per tile.
+- Erosion output is coarser than the 1 m tile spacing (Q27.1); [multi-scale amplification](../sources/research-siggraph-2019-2023.md#p3658200) (read 2026-11-23) bridges the gap with drainage intact. Real-world elevation import (DEM) is open as QSG.21; GDAL (MIT-style) and Copernicus GLO-30 pass Q48.1, with attribution ([DEM import](../sources/research-open-topics.md#dem-import)).
+- Cosmetic snow and footprint deformation (QSG.25): per-surface heightmaps stamped from below, outside the replicated op log ([snow deformation](../sources/research-open-topics.md#snow-deformation)).
 
 ## Guidance
 

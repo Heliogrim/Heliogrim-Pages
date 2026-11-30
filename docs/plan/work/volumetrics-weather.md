@@ -24,7 +24,7 @@
 | Type | Contract |
 |---|---|
 | `AtmosphereLuts` | Transmittance, multiple scattering, sky-view LUTs (Hillaire 2020 shape); recomputed on parameter change; small compute passes. |
-| `FroxelVolume` | Frustum-aligned 3D texture with media and light injection, front-to-back integration, temporal jitter and reprojection; slice distribution from Q21.1; read by transparency, particles, underwater; respects `LayerVolume` bounds (S29). |
+| `FroxelVolume` | Frustum-aligned 3D texture with media and light injection, front-to-back integration, temporal jitter and reprojection; slice distribution from Q21.1; read by transparency, particles, underwater; respects `LayerVolume` bounds (S29). RDR2 filters media and shadow inputs over time, not the integrated light ([source](../sources/research-siggraph-2019-2023.md#rdr2-atmosphere)). Recommended: state the handoff distance to aerial perspective ([froxel range](../sources/research-open-topics.md#froxel-range)). |
 | `CloudPass` | Quarter-resolution raymarch with temporal reprojection, weather map from `WeatherState`, height gradients per type; technique chosen in W21.0. `CloudShadowMap` projects transmittance onto terrain and ocean. |
 | `WeatherState` | `{ seed, stateId, transitionStart, targetState, regionId }`; small, replicated; every derived quantity is a deterministic function of it and time. |
 | `WeatherRegion` | Terrain tile or authored volume per Q32.1; a region map resolves position to state. |
@@ -38,7 +38,7 @@ Placement: `Engine.Graphics.Volumetric/{AtmosphereLuts,FroxelVolume,CloudPass,Cl
 
 ### W21.0 Cloud technique spike · explore · after W12.2
 
-- **Goal**: prototype Horizon-style raymarch against a voxel-authored volume at quarter resolution; measure cost at the target view distance; read Hillaire 2020 in full (the research pass could not fetch the PDF).
+- **Goal**: prototype Horizon-style raymarch against a voxel-authored volume at quarter resolution; measure cost at the target view distance; read Hillaire 2020 in full (the research pass could not fetch the PDF). Also compare the Q21.1 2 km froxel far plane with RDR2's 160 m froxels plus raymarch ([source](../sources/research-siggraph-2019-2023.md#rdr2-atmosphere)); conflict noted in [conflicts](../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan). Bar from shipped sources: Horizon 2015 quarter-res about 10x under its 20 ms full trace, Nubis3 2.1 to 4 ms, Frostbite 2016 0.91 ms at 720p on Xbox One ([clouds](../sources/research-open-topics.md#volumetric-clouds)); Hillaire 2020 is since read ([sky](../sources/research-open-topics.md#sky-atmosphere)).
 - **Output**: `architecture/volumetrics-exploration.md` with numbers; answers Q21.2.
 
 ### W21.1 Sky, froxel and clouds design · design · after W14.1, W21.0 (clouds part can lag)
@@ -46,6 +46,7 @@ Placement: `Engine.Graphics.Volumetric/{AtmosphereLuts,FroxelVolume,CloudPass,Cl
 - **Goal**: LUT pipeline, froxel contract (the shared interface for S22, S24, S30), cloud pass, cloud shadows, layer-volume respect.
 - **Output**: `architecture/volumetrics-design.md`; plan.
 - **Questions**: Q21.1.
+- **Owner input (2026-11-24)**: volumetrics are an engine effect block enabled by scene content; see [per system and work package](../../architecture/rendering-composition-exploration.md#per-system-and-work-package).
 
 ### W21.2 Implement atmosphere LUTs and sky · execute · after W21.1, W12.2
 

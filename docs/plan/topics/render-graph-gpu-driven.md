@@ -36,9 +36,9 @@ A GPU-driven pipeline: the render scene is GPU-resident (instance, material and 
 
 - GPU tables: instances (transform as camera-relative float plus a cell-relative double on the CPU side), materials (parameter block offsets, feature bits), geometry (meshlet ranges, bounds, cones), lights. Updated by the scene mirror through persistent mapped upload rings.
 - Culling pipeline: instance frustum and HZB test, meshlet cone and bounds test, indirect draw or dispatch argument generation; two-pass occlusion.
-- Visibility pass writes `{ instance id, triangle id }`; a material classification pass bins pixels per material (tile lists); a resolve pass per material permutation computes barycentrics and analytic derivatives and shades into the G-buffer or directly.
+- Visibility pass writes `{ instance id, triangle id }`; a material classification pass bins pixels per material (tile lists); a resolve pass per material permutation computes barycentrics and analytic derivatives and shades into the G-buffer or directly. With S18 the payload becomes {depth, visible cluster, triangle} ([Nanite](../sources/research-siggraph-2019-2023.md#nanite-deep-dive)).
 - Bindless: one descriptor set with runtime arrays for textures, buffers and samplers; `nonuniformEXT` indexing; the IR must express it (S11).
-- GPU minimum spec: decide it in this system's issue (descriptor indexing and 64-bit atomics are required; mesh shaders and ray query are optional with compute fallbacks).
+- GPU minimum spec: decide it in this system's issue (descriptor indexing and 64-bit atomics are required; mesh shaders and ray query are optional with compute fallbacks). Conflict: Q12.2 and Q18.2 decided mesh shaders and ray query are required; this wording is stale, see [conflicts](../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan). Sources found: `VK_EXT_shader_image_atomic_int64` is recommended from S18 stage 3 ([visibility buffer](../sources/research-open-topics.md#visibility-buffer)); Vulkan promises no inter-workgroup forward progress ([forward progress](../sources/research-open-topics.md#forward-progress)).
 
 ### S07 Large-world coordinates
 
@@ -58,3 +58,4 @@ A GPU-driven pipeline: the render scene is GPU-resident (instance, material and 
 - Async compute from day one or hint-only later.
 - Visibility buffer resolve into a G-buffer (deferred shading) or shading directly (forward from VB); the transparency and GI designs depend on it.
 - Origin rebasing threshold and its interaction with streaming cells.
+- Local-light culling form (QSG.7, S15 owns it): froxel lists (Filament) or 2D tiles plus Z-binning (Drobot 2017); see [local-light culling](../sources/research-open-topics.md#local-light-culling).

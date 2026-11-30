@@ -1,8 +1,8 @@
 # Actors and Components
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), the head of `feat/wip`, 2026-11-16. Not on `master` yet.
-**Modules** (see the [module map](../architecture/modules.md)): `Heliogrim` (public API: [`Actor/Actor`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim/Actor/Actor.hpp), [`Actor/Archetype/*`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim/Actor/Archetype), [`Component/HierarchyComponent`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim/Component/HierarchyComponent.hpp)), `Engine.ACS` ([`Registry`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.ACS/Registry.hpp), `Archetype/`, `Cluster/`, `Handle/`, `Housekeeping`), `Engine.ACS.Schedule` (actor stages), `Engine.Level` ([`Level`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Level/Level.hpp)), `Engine.Core` (`Universe`), `Engine.Scene.Game` (`SceneComponentQueue`).
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. On `master` since 2026-11-24.
+**Modules** (see the [module map](../architecture/modules.md)): `Heliogrim` (public API: [`Actor/Actor`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim/Actor/Actor.hpp), [`Actor/Archetype/*`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim/Actor/Archetype), [`Component/HierarchyComponent`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim/Component/HierarchyComponent.hpp)), `Engine.ACS` ([`Registry`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.ACS/Registry.hpp), `Archetype/`, `Cluster/`, `Handle/`, `Housekeeping`), `Engine.ACS.Schedule` (actor stages), `Engine.Level` ([`Level`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Level/Level.hpp)), `Engine.Core` (`Universe`), `Engine.Scene.Game` (`SceneComponentQueue`).
 **Related**: [Sealed actor archetypes (design)](../architecture/actor-archetypes-design.md), [Actor system (exploration)](../architecture/actor-system.md), PR [#81](https://github.com/Heliogrim/Heliogrim-Engine/pull/81) (archetypes), PRs [#176](https://github.com/Heliogrim/Heliogrim-Engine/pull/176) and [#177](https://github.com/Heliogrim/Heliogrim-Engine/pull/177) (scene removal fixes), PR [#76](https://github.com/Heliogrim/Heliogrim-Engine/pull/76) (`Arci<T>`).
 
 ## Purpose
@@ -45,7 +45,7 @@ The `Registry` (reached through `Engine::getEngine()->getActors()->getRegistry()
 |------|------------|
 | `Actor` | base class of every actor; guid, label, root component, owning level and universe |
 | `InheritArchetype<Derived, Base>` | base for an archetype actor: `InheritMeta` plus `actorClass()` and `get<"path">()` |
-| `ActorLayout`, `Slot`, `Count`, `Children` | the compile-time component tree of an archetype ([`Archetype/Layout.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.ACS/Archetype/Layout.hpp)) |
+| `ActorLayout`, `Slot`, `Count`, `Children` | the compile-time component tree of an archetype ([`Archetype/Layout.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.ACS/Archetype/Layout.hpp)) |
 | `Extend`, `At`, `Override`, `Overridable` | derive a layout from a base layout |
 | `ActorClass` / `TypedActorClass<T>` | everything captured from the templates: meta class, slot shape (`ClusterDesc`), offsets, `ArchetypeOps`, layout hash |
 | `ArchetypeOps` | type-erased function pointers over spans of slots: `construct`, `destroy`, `relocate`, `tick`, `serialize`, `hydrate`, `dumpLayout`, `loadLayout` |
@@ -58,7 +58,7 @@ The `Registry` (reached through `Engine::getEngine()->getActors()->getRegistry()
 
 ### Declaring an archetype
 
-The layout nests slots; the nesting is the parent hierarchy, and the single top-level slot is the root component. From [`BoxShapeGeometryActor.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim/Actor/Geometry/BoxShapeGeometryActor.hpp):
+The layout nests slots; the nesting is the parent hierarchy, and the single top-level slot is the root component. From [`BoxShapeGeometryActor.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim/Actor/Geometry/BoxShapeGeometryActor.hpp):
 
 ```cpp
 class BoxShapeGeometryActor :
@@ -83,7 +83,7 @@ Rules the templates enforce with `static_assert`:
 
 `get<"name">()` returns `Type&` for a single slot and a fixed-size view for a `Count<N>` slot. A slot inside an array is reached through its element: `get<"wheels">()[i].get<"hub">()`. Each access compiles to "actor address minus a constant".
 
-Derived archetypes are always a separate archetype. From the test archetypes in [`Heliogrim.Test/TestArchetypes.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim.Test/TestArchetypes.hpp):
+Derived archetypes are always a separate archetype. From the test archetypes in [`Heliogrim.Test/TestArchetypes.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim.Test/TestArchetypes.hpp):
 
 ```cpp
 class TestTank :
@@ -101,7 +101,7 @@ public:
 
 ### Defining an archetype: one `.cpp`
 
-All heavy template work happens in exactly one translation unit per archetype. It includes `ArchetypeDefinition.inl.hpp` and explicitly instantiates the base. From [`StaticGeometryActor.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim/Actor/Geometry/StaticGeometryActor.cpp):
+All heavy template work happens in exactly one translation unit per archetype. It includes `ArchetypeDefinition.inl.hpp` and explicitly instantiates the base. From [`StaticGeometryActor.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim/Actor/Geometry/StaticGeometryActor.cpp):
 
 ```cpp
 #include "StaticGeometryActor.hpp"
@@ -125,7 +125,7 @@ The explicit instantiation defines `actorClass()`, a `constinit` function-local 
 
 ### Registration
 
-`RegisterActorClass` adds a class to the runtime lookup used by `FindActorClass(type_id)`. It is idempotent and returns `false` for `nullptr` or when another class already holds the type id. Template paths (`CreateActor<T>()`, `T::actorClass()`) do not need it. The editor registers its archetypes at boot in [`Editor.Boot/Boot/ActorInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Editor.Boot/Boot/ActorInit.cpp):
+`RegisterActorClass` adds a class to the runtime lookup used by `FindActorClass(type_id)`. It is idempotent and returns `false` for `nullptr` or when another class already holds the type id. Template paths (`CreateActor<T>()`, `T::actorClass()`) do not need it. The editor registers its archetypes at boot in [`Editor.Boot/Boot/ActorInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Editor.Boot/Boot/ActorInit.cpp):
 
 ```cpp
 void editor::boot::initActorClasses(_In_ [[maybe_unused]] ref<engine::ActorModule> module_) {
@@ -226,7 +226,7 @@ Mount and unmount moves (`moveActor`) do not go through the barrier and produce 
 2. Source: include `ArchetypeDefinition.inl.hpp` and the component `.Layout.hpp` files, define the constructor (forward to `InheritArchetype(initializer_)`), and end with `template class hg::InheritArchetype<MyActor, Actor>;`.
 3. Reconfigure CMake if the files are new (bundles are globbed).
 4. If the actor is loaded from data or found by type id, call `RegisterActorClass<MyActor>()` and add an actor scheme at boot.
-5. Spawn. The editor's geometry spawn, from [`Editor.Scene.Actions/SpawnGeometryActor.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Editor.Scene.Actions/SpawnGeometryActor.cpp), creates detached, configures, then mounts:
+5. Spawn. The editor's geometry spawn, from [`Editor.Scene.Actions/SpawnGeometryActor.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Editor.Scene.Actions/SpawnGeometryActor.cpp), creates detached, configures, then mounts:
 
 ```cpp
 auto volatileActor = CreateActor<StaticGeometryActor>();
@@ -243,7 +243,7 @@ volatileActor->getRootComponent()->getLocalTransform().location() = location_;
 auto actorRef = universe.addActor(VolatileActor<> { ::hg::move(volatileActor) });
 ```
 
-For many actors, spawn straight into the level and configure in the callback (from [`Heliogrim.Test/ArchetypeSpawn.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Heliogrim.Test/ArchetypeSpawn.cpp)):
+For many actors, spawn straight into the level and configure in the callback (from [`Heliogrim.Test/ArchetypeSpawn.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Heliogrim.Test/ArchetypeSpawn.cpp)):
 
 ```cpp
 auto actors = hg::await(

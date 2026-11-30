@@ -67,13 +67,13 @@
 - **Output**: `architecture/gpu-test-harness-design.md`; plan.
 - **Questions**: Q26.1.
 
-### W26.2 Implement the harness and the five baseline shader tests · execute · done (PR [#193](https://github.com/Heliogrim/Heliogrim-Engine/pull/193) merged into `feat/wip` 2026-11-16; part of [#106](https://github.com/Heliogrim/Heliogrim-Engine/issues/106))
+### W26.2 Implement the harness and the five baseline shader tests · execute · done (PR [#193](https://github.com/Heliogrim/Heliogrim-Engine/pull/193) merged 2026-11-16, on `master`; part of [#106](https://github.com/Heliogrim/Heliogrim-Engine/issues/106))
 
 - **Done when** (rescoped 2026-11-14, see the design section 7): the function tier runs a first set of shading-function tests (a BRDF term at least) against contracts, and the report shows the result, both diffs and the failing inputs. The October triangle, depth and stencil checks are included if they fit.
-- **Result (2026-11-15)**: plan executed off `feat/wip` (`c80f3569`) in ten signed commits (head `af48c2d9`) on `feat/gpu-function-harness` (worktree `Heliogrim-CLion-wt/gpu-function-harness`), after the owner accepted the design and plan. New bundle `Engine.Graphics.Gpu.Test` (excluded from `Heliogrim-AllTests`, ctest label `gpu`): contracts (epsilon, relative, monotonic, slope, custom kernels), a YAML report with the previous passing run, a headless device per test with the validation layer as leak check, an RGBA32F target with readback, and `runFunction`. `shared/pbr.asl` checks pass for `ndfGgx`, `geoSchlickSmith`, `fresnelSchlick` and `disneyDiffuse` against CPU references from the cited papers (max error 3.6e-6 relative for GGX, 6e-8 absolute for the rest), and a changed exponent fails with its texels and inputs listed. Production change: `Application::setup(bool headless_ = false)`, a headless branch in `Device::setup()` that checks features and the float format, honours `HELIOGRIM_TEST_GPU` and throws `no GPU with these capabilities found`, and `Graphics::setupHeadless`/`destroyHeadless`. Timing (Debug, RX 9070 XT): function tests 540-940 ms, bundle 5.8 s for 32 tests (33 after the review fixes). `/review-branch` ran; its fixes are one extra commit on top, not folded into the original commits.
+- **Result (2026-11-15)**: plan executed off `feat/wip` (`bbad4781`) in ten signed commits (head `af48c2d9`) on `feat/gpu-function-harness` (worktree `Heliogrim-CLion-wt/gpu-function-harness`), after the owner accepted the design and plan. New bundle `Engine.Graphics.Gpu.Test` (excluded from `Heliogrim-AllTests`, ctest label `gpu`): contracts (epsilon, relative, monotonic, slope, custom kernels), a YAML report with the previous passing run, a headless device per test with the validation layer as leak check, an RGBA32F target with readback, and `runFunction`. `shared/pbr.asl` checks pass for `ndfGgx`, `geoSchlickSmith`, `fresnelSchlick` and `disneyDiffuse` against CPU references from the cited papers (max error 3.6e-6 relative for GGX, 6e-8 absolute for the rest), and a changed exponent fails with its texels and inputs listed. Production change: `Application::setup(bool headless_ = false)`, a headless branch in `Device::setup()` that checks features and the float format, honours `HELIOGRIM_TEST_GPU` and throws `no GPU with these capabilities found`, and `Graphics::setupHeadless`/`destroyHeadless`. Timing (Debug, RX 9070 XT): function tests 540-940 ms, bundle 5.8 s for 32 tests (33 after the review fixes). `/review-branch` ran; its fixes are one extra commit on top, not folded into the original commits.
 - **Result (2026-11-16)**: a second fix wave (no throwing wait in teardown destructors, device rollback releases queues and allocator first, the extra device holders were its own queues and allocator) and a second `/review-branch`, whose accepted findings were fixed. All fixes are folded into their original commits: nine signed commits, head `c2c7ac87`, not pushed. Gpu.Test 33/33. Filed: [#192](https://github.com/Heliogrim/Heliogrim-Engine/issues/192) included `@input` bindings are not sliced (design 6.1), [#191](https://github.com/Heliogrim/Heliogrim-Engine/issues/191) compiler-stage diagnostics reach only the log.
-- **PR (2026-11-16)**: rebased onto `feat/wip` `404c9e7d` (W05.4 lowercased the ASL messages; the include-guard test now matches `unknown include '<name>'`), nine signed commits, head `b219aaaa`, pushed as `feat/gpu-function-harness` and opened as [#193](https://github.com/Heliogrim/Heliogrim-Engine/pull/193). Gpu.Test 33/33, Graphics.Test 9/9. The owner's style and order wave (member and definition order, call-argument layout, guard blank lines, unused includes) is folded into the same nine commits, head `04b5b2d9`.
-- **Merged (2026-11-16)**: #193 landed on `feat/wip` as a linear rebase, `790d8b4c..273094ef`.
+- **PR (2026-11-16)**: rebased onto `feat/wip` `172c9dc9` (W05.4 lowercased the ASL messages; the include-guard test now matches `unknown include '<name>'`), nine signed commits, head `b219aaaa`, pushed as `feat/gpu-function-harness` and opened as [#193](https://github.com/Heliogrim/Heliogrim-Engine/pull/193). Gpu.Test 33/33, Graphics.Test 9/9. The owner's style and order wave (member and definition order, call-argument layout, guard blank lines, unused includes) is folded into the same nine commits, head `04b5b2d9`.
+- **Merged (2026-11-16)**: #193 landed on `feat/wip` as a linear rebase, `2f5ed5c6..a7252c7f`.
 - **Open for the owner**: (1) the GPU tests need the validation layer and debug utils, which `Application` enables only in Debug, so the bundle fails in Release; (2) `Heliogrim-Editor` does not build on `feat/wip` (`EditorInit.cpp:40`, `initDefaultUi` undeclared); the owner runs the editor and fixes it centrally, until then the production device path is unchecked in the editor; (3) the deferred review items in the untracked `docs/superpowers/reviews/2026-11-1{5,6}-feat-gpu-function-harness.md` (in the worktree); (4) the design's 6.2 builder's calls; (5) follow-ups [#191](https://github.com/Heliogrim/Heliogrim-Engine/issues/191) and [#192](https://github.com/Heliogrim/Heliogrim-Engine/issues/192).
 
 ### W26.3 Harness in CI on lavapipe · execute · after W26.2, W62.2
@@ -84,31 +84,31 @@
 
 - **Goal**: measure and optimise shader implementations, for example new shading functions written for materials, on the dispatches the harness already describes. Mainly a tool for the editor, not a gtest check. It needs GPU timing queries, readback, and pipeline state and ISA statistics from the driver (owner, 2026-11-14, split out of W26.1 to keep that scope small).
 - **Inputs**: the GPU harness design (W26.1): a test describes its dispatch, so timing can later wrap the same dispatch without rewriting the test. The Q11.3 measurement rule: own shader optimisations need numbers first.
-- **Open**: which driver interfaces provide the statistics (for example `VK_KHR_pipeline_executable_properties`, vendor tools), where the editor shows results, and how measurements stay stable enough to compare.
+- **Open**: which driver interfaces provide the statistics (for example `VK_KHR_pipeline_executable_properties`, vendor tools), where the editor shows results, and how measurements stay stable enough to compare. One way to make comparisons stable: timestamps between explicit full barriers, as in the [owner's thesis](../sources/research-siggraph-2019-2023.md#msc-hybrid-raster-vulkan) §10.1.
 
 ### W61.1 Logged bugs to issues and fixes · execute · in progress (12 of 25 fixed, 2 not bugs; no issues filed yet, checked 2026-11-13)
 
 - **Goal**: convert the 25 logged bugs in the test notes into issues; fix the cheap ones as atomic commits with tests.
 - **Done when**: every logged bug that is still open has an issue; fixed ones are closed by commits with tests.
-- **Ledger** (checked against `master` `f0c0c6b1` on 2026-11-13; numbers are the test-note numbers; "unverified" means read, not compiled):
+- **Ledger** (checked against `master` `8a10aa05` on 2026-11-13; numbers are the test-note numbers; "unverified" means read, not compiled):
 
 | # | Bug | State | Evidence |
 |---|---|---|---|
-| L1 | Murmur3 `x86_32` read blocks out of bounds | fixed | `3b0f8270`, `Murmur3.x86_32CanonicalVectors` enabled |
+| L1 | Murmur3 `x86_32` read blocks out of bounds | fixed | `670ea60b`, `Murmur3.x86_32CanonicalVectors` enabled |
 | L2 | `Engine.Common/{Collection/,}RingBuffer.hpp` do not compile, included nowhere | open | delete both; the live ring buffer is `Engine.Async/Collection/RingBuffer.hpp` |
 | L3 | `Integral128.hpp` specialises `std::is_integral` and `std::is_unsigned` (clang error), unused | open | delete or drop the `std` specialisations |
 | L4 | `Subject<T&>::peek()` returns a reference to the stored pointer | open | `Editor.UI.Rx/Subject.hpp:49` |
-| L5 | `SpinLock::unlock` keeps `_owns` set | fixed | `b163b9af` |
-| L6 | `Pool::destroy` dangling instance; `Pool` members that do not compile when instantiated | destroy fixed (`ffe914a6`), compile part unverified | `Storage.hpp` now includes `<algorithm>` |
+| L5 | `SpinLock::unlock` keeps `_owns` set | fixed | `26801cbc` |
+| L6 | `Pool::destroy` dangling instance; `Pool` members that do not compile when instantiated | destroy fixed (`07093ade`), compile part unverified | `Storage.hpp` now includes `<algorithm>` |
 | L7 | `Rci` copy-assign does not compile | open | `RefCountedIntrusive.hpp:139` assigns an `mpt`, whose copy-assign is deleted |
-| L8 | `Modules::removeSubModule` always false; cycle check only direct | removal fixed (`bf729813`); transitive cycle open | `DISABLED_TransitiveOrderCycleIsRejected` |
-| L9 | Flex `padding.z`, single-child space-between, X grow uses `max` where Y uses `min` | padding and space-between fixed (`81561084`); grow asymmetry open | `Engine.Reflow/Algorithm/Flex.hpp:224` vs `:238` |
+| L8 | `Modules::removeSubModule` always false; cycle check only direct | removal fixed (`eb9fd996`); transitive cycle open | `DISABLED_TransitiveOrderCycleIsRejected` |
+| L9 | Flex `padding.z`, single-child space-between, X grow uses `max` where Y uses `min` | padding and space-between fixed (`0dff2f56`); grow asymmetry open | `Engine.Reflow/Algorithm/Flex.hpp:224` vs `:238` |
 | L10 | `AssetRegistry::getAssetByGuid` crashes on an unknown guid | not a bug | by contract; `findAssetByGuid` is the safe call |
-| L11 | `Representation` copy asserts `mainEntry == nullptr`, deep copy TODO | symbol names fixed (`3f2a97e8`); deep copy open | `Engine.Accel.Lang/Representation.cpp:15-27` |
+| L11 | `Representation` copy asserts `mainEntry == nullptr`, deep copy TODO | symbol names fixed (`33120f62`); deep copy open | `Engine.Accel.Lang/Representation.cpp:15-27` |
 | L12 | `ActionLog::reapply` can never yield | fixed | 2026-10-27 batch |
 | L13 | `ActionManager::reapply` inverted null check | fixed | 2026-10-27 batch |
 | L14 | `setRelativeLocationAndRotator` drops location for children | fixed | contract documented (universe-space pose) |
-| L15 | `Guid` ordering dereferences bytes as a pointer | fixed | `41e5a432` |
+| L15 | `Guid` ordering dereferences bytes as a pointer | fixed | `91f5ced0` |
 | L16 | `Bounding::intersectsAaBb(point)` unsatisfiable | fixed | 2026-10-27 batch |
 | L17 | Bounding sphere tests use `r1²+r2²` | fixed | 2026-10-27 batch |
 | L18 | `Bounding(center, extent)` leaves `extentLength` 0 | fixed | 2026-10-27 batch |
@@ -117,8 +117,8 @@
 | L21 | `CompositePipeline::registerStage` appends before duplicate check | not a bug | dedup lives elsewhere |
 | L22 | `TypedMetaClass::inherits` misses grand-bases | open | `DISABLED_ThreeLevelTransitiveInherit` |
 | L23 | `StructSlot::hasRecordSlot("")` true on an empty struct | open | `DISABLED_EmptyStructRejectsEmptyIdentifier` |
-| L24 | `InputVec<T>::prepare()` does not compile; `uikit::Text` crashes without a font | Text fixed (`59f7cfe1`); `InputVec` open | `make_sptr<InputFloat>()` has no default constructor (`InputVec.hpp:70`) |
-| L25 | `Arci` concurrent copy and move-assign on one slot | fixed | split-count protocol `5ea82a6d` on `master`; #77 still open, can close |
+| L24 | `InputVec<T>::prepare()` does not compile; `uikit::Text` crashes without a font | Text fixed (`1f573e48`); `InputVec` open | `make_sptr<InputFloat>()` has no default constructor (`InputVec.hpp:70`) |
+| L25 | `Arci` concurrent copy and move-assign on one slot | fixed | split-count protocol `c7278feb` on `master`; #77 open for the weak-memory check |
 
 - **Open bug issues in the tracker** (synced 2026-11-13; none of them came from the test notes), each owned by the work page of its system:
 
@@ -144,6 +144,10 @@
 ### W61.3 Loader fuzzing targets · execute · after W62.2
 
 - **Done when**: libFuzzer targets exist for the package reader, archive reader, structure reader, ASL front end, image and audio importers.
+- **Fuzzer choice** (desk study 2026-11-24, untested): W01.2 ships `LLVMFuzzerTestOneInput` targets in `Heliogrim.Fuzz`, run on Windows by an in-tree mutation driver under ASan without coverage guidance, because clang-cl's bundled libFuzzer needs `/MT` and the ASan build is `/MD`.
+  - Windows now: libFuzzer through the `/MD` runtime that MSVC ships (`clang_rt.fuzzer_no_main_MD-x86_64.lib`, compile with `-fsanitize=fuzzer-no-link`). It reuses the targets as they are. A spike must confirm that clang 22 objects link against it and that coverage (`cov:`/`ft:`) grows. Fallback: Jackalope (TinyInst, CRT-independent).
+  - Linux CI later: libFuzzer + ASan on the same targets (ClusterFuzzLite), AFL++ as a second engine. google/fuzztest only for typed property fuzzing; it is Linux-only and needs rewritten targets.
+  - Licences: libFuzzer Apache-2.0 with LLVM exception; fuzztest Apache-2.0; Jackalope, WinAFL, LibAFL, honggfuzz permissive. AFL++ `afl-fuzz` is AGPL-3.0 (its target runtime is Apache-2.0); a dev tool only, never shipped.
 
 ### W64.1 Run the `clang-doc` spike · explore · ready
 
@@ -167,7 +171,7 @@
 
 - **Rule**: every execute chunk that ships a system ends with a system page from the template, verified against the commit.
 
-### W10.1 Header diet and PCH · execute · code done 2026-11-10 (PR [#168](https://github.com/Heliogrim/Heliogrim-Engine/pull/168), merged into `feat/wip` 2026-11-11), build-time number open
+### W10.1 Header diet and PCH · execute · code done 2026-11-10 (PR [#168](https://github.com/Heliogrim/Heliogrim-Engine/pull/168), merged 2026-11-11, on `master`), build-time number open
 
 - **Goal**: `vkinc.hpp`, `Path.hpp`, `Asset.hpp` diet; precompiled headers per bundle group; record clean editor build time against the 2026-11-07 trace.
 - **Done when**: clean editor build time drops and the number is in the system page; no behaviour change.
@@ -187,12 +191,13 @@
     Each commit fixes the files that had relied on the include it removed. Editor and all tests build, and 29 of 29 suites pass.
 - **Open**: the clean build time is not measured yet. sccache makes a rebuild time meaningless. A replay of each own TU without the cache (12 in parallel) was stopped because the machine ran out of memory, so the number for the system page still has to be measured.
 
-### W10.2 C++ modules decision · explore · after W10.1
+### W10.2 C++ modules decision · explore+execute · done 2026-11-24 (PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233), on `master`)
 
 - **Goal**: with the header SCC reduced by W10.1, re-estimate per-bundle modules; decide go or close.
 - **Questions**: Q10.1.
+- **Outcome**: go, by the phased route in [C++ modules](../../architecture/cxx-modules-design.md) instead of the direct rewrite the estimate assumed. The 49-bundle header SCC was broken by the [module layout](../../architecture/module-layout-design.md); every engine and editor bundle is a module. Phase-1 checkpoint, clean Debug editor build: frontend 2249 s -> 1341 s (-40 %), wall 373 s -> 274 s. Known compiler issue: [#232](https://github.com/Heliogrim/Heliogrim-Engine/issues/232).
 
-### W10.3 Rename `Engine.PFX` to `Engine.Physics` and `Engine.GFX` to `Engine.Graphics` · execute · done 2026-11-10 (PR [#167](https://github.com/Heliogrim/Heliogrim-Engine/pull/167), merged into `feat/wip` 2026-11-11)
+### W10.3 Rename `Engine.PFX` to `Engine.Physics` and `Engine.GFX` to `Engine.Graphics` · execute · done 2026-11-10 (PR [#167](https://github.com/Heliogrim/Heliogrim-Engine/pull/167), merged 2026-11-11, on `master`)
 
 - **Goal**: owner decision (Q24.2, 2026-11-09): spelled-out bundle names. Rename the directories, CMake targets, include paths and namespaces in one mechanical pass; new bundles follow the convention (`Engine.Particles`, `Engine.Foliage`, `Engine.Graphics.Render.Foliage`).
 - **Done when**: the build and all tests pass with no `Engine.GFX` or `Engine.PFX` left in `src/`; `ARCHITECTURE.md` and the module map on this site use the new names. Until then the work pages keep the current names.
@@ -208,7 +213,7 @@
 | Q62.3 | clang-tidy plus CodeQL; no paid analyzer. |
 | Q26.1 | FLIP threshold per test, with a global default. |
 | Q64.1 | Doxygen is acceptable as a fallback to `clang-doc`, but only if it needs no additional annotations, macros or comment conventions in the source. The code stays as it is; the tool adapts. |
-| Q10.1 | C++ modules migration is not a goal; W10.2 closes it unless W10.1 halves the estimate. |
+| Q10.1 | Superseded 2026-11-24: modules adopted by the phased route (W10.2, PR #233). Originally: not a goal; W10.2 closes it unless W10.1 halves the estimate. |
 | Q62.1 | GitHub-hosted runners with lavapipe for unit and small automated tests, without stressing the runners. Evidence that needs a real GPU (performance, driver behaviour, image quality at scale) is produced on a developer workstation with the local fixture and benchmark tools and attached to the issue or ticket; W62.1 defines that evidence format and the CI job that validates an attached report. No self-hosted GPU runner for now. |
 | Rule (Q18.3) | Magic numbers and constants are `inline constexpr static` with a one-line explanation of where the value comes from. Anything that is a setting rather than a constant gets a config entry instead. Applies to page sizes, chunk sizes, thresholds and budgets across all systems. |
 
@@ -223,4 +228,4 @@
 | Q62.3 | Paid analyzer (PVS-Studio, Coverity) or clang-tidy plus CodeQL only? | W62.1 | clang-tidy plus CodeQL |
 | Q26.1 | FLIP thresholds per test, or one global threshold? | W26.1 | Per test with a global default |
 | Q64.1 | Is Doxygen acceptable as a fallback if `clang-doc` output is poor, given the no-annotation rule? | W64.1 | Yes, without annotations, as a fallback only |
-| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | W10.2 | No; close unless W10.1 changes the estimate by a factor of two |
+| Q10.1 | Is a C++ modules migration still a goal after the 4 to 8 person-month estimate? | W10.2 | Superseded 2026-11-24: yes, phased route adopted (PR #233). Originally: no; close unless W10.1 changes the estimate by a factor of two |

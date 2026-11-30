@@ -18,7 +18,7 @@
 
 - **Bundles**: new `Engine.Graphics.Shadow` (CSM, contact shadows, VSM page pool, ray-query tier) and `Engine.Graphics.GI` (scene representation for tracing, probe or cascade cache, screen-space gather, SSR). Shaders under `assets/shader/shadow/*` and `gi/*`.
 - **Provides**: shadow terms for the lighting resolve and the transparent pass; diffuse and specular indirect lighting; per-cell probe payloads.
-- **Consumes**: culling views (S15), compute and ray-query pipelines (S12), emissive list (S16), froxel volume for cloud shadows (S21), cell lifecycle (S40), harness (S26).
+- **Consumes**: culling views (S15), compute and ray-query pipelines (S12), emissive list (S16), froxel volume for cloud shadows (S21; the cloud shadow map also feeds GI, Frostbite 2016, see [clouds](../sources/research-open-topics.md#volumetric-clouds)), cell lifecycle (S40), harness (S26).
 
 ## Code design
 
@@ -29,7 +29,7 @@
 | `VirtualShadowMap` | Page table per light, need pass from screen depth, page pool, cache invalidation from the mirror's movement reports, cluster rendering into pages; local lights as cube or paraboloid pages. |
 | `RayShadowTier` | Optional: ray-query one sample per pixel plus denoiser; gated by the minimum-spec flag. |
 | `TraceScene` | The coarse scene representation for GI tracing: `GlobalSdf` (from meshlet bounds or voxelised geometry) or `RayQueryScene`; one interface, chosen per Q20.1. |
-| `ProbeVolume` | Per-cell DDGI-style grid with visibility; update spread over frames by a ray budget; multi-bounce by feeding back irradiance; serialised with the cell. |
+| `ProbeVolume` | Per-cell DDGI-style grid with visibility; update spread over frames by a ray budget; multi-bounce by feeding back irradiance; serialised with the cell. Transparents and fog need a world-space probe path whatever the opaque path is ([GI gap 3](../sources/research-siggraph-2019-2023.md#gaps-in-the-plan-these-sources-expose); GIBS clipmap probes). |
 | `CascadeSpike` | Research prototype of sparse split radiance cascades behind the same `IndirectDiffuse` interface; adopted only on in-house measurement. |
 | `ScreenSpaceReflections` | SSR with fallback to probe or cascade radiance; ray-traced reflections as the optional tier. |
 
@@ -42,6 +42,7 @@ Placement: `Engine.Graphics.Shadow/{CascadeSet,ContactShadowPass,VirtualShadowMa
 - **Goal**: VSM architecture as the target (Q19.1), CSM on the culling pipeline as the first step, contact shadows, ray-query tier (required hardware); replacement of `ShadowDirPass`.
 - **Output**: `architecture/shadows-design.md`; plan.
 - **Questions**: Q19.1.
+- **Owner input (2026-11-24)**: shadows (global and virtual shadow maps) are an engine effect block enabled by demand; see [per system and work package](../../architecture/rendering-composition-exploration.md#per-system-and-work-package).
 
 ### W19.2 Implement stable CSM and contact shadows · execute · after W19.1, W15.2
 
@@ -57,13 +58,14 @@ Placement: `Engine.Graphics.Shadow/{CascadeSet,ContactShadowPass,VirtualShadowMa
 
 ### W20.0 GI discussion brief · explore · ready (#100 is "To discuss")
 
-- **Goal**: prepare the owner's discussion with hardware ray query as a required feature (Q12.2): compare probe grids (DDGI style), radiance cascades, ReSTIR-based GI, surfel GI, SDF plus surface-cache approaches (Lumen style) and hardware-traced probes on scalability to streamed cells, leak and lag behaviour, cost on the RTX 4070 and implementation cost; state for each what the trace scene is and how it interplays with virtual geometry and the micropolygon pipeline (sharp, precise edges, proxy versus cluster BVH); read the radiance cascades papers and the other recent papers in full, not abstracts. Probes are the probable target (Q20.2).
+- **Goal**: prepare the owner's discussion with hardware ray query as a required feature (Q12.2): compare probe grids (DDGI style), radiance cascades, ReSTIR-based GI, surfel GI, SDF plus surface-cache approaches (Lumen style) and hardware-traced probes on scalability to streamed cells, leak and lag behaviour, cost on the RTX 4070 and implementation cost; state for each what the trace scene is and how it interplays with virtual geometry and the micropolygon pipeline (sharp, precise edges, proxy versus cluster BVH); read the radiance cascades papers and the other recent papers in full, not abstracts. Probes are the probable target (Q20.2). Inputs read in full: [GI section of the 2019 to 2023 review](../sources/research-siggraph-2019-2023.md#global-illumination-and-lighting); [GI web sources](../sources/research-open-topics.md#global-illumination) (DDGI 2019 and 2021, GI-1.0, Lumen 2022, ReSTIR GI, Split RC full text, shipped per-cell GI). Light-sampling method at hit points (light BVH, ReSTIR; RTXDI excluded by Q48.1): [many-light sampling](../sources/research-open-topics.md#many-light-sampling).
 - **Output**: `architecture/gi-exploration.md` with a recommendation and the questions below answered or sharpened.
 - **Questions**: Q20.1, Q20.2, Q20.3.
 
 ### W20.1 GI design · design · after W20.0 and the owner's decision, W16.1
 
 - **Output**: `architecture/gi-design.md`; plan (diffuse first, then specular, then emissive injection).
+- **Owner input (2026-11-24)**: GI and radiance (cascade) caching are an engine effect block enabled by demand, with declared input, transform and output dependencies; see [per system and work package](../../architecture/rendering-composition-exploration.md#per-system-and-work-package).
 
 ### W20.2 Implement trace scene and diffuse probe cache · execute · after W20.1, W15.3
 
@@ -77,7 +79,7 @@ Placement: `Engine.Graphics.Shadow/{CascadeSet,ContactShadowPass,VirtualShadowMa
 
 ### W20.5 Cascade spike · explore · parallel to W20.2, only if W20.0 recommends it
 
-- **Goal**: in-house measurement of split cascades against the probe path on the reference scene.
+- **Goal**: in-house measurement of split cascades against the probe path on the reference scene. Measure memory per km² and the bilinear fix ([Sannikov §5](../sources/research-siggraph-2019-2023.md#radiance-cascades-sannikov), [DexRT §2.5](../sources/research-siggraph-2019-2023.md#radiance-cascades-dexrt)). Split RC reports no memory figure and no moving objects; measure both ([source](../sources/research-open-topics.md#cascades-follow-ups)).
 
 ## Decisions (2026-11-09)
 

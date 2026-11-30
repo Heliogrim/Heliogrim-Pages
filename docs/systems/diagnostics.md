@@ -1,7 +1,7 @@
 # Diagnostics
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), the head of `feat/wip`, 2026-11-16. Not on `master` yet.
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. On `master` since 2026-11-24.
 **Modules** (see the [module map](../architecture/modules.md)): `Engine.Diagnostics` (type, codes, renderer, LSP JSON, sinks, `propagate`), `Engine.Logging` (`LogSink`), with `Engine.Accel.Lang` and `Engine.Accel.Compile` as the only users so far. Tests: `Engine.Diagnostics.Test`, `Engine.DiagnosticCodes.Test`, and the diagnostic tests in `Engine.Accel.Lang.Test`.
 **Related**: [Diagnostics design](../architecture/diagnostics-design.md) (accepted; section 5 has the wording rules), [work page](../plan/work/diagnostics-and-crash.md) (W05.2 PR [#188](https://github.com/Heliogrim/Heliogrim-Engine/pull/188), W05.4 PR [#190](https://github.com/Heliogrim/Heliogrim-Engine/pull/190)), issue [#87](https://github.com/Heliogrim/Heliogrim-Engine/issues/87), caret defects [#189](https://github.com/Heliogrim/Heliogrim-Engine/issues/189), [Accel compiler integration](accel/compiler.md).
 
@@ -31,7 +31,7 @@ flowchart BT
     COMP --> LOG
 ```
 
-`Engine.Diagnostics` links `Engine.Common` and `Engine.Asserts` only ([`CMakeLists.txt`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics/CMakeLists.txt)). It has no sink that writes anywhere. `Engine.Logging` sits above it and owns `LogSink`, so the bottom bundle never pulls in spdlog.
+`Engine.Diagnostics` links `Engine.Common` and `Engine.Asserts` only ([`CMakeLists.txt`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics/CMakeLists.txt)). It has no sink that writes anywhere. `Engine.Logging` sits above it and owns `LogSink`, so the bottom bundle never pulls in spdlog.
 
 A diagnostic travels like this:
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## How it works
 
-Namespace `hg::engine::diag`, folder [`src/Engine.Diagnostics`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics).
+Namespace `hg::engine::diag`, folder [`src/Engine.Diagnostics`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics).
 
 | Type | File | What it is |
 |------|------|------------|
@@ -70,7 +70,7 @@ Namespace `hg::engine::diag`, folder [`src/Engine.Diagnostics`](https://github.c
 
 ### Codes, looked up by key at compile time
 
-A code is a domain of three or four upper-case letters and a number from 1 to 9999, shown as `ASL0042`. Each reporting bundle owns one `constexpr` table and one `consteval` accessor. ASL's lives in [`Engine.Accel.Lang/Diagnostic/Codes.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang/Diagnostic/Codes.hpp):
+A code is a domain of three or four upper-case letters and a number from 1 to 9999, shown as `ASL0042`. Each reporting bundle owns one `constexpr` table and one `consteval` accessor. ASL's lives in [`Engine.Accel.Lang/Diagnostic/Codes.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang/Diagnostic/Codes.hpp):
 
 ```cpp
 inline constexpr diag::DiagnosticCodeInfo table[] = {
@@ -85,7 +85,7 @@ consteval ref<const diag::DiagnosticCodeInfo> asl(const StringView key_) {
 }
 ```
 
-Call sites name the key, never the number: `codes::asl("borrow-conflict")`. [`findCode`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics/Code.hpp) is `consteval`. On a miss it calls `unregisteredDiagnosticCode()`, which is declared but deliberately not `constexpr` (and never defined), so a misspelled or unregistered key fails to compile. There is no runtime fallback and no placeholder code. Because the accessor is `consteval`, the key must be a literal; you cannot look up a code from a runtime string.
+Call sites name the key, never the number: `codes::asl("borrow-conflict")`. [`findCode`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics/Code.hpp) is `consteval`. On a miss it calls `unregisteredDiagnosticCode()`, which is declared but deliberately not `constexpr` (and never defined), so a misspelled or unregistered key fails to compile. There is no runtime fallback and no placeholder code. Because the accessor is `consteval`, the key must be a literal; you cannot look up a code from a runtime string.
 
 `formatCode` gives `ASL0042`; `slugOf` derives the docs slug `asl/0042` from the code, so renaming a key never breaks a link. A `Diagnostic` stores a `ptr<const DiagnosticCodeInfo>` into the static table.
 
@@ -104,7 +104,7 @@ Locations own their strings, because a diagnostic outlives the buffer it came fr
 
 ### Building a diagnostic
 
-[`Diagnostic.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics/Diagnostic.hpp) holds all content in one boxed `Data` (`UniquePtr<Data>`), so `sizeof(Diagnostic) == sizeof(void*)` (a `static_assert` in `DiagnosticTest.cpp` pins it). The four factories `error`, `warning`, `note` and `help` return a `DiagnosticBuilder`; `at`, `label`, `note` and `fix` chain on it:
+[`Diagnostic.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics/Diagnostic.hpp) holds all content in one boxed `Data` (`UniquePtr<Data>`), so `sizeof(Diagnostic) == sizeof(void*)` (a `static_assert` in `DiagnosticTest.cpp` pins it). The four factories `error`, `warning`, `note` and `help` return a `DiagnosticBuilder`; `at`, `label`, `note` and `fix` chain on it:
 
 ```cpp
 _diags.emplace_back(
@@ -118,7 +118,7 @@ _diags.emplace_back(
 );
 ```
 
-(From [`Typecheck.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang/Ir/Typecheck.cpp), lightly reflowed.)
+(From [`Typecheck.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang/Ir/Typecheck.cpp), lightly reflowed.)
 
 The builder converts to `Diagnostic`, to `Unexpected<Diagnostic>` and to `Result<T, Diagnostic>`, so `return Diagnostic::error(...).at(...);` works in a function returning `hg::Result<T, diag::Diagnostic>`. Every builder function and factory is out of line and `[[gnu::cold]]`.
 
@@ -143,7 +143,7 @@ Only text edits exist; record edits for binary assets wait for record paths (S01
 
 The convention is `hg::Result<T, diag::Diagnostic>` for a single failure and `hg::Result<T, diag::Diagnostics>` for compilers and validators that report several. `Diagnostics` is `Vector<Diagnostic>`. ASL keeps `std::expected<T, Diagnostics>` in its stage functions, and its checkers (`typecheck`, `checkContract`, `checkStageChain`) return a bare `Diagnostics` where empty means ok.
 
-[`Propagate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics/Propagate.hpp) is the one propagation helper. There is no macro.
+[`Propagate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics/Propagate.hpp) is the one propagation helper. There is no macro.
 
 ```cpp
 auto mesh = loadMesh(path_);
@@ -168,11 +168,11 @@ public:
 Sinks are for streaming: warnings that do not fail a call, progress of a long job. The failure itself still travels in the `Result`.
 
 - `CollectingSink` keeps diagnostics in order, tracks `hasErrors()`, and `take()` hands them out and resets. It has no lock and no user outside its test.
-- [`LogSink`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Logging/LogSink.cpp) renders the diagnostic **without** source text, strips the last newline and logs the whole multi-line text in one call: error to `Logger::error`, warning to `Logger::warn`, note and help to `Logger::info`. It is stateless, so callers create one on the stack where they need it.
+- [`LogSink`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Logging/LogSink.cpp) renders the diagnostic **without** source text, strips the last newline and logs the whole multi-line text in one call: error to `Logger::error`, warning to `Logger::warn`, note and help to `Logger::info`. It is stateless, so callers create one on the stack where they need it.
 
 ### Text rendering
 
-`String render(ref<const Diagnostic>, ptr<const SourceLookup> sources_ = nullptr)` in [`Render.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics/Render.cpp). `SourceLookup` has one function, `Optional<StringView> find(StringView file_) const`. The order of lines is fixed: header, primary, labels with a location, labels without one (`  = <message>`), notes, fix titles as `help`.
+`String render(ref<const Diagnostic>, ptr<const SourceLookup> sources_ = nullptr)` in [`Render.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics/Render.cpp). `SourceLookup` has one function, `Optional<StringView> find(StringView file_) const`. The order of lines is fixed: header, primary, labels with a location, labels without one (`  = <message>`), notes, fix titles as `help`.
 
 The `borrow-conflict` golden from `IrDiagnosticGoldenTest.cpp`, rendered with source:
 
@@ -192,7 +192,7 @@ Without a `SourceLookup` the snippet lines disappear and only the `-->` lines st
 
 ### LSP JSON
 
-[`Lsp.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Diagnostics/Lsp.cpp) has its own small JSON writer, so the bottom bundle has no vendor dependency. Keys come in a fixed order, which makes the output golden-testable.
+[`Lsp.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Diagnostics/Lsp.cpp) has its own small JSON writer, so the bottom bundle has no vendor dependency. Keys come in a fixed order, which makes the output golden-testable.
 
 | `Diagnostic` | LSP 3.17 |
 |---|---|
@@ -208,7 +208,7 @@ An LSP `Diagnostic` has no uri. `lspUriOf` gives the uri for the enclosing `Publ
 
 ## ASL and Accel.Compile
 
-ASL was the first and is still the only migration. [`Ir/Diagnostic.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang/Ir/Diagnostic.hpp) makes `ir::Diagnostic`, `ir::Diagnostics`, `ir::Severity` and `ir::SourceSpan` aliases of the engine types; there is no second type.
+ASL was the first and is still the only migration. [`Ir/Diagnostic.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang/Ir/Diagnostic.hpp) makes `ir::Diagnostic`, `ir::Diagnostics`, `ir::Severity` and `ir::SourceSpan` aliases of the engine types; there is no second type.
 
 **Spans.** The lexer fills `ir::SourceLoc` with line, column, a byte `offset` and `length`, and a `source` index. `Module::sources` maps the index to a file name, and merge remaps it. `ir::spanIn(mod, loc)` turns a location into a `SourceSpan` whose `file` is the module or include name, so a diagnostic inside an included module names that module and its own byte range. `pointAt(file, loc)` does the same for a known file name; the parser uses it with its module name.
 
@@ -216,9 +216,9 @@ ASL was the first and is still the only migration. [`Ir/Diagnostic.hpp`](https:/
 
 | Where | Helper |
 |-------|--------|
-| [`Parser.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang/Ir/Parser.cpp) | `Parser::diagnostic(code, token, message)`, `error(code, token, message[, note])` |
-| [`Typecheck.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang/Ir/Typecheck.cpp) | `error(code, message[, note])` at the current location; `deniedBorrow` adds the fix |
-| [`StageIr.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Compile/Stage/StageIr.cpp) | `fail(code, message)`: one error at `NoLocation`, for failures with nothing to point at |
+| [`Parser.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang/Ir/Parser.cpp) | `Parser::diagnostic(code, token, message)`, `error(code, token, message[, note])` |
+| [`Typecheck.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang/Ir/Typecheck.cpp) | `error(code, message[, note])` at the current location; `deniedBorrow` adds the fix |
+| [`StageIr.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Compile/Stage/StageIr.cpp) | `fail(code, message)`: one error at `NoLocation`, for failures with nothing to point at |
 
 The lexer, merge, resolve, regions, layout, contract, lower and the GLSL emitter build diagnostics directly with the builder.
 
@@ -251,16 +251,16 @@ The lexer, merge, resolve, regions, layout, contract, lower and the GLSL emitter
 
 All in `Engine.Accel.Lang.Test`:
 
-- `Codes.TableIsWellFormed` ([`CodesTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang.Test/CodesTest.cpp)): domain `ASL`, numbers 1, 2, 3, ... without gaps, keys unique and kebab-case, summaries non-empty, `internal-` key if and only if the summary starts with `compiler bug: `.
+- `Codes.TableIsWellFormed` ([`CodesTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang.Test/CodesTest.cpp)): domain `ASL`, numbers 1, 2, 3, ... without gaps, keys unique and kebab-case, summaries non-empty, `internal-` key if and only if the summary starts with `compiler bug: `.
 - `Codes.SummariesFollowWording`: summaries start lower-case, have no trailing period, and do not contain `lane`, `wave`, `derivat`, or the words `ir` and `lowering`.
-- `IrDiagnosticGolden.EveryCode` ([`IrDiagnosticGoldenTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang.Test/IrDiagnosticGoldenTest.cpp)): one row per code with a source, a function that produces diagnostics, and the expected `render` output with source. It runs `expectWording` on the hit.
+- `IrDiagnosticGolden.EveryCode` ([`IrDiagnosticGoldenTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang.Test/IrDiagnosticGoldenTest.cpp)): one row per code with a source, a function that produces diagnostics, and the expected `render` output with source. It runs `expectWording` on the hit.
 - `IrDiagnosticGolden.CoversEveryCode`: every non-`internal-*` code has exactly one golden row, `internal-*` codes have none, and the table has 64 rows. Adding a code without a golden fails here.
-- `expectWording` ([`IrWording.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Accel.Lang.Test/IrWording.hpp)): message and labels start lower-case (a leading `GLSL` or `Vulkan`, or a quote, is allowed), nothing ends in a period, and a note that starts with `while` continues with a space.
+- `expectWording` ([`IrWording.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Accel.Lang.Test/IrWording.hpp)): message and labels start lower-case (a leading `GLSL` or `Vulkan`, or a quote, is allowed), nothing ends in a period, and a note that starts with `while` continues with a space.
 - `IrDiagnosticTest.cpp`: the two-span overlap, the fix that recompiles, and that errors and merged nodes in included modules name their own file.
 
 ## diagnostic-codes.json
 
-`Engine.DiagnosticCodes.Test` ([`CodesExportTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.DiagnosticCodes.Test/CodesExportTest.cpp)) is the aggregate over every bundle's table. It holds a list of table spans (only ASL today) and runs two tests:
+`Engine.DiagnosticCodes.Test` ([`CodesExportTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.DiagnosticCodes.Test/CodesExportTest.cpp)) is the aggregate over every bundle's table. It holds a list of table spans (only ASL today) and runs two tests:
 
 - `DomainsUnique`: no two tables share a domain (it compares each table's first entry).
 - `ExportWritesEveryCode`: writes `diagnostic-codes.json` into the **current working directory** of the test run, sorted by code, and checks that it holds one object per code.

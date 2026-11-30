@@ -1,8 +1,8 @@
 # GPU Test Harness
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), the head of `feat/wip` after PR [#193](https://github.com/Heliogrim/Heliogrim-Engine/pull/193), 2026-11-16. Not on `master` yet.
-**Modules** (see the [module map](../architecture/modules.md)): `Engine.Graphics.Gpu.Test` (the harness and its tests, folder [`src/Engine.Graphics.Gpu.Test`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test)), `Engine.Graphics` (the headless setup in [`Graphics`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics/Graphics.cpp), [`Application`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics/Application/Application.cpp) and [`Device`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics/Device/Device.cpp)), with `Engine.Accel.*` and `Engine.Driver.Vulkan` as the code under test.
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip` after PR [#193](https://github.com/Heliogrim/Heliogrim-Engine/pull/193), 2026-11-16. On `master` since 2026-11-24.
+**Modules** (see the [module map](../architecture/modules.md)): `Engine.Graphics.Gpu.Test` (the harness and its tests, folder [`src/Engine.Graphics.Gpu.Test`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test)), `Engine.Graphics` (the headless setup in [`Graphics`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics/Graphics.cpp), [`Application`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics/Application/Application.cpp) and [`Device`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics/Device/Device.cpp)), with `Engine.Accel.*` and `Engine.Driver.Vulkan` as the code under test.
 **Related**: [GPU test harness design](../architecture/gpu-test-harness-design.md) (W26.1), [quality and process work packages](../plan/work/quality-and-process.md) (W26.2 done, W26.3 open), [Accel shader toolchain](accel/index.md), issues [#191](https://github.com/Heliogrim/Heliogrim-Engine/issues/191) (compiler diagnostics in the report) and [#192](https://github.com/Heliogrim/Heliogrim-Engine/issues/192) (included bindings are not sliced).
 
 ## Purpose
@@ -45,14 +45,14 @@ The harness reuses the production compile and draw path: the same `parseModule`,
 
 | File | What it holds |
 |------|---------------|
-| [`Harness/HeadlessEngine.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/HeadlessEngine.hpp) | an `Engine` with only a `Graphics` module; every other module getter returns `nullptr` |
-| [`Harness/GpuTest.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/GpuTest.cpp) | the gtest fixture: device per test, validation check in `TearDown` |
-| [`Harness/ValidationCapture.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/ValidationCapture.cpp) | a `VkDebugUtilsMessengerEXT` that stores warning and error messages |
-| [`Harness/FunctionTarget.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/FunctionTarget.cpp) | the `R32G32B32A32_SFLOAT` target: clear, read back into a `Raster` |
-| [`Harness/FunctionTier.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/FunctionTier.cpp) | `FunctionTestDesc` and `runFunction`: the one entry point a function test calls |
-| [`Harness/Contract.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/Contract.cpp) | `Contract`, `Kernel`, `CheckResult` and the four built-in kernels |
-| [`Harness/Report.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/Report.cpp) | `Report`, `makeReport`, and `store::` (YAML report, previous-run file) |
-| [`Harness/Raster.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Harness/Raster.hpp) | `Raster`: an extent and row-major `fvec4` texels, row 0 on top |
+| [`Harness/HeadlessEngine.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/HeadlessEngine.hpp) | an `Engine` with only a `Graphics` module; every other module getter returns `nullptr` |
+| [`Harness/GpuTest.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/GpuTest.cpp) | the gtest fixture: device per test, validation check in `TearDown` |
+| [`Harness/ValidationCapture.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/ValidationCapture.cpp) | a `VkDebugUtilsMessengerEXT` that stores warning and error messages |
+| [`Harness/FunctionTarget.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/FunctionTarget.cpp) | the `R32G32B32A32_SFLOAT` target: clear, read back into a `Raster` |
+| [`Harness/FunctionTier.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/FunctionTier.cpp) | `FunctionTestDesc` and `runFunction`: the one entry point a function test calls |
+| [`Harness/Contract.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/Contract.cpp) | `Contract`, `Kernel`, `CheckResult` and the four built-in kernels |
+| [`Harness/Report.{hpp,cpp}`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/Report.cpp) | `Report`, `makeReport`, and `store::` (YAML report, previous-run file) |
+| [`Harness/Raster.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Harness/Raster.hpp) | `Raster`: an extent and row-major `fvec4` texels, row 0 on top |
 | `Test/*.cpp` | `DeviceTest` (device, leak, GPU selection), `ReadbackTest`, `ContractTest`, `ReportTest` (CPU only), `FunctionTierTest` (harness behaviour), `PbrTest` (the real checks) |
 
 ### Headless setup in Engine.Graphics
@@ -137,7 +137,7 @@ flowchart TD
 
 ### Worked example: `Pbr.NdfGgx`
 
-From [`Test/PbrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Gpu.Test/Test/PbrTest.cpp). The test checks `ndfGgx` from `shared/pbr.asl` over a 64×64 raster: roughness along x, N·H along y.
+From [`Test/PbrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Gpu.Test/Test/PbrTest.cpp). The test checks `ndfGgx` from `shared/pbr.asl` over a 64×64 raster: roughness along x, N·H along y.
 
 **1. Fixture.** A test suite is an empty subclass of `GpuTest`:
 

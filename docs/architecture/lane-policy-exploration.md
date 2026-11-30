@@ -4,7 +4,7 @@
 
 **Origin**: W02.13 was set up to measure today's ageing (Q02.8). The owner widened it: before the task graph, waits were polled, so jobs had to rotate through the queues to re-check their ready flag, and ageing kept them moving. With waitables (W02.2), the task graph (W02.5) and parked workers (W02.8) the queues hold only runnable work, so the engine can have a real lane policy. Goal set by the owner: the highest-priority work gets the most attention at all times, nothing starves, and the policy adapts from 2 to 3 workers up to 20.
 
-## 1. Current state (checked on `master` `7f33eae5`, 2026-11-13)
+## 1. Current state (checked on `master` `796ed69a`, 2026-11-13)
 
 - **Sets**: four FIFO work sets, `eCritical`, `eHigher`, `eNormal`, `eLower` (`Engine.Scheduler/Process/Schedule.cpp`). A worker pops from the highest non-empty set (`Schedule::pop`), every worker takes every set (W02.8).
 - **Ageing**: `Schedule::tick()` moves every set one step up (`eHigher → eCritical`, `eNormal → eHigher`, `eLower → eNormal`). It runs after every finished stage (`CompositePipeline.cpp:304`), about 15 times per frame, so an `eNormal` task is critical two stage completions after it was queued.

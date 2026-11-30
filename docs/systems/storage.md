@@ -1,7 +1,7 @@
 # Storage
 
-**Status**: <span class="hg-status accepted">implemented</span> for synchronous reads and writes, and since PR [#180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180) (merged into `feat/wip` 2026-11-16, `f9ee8b8f`) for async reads and writes on an IOCP thread. The sections below were verified at `273094ef` and still describe the sync path; the async path is summarised under Limits and in [storage design](../architecture/storage-design.md) 2.11.
-**Verified against**: engine commit [`273094ef`](https://github.com/Heliogrim/Heliogrim-Engine/tree/273094efc25f0c71471360f2170e6ad19275c032), the head of `feat/wip`, 2026-11-16. Not on `master` yet.
+**Status**: <span class="hg-status accepted">implemented</span> for synchronous reads and writes, and since PR [#180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180) (merged into `feat/wip` 2026-11-16, `eb5a2cb1`) for async reads and writes on an IOCP thread. The sections below were verified at `a7252c7f` and still describe the sync path; the async path is summarised under Limits and in [storage design](../architecture/storage-design.md) 2.11.
+**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. On `master` since 2026-11-24.
 **Modules** (see the [module map](../architecture/modules.md)): `Engine.Storage` (module), `Engine.Storage.Registry` (URLs, storages, repositories, providers), `Engine.Storage.System` (`StorageSystem`, request and query API), `Engine.Storage.Action` (actions, guards, stack cache), `Engine.Storage.Boot` (the resolvers that open blobs, packages and archives), `Engine.Storage.Package` (package read, write and commit), with `Engine.Resource.Blob`, `Engine.Resource.Package` and `Engine.Resource.Archive` as the data types.
 **Related**: [storage design](../architecture/storage-design.md) (sections 1.9 and 2.11 are the as-built notes), [storage exploration](../architecture/storage-exploration.md), [storage work page](../plan/work/storage-streaming.md), PRs [#169](https://github.com/Heliogrim/Heliogrim-Engine/pull/169) (stack cache, merged) and [#180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180) (async IOCP path, merged), issues [#24](https://github.com/Heliogrim/Heliogrim-Engine/issues/24) and [#166](https://github.com/Heliogrim/Heliogrim-Engine/issues/166).
 
@@ -36,7 +36,7 @@ flowchart LR
     CACHE --> DATA
 ```
 
-`StorageModule` ([`Engine.Storage/StorageModule.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage/StorageModule.cpp)) owns the registry, the resolver and the system. `setup` registers the memory and package providers and installs the resolvers. File repositories are not part of `setup`: the editor adds them in `editor::boot::initStorage` ([`Editor.Boot/Boot/StorageInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Editor.Boot/Boot/StorageInit.cpp)) from the config paths. `GameEngine` constructs the module but never calls `setup`, so the game runtime has no working storage today.
+`StorageModule` ([`Engine.Storage/StorageModule.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage/StorageModule.cpp)) owns the registry, the resolver and the system. `setup` registers the memory and package providers and installs the resolvers. File repositories are not part of `setup`: the editor adds them in `editor::boot::initStorage` ([`Editor.Boot/Boot/StorageInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Editor.Boot/Boot/StorageInit.cpp)) from the config paths. `GameEngine` constructs the module but never calls `setup`, so the game runtime has no working storage today.
 
 ## Vocabulary
 
@@ -55,7 +55,7 @@ flowchart LR
 
 ## URLs and schemes
 
-The schemes are string constants in [`Url/Scheme.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.Registry/Url/Scheme.hpp). Which repository answers them:
+The schemes are string constants in [`Url/Scheme.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.Registry/Url/Scheme.hpp). Which repository answers them:
 
 | Scheme | URL type | Repository | Registered by |
 |--------|----------|------------|---------------|
@@ -75,7 +75,7 @@ Lookups walk the repositories in registration order. The editor registers, in th
 
 ### 1. Get a storage
 
-`StorageSystem` hands out storages through `requestStorage`, `requestPackage` and `requestArchive` ([`StorageSystem.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.System/StorageSystem.cpp)):
+`StorageSystem` hands out storages through `requestStorage`, `requestPackage` and `requestArchive` ([`StorageSystem.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.System/StorageSystem.cpp)):
 
 - `requestStorage({ .fileUrl = url })` returns the known `LocalFileStorage` for the URL, or inserts a new one through the registry. Creating the storage opens nothing.
 - `requestPackage({ .storage = fileOrMemoryStorage })` returns the package that already refers to that blob storage. Otherwise it queries the blob: an empty blob becomes a new package with a random guid; a non-empty blob must be a package (`assertrt(package::isPackageBlob(blob_))`), and the package guid plus one `ArchiveStorage` per linked archive are registered from its header and linker.
@@ -112,7 +112,7 @@ The result is `Result<R, error>` where `R` is whatever the callback returns. The
 
 `fetchQuery` builds an `ActionTypeInfo`: the target resource type and the storage type of each stage, from the requested storage down its `getBacking()` chain. An archive in a package in a file gives `(ArchiveStorage, PackageStorage, LocalFileStorage)`.
 
-`StorageActionResolver::resolveQuery` looks that signature up in `ActionTypeResolutionCache`. `initActionResolver` ([`Engine.Storage.Boot/Action/ActionResolverInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.Boot/Action/ActionResolverInit.cpp)) registers every chain the engine uses as a static action (`QueryStaticGen<Stages...>`, `MutationStaticGen<Stages...>`):
+`StorageActionResolver::resolveQuery` looks that signature up in `ActionTypeResolutionCache`. `initActionResolver` ([`Engine.Storage.Boot/Action/ActionResolverInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.Boot/Action/ActionResolverInit.cpp)) registers every chain the engine uses as a static action (`QueryStaticGen<Stages...>`, `MutationStaticGen<Stages...>`):
 
 | Target | Chain (top to bottom) | Resolvers |
 |--------|-----------------------|-----------|
@@ -126,7 +126,7 @@ A signature with no registered chain falls back to `buildQuery` / `buildMutation
 
 ### 4. Lock, acquire, run, release
 
-`execQuery` ([`Details/ExtendedStorageSystem.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.System/Details/ExtendedStorageSystem.cpp)) runs the whole action under the shared lock of the chain's primary storage:
+`execQuery` ([`Details/ExtendedStorageSystem.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.System/Details/ExtendedStorageSystem.cpp)) runs the whole action under the shared lock of the chain's primary storage:
 
 ```cpp
 const auto stackLock = concurrent::SharedLock { context.stacks.lockOf(query_.primary()) };
@@ -172,7 +172,7 @@ sequenceDiagram
 
 ### 5. The stack cache
 
-`acquire` in `QueryStaticGen` ([`Action/QueryStaticGen.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.Action/Action/QueryStaticGen.hpp)) scans the chain from the top for the highest cached stage. Everything below a hit is reused. The stages above it are built bottom-up, each from the accessor of the stage below, and each new stage is inserted unless it is per query:
+`acquire` in `QueryStaticGen` ([`Action/QueryStaticGen.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.Action/Action/QueryStaticGen.hpp)) scans the chain from the top for the highest cached stage. Everything below a hit is reused. The stages above it are built bottom-up, each from the accessor of the stage below, and each new stage is inserted unless it is per query:
 
 ```cpp
 node->primary = below_ != nullptr ? below_->primary : stage.storage.get();
@@ -183,7 +183,7 @@ node->below = ::hg::move(below_);
 below_ = node->shared ? ctx_.stacks.insert(::hg::move(node)) : ::hg::move(node);
 ```
 
-Rules that follow from the code ([`Store/StackCache.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.Action/Store/StackCache.cpp), [`Store/ResolvedStage.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.Action/Store/ResolvedStage.hpp)):
+Rules that follow from the code ([`Store/StackCache.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.Action/Store/StackCache.cpp), [`Store/ResolvedStage.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.Action/Store/ResolvedStage.hpp)):
 
 - **Key** = `StageKey { const IStorage* storage; type_id resource; }`. On the static path `resource` is the id of `Rc<IoResourceAccessor<T>>`, so `T` and `const T` never share a node. The dynamic path keys by the resource's own type id, so static and dynamic chains never share nodes either.
 - **Shared**: blob and package stages. **Per query**: an archive stage (any resource with `seek`/`tell`, see `CursorResource`) and anything above it. Concurrent readers of one archive each get their own cursor over the shared package.
@@ -203,16 +203,17 @@ So, for `archive A` in a package in a file: the first query opens the file (one 
 
 ### 7. Blobs and packages underneath
 
-- `LfsSyncBlob` ([`Engine.Resource.Blob/File/LfsSyncBlob.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Resource.Blob/File/LfsSyncBlob.cpp)) wraps one `std::fstream`. `read`, `write`, `trim` and `size` each take a `FiberMutex`, clear the stream state, and seek. It opens read-write, falls back to read-only (then `write` and `trim` assert), and **creates the file and its parent directories if the path does not exist**.
+- `LfsSyncBlob` ([`Engine.Resource.Blob/File/LfsSyncBlob.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Resource.Blob/File/LfsSyncBlob.cpp)) wraps one `std::fstream`. `read`, `write`, `trim` and `size` each take a `FiberMutex`, clear the stream state, and seek. It opens read-write, falls back to read-only (then `write` and `trim` assert), and **creates the file and its parent directories if the path does not exist**.
 - `ByteSpanBlob` serves memory storages. Its `size()` is the touched byte count, not the capacity.
 - `BlobPack` parses a `ReadonlyPackage` from the blob below it (`reconstruct_readonly_package`), or makes an empty one if the blob is empty. The mutation side builds a `ReadWritePackage`; its release stage commits staged linker changes with `package::commit_package_changes`.
 - `PackArchive` builds a `StorageReadonlyArchive` at `sizeof(PackageHeader) + linked.data.offset` with the linked size and type. An archive guid the package does not link fails the query with `AccessError { "Requested archive does not exist within package." }`.
+- How a package is laid out and how a commit replaces the file (temp, flush, rename, `CommitError`): [Package commits](package-commits.md).
 
 ## Reading files: walkthroughs
 
 ### Read a whole file
 
-`readTextViaStorage` ([`Engine.Storage.System/ReadText.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Storage.System/ReadText.cpp)) is the shortest complete example:
+`readTextViaStorage` ([`Engine.Storage.System/ReadText.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Storage.System/ReadText.cpp)) is the shortest complete example:
 
 ```cpp
 // Note: Only absolute paths to regular files resolve in storage repositories.
@@ -243,7 +244,7 @@ const auto queried = system_.query(
 
 ### Read archives in a package
 
-The editor's asset indexing ([`Editor.Boot/Boot/AssetInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Editor.Boot/Boot/AssetInit.cpp)) shows the package path: `requestStorage` for a `file+project` URL, a blob `query` with `package::isPackageBlob`, `requestPackage({ .storage = ... })`, then on a scheduler task `enumArchivesFromPackage` and one archive `query` each:
+The editor's asset indexing ([`Editor.Boot/Boot/AssetInit.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Editor.Boot/Boot/AssetInit.cpp)) shows the package path: `requestStorage` for a `file+project` URL, a blob `query` with `package::isPackageBlob`, `requestPackage({ .storage = ... })`, then on a scheduler task `enumArchivesFromPackage` and one archive `query` each:
 
 ```cpp
 storeSys->query(::hg::move(archive), [&storageUrl](_In_ ref<resource::StorageReadonlyArchive> archive_) {
@@ -261,11 +262,11 @@ storeSys->query(::hg::move(archive), [&storageUrl](_In_ ref<resource::StorageRea
 
 ### How resources load
 
-Graphics loaders get their bytes through `SourceLoader` ([`Engine.Resource/Loader/SourceLoader/SourceLoader.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Resource/Loader/SourceLoader/SourceLoader.cpp)). For texture, static geometry and font assets it takes the asset's first `file` source URL, checks the file exists, and returns a pair `(StorageSystem&, Arci<IStorage>)` from `registry->getStorageByUrl`. Transformers (`StaticGeometryTransformer`, the `Ktx`, `Png`, `Jpeg`, ... texture transformers) then call `src.first.query(src.second, ...)` and copy the blob into memory. A missing file gives a null storage and a logged error; the transformers still pass that null storage to `query`, which does not check for it.
+Graphics loaders get their bytes through `SourceLoader` ([`Engine.Resource/Loader/SourceLoader/SourceLoader.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Resource/Loader/SourceLoader/SourceLoader.cpp)). For texture, static geometry and font assets it takes the asset's first `file` source URL, checks the file exists, and returns a pair `(StorageSystem&, Arci<IStorage>)` from `registry->getStorageByUrl`. Transformers (`StaticGeometryTransformer`, the `Ktx`, `Png`, `Jpeg`, ... texture transformers) then call `src.first.query(src.second, ...)` and copy the blob into memory. A missing file gives a null storage and a logged error; the transformers still pass that null storage to `query`, which does not check for it.
 
 ### How shaders are read
 
-Render passes load `.asl` files with `makeIrIntermediate` ([`Engine.Graphics.Render.Subpass/Impl/__tmp_helper.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/273094efc25f0c71471360f2170e6ad19275c032/src/Engine.Graphics.Render.Subpass/Impl/__tmp_helper.hpp); see [Accel compiler integration](accel/compiler.md#step-1-load-the-shader)). Its `read_shader_file` builds two candidates, `<project asset path>/shader/<name>` under `file+project` and `<editor asset path>/shader/<name>` under `file+editor`, and reads the first that `readTextViaStorage` returns:
+Render passes load `.asl` files with `makeIrIntermediate` ([`Engine.Graphics.Render.Subpass/Impl/__tmp_helper.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Graphics.Render.Subpass/Impl/__tmp_helper.hpp); see [Accel compiler integration](accel/compiler.md#step-1-load-the-shader)). Its `read_shader_file` builds two candidates, `<project asset path>/shader/<name>` under `file+project` and `<editor asset path>/shader/<name>` under `file+editor`, and reads the first that `readTextViaStorage` returns:
 
 ```cpp
 for (const auto& [scheme, base] : checks) {
@@ -334,7 +335,7 @@ To look into the cache from a test, `StackCacheIntegration.cpp` reads `StorageSy
 
 ## Limits and known issues
 
-- **Async path not re-verified here.** Since [PR #180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180) (`f9ee8b8f`), `StorageModule` owns an `IoSystem` (`Engine.IO.Dispatcher`) on the IO thread: local-file stages use `IoFileBlob` (one fiber park per read or write) while it runs and `LfsSyncBlob` after `stopIo()`; large archive ranges stream through `WindowedBlob` (8 MiB); `queryAsync`/`mutateAsync` run the call as a scheduler task. A query racing `stopIo` can still cache an IO-backed stage whose reads come back empty (`shortcut:` in `StorageModule::stopIo`).
+- **Async path not re-verified here.** Since [PR #180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180) (`eb5a2cb1`), `StorageModule` owns an `IoSystem` (`Engine.IO.Dispatcher`) on the IO thread: local-file stages use `IoFileBlob` (one fiber park per read or write) while it runs and `LfsSyncBlob` after `stopIo()`; large archive ranges stream through `WindowedBlob` (8 MiB); `queryAsync`/`mutateAsync` run the call as a scheduler task. A query racing `stopIo` can still cache an IO-backed stage whose reads come back empty (`shortcut:` in `StorageModule::stopIo`).
 - **No game runtime storage.** `GameEngine` never calls `StorageModule::setup`.
 - **Shader reads go through storage but are untested in the editor.** `ShaderReadTest` covers `readTextViaStorage`; the editor shader-load check for [#24](https://github.com/Heliogrim/Heliogrim-Engine/issues/24) was still open when #169 merged.
 - **Count bound, not a budget.** 512 entries, LRU over unheld entries, `O(n)` scan on eviction (`shortcut:` in `StackCache::insert`).

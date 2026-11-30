@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Import dialogs v4</title>
+<style>
+:root{--n0:#060607;--n1:#0b0b0d;--n2:#111113;--n3:#151518;--n4:#1b1b1f;--n5:#232328;--n6:#2e2e34;--n7:#3d3d44;--n8:#55555d;--n9:#75757e;--n10:#9a9aa2;--n11:#c4c4ca;--n12:#ececee;
+--ember:#ff6a1f;--ember7:#b5390d;--frost:#5cc8ff;--frost8:#115079;--frost9:#0b3550;--ok:#3fbf7f;--warn:#f2c94c;--bad:#f0555a;--x:#f0564f;--y:#7cc24f;--z:#4a8ff0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 Inter,"IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
+h1{font-weight:300;letter-spacing:.3em;text-transform:uppercase;font-size:15px;color:var(--n12);margin:0 0 4px}
+.lead{color:var(--n9);margin:0 0 22px;max-width:900px}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--n10);font-weight:500;margin:34px 0 10px}
+.note{color:var(--n9);font-size:12px;max-width:1100px;margin:10px 0 0}
+.note b{color:var(--n11);font-weight:500}
+/* editor backdrop */
+.stage{position:relative;background:var(--n1);border-radius:12px;padding:26px;max-width:1180px}
+.stage:before{content:"";position:absolute;inset:0;border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 220px,rgba(255,255,255,.012) 220px 222px);}
+.dlg{position:relative;background:var(--n3);border:1px solid var(--n6);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.dh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--n5)}
+.dh .t{color:var(--n12);font-weight:500;font-size:14px}
+.dh .s{color:var(--n9)}
+.dh .x{margin-left:auto;color:var(--n9);width:24px;height:24px;display:grid;place-items:center;border-radius:6px}
+.dh .x:hover{background:var(--n5)}
+.db{display:grid;grid-template-columns:320px 1fr;min-height:520px}
+.side{border-right:1px solid var(--n5);background:var(--n2);display:flex;flex-direction:column}
+.main{padding:6px 20px 16px;overflow:hidden}
+.df{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--n5);background:var(--n2)}
+.df .grow{flex:1;color:var(--n9);font-size:12px}
+.btn{height:28px;padding:0 12px;border-radius:6px;border:1px solid var(--n6);background:var(--n4);color:var(--n11);font:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.btn:hover{background:var(--n5)}
+.btn.primary{background:rgba(255,106,31,.13);border-color:rgba(255,106,31,.45);color:#ffab7a;font-weight:500}
+.btn.primary:hover{background:rgba(255,106,31,.22);border-color:rgba(255,106,31,.7);color:#ffd3b8}
+.btn.vB{background:var(--n5);border-color:var(--n7);color:var(--n12);font-weight:500;box-shadow:inset 0 -2px 0 var(--ember)}
+.btn.vC{background:var(--ember7);border-color:#c8460f;color:#ffe6d8;font-weight:500}
+.btn.vD{background:var(--ember);border-color:var(--ember);color:#160700;font-weight:600}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--n10)}
+.btn.ghost:hover{background:var(--n5)}
+/* search + list */
+.srch{margin:10px 12px 6px;height:28px;border-radius:6px;background:var(--n4);border:1px solid var(--n5);display:flex;align-items:center;padding:0 8px;color:var(--n9);gap:6px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;padding:2px 12px 8px}
+.chip{height:22px;padding:0 8px;border-radius:11px;background:var(--n4);border:1px solid var(--n5);color:var(--n10);font-size:11px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.chip.on{background:var(--frost9);border-color:var(--frost8);color:#b3e7ff}
+.chip i{font-style:normal;color:var(--n8)}
+.list{flex:1;overflow:hidden;padding:0 6px}
+.row{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;cursor:pointer;color:var(--n11)}
+.row:hover{background:var(--n4)}
+.row.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.row .th{width:20px;height:20px;border-radius:4px;flex:none}
+.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tag{font-size:10px;color:var(--n9);letter-spacing:.04em}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.grp{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);padding:10px 10px 4px;display:flex;gap:6px}
+.sumbar{padding:8px 14px;border-top:1px solid var(--n5);font-size:12px;color:var(--n9);display:flex;gap:12px}
+/* form */
+.sec{padding:14px 0 14px;border-bottom:1px solid var(--n5)}
+.sec:last-child{border-bottom:0}
+.sech{display:flex;align-items:center;gap:8px;color:var(--n12);font-weight:500;margin-bottom:8px}
+.sech .h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--n10)}
+.sech .aux{margin-left:auto;font-size:11px;color:var(--n9)}
+.fr{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:12px;min-height:32px}
+.fr+.fr{margin-top:4px}
+.fr label{color:var(--n10)}
+.field{height:28px;border-radius:6px;background:var(--n4);border:1px solid var(--n6);display:flex;align-items:center;padding:0 8px;gap:6px;color:var(--n12);max-width:340px}
+.field.mixed{color:var(--n9);font-style:italic}
+.field .caret{margin-left:auto;color:var(--n8)}
+.auto{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--n5);color:var(--n10);letter-spacing:.04em}
+.auto.f{background:var(--frost9);color:#86d7ff}
+.seg{display:inline-flex;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;gap:2px}
+.seg span{padding:4px 11px;border-radius:5px;color:var(--n10);cursor:pointer}
+.seg span.on{background:var(--n6);color:var(--n12);box-shadow:0 0 0 1px var(--n7)}
+.seg span.mix{color:var(--n9);font-style:italic}
+.kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:600px}
+.kind{border:1px solid var(--n5);background:var(--n4);border-radius:8px;padding:10px 8px 8px;text-align:center;color:var(--n10);cursor:pointer}
+.kind:hover{background:var(--n5)}
+.kind.on{border-color:var(--frost);background:var(--frost9);color:var(--n12)}
+.kind svg{display:block;margin:0 auto 6px}
+.kind small{display:block;color:var(--n9);font-size:10.5px}
+.usage{display:flex;flex-wrap:wrap;gap:6px}
+.u{white-space:nowrap;display:flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 5px;border-radius:6px;border:1px solid var(--n5);background:var(--n4);color:var(--n10);cursor:pointer}
+.u .sw{width:16px;height:16px;border-radius:4px}
+.ugrp{display:flex;align-items:flex-start;gap:10px;margin:6px 0}
+.ugrp>.lbl{width:92px;flex:none;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding-top:6px}
+.u .k{font-size:10px;color:var(--n8);font-family:ui-monospace,Consolas,monospace}
+.rules{width:100%;border-collapse:collapse;font-size:12px}
+.rules td,.rules th{padding:5px 8px;border-bottom:1px solid var(--n5);text-align:left}
+.rules th{color:var(--n9);font-weight:500;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+.rules code{color:#86d7ff;font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.u.on{border-color:var(--frost);color:var(--n12);background:var(--frost9)}
+.u .cnt{font-size:10px;color:var(--n9)}
+.tog{width:30px;height:16px;border-radius:8px;background:var(--n6);position:relative;flex:none}
+.tog:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--n10)}
+.tog.on{background:var(--frost8)}.tog.on:after{left:16px;background:var(--frost)}
+.inline{display:flex;align-items:center;gap:10px}
+.hint{font-size:11.5px;color:var(--n9)}
+.cols{display:grid;grid-template-columns:1fr 210px;gap:18px}
+.preview{border:1px solid var(--n5);border-radius:8px;background:var(--n2);padding:10px}
+.preview .img{height:150px;border-radius:6px;background:conic-gradient(from 20deg,#6b5a46,#8d7a5f,#4e4234,#7d6b52,#6b5a46);position:relative;overflow:hidden}
+.preview .img:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.12) 0 6px,transparent 6px 14px)}
+.preview dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0;font-size:11.5px}
+.preview dt{color:var(--n9)}.preview dd{margin:0;color:var(--n11);text-align:right}
+/* tree */
+.tree{padding:4px 6px}
+.tn{display:flex;align-items:center;gap:7px;height:28px;padding:0 8px;border-radius:6px;cursor:pointer}
+.tn:hover{background:var(--n4)}
+.tn.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.tn .cb{width:14px;height:14px;border-radius:4px;border:1px solid var(--n7);flex:none;display:grid;place-items:center;font-size:10px;color:#06202f}
+.tn .cb.on{background:var(--frost);border-color:var(--frost)}
+.tn .cb.part{background:var(--frost8);border-color:var(--frost8)}
+.tn .cb.part:after{content:"";width:7px;height:2px;background:var(--frost)}
+.tn .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn .as{font-size:11px;color:var(--n9)}
+.tn.off .nm,.tn.off .as{color:var(--n8)}
+.ind1{padding-left:28px}
+.ico{width:16px;height:16px;flex:none}
+.queue{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--n2);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n9)}
+.qbar{flex:1;display:flex;gap:2px;height:6px}
+.qbar i{flex:1;border-radius:1px;background:var(--n5)}
+.qbar i.d{background:var(--ok)}.qbar i.c{background:var(--frost)}.qbar i.w{background:var(--warn)}
+.axis{display:flex;gap:14px;align-items:center}
+.axis .a{text-align:center;font-size:10.5px;color:var(--n9)}
+.arrow{color:var(--n8);font-size:16px}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:520px}
+.stat{display:flex;gap:18px;font-size:11.5px;color:var(--n9);margin-top:6px}
+.stat b{color:var(--n12);font-weight:500}
+.warnrow{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.25);color:#f2dc8f;font-size:12px;margin:8px 0 2px}
+</style></head><body>
+
+<h1>Import dialogs · v4</h1>
+<p class="lead">Two screens to react to: <b style="color:var(--n12)">A</b>, a group import of 40 PNGs that share one form, and <b style="color:var(--n12)">B</b>, the dialog for one container file (FBX) that is file 3 of a 100-file queue. Mock content only: the option lists still need the per-type research.</p>
+
+<!-- ============ A ============ -->
+<h2>A · Group import, single-asset files</h2>
+<div class="stage">
+<div class="dlg">
+  <div class="dh">
+    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#5cc8ff" stroke-width="1.3"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/><circle cx="10.5" cy="5.5" r="1.2"/></svg>
+    <span class="t">Import textures</span><span class="s">40 files · into</span>
+    <span class="field" style="height:24px">Content / Env / Rocks <span class="caret">▾</span></span>
+    <span class="x">✕</span>
+  </div>
+  <div class="db">
+    <div class="side">
+      <div class="srch">⌕ <span>Filter files</span></div>
+      <div class="chips">
+        <span class="chip on">All <i>40</i></span><span class="chip">Color <i>14</i></span><span class="chip">Normal <i>13</i></span><span class="chip">ORM <i>11</i></span><span class="chip" style="color:#f2dc8f">Check <i>2</i></span>
+      </div>
+      <div class="list">
+        <div class="grp">Detected by name · rock_cliff_*</div>
+        <div class="row"><span class="th" style="background:linear-gradient(135deg,#7d6b52,#4e4234)"></span><span class="nm">rock_cliff_albedo.png</span><span class="tag">COLOR</span><span class="dot" style="background:var(--ok)"></span></div>
+        <div class="row sel"><span class="th" style="background:linear-gradient(135deg,#8a8cff,#7f7fff 50%,#9aa0ff)"></span><span class="nm">rock_cliff_n.png</span><span class="tag">NORMAL</span><span class="dot" style="background:var(--ok)"></span></div>
+        <div class="row"><span class="th" style="background:linear-gradient(135deg,#c08a40,#405a20)"></span><span class="nm">rock_cliff_orm.png</span><span class="tag">ORM</span><span class="dot" style="background:var(--ok)"></span></div>
+        <div class="grp">rock_moss_*</div>
+        <div class="row"><span class="th" style="background:linear-gradient(135deg,#5d6b3e,#3a4426)"></span><span class="nm">rock_moss_basecolor.png</span><span class="tag">COLOR</span><span class="dot" style="background:var(--ok)"></span></div>
+        <div class="row sel"><span class="th" style="background:linear-gradient(135deg,#8285f5,#7a7cf8)"></span><span class="nm">rock_moss_normal.png</span><span class="tag">NORMAL</span><span class="dot" style="background:var(--ok)"></span></div>
+        <div class="row"><span class="th" style="background:linear-gradient(135deg,#b88a3a,#3f5a1e)"></span><span class="nm">rock_moss_orm.png</span><span class="tag">ORM</span><span class="dot" style="background:var(--ok)"></span></div>
+        <div class="grp">Unmatched</div>
+        <div class="row"><span class="th" style="background:linear-gradient(135deg,#444,#888)"></span><span class="nm">rock_detail_01.png</span><span class="tag" style="color:#f2dc8f">USAGE?</span><span class="dot" style="background:var(--warn)"></span></div>
+        <div class="row"><span class="th" style="background:linear-gradient(135deg,#333,#555)"></span><span class="nm">rock_mask_3000x1999.png</span><span class="tag" style="color:#f2dc8f">NPOT</span><span class="dot" style="background:var(--warn)"></span></div>
+        <div class="row" style="color:var(--n9)"><span class="th" style="background:var(--n5)"></span><span class="nm">… 32 more</span></div>
+      </div>
+      <div class="sumbar"><span><b style="color:var(--frost)">13</b> selected</span><span>Ctrl/Shift to multi-select · chips select a group</span></div>
+    </div>
+
+    <div class="main">
+      <div class="cols">
+      <div>
+        <div class="sec">
+          <div class="sech"><span class="h">Editing 13 files</span><span class="aux">changes apply to the selection only</span></div>
+          <div class="hint">Fields with one value across the selection show it; fields that differ show <i>mixed</i>. Picking a value overwrites all 13.</div>
+        </div>
+
+        <div class="sec">
+          <div class="sech"><span class="h">Kind</span><span class="aux"><span class="auto">auto</span> from file layout</span></div>
+          <div class="kinds">
+            <div class="kind on">
+              <svg width="44" height="34" viewBox="0 0 44 34" fill="none" stroke="#86d7ff" stroke-width="1.3"><rect x="10" y="5" width="24" height="24" rx="2"/></svg>Single<small>2D</small></div>
+            <div class="kind">
+              <svg width="44" height="34" viewBox="0 0 44 34" fill="none" stroke="#9a9aa2" stroke-width="1.3"><rect x="14" y="3" width="20" height="20" rx="2" opacity=".45"/><rect x="12" y="7" width="20" height="20" rx="2" opacity=".7" fill="#151518"/><rect x="10" y="11" width="20" height="20" rx="2" fill="#1b1b1f"/></svg>Array<small>layers</small></div>
+            <div class="kind">
+              <svg width="44" height="34" viewBox="0 0 44 34" fill="none" stroke="#9a9aa2" stroke-width="1.3"><path d="M12 10l10-5 10 5v14l-10 5-10-5z"/><path d="M12 10l10 5 10-5M22 15v14"/><path d="M12 15l10 5 10-5M12 20l10 5 10-5" opacity=".4"/></svg>Volume<small>3D</small></div>
+            <div class="kind">
+              <svg width="44" height="34" viewBox="0 0 44 34" fill="none" stroke="#9a9aa2" stroke-width="1.2"><rect x="16" y="3" width="9" height="9"/><rect x="7" y="12" width="9" height="9"/><rect x="16" y="12" width="9" height="9"/><rect x="25" y="12" width="9" height="9"/><rect x="34" y="12" width="5" height="9" opacity=".5"/><rect x="16" y="21" width="9" height="9"/></svg>Cube<small>6 faces</small></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sech"><span class="h">Usage</span><span class="aux"><span class="auto f">auto</span> from name suffix · workflow <b style="color:var(--n11);font-weight:500">Metal / Rough</b> detected for this set</span></div>
+          <div class="ugrp"><span class="lbl">Surface</span><div class="usage">
+            <span class="u" title="matches _albedo _diffuse _basecolor _col"><span class="sw" style="background:linear-gradient(135deg,#c9a77a,#6b5a46)"></span>Albedo</span>
+            <span class="u on" title="matches _n _nrm _normal"><span class="sw" style="background:linear-gradient(135deg,#9a9cff,#7f7fff)"></span>Normal</span>
+            <span class="u" title="matches _bump _height _disp"><span class="sw" style="background:linear-gradient(#fff,#000)"></span>Height / bump</span>
+            <span class="u" title="matches _emissive _glow"><span class="sw" style="background:linear-gradient(135deg,#ff6a1f,#ffd3b8)"></span>Emissive</span>
+          </div></div>
+          <div class="ugrp"><span class="lbl">Metal / Rough</span><div class="usage">
+            <span class="u" title="matches _rough _r"><span class="sw" style="background:linear-gradient(135deg,#ddd,#666)"></span>Roughness</span>
+            <span class="u" title="matches _metal _m"><span class="sw" style="background:linear-gradient(135deg,#aaa,#222)"></span>Metalness</span>
+            <span class="u" title="matches _arm _orm"><span class="sw" style="background:linear-gradient(90deg,#d33 0 33%,#3c3 33% 66%,#36f 66%)"></span>Packed</span>
+          </div></div>
+          <div class="ugrp"><span class="lbl">Spec / Gloss</span><div class="usage">
+            <span class="u" title="matches _spec _s"><span class="sw" style="background:linear-gradient(135deg,#eee,#444)"></span>Specular</span>
+            <span class="u" title="matches _gloss _g"><span class="sw" style="background:linear-gradient(135deg,#222,#eee)"></span>Gloss</span>
+          </div></div>
+          <div class="ugrp"><span class="lbl">Shading</span><div class="usage">
+            <span class="u" title="matches _ao _occ"><span class="sw" style="background:radial-gradient(#fff,#333)"></span>AO</span>
+            <span class="u" title="matches _cavity"><span class="sw" style="background:radial-gradient(#333,#fff)"></span>Cavity</span>
+            <span class="u" title="matches _opacity _alpha _mask"><span class="sw" style="background:repeating-linear-gradient(45deg,#ececee 0 3px,#3d3d44 3px 6px)"></span>Opacity</span>
+            <span class="u" title="matches _trans _sss"><span class="sw" style="background:linear-gradient(135deg,rgba(92,200,255,.8),rgba(92,200,255,.15))"></span>Translucency</span>
+          </div></div>
+          <div class="ugrp"><span class="lbl">Other</span><div class="usage">
+            <span class="u"><span class="sw" style="background:#888"></span>Data, linear</span>
+            <span class="u"><span class="sw" style="background:linear-gradient(135deg,#ececee,#75757e)"></span>UI / sprite</span>
+          </div></div>
+          <div class="fr" style="margin-top:8px"><label>Gloss input</label><div class="inline"><span class="seg" style="white-space:nowrap"><span class="on">→ Roughness</span><span>Keep gloss</span></span><span class="hint" style="white-space:nowrap">invert for Metal / Rough materials</span></div></div>
+          <div class="hint" style="margin-top:6px">Usage sets color space, format and mip filter, and which material slot the texture suggests itself for. Hover a chip for its suffixes; rules live in Editor settings → Import → Naming (below).</div>
+        </div>
+
+        <div class="sec">
+          <div class="sech"><span class="h">Size and mips</span></div>
+          <div class="fr"><label>Source extent</label><span class="field mixed">mixed · 2048² ×9, 4096² ×4</span></div>
+          <div class="fr"><label>Max extent</label><span class="field">4096 <span class="caret">▾</span></span></div>
+          <div class="fr"><label>Mip chain</label>
+            <div class="inline">
+              <svg width="96" height="28" viewBox="0 0 96 28"><g fill="#0b3550" stroke="#5cc8ff" stroke-width="1"><rect x="1" y="1" width="26" height="26" rx="2"/><rect x="31" y="9" width="18" height="18" rx="2"/><rect x="53" y="15" width="12" height="12" rx="1.5"/><rect x="69" y="19" width="8" height="8" rx="1"/><rect x="81" y="22" width="5" height="5"/><rect x="89" y="24" width="3" height="3"/></g></svg>
+              <span class="seg"><span class="on">Full</span><span>Limit</span><span>None</span></span>
+              <span class="hint">13 levels</span>
+            </div></div>
+          <div class="fr"><label>Mip filter</label><span class="field">Kaiser, renormalise normals <span class="auto">auto</span><span class="caret">▾</span></span></div>
+        </div>
+
+        <div class="sec">
+          <div class="sech"><span class="h">Encoding</span></div>
+          <div class="fr"><label>Color space</label><span class="seg"><span>sRGB</span><span class="on">Linear</span></span></div>
+          <div class="fr"><label>Format</label><span class="field">BC5 · two-channel normal <span class="auto">auto</span><span class="caret">▾</span></span></div>
+          <div class="fr"><label>Normal convention</label><span class="seg"><span class="on">OpenGL +Y</span><span>DirectX −Y</span></span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="preview">
+          <div class="img" style="background:conic-gradient(from 40deg,#8a8cff,#7378f2,#9ba0ff,#7d80ff,#8a8cff)"></div>
+          <dl>
+            <dt>File</dt><dd>rock_cliff_n.png</dd>
+            <dt>Source</dt><dd>4096² · RGB8</dd>
+            <dt>Result</dt><dd>BC5 · 13 mips</dd>
+            <dt>Size on disk</dt><dd>21.3 MiB</dd>
+            <dt>Asset</dt><dd>T_RockCliff_N</dd>
+          </dl>
+        </div>
+        <div class="hint" style="margin-top:8px">Preview follows the last clicked row. Names follow the project naming rule; editable per file.</div>
+      </div>
+      </div>
+    </div>
+  </div>
+  <div class="df">
+    <span class="grow">38 ready · <span style="color:#f2dc8f">2 need a look</span> · settings are stored with each asset for re-import</span>
+    <button class="btn ghost">Cancel</button>
+    <button class="btn">Import all 40</button>
+    <button class="btn primary">Import 13 selected</button>
+  </div>
+</div>
+</div>
+<p class="note"><b>Calls I made:</b> files are grouped by detected name stem; the status dot shows <b>ready</b> or <b>needs a look</b> (unclear usage, non-power-of-two extent); the primary button imports the <b>selection</b> (13 here, "Import 2" with two selected) and leaves the rest in the dialog; "Import all 40" takes the flagged files with their guessed values.</p>
+
+<!-- ============ B ============ -->
+<h2>B · Container file, one in a queue</h2>
+<div class="stage">
+<div class="dlg">
+  <div class="dh">
+    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#5cc8ff" stroke-width="1.3"><path d="M3 5l5-3 5 3v6l-5 3-5-3z"/><path d="M3 5l5 3 5-3M8 8v6"/></svg>
+    <span class="t">knight_rigged.fbx</span><span class="s">Blender 4.2 export · into</span>
+    <span class="field" style="height:24px">Content / Characters / Knight <span class="caret">▾</span></span>
+    <span class="x">✕</span>
+  </div>
+  <div class="queue">
+    <span>File <b style="color:var(--n12)">3</b> of 100</span>
+    <div class="qbar"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <span>2 imported</span>
+  </div>
+  <div class="db">
+    <div class="side">
+      <div class="grp" style="padding-top:12px">Found in file · pick what to import</div>
+      <div class="tree">
+        <div class="tn"><span class="cb part"></span>
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#9a9aa2" stroke-width="1.2"><path d="M3 5l5-3 5 3v6l-5 3-5-3z"/></svg>
+          <span class="nm">Meshes</span><span class="as">3 of 4</span></div>
+        <div class="tn ind1 sel"><span class="cb on">✓</span><span class="nm">Knight_Body</span><span class="as">Static → <b style="color:var(--n11);font-weight:500">Skinned</b></span></div>
+        <div class="tn ind1"><span class="cb on">✓</span><span class="nm">Knight_Helmet</span><span class="as">Skinned</span></div>
+        <div class="tn ind1"><span class="cb on">✓</span><span class="nm">Sword</span><span class="as">Static</span></div>
+        <div class="tn ind1"><span class="cb on">✓</span><span class="nm">UCX_Sword</span><span class="as">Collision of Sword <span class="auto f">name</span></span></div>
+        <div class="tn ind1"><span class="cb on">✓</span><span class="nm">Knight_Body_LOD1</span><span class="as">LOD 1 of Knight_Body <span class="auto f">name</span></span></div>
+        <div class="tn"><span class="cb on">✓</span>
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#9a9aa2" stroke-width="1.2"><circle cx="8" cy="3" r="1.5"/><path d="M8 4.5V10M8 6l-4 2M8 6l4 2M8 10l-3 4M8 10l3 4"/></svg>
+          <span class="nm">Skeleton · Armature</span><span class="as">64 bones</span></div>
+        <div class="tn"><span class="cb on">✓</span>
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#9a9aa2" stroke-width="1.2"><path d="M2 12c2-6 4-6 6 0s4 6 6 0"/></svg>
+          <span class="nm">Animations</span><span class="as">3 clips</span></div>
+        <div class="tn"><span class="cb part"></span>
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#9a9aa2" stroke-width="1.2"><circle cx="8" cy="8" r="5.5"/><path d="M4 6.5c2 1 6 1 8 0"/></svg>
+          <span class="nm">Materials</span><span class="as">2 new · 1 exists</span></div>
+        <div class="tn"><span class="cb on">✓</span>
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#9a9aa2" stroke-width="1.2"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>
+          <span class="nm">Embedded textures</span><span class="as">5</span></div>
+        <div class="tn off"><span class="cb"></span>
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#55555d" stroke-width="1.2"><rect x="2" y="5" width="9" height="7" rx="1"/><path d="M11 7l3-2v7l-3-2"/></svg>
+          <span class="nm">Cameras, lights</span><span class="as">ignored</span></div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="sumbar"><span>Creates <b style="color:var(--n12)">13 assets</b></span><span>reuses M_Steel</span></div>
+    </div>
+
+    <div class="main">
+      <div class="sec">
+        <div class="sech"><span class="h">Knight_Body · geometry</span><span class="aux">48.2k tris · 31.0k verts · 2 UV sets</span></div>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><span class="h">Orientation and scale</span><span class="aux"><span class="auto f">detected</span> from file header</span></div>
+        <div class="fr"><label>Up axis</label>
+          <div class="axis">
+            <div class="a"><svg width="54" height="46" viewBox="0 0 54 46"><g stroke-width="2" stroke-linecap="round"><path d="M18 34L40 34" stroke="#f0564f"/><path d="M18 34L18 8" stroke="#4a8ff0"/><path d="M18 34L8 42" stroke="#7cc24f"/></g><text x="22" y="12" fill="#4a8ff0" font-size="10">Z</text></svg>file: Z-up</div>
+            <span class="arrow">→</span>
+            <div class="a"><svg width="54" height="46" viewBox="0 0 54 46"><g stroke-width="2" stroke-linecap="round"><path d="M18 34L40 34" stroke="#f0564f"/><path d="M18 34L18 8" stroke="#7cc24f"/><path d="M18 34L8 42" stroke="#4a8ff0"/></g><text x="22" y="12" fill="#7cc24f" font-size="10">Y</text></svg>engine: Y-up</div>
+            <span class="seg" style="margin-left:8px"><span class="on">Convert</span><span>Keep</span></span>
+          </div></div>
+        <div class="fr"><label>Unit scale</label><div class="inline"><span class="field" style="width:120px">0.01</span><span class="hint">file unit cm → engine m · <span class="auto">auto</span></span></div></div>
+        <div class="fr"><label>Pivot</label><span class="seg"><span class="on">From file</span><span>Bottom centre</span><span>Bounds centre</span></span></div>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><span class="h">Parts</span></div>
+        <div class="parts">
+          <div class="kind"><svg width="60" height="34" viewBox="0 0 60 34" fill="none" stroke="#9a9aa2" stroke-width="1.2"><rect x="8" y="6" width="44" height="22" rx="4" stroke-dasharray="3 2"/><circle cx="20" cy="17" r="5"/><rect x="28" y="12" width="8" height="10"/><path d="M42 11l4 12h-8z"/></svg>One asset<small>merge all meshes</small></div>
+          <div class="kind on"><svg width="60" height="34" viewBox="0 0 60 34" fill="none" stroke="#86d7ff" stroke-width="1.2"><circle cx="14" cy="17" r="6"/><rect x="25" y="11" width="9" height="12"/><path d="M46 10l5 14h-10z"/></svg>One per mesh<small>3 assets</small></div>
+          <div class="kind"><svg width="60" height="34" viewBox="0 0 60 34" fill="none" stroke="#9a9aa2" stroke-width="1.2"><rect x="6" y="5" width="22" height="24" rx="3" stroke-dasharray="3 2"/><circle cx="17" cy="17" r="5"/><rect x="34" y="11" width="8" height="10"/><path d="M50 10l4 12h-8z"/></svg>By hierarchy<small>keep groups</small></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><span class="h">Processing</span></div>
+        <div class="fr"><label>Triangulate</label><div class="inline"><span class="tog on"></span><span class="hint">quads and n-gons found · 1.2k faces</span></div></div>
+        <div class="fr"><label>Normals</label><div class="inline"><span class="seg"><span class="on">From file</span><span>Recompute</span></span><span class="hint">smoothing angle 60°</span></div></div>
+        <div class="fr"><label>Tangents</label><span class="seg"><span class="on">MikkTSpace</span><span>From file</span></span></div>
+        <div class="fr"><label>Bake node transform</label><span class="tog on"></span></div>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><span class="h">Micropoly</span><span class="aux">our own builder · settings shown are a layout stand-in (Unreal Nanite as reference)</span></div>
+        <div class="fr"><label>Build cluster data</label><div class="inline"><span class="tog on"></span><span class="hint">required for the micropoly renderer</span></div></div>
+        <div class="fr"><label>Position precision</label><div class="inline"><span class="field" style="width:120px">Auto <span class="caret">▾</span></span><span class="hint">vertex quantization step</span></div></div>
+        <div class="fr"><label>Fallback error</label><div class="inline"><span class="field" style="width:120px">1.0</span><span class="hint">relative error of the classic mesh used by ray tracing and fallback paths</span></div></div>
+        <div class="fr"><label>Preserve area</label><div class="inline"><span class="tog"></span><span class="hint">keep thin parts (leaves, fences) from shrinking</span></div></div>
+        <div class="stat"><span>Estimate <b>~380 clusters</b></span><span>Fallback mesh <b>4.8k tris</b></span></div>
+        <div class="warnrow" style="background:rgba(92,200,255,.07);border-color:rgba(92,200,255,.25);color:#b3e7ff">ⓘ Skinned mesh: built without geometry LODs (animation LODs instead); its 2 morph targets fall back to the classic mesh.</div>
+      </div>
+    </div>
+  </div>
+  <div class="df">
+    <span class="grow">Settings are stored with each asset · re-export of the same content re-imports on its own</span>
+    <button class="btn ghost">Cancel queue</button>
+    <button class="btn">Skip file</button>
+    <button class="btn">Import all remaining · 98</button>
+    <button class="btn primary">Import, next file</button>
+  </div>
+</div>
+</div>
+<p class="note"><b>Calls I made:</b> the tree's right column shows the asset type each item becomes (click to change, e.g. a mesh to collision); a material that already exists in the project is reused by default; "Import all remaining" uses the guessed defaults for files 3–100, and files it cannot settle go to a review list at the end. Collision and LOD parts are matched by name (<code>UCX_</code>, <code>_LOD1</code>, the Unreal/Godot convention) and fold into their mesh instead of becoming assets.</p>
+
+
+<!-- ============ C ============ -->
+<h2>C · OBJ: nothing to detect</h2>
+<div class="stage" style="max-width:760px">
+<div class="dlg">
+  <div class="dh"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="#5cc8ff" stroke-width="1.3"><path d="M3 5l5-3 5 3v6l-5 3-5-3z"/><path d="M3 5l5 3 5-3M8 8v6"/></svg>
+    <span class="t">crate_old.obj</span><span class="s">Wavefront OBJ · no axis or unit metadata</span><span class="x">✕</span></div>
+  <div class="main" style="padding:6px 20px 14px">
+    <div class="sec">
+      <div class="sech"><span class="h">Orientation and scale</span><span class="aux"><span class="auto" style="background:rgba(242,201,76,.12);color:#f2dc8f">manual</span> the file does not say</span></div>
+      <div class="fr"><label>Source up axis</label><span class="seg"><span>+Z</span><span class="on">+Y</span><span>−Y</span><span>+X</span></span></div>
+      <div class="fr"><label>Source unit</label><div class="inline"><span class="seg"><span>mm</span><span class="on">cm</span><span>m</span><span>inch</span><span>custom</span></span><span class="hint">→ 0.01</span></div></div>
+      <div class="fr"><label>Check against</label><div class="inline">
+        <svg width="120" height="44" viewBox="0 0 120 44"><path d="M4 40H116" stroke="#3d3d44"/><rect x="18" y="16" width="24" height="24" fill="#1b1b1f" stroke="#86d7ff"/><g stroke="#9a9aa2" fill="none"><circle cx="80" cy="10" r="4"/><path d="M80 14v14M80 18l-7 5M80 18l7 5M80 28l-5 12M80 28l5 12"/></g></svg>
+        <span class="hint">bounds <b style="color:var(--n12);font-weight:500">0.62 × 0.62 × 0.62 m</b> next to a 1.8 m person</span></div></div>
+      <div class="fr"><label>Remember for</label><span class="seg"><span class="on">This folder</span><span>All OBJ</span><span>Only this file</span></span></div>
+    </div>
+  </div>
+</div>
+</div>
+<p class="note"><b>Calls I made:</b> when a format carries no axis or unit, the section turns <b>manual</b> and shows a size check against a person silhouette; the answer can be remembered per folder so a pack of 100 OBJs only asks once.</p>
+
+<!-- ============ D ============ -->
+<h2>D · Editor settings → Import → Naming</h2>
+<div class="stage" style="max-width:900px">
+<div class="dlg">
+  <div class="dh"><span class="t">Texture naming rules</span><span class="s">project · checked in order, first match wins</span><span class="x">✕</span></div>
+  <div class="main" style="padding:10px 20px 14px">
+    <div class="fr" style="margin-bottom:8px"><label>Material model</label><div class="inline"><span class="seg" style="white-space:nowrap"><span class="on">Metal / Rough</span><span>Spec / Gloss</span><span>Detect per set</span></span><span class="hint">which PBR inputs the project's materials take; decides how roughness/gloss and metal/specular maps are read</span></div></div>
+    <table class="rules">
+      <tr><th>Suffix</th><th>Usage</th><th title="Which PBR material parameterisation the map belongs to">Material model</th><th>Color space</th><th></th></tr>
+      <tr><td><code>_albedo _diffuse _basecolor _col</code></td><td>Albedo</td><td>any</td><td>sRGB</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_n _nrm _normal</code></td><td>Normal</td><td>any</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_arm _orm</code></td><td>Packed AO · Rough · Metal</td><td>Metal / Rough</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_rough _roughness</code></td><td>Roughness</td><td>Metal / Rough</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_metal _metalness</code></td><td>Metalness</td><td>Metal / Rough</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_spec _specular</code></td><td>Specular</td><td>Spec / Gloss</td><td>sRGB</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_gloss _glossiness</code></td><td>Gloss</td><td>Spec / Gloss</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_ao _occlusion</code></td><td>AO</td><td>any</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_cavity</code></td><td>Cavity</td><td>any</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_bump _height _disp</code></td><td>Height / bump</td><td>any</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_opacity _alpha _mask</code></td><td>Opacity</td><td>any</td><td>Linear</td><td class="hint">⋯</td></tr>
+      <tr><td><code>_trans _translucency _sss</code></td><td>Translucency</td><td>any</td><td>Linear</td><td class="hint">⋯</td></tr>
+    </table>
+    <div class="inline" style="margin-top:10px"><button class="btn">+ Add rule</button><button class="btn ghost">Test a file name…</button><span class="hint" style="margin-left:auto">Case-insensitive, separators <code style="color:var(--n10)">_ - .</code> and space</span></div>
+  </div>
+  <div class="df"><span class="grow">Rules apply to new imports; existing assets keep their stored usage</span><button class="btn ghost">Reset to defaults</button><button class="btn primary">Save</button></div>
+</div>
+</div>
+<p class="note"><b>Material model</b> (was "workflow") = the two common PBR parameterisations: <i>Metal/Rough</i> (albedo, metalness, roughness) and <i>Spec/Gloss</i> (diffuse, specular color, glossiness). A rule tagged with one model only fires for that model, which is what lets short suffixes like <code>_s</code>, <code>_g</code>, <code>_m</code> stay unambiguous. <b>Calls I made:</b> it ties to the lighting model you mentioned. A set with <code>_spec</code> + <code>_gloss</code> is detected as Spec / Gloss, and when the target material is Metal / Rough the importer offers to invert gloss into roughness (screen A). Specular as sRGB is the common convention; check against your shading model.</p>
+
+</body></html>
