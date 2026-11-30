@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Reimport v2</title>
+<style>
+:root{--n0:#060607;--n1:#0b0b0d;--n2:#111113;--n3:#151518;--n4:#1b1b1f;--n5:#232328;--n6:#2e2e34;--n7:#3d3d44;--n8:#55555d;--n9:#75757e;--n10:#9a9aa2;--n11:#c4c4ca;--n12:#ececee;
+--ember:#ff6a1f;--frost:#5cc8ff;--frost8:#115079;--frost9:#0b3550;--ok:#3fbf7f;--warn:#f2c94c;--bad:#f0555a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 Inter,"IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
+h1{font-weight:300;letter-spacing:.3em;text-transform:uppercase;font-size:15px;color:var(--n12);margin:0 0 4px}
+.lead{color:var(--n9);margin:0 0 22px;max-width:1100px}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--n10);font-weight:500;margin:34px 0 10px}
+.note{color:var(--n9);font-size:12px;max-width:1300px;margin:10px 0 0}.note b{color:var(--n11);font-weight:500}
+kbd{font:10.5px ui-monospace,Consolas,monospace;background:var(--n6);border-radius:4px;padding:1px 5px;color:var(--n11)}
+.scr{position:relative;width:1400px;height:640px;border-radius:12px;overflow:hidden;border:1px solid var(--n4);background:var(--n1)}
+.bg{position:absolute;inset:0;filter:blur(3px) saturate(.7)}
+.bg .hb{height:38px}.bg .tabs{height:36px;margin:4px 10px 0;background:var(--n0);border:1px solid var(--n5);border-radius:8px}
+.bg .row{display:flex;gap:10px;padding:8px 10px;height:calc(100% - 82px)}
+.bg .i{background:var(--n3);border:1px solid var(--n5);border-radius:10px}
+.bg .vp{flex:1;background:radial-gradient(ellipse at 50% 30%,#2a3a4a,#12161b 70%);border-radius:10px}
+.dim{position:absolute;inset:0;background:rgba(6,6,7,.62)}
+.modal{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:600px;background:var(--n3);border:1px solid var(--n6);border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.mh{padding:16px 18px 6px}
+.mh .t{font-size:15px;color:var(--n12);font-weight:500}
+.mh .s{color:var(--n9);font-size:12.5px;margin-top:2px}
+.lh{display:flex;align-items:center;gap:10px;padding:8px 18px 6px;font-size:11.5px;color:var(--n9)}
+.lh .sa{margin-left:auto;color:#86d7ff}
+.it{display:grid;grid-template-columns:16px 40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 10px;margin:0 8px;border-radius:7px}
+.it:hover{background:var(--n5)}
+.ck{width:14px;height:14px;border-radius:4px;border:1px solid var(--n7);background:var(--n2);display:grid;place-items:center;font-size:10px;color:var(--n0)}
+.ck.on{background:var(--frost8);border-color:var(--frost)}
+.pv{width:40px;height:40px;border-radius:6px;background:var(--n5);position:relative;overflow:hidden}
+.pv .ty{position:absolute;left:3px;bottom:3px;width:15px;height:15px;border-radius:4px;background:rgba(11,11,13,.8);display:grid;place-items:center}
+.n{color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--n9);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub b{color:var(--n11);font-weight:400}
+.ch{font-size:11px;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.ch.same{background:var(--n5);color:var(--n10)}
+.ch.parts{background:rgba(242,201,76,.1);color:#f5dc8e;border:1px solid rgba(242,201,76,.28)}
+.ch.edit{background:rgba(240,85,90,.08);color:#f7a3a6;border:1px solid rgba(240,85,90,.3)}
+.mf{display:flex;align-items:center;gap:8px;padding:12px 18px 14px;border-top:1px solid var(--n5);margin-top:10px}
+.btn{height:30px;padding:0 12px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;background:var(--n5);border:1px solid var(--n6);color:var(--n11);white-space:nowrap}
+.btn.pri{background:rgba(255,106,31,.13);border-color:rgba(255,106,31,.45);color:#ffab7a}
+.dna{display:flex;align-items:center;gap:7px;color:var(--n10);font-size:12px;margin-right:auto}
+.seg{display:inline-flex;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;gap:2px;white-space:nowrap}
+.seg>span{padding:2px 9px;border-radius:5px;color:var(--n10);font-size:12px}
+.seg>span.on{background:var(--n6);color:var(--n12);box-shadow:0 0 0 1px var(--n7)}
+/* toast */
+.toast{position:absolute;right:16px;bottom:40px;width:340px;background:var(--n4);border:1px solid var(--n6);border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.6);padding:10px 12px;display:flex;gap:10px}
+.toast .ic{width:22px;height:22px;border-radius:6px;background:var(--frost9);color:var(--frost);display:grid;place-items:center;flex:none;font-size:12px}
+/* tile + menu */
+.stage{display:flex;gap:40px;background:var(--n1);border-radius:12px;padding:22px;max-width:1400px;align-items:flex-start;position:relative;min-height:470px}
+.tile{width:120px;border-radius:8px;background:var(--n4);overflow:hidden;position:relative;box-shadow:0 0 0 2px var(--frost)}
+.tile .im{height:120px;position:relative}
+.tile .im .ty{position:absolute;left:5px;bottom:5px;width:16px;height:16px;border-radius:4px;background:rgba(11,11,13,.8);display:grid;place-items:center}
+.tile .nm{padding:6px 8px 8px;font-size:11.5px;color:var(--n11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu{position:absolute;left:170px;top:40px;width:250px;background:var(--n4);border:1px solid var(--n6);border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.6);padding:4px}
+.mi{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;height:26px;padding:0 8px;border-radius:6px;color:var(--n11)}
+.mi .k{color:var(--n8);font-size:11px}
+.mi .g{color:var(--n9)}
+.mi.on{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
+.mi.del{color:#f7a3a6}
+.sep{height:1px;background:var(--n6);margin:4px 6px}
+.form{position:absolute;left:440px;top:22px;width:560px;background:var(--n3);border:1px solid var(--n6);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.r{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;padding:0 18px}
+.r+.r{margin-top:4px}
+.r label{color:var(--n10)}
+.r label.mod{color:var(--n12);display:flex;align-items:center;gap:5px}
+.r label.mod:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--frost)}
+.f{height:28px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);display:flex;align-items:center;padding:0 8px;color:var(--n12);font-size:12.5px}
+.f .u{margin-left:auto;color:var(--n9);font-size:11.5px}
+.src{margin:4px 18px 12px;padding:8px 10px;border-radius:8px;background:var(--n2);border:1px solid var(--n5);font:11.5px ui-monospace,Consolas,monospace;color:var(--n9);display:flex;gap:8px;align-items:center}
+.src .leaf{color:var(--n12)}.src .var{color:#86d7ff}
+.src .st{margin-left:auto;font-family:Inter,system-ui,sans-serif;font-size:11px;color:#f5dc8e}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-img" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 11l3.5-3.5 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-geo" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3z M3 5l5 3 5-3 M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-snd" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z M11 5.5a3.5 3.5 0 010 5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+</defs></svg>
+
+<h1>Reimport · v2</h1>
+<p class="lead">The editor watches the source files of imported assets. When some change on disk (you re-exported from Substance, Blender or a DAW), it collects them and asks once when you come back to the editor, instead of one popup per file.</p>
+
+<h2>A · Source files changed on disk</h2>
+<div class="scr">
+  <div class="bg"><div class="hb"></div><div class="tabs"></div><div class="row"><div class="i" style="width:260px"></div><div class="vp"></div><div class="i" style="width:340px"></div></div></div>
+  <div class="dim"></div>
+  <div class="modal">
+    <div class="mh"><div class="t">5 source files changed on disk</div><div class="s">Reimport them now? Assets keep their import settings; the asset browser updates as each one finishes.</div></div>
+    <div class="lh"><span>Changed since last import</span><span class="sa">Select all</span></div>
+    <div class="it"><span class="ck on"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#daf3ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="pv" style="background:#7fb04a"><span class="ty"><svg width="10" height="10" style="color:#ffab7a"><use href="#i-img"/></svg></span></div>
+      <div style="min-width:0"><div class="n">T_Grass_Meadow_Albedo</div><div class="sub">Foliage/Meadow · <b>grass_albedo.png</b> · 2048² → 4096²</div></div><span class="ch same">same content</span></div>
+    <div class="it"><span class="ck on"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#daf3ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="pv" style="background:#8080ff"><span class="ty"><svg width="10" height="10" style="color:#ffab7a"><use href="#i-img"/></svg></span></div>
+      <div style="min-width:0"><div class="n">T_Grass_Meadow_Normal</div><div class="sub">Foliage/Meadow · <b>grass_normal.png</b> · changed 14:02</div></div><span class="ch same">same content</span></div>
+    <div class="it"><span class="ck on"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#daf3ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="pv" style="background:linear-gradient(90deg,#c84 33%,#6a6 33% 66%,#36a 66%)"><span class="ty"><svg width="10" height="10" style="color:#ffab7a"><use href="#i-img"/></svg></span></div>
+      <div style="min-width:0"><div class="n">T_Grass_Meadow_ARM</div><div class="sub">Foliage/Meadow · <b>grass_arm.png</b> · changed 14:02</div></div><span class="ch same">same content</span></div>
+    <div class="it"><span class="ck on"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#daf3ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="pv" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><span class="ty"><svg width="10" height="10" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div>
+      <div style="min-width:0"><div class="n">Spruce.fbx · 4 assets</div><div class="sub">Foliage/Forest · <b>+1 mesh (SM_Spruce_Snow)</b>, 1 material missing</div></div><span class="ch parts">parts changed · opens import</span></div>
+    <div class="it"><span class="ck"></span><div class="pv" style="background:linear-gradient(90deg,#1b2a3a,#2a4a6a)"><span class="ty"><svg width="10" height="10" style="color:var(--n11)"><use href="#i-snd"/></svg></span></div>
+      <div style="min-width:0"><div class="n">SFX_Footstep_Grass_03</div><div class="sub">Audio/Foley · <b>has unsaved edits</b> (trim, fade) in an open tab</div></div><span class="ch edit">edits would be lost</span></div>
+    <div class="mf">
+      <span class="dna"><span class="ck"></span>Don't ask again</span>
+      <span class="btn">Not now</span><span class="btn pri">Reimport 4</span>
+    </div>
+  </div>
+  <div class="toast"><span class="ic">↻</span><div><div style="color:var(--n12)">Reimporting 3 of 4…</div><div style="color:var(--n9);font-size:11.5px">T_Grass_Meadow_ARM · Spruce.fbx waits for its import dialog</div></div></div>
+</div>
+<p class="note"><b>Calls I made:</b> changes are collected while the editor is in the background and asked about once when it regains focus, because a re-export usually touches several files at once. An asset with unsaved edits in an open tab starts unchecked and is marked red. A container whose parts changed still reimports through the per-file import dialog you accepted (parts added or missing). Unchanged containers reimport silently. "Not now" keeps the assets marked as outdated in the asset browser (badge on the tile) until reimported or dismissed. The toast shows progress; the asset browser refreshes per asset.</p>
+
+<h2>B · "Don't ask again" and its setting</h2>
+<div class="stage" style="min-height:0;display:block">
+  <div class="r" style="grid-template-columns:minmax(0,1fr) 300px;padding:6px 4px"><div><div style="color:var(--n12)">When source files change on disk</div><div style="color:var(--n9);font-size:12px">Editor › Assets &amp; import · "Don't ask again" sets this to Reimport. Assets with unsaved edits and containers with changed parts always ask.</div></div>
+    <span class="seg" style="display:flex"><span style="flex:1;text-align:center">Ask</span><span class="on" style="flex:1;text-align:center">Reimport</span><span style="flex:1;text-align:center">Mark outdated</span></span></div>
+</div>
+<p class="note"><b>Calls I made:</b> three choices instead of a yes/no. "Mark outdated" only puts the badge on the tile and never imports on its own. "Don't ask again" picks "Reimport", and the ask can never be turned off for the two risky cases.</p>
+
+<h2>C · "Import settings…" on the asset tile</h2>
+<div class="stage">
+  <div style="display:flex;flex-direction:column;gap:14px"><div class="tile"><div class="im" style="background:#7fb04a"><span class="ty"><svg width="11" height="11" style="color:#ffab7a"><use href="#i-img"/></svg></span>
+    <span style="position:absolute;right:5px;top:5px;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(242,201,76,.18);color:#f5dc8e">outdated</span></div><div class="nm">T_Grass_Meadow_Albedo</div></div>
+  <div class="tile" style="box-shadow:none"><div class="im" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span>
+    <span style="position:absolute;right:5px;top:5px;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(240,85,90,.18);color:#f7a3a6">needs reimport</span></div><div class="nm">SM_Spruce_A</div></div></div>
+  <div class="menu">
+    <div class="mi"><span class="g">↗</span>Open<span class="k">Enter</span></div>
+    <div class="mi"><span class="g">✎</span>Rename<span class="k">F2</span></div>
+    <div class="mi"><span class="g">⧉</span>Duplicate<span class="k">Ctrl D</span></div>
+    <div class="sep"></div>
+    <div class="mi"><span class="g">↻</span>Reimport<span class="k">Ctrl R</span></div>
+    <div class="mi on"><span class="g">⚙</span>Import settings…<span class="k"></span></div>
+    <div class="mi"><span class="g">▤</span>Show source in Explorer<span class="k"></span></div>
+    <div class="sep"></div>
+    <div class="mi"><span class="g">☆</span>Add to favourites<span class="k"></span></div>
+    <div class="mi"><span class="g">⎘</span>Copy path<span class="k">Ctrl Shift C</span></div>
+    <div class="sep"></div>
+    <div class="mi del"><span class="g">🗑</span>Delete<span class="k">Del</span></div>
+  </div>
+  <div class="form">
+    <div class="mh"><div class="t">Import settings · T_Grass_Meadow_Albedo</div><div class="s" style="color:#f5dc8e">Placeholder: the real form is import-v4 A (accepted), filled from the asset.</div><div class="s">Stored with the asset. Changing them reimports from the source file.</div></div>
+    <div class="src"><span class="var">Project</span><span>/Source/Foliage/</span><span class="leaf">grass_albedo.png</span><span class="st">changed on disk 14:02</span></div>
+    <div class="r"><label>Usage</label><span class="seg" style="display:flex"><span class="on" style="flex:1;text-align:center">Albedo</span><span style="flex:1;text-align:center">Normal</span><span style="flex:1;text-align:center">Mask</span><span style="flex:1;text-align:center">HDR</span></span></div>
+    <div class="r"><label>Color space</label><span class="seg" style="display:flex"><span class="on" style="flex:1;text-align:center">sRGB</span><span style="flex:1;text-align:center">Linear</span></span></div>
+    <div class="r"><label class="mod">Max size</label><span class="f">2048<span class="u">source 4096²</span></span></div>
+    <div class="r"><label>Compression</label><span class="f">BC7 · high quality<span class="u">▾</span></span></div>
+    <div class="r"><label>Mipmaps</label><span class="seg" style="display:flex"><span class="on" style="flex:1;text-align:center">Generate</span><span style="flex:1;text-align:center">From file</span><span style="flex:1;text-align:center">None</span></span></div>
+    <div class="mf"><span class="dna" style="color:var(--n9)">Same form as the import dialog, filled from the asset</span><span class="btn">Cancel</span><span class="btn pri">Apply and reimport</span></div>
+  </div>
+</div>
+<p class="note"><b>Calls I made:</b> "Import settings…" opens the same form as the group import dialog (A in import-v4), filled with the stored values and showing the source path. Values changed from the project defaults get the frost dot. "Apply and reimport" is the only primary action. For a container (FBX, glTF) it opens that file's page of the per-file queue instead. Two badges, by where the content lives:</p>
+<div class="stage" style="min-height:0;display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:12.5px;margin-top:10px">
+  <span style="font-size:10.5px;padding:1px 7px;border-radius:8px;background:rgba(242,201,76,.18);color:#f5dc8e;justify-self:start">outdated</span>
+  <span><b style="color:var(--n12);font-weight:500">Soft.</b> The asset holds its own processed copy (textures, sounds, cooked meshes we import and store). It keeps working with the old content and settings; reimporting only brings the newer source in.</span>
+  <span style="font-size:10.5px;padding:1px 7px;border-radius:8px;background:rgba(240,85,90,.18);color:#f7a3a6;justify-self:start">needs reimport</span>
+  <span><b style="color:var(--n12);font-weight:500">Hard.</b> The asset stores only metadata and streams its content from the external file (FBX, glTF…), and that file changed. The old content can no longer be served as it was: the asset may fail or show different data until it is reimported. The scene marks its users, and play-in-editor warns before starting.</span>
+</div>
+</body></html>

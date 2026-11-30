@@ -101,6 +101,7 @@ nav:
           - Accel Lang: architecture/accel-lang-design.md
           - Diagnostics: architecture/diagnostics-design.md
           - Reflow and uikit runtime: architecture/uikit-design.md
+          - Editor UI screens: architecture/editor-ui-design.md
       - Explorations:
           - Actor system: architecture/actor-system.md
           - Agent and player sync: architecture/agent-sync-exploration.md

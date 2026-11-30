@@ -19,6 +19,7 @@ Overview documents for the engine and editor systems. Exploration notes are not 
 | [Accel Lang](accel-lang-design.md) | <span class="hg-status design">design</span> record 2026-11-13 | Intent, layer and binding rules, IR part list, region-borrow rules and reserved names of the shader toolchain, moved from the engine-side specs |
 | [Diagnostics](diagnostics-design.md) | <span class="hg-status design">design</span> accepted 2026-11-14 | One pointer-sized, deep-copied `Diagnostic` with registered codes, four location kinds, text-edit fixes, renderer and LSP shape; `Result<T, Diagnostic>` at boundaries only, measured free on the success path; migration order ASL (done in W05.2), storage, importers, serialisation, editor |
 | [Reflow and uikit runtime](uikit-design.md) | <span class="hg-status design">design</span> accepted 2026-11-16 | W43.1: phases and phase-typed attributes, flat named slots, style cascade, polled-by-default bindings with pipes, cell-based contexts, virtualisation by extent, motion and layout transitions, tunnel and bubble events, world panels |
+| [Editor UI screens](editor-ui-design.md) | <span class="hg-status design">design</span> accepted 2026-11-30 | Shared component language (tokens, field states, segments, checkbox, fixed-size rows, path field, token autocompletion), interaction behaviour per component and in combination, and five screens: import dialogs, properties panel, settings tab, Search Anywhere, reimport on disk change |
 
 ## Explorations
 
