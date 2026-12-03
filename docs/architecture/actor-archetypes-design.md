@@ -153,11 +153,11 @@ template class InheritArchetype<Tank, Vehicle>;   // one line per archetype
 
 ## 8. Handles and references (**Proposal**, accepted direction)
 
-- **Handle**: 64-bit `(space, index, generation)`. A space is a streaming unit (world cell, procedural chunk) with a paged handle table that is freed as a whole when the space unloads. Generation mismatch resolves to "gone", never to another actor. Exact bit split: **Builder's call**, documented.
+- **Handle**: 64-bit `(space, index, generation)`. A space is a streaming unit (world cell, procedural chunk) with a paged handle table that is freed as a whole when the space unloads. Generation mismatch resolves to "gone", never to another actor. Exact bit split: **Builder's call**, documented. Superseded 2026-12-01: identity plus location with no generation (ruling 52), a handle domain that is not a place (ruling 50), moves between domains with stale references self-healing through a uid-keyed map (ruling 51); [actor system](actor-system.md) 4.5.
 - **Space = `core::Level` for now** (**Decided**). `Universe` owns no actors; `Universe::addActor` / `removeActor` forward to the root level, and `core::Level` owns actors (`DenseSet<owner_ptr<Actor>> _actors`). Cluster regions are per archetype **per level**, so unloading a level frees whole chunks and its handle pages. A streaming cell may replace `Level` as the space later.
 - **Unmounted actors** (**Proposal**): `SpawnActor` and batch spawn take a level (default: root level) and allocate directly there. `CreateActor` without a level allocates in one global *detached* space; `addActor` relocates the actor into the level's region immediately (safe: an unmounted actor is not registered with any scene, and `addActor` already returns the new `ptr<Actor>`).
 - `ActorGuid` / `ComponentGuid` stay the persistent identity for serialization and editor. A handle maps to the guid and back.
-- `ActorRef<T>` / `ComponentRef<T>`: handle + cached pointer + relocation epoch. On dereference with a stale epoch, re-resolve through the handle table. `CachedActorPointer` becomes `ActorRef<Actor>` (it was meant for this).
+- `ActorRef<T>` / `ComponentRef<T>`: handle + cached pointer + relocation epoch. On dereference with a stale epoch, re-resolve through the handle table. `CachedActorPointer` becomes `ActorRef<Actor>` (it was meant for this). Superseded by ruling 49: it is decommissioned. `ComponentRef` resolves by component serial, the offset only a cache (rulings 45 and 52).
 - Raw `ptr<T>` to actors and components are valid only within one frame phase. Debug builds may catch stale use by epoch checks.
 
 ## 9. Relocation barrier (interfaces only)
@@ -202,7 +202,7 @@ The `.inl.hpp` chain (6.4) exists only because template bodies must be visible w
 - Tests (`Engine.ACS.Test` or new `Heliogrim.Test` bundle, gtest):
     - layout offsets and sizes for nested, array and extended layouts; `static_assert` fires for an offset-changing override (compile-fail test or documented manual check);
     - `get` paths resolve to the expected component addresses;
-    - create, batch spawn and destroy; slot reuse; handle generation invalidates stale refs;
+    - create, batch spawn and destroy; slot reuse; a uid mismatch invalidates stale refs (ruling 52, replaces the generation);
     - span report matches live components for a type, including multiple same-type slots;
     - relocation via the test-only chunk move: `ActorRef` refreshes, parent links stay valid, a mock scene model rebinds;
     - structured round trip and layout round trip of a migrated `StaticGeometryActor`; layout hash mismatch fails.

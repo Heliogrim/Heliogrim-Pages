@@ -2,6 +2,7 @@
 
 **Systems** S47, S48 · **Issues** [#127](https://github.com/Heliogrim/Heliogrim-Engine/issues/127), [#128](https://github.com/Heliogrim/Heliogrim-Engine/issues/128) · **Track** D · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Visual scripting and hot reload](../topics/visual-scripting-hmr.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/visual-scripting-hmr.md) (2026-12-01).
 
 ## Cross-reference
 

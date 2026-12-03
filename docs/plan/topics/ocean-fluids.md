@@ -2,6 +2,7 @@
 
 **Systems**: S30, S31 · **Track** C · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [world](../sources/research-world.md) sections 2 and 3 (bibliographic data verified on 2026-11-07 from abstracts and landing pages; technique claims and numbers still unverified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/ocean-fluids.md) (2026-12-01).
 
 ## Target
 

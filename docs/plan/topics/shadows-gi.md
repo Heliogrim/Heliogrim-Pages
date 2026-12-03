@@ -2,6 +2,7 @@
 
 **Systems**: S19, S20 · **Track** B · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../sources/research-rendering.md) sections 4 and 5 (existence of the radiance cascade papers seen on search results; everything else unverified). Lumen 2021, GIBS surfels and the radiance cascades paper read in full in the [2019 to 2023 review](../sources/research-siggraph-2019-2023.md#global-illumination-and-lighting) (2026-11-23).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/shadows-gi.md) (2026-12-01).
 
 ## Target
 

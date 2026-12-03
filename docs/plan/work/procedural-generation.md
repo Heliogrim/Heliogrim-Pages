@@ -2,6 +2,7 @@
 
 **Systems** S33 · **Issues** [#113](https://github.com/Heliogrim/Heliogrim-Engine/issues/113) · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Procedural generation](../topics/procedural-generation.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/procedural-generation.md) (2026-12-01).
 
 ## Cross-reference
 

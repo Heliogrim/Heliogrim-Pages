@@ -1,5 +1,7 @@
 # Research Sources
 
+Per-topic evidence pages with Should / Can / Revisit / Ignore verdicts live under [Research](../research/index.md) (2026-12-01); they link back into these reports.
+
 Raw reports written by research agents on 2026-11-07 for the battle plan, followed by a verification pass the same day. Each report marks every claim by what was opened: `verified (full text)`, `verified (abstract/landing page)`, search-summary only (`[S]` or "(search)"), or `unverified`. The topic pages summarise them; decisions must cite claims verified from an opened page.
 
 | Report | Covers | State after the verification pass |
@@ -20,7 +22,7 @@ Raw reports written by research agents on 2026-11-07 for the battle plan, follow
 
 Technique descriptions and performance numbers inside paper bodies were not read in most cases (abstract-level verification only). Items that still need a hand check before they back a decision:
 
-1. Slug patent dedication (author blog and reference-shader repo).
+1. ~~Slug patent dedication~~: confirmed 2026-12-01 from primary pages (dedicated 2026-03-17; reference shaders MIT/Apache with credit), see [vector UI research](../research/vector-ui-uikit.md).
 2. Nishanov P1364 conclusions (PDF unreadable to the agents).
 3. JCGT bodies: DDGI, WBOIT, Visibility Buffer (page fetches returned empty).
 4. Epic documentation pages that returned empty: Slate, Automation, Localization Dashboard, UE 5.0 release notes body, dedicated server flags.

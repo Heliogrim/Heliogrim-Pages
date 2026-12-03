@@ -2,6 +2,7 @@
 
 **Systems** S52 · **Issues** [#132](https://github.com/Heliogrim/Heliogrim-Engine/issues/132) · **Track** D · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Localisation](../topics/localization.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/localization.md) (2026-12-01).
 
 ## Cross-reference
 

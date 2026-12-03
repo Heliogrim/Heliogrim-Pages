@@ -2,6 +2,7 @@
 
 **Systems**: S36 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../sources/research-simulation.md) section 3 (ACL README verified; the rest unverified). The [animation pipeline system page](../../systems/animation-pipeline.md) is a placeholder.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/animation.md) (2026-12-01).
 
 ## Target
 

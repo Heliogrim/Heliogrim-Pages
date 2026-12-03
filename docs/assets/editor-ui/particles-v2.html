@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Particle editors</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:14px;height:14px}
+/* graph kit (subset, from graph-material-v1) */
+.gc{position:relative;overflow:hidden;background-color:var(--n2);background-image:linear-gradient(var(--n4) 1px,transparent 1px),linear-gradient(90deg,var(--n4) 1px,transparent 1px),linear-gradient(var(--n3) 1px,transparent 1px),linear-gradient(90deg,var(--n3) 1px,transparent 1px);background-size:128px 128px,128px 128px,16px 16px,16px 16px}
+.gw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gw path{fill:none;stroke:var(--t);stroke-width:2;opacity:.9;stroke-linejoin:round}
+.gw .x{stroke-width:3}.gw .s{stroke-width:3;opacity:1;filter:drop-shadow(0 0 3px rgba(92,200,255,.55))}
+.gw .dim{opacity:.28}.gw .bad{stroke:var(--bad);stroke-dasharray:5 4}
+.tx{--t:var(--n12)}.tbo{--t:var(--d6)}.ti{--t:var(--d7)}.tf{--t:var(--d4)}.tv{--t:var(--d3)}.tt{--t:var(--d8)}.th{--t:var(--d2)}.ts{--t:var(--n10)}
+.gn{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:11.5px;color:var(--n11);padding-bottom:6px}
+.gn.sel{border-color:var(--frost);box-shadow:0 0 0 1px var(--frost),0 6px 16px rgba(0,0,0,.45)}
+.gn.wrn{border-color:rgba(242,201,76,.6)}
+.gh{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--n12);font-weight:600;font-size:12px;border-radius:7px 7px 0 0;position:relative;white-space:nowrap;background:linear-gradient(var(--c),var(--c)) top/100% 3px no-repeat,color-mix(in srgb,var(--c) 13%,var(--n5));border-bottom:1px solid color-mix(in srgb,var(--c) 30%,var(--n6))}
+.gh>svg{width:14px;height:14px;color:var(--c);flex:none}
+.gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gh+.gp{margin-top:4px}
+.gp{position:relative;height:22px;display:flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap}
+.gp>span:not(.gv):not(.badge){min-width:0;overflow:hidden;text-overflow:ellipsis}.gp .o{margin-left:auto;color:var(--n9)}
+.pi{position:absolute;top:6px;left:-6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--t);background:var(--n4)}
+.pi.ro{left:auto;right:-6px}.pi.on{background:var(--t)}
+.gv{margin-left:auto;flex:none;height:18px;line-height:16px;padding:0 5px;background:var(--n2);border:1px solid var(--n6);border-radius:4px;font:11px var(--mono);color:var(--n12);display:inline-flex;gap:4px;align-items:center}
+.gv.dis{opacity:.45}
+/* one opaque badge style for the whole page (graph-material-v3) */
+.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
+.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+.gbx{position:absolute;top:-10px;right:8px;z-index:2;box-shadow:0 0 0 2px var(--n2)}
+.wb{position:absolute;transform:translate(-50%,-50%);z-index:2;box-shadow:0 0 0 2px var(--n2)}
+.gbc{display:flex;align-items:center;gap:6px;min-width:0}.gbc .p{color:var(--n9);white-space:nowrap}.gbc .sep{color:var(--n8)}.gbc .t{white-space:nowrap}
+/* timeline kit (subset, from animation-v1; .tc omitted, clashes with graph kit) */
+.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
+.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
+.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
+.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
+.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}
+.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
+.tl-h .srch{height:20px;font-size:11.5px}.tl-h .sw{width:8px;height:8px;border-radius:2px;flex:none}
+.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
+.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
+.tl-row.hov .tl-h{background:var(--n4)}
+.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
+.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
+.tl-row.mut .tl-h .nm,.tl-row.mut .tl-l{opacity:.4}
+.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
+.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
+.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
+.tl-sh{position:absolute;top:0;bottom:0;background:rgba(6,6,7,.5)}
+.tl-rm{position:absolute;top:0;bottom:0;border-left:1px solid var(--n10)}
+.tl-rm i{position:absolute;top:0;left:-1px;font:600 9.5px var(--mono);font-style:normal;color:var(--n1);background:var(--n10);padding:0 3px;border-radius:0 3px 3px 0}
+.tl-rm.o i{left:auto;right:0;border-radius:3px 0 0 3px}
+.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
+.k{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--n11);border:1px solid var(--n0);transform:rotate(45deg)}
+.k.b{transform:none;border-radius:50%}
+.k.c{transform:none;width:8px;height:8px;margin:-4px 0 0 -4px}
+.k.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--n8)}
+.k.h{background:var(--n12);box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.k.s{background:var(--frost);border-color:var(--f2)}
+.k.kb{outline:1px solid var(--frost);outline-offset:2px}
+.k.gh{background:transparent;border:1px dashed var(--n9)}
+.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
+.sx.s{box-shadow:inset 0 0 0 1px var(--frost),inset 3px 0 0 var(--frost)}
+.sx .bl{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12))}
+.nf{position:absolute;top:3px;bottom:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--n11);padding:0 5px;border-left:2px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent)}
+.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
+.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
+.tl-tp .ibtn.pl{color:var(--ember)}
+.tl-tp .ibtn.rec{color:var(--bad)}
+.tl-tp .f{height:26px}.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}
+.tl-zb .tl-l{background:var(--n2);height:16px;border:0}
+.tl-zb i{position:absolute;top:3px;bottom:3px;background:var(--n6);border-radius:4px;border-left:3px solid var(--n8);border-right:3px solid var(--n8)}
+.ce{position:relative;height:240px;background:var(--n2)}
+.ce svg{position:absolute;inset:0;width:100%;height:100%}
+.ce .ax{position:absolute;left:6px;font:10px var(--mono);color:var(--n8)}
+.cell{position:absolute;top:2px;bottom:2px;border-radius:3px;background:radial-gradient(ellipse 18% 32% at 50% 55%,var(--n8) 95%,transparent),var(--n5);border:1px solid var(--n6);overflow:hidden}
+.cell.s{border-color:var(--frost);box-shadow:inset 0 0 0 1px var(--frost)}
+.cell svg{width:100%;height:100%}
+/* particles: stage band, module card, stage cost, gradient field, budget meter (owner: particles-v1, T10) */
+.stg{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px 0 12px;margin:6px 6px 4px;border-radius:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--n11);background:linear-gradient(90deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 10%,var(--n3)) 3px)}
+.stg .cs{margin-left:auto;letter-spacing:0;text-transform:none;font:11px var(--mono);color:var(--n10)}
+.cost{width:46px;height:4px;border-radius:2px;background:var(--n6);position:relative;overflow:hidden}.cost i{position:absolute;inset:0 auto 0 0;background:var(--n9)}.cost.hi i{background:var(--warn)}
+.mc{position:relative;margin:0 6px 4px;border:1px solid var(--n5);border-radius:8px;background:var(--n3)}
+.mhd{display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:7px;color:var(--n12);white-space:nowrap;min-width:0}
+.mhd>*{flex:none}.mhd .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mhd .sum{font:10.5px var(--mono);color:var(--n9);max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.mc:hover>.mhd{background:var(--n4)}
+.mc.sel>.mhd{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.mc.off>.mhd .nm,.mc.off>.mb,.mc.off>.ac{opacity:.42}
+.ac{display:flex;gap:4px;align-items:flex-end;padding:0 8px 6px 62px}
+.cw{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;max-height:40px;overflow:hidden}
+.ac i{font:10px var(--mono);font-style:normal;color:var(--n9);background:var(--n5);border-radius:3px;padding:0 4px;line-height:18px;white-space:nowrap}
+.ac i.w{box-shadow:inset 0 0 0 1px var(--n7);color:var(--n11);background:transparent}
+.ac i.more{flex:none;background:var(--n6);color:var(--n12);cursor:help}
+.ac i.more.hov{background:var(--n7)}
+.tipn{position:absolute;right:6px;bottom:calc(100% + 4px);width:250px;z-index:6;background:var(--n5);border:1px solid var(--n7);border-radius:6px;padding:5px 8px;font-size:11px;color:var(--n11);box-shadow:0 8px 20px rgba(0,0,0,.5);white-space:normal}
+.tipn b{color:var(--n12);font-weight:500}
+.mb{padding:2px 0 8px}.mb .r{grid-template-columns:104px minmax(0,1fr)}
+.inh{font-size:10.5px;color:var(--n9);display:inline-flex;gap:3px;align-items:center}
+.ovr{font-size:10.5px;color:#f5dc8e;display:inline-flex;gap:3px;align-items:center}
+.mini{position:relative;height:56px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);overflow:hidden}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini .k{width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
+.grad{height:20px;border-radius:5px;border:1px solid var(--n6);position:relative;margin:4px 0 6px}
+.grad i{position:absolute;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:var(--n11);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.meter{height:6px;border-radius:3px;background:var(--n6);position:relative;margin-top:3px}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--frost8)}.meter.over i{background:var(--warn)}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--n11)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px;padding:6px 12px}
+.kv>span:nth-child(odd){color:var(--n9)}.kv>span:nth-child(even){color:var(--n12);font:11.5px var(--mono);text-align:right}
+.bnd{position:absolute;border:1px dashed rgba(92,200,255,.55);border-radius:2px}
+.bnd i{position:absolute;top:-18px;left:0;font:10.5px var(--mono);font-style:normal;color:var(--f3)}
+.rc .r{grid-template-columns:96px minmax(0,1fr);padding:0 10px}.heat{background:linear-gradient(90deg,#0b3550,#1f7cb5,#7cc24f,#f2c94c,#f0555a)}
+.tl{--hw:300px;--mj:8;--mn:40}
+.r.stk,.mb .r.stk,.rc .r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px;align-items:stretch}
+.r.stk>label{min-height:18px}
+.bsh{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.bsh .l{fill:none;stroke:rgba(92,200,255,.7);stroke-width:1.3;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
+.bsh .h{opacity:.45}.bsh .e{stroke:var(--bad);stroke-width:2;stroke-dasharray:none}
+.bsh text{font:10.5px var(--mono);fill:var(--f3)}
+.th3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin-top:10px}
+.th3>div{background:var(--n3);border:1px solid var(--n5);border-radius:8px;padding:6px 8px;font-size:11.5px;color:var(--n10)}
+.th3 svg{display:block;width:100%;height:92px;margin-bottom:4px}
+.th3 b{color:var(--n12);font-weight:500}
+.em-sw{width:8px;height:8px;border-radius:2px;flex:none;background:var(--c)}
+.li.mt .nm{opacity:.4}.li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.li .m{flex:none}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></symbol>
+<symbol id="rst" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5v3h3"/></symbol>
+<symbol id="step" viewBox="0 0 16 16"><path d="M4 3.5v9l6-4.5zM12 3.5v9"/></symbol>
+<symbol id="loop" viewBox="0 0 16 16"><path d="M3 8.5V7a3 3 0 0 1 3-3h7l-2-2M13 7.5V9a3 3 0 0 1-3 3H3l2 2"/></symbol>
+<symbol id="srch" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+<symbol id="fx" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3M3.8 3.8l2 2M10.2 10.2l2 2M3.8 12.2l2-2M10.2 5.8l2-2"/></symbol>
+<symbol id="em" viewBox="0 0 16 16"><circle cx="8" cy="12" r="2"/><path d="M8 9.5V3M5 9l-2-4M11 9l2-4"/></symbol>
+<symbol id="sys" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="5.5" y="9" width="5" height="5" rx="1"/></symbol>
+<symbol id="graph" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="4" height="4" rx="1"/><rect x="10.5" y="9.5" width="4" height="4" rx="1"/><path d="M5.5 4.5h2a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h0"/></symbol>
+<symbol id="mod" viewBox="0 0 16 16"><path d="M8 2l5.5 3v6L8 14l-5.5-3V5z"/><path d="M2.5 5L8 8l5.5-3M8 8v6"/></symbol>
+<symbol id="dots" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".8" fill="currentColor"/><circle cx="8" cy="8" r=".8" fill="currentColor"/><circle cx="12.5" cy="8" r=".8" fill="currentColor"/></symbol>
+<symbol id="grip" viewBox="0 0 16 16"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" stroke-width="2"/></symbol>
+<symbol id="up" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4"/></symbol>
+<symbol id="link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 0 0 4 0l2-2a3 3 0 0 0-4-4l-1 1M9 7a3 3 0 0 0-4 0l-2 2a3 3 0 0 0 4 4l1-1"/></symbol>
+<symbol id="warn" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2zM8 7v3M8 11.6v.1"/></symbol>
+<symbol id="cube" viewBox="0 0 16 16"><path d="M8 2l5.5 3v6L8 14l-5.5-3V5zM2.5 5L8 8l5.5-3M8 8v6"/></symbol>
+<symbol id="sock" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3"/><circle cx="8" cy="8" r="2.5"/></symbol>
+<symbol id="ext" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11 9.5v4H2.5V5h4"/></symbol>
+<symbol id="lay" viewBox="0 0 16 16"><path d="M8 2.5l6 3-6 3-6-3zM2 10.5l6 3 6-3"/></symbol>
+<symbol id="chd" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+<symbol id="gauge" viewBox="0 0 16 16"><path d="M2.5 11a5.5 5.5 0 1 1 11 0M8 11l3-4"/></symbol>
+<symbol id="mat" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M4 6.5c2 1.5 6 1.5 8 0"/></symbol>
+<symbol id="ic-rd" viewBox="0 0 16 16"><path d="M2.5 8h8M7.5 4.5L11 8l-3.5 3.5M13.5 3v10"/></symbol>
+<symbol id="ic-wr" viewBox="0 0 16 16"><path d="M2.5 3v10M5.5 8h8M10 4.5L13.5 8 10 11.5"/></symbol>
+<symbol id="ic-si" viewBox="0 0 16 16"><path d="M1.5 8c2-5 3.500-5 5 0s3 5 5 0"/><path d="M13 5l1.500 3L13 11"/></symbol>
+<symbol id="ic-nz" viewBox="0 0 16 16"><path d="M2 10c2-6 3-6 4 0s2 5 3-1 2-4 5-4"/></symbol>
+<symbol id="bx-obb" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-dasharray="5 3" stroke-opacity=".4" d="M60 4V80M14 86L60 80L88 90"/><path fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-dasharray="5 3" stroke-opacity=".75" d="M14 86L42 97L88 90M14 8L42 19L88 12L60 4Z M14 8V86M42 19V97M88 12V90"/></symbol>
+<symbol id="bx-aabb" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-dasharray="5 3" stroke-opacity=".4" d="M28 4V78M8 96L28 78H92"/><path fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-dasharray="5 3" stroke-opacity=".75" d="M8 22H72V96H8ZM28 4H92V78M8 22L28 4M72 22L92 4M72 96L92 78"/></symbol>
+<symbol id="bx-sph" viewBox="0 0 100 100" preserveAspectRatio="none"><circle fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-opacity=".75" stroke-dasharray="5 3" cx="50" cy="50" r="46"/><ellipse fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-opacity=".4" stroke-dasharray="5 3" cx="50" cy="50" rx="46" ry="14"/><ellipse fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-opacity=".4" stroke-dasharray="5 3" cx="50" cy="50" rx="16" ry="46"/></symbol>
+</svg>
+
+<h1>Particle editors</h1>
+<p class="lead">Emitter editor, particle system editor, preview controls and the placed system in a scene. An emitter asset (<code>EmitterAsset</code>) is an ordered stack of modules in four stages; the compiler fuses modules into GPU sim stages, so cost is measured per stage. Systems compose emitters on a timeline. Engine context: S24 plan (GPU pools, sort only for blended emitters, data interfaces, froxel lighting, cosmetic particles client-only). Reuses the graph kit (graph-material-v1) and the timeline kit (animation-v1). Content is illustrative.</p>
+
+<h2>A · Emitter editor: module stack, preview, stats, render settings</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div class="ctrlk"><svg class="i s"><use href="#srch"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span class="on"><svg class="i"><use href="#play"/></svg></span></div></div>
+<div class="tabs"><span class="tab"><svg class="i s"><use href="#lay"/></svg>Harbor_Night</span><span class="tab"><svg class="i s"><use href="#sys"/></svg>PS_TorchFire</span><span class="tab on"><svg class="i s"><use href="#em"/></svg>EM_Embers<i class="dirty"></i></span></div>
+<div class="body" style="height:1090px">
+ <div class="col" style="width:400px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Stack</span><span class="s">EM_Embers · child of <span class="link">EM_SparkBase</span></span><div class="ib"><span class="ibtn" title="Add module (Tab)"><svg class="i"><use href="#plus"/></svg></span><span class="ibtn" title="More"><svg class="i"><use href="#dots"/></svg></span></div></div>
+  <div style="padding:6px"><div class="notice info"><svg class="i s"><use href="#up"/></svg><span>Parent changed 2 fields since you last opened this. <span class="link">Review</span> · both kept your overrides.</span></div></div>
+  <div class="stg" style="--c:var(--d6)">Spawn<span class="cs">stage S0 · 0.004 ms</span><span class="cost"><i style="width:6%"></i></span></div>
+<div class="mc"><div class="mhd"><i class="chv">▸</i><span class="tog on"></span><span class="nm">Spawn rate</span><span class="inh" title="Inherited from EM_SparkBase"><svg class="i s"><use href="#up"/></svg>parent</span><span class="sum">120 /s</span></div></div>
+<div class="mc"><div class="mhd"><i class="chv">▸</i><span class="tog on"></span><span class="nm">Spawn burst</span><span class="ovr" title="Overrides 1 parent field"><svg class="i s"><use href="#up"/></svg>1 override</span><span class="sum">40 @ 0 s</span></div></div>
+  <div class="stg" style="--c:var(--d4)">Initialize<span class="cs">S1 · 0.021 ms</span><span class="cost"><i style="width:18%"></i></span></div>
+<div class="mc sel"><div class="mhd"><i class="chv">▾</i><span class="tog on"></span><span class="nm">Initialize particle</span></div><div class="ac"><div class="cw"><i class="w">w Lifetime</i><i class="w">w Size</i><i class="w">w Color</i><i class="w">w Position</i><i class="w">w Velocity</i><i class="w">w Rotation</i><i class="w">w Mass</i><i class="w">w SubUV</i><i class="w">w Alpha</i><i class="w">w Age</i><i>r Seed</i><i>r Emitter.Pos</i><i>r Emitter.Vel</i><i>r Scale</i></div><i class="more hov" title="w Age, r Seed, r Emitter.Pos, r Emitter.Vel, r Scale">+5</i></div><div class="tipn"><b>5 more attributes</b><br>w Age, r Seed, r Emitter.Pos, r Emitter.Vel, r Scale</div>   <div class="mb">
+    <div class="r"><label class="mod">Lifetime</label><div class="inline"><div class="f num" style="flex:1">0.8<span class="u">min s</span></div><div class="f num bad" style="flex:1">0.6<span class="u">max s</span></div></div></div>
+    <div class="r" style="min-height:16px"><span></span><span class="err">max must be ≥ min · last valid (1.6 s) kept</span></div>
+    <div class="r"><label>Size</label><div class="inline"><div class="f num" style="flex:1">2.0<span class="u">cm</span></div><span class="inh">parent</span></div></div>
+    <div class="r"><label>Color</label><div class="f"><span style="width:14px;height:14px;border-radius:3px;background:#ff9a3d;flex:none"></span>1.00 0.60 0.24<span class="u">HDR ×6</span></div></div>
+    <div class="r stk"><label>Position</label><div class="seg"><span class="on">Cone</span><span>Sphere</span><span>Mesh</span><span>Skeletal</span></div></div>
+   </div></div>
+  <div class="stg" style="--c:var(--d2)">Update<span class="cs">S2 · 0.112 ms</span><span class="cost hi"><i style="width:82%"></i></span></div>
+<div class="mc"><div class="mhd"><i class="chv">▾</i><span class="tog on"></span><span class="nm">Size over life</span></div><div class="ac"><div class="cw"><i>r Age</i><i class="w">w Size</i></div></div><div class="mb"><div class="r"><label class="mod">Curve</label><div class="mini"><svg viewBox="0 0 280 56" preserveAspectRatio="none"><path d="M0 28H280" stroke="#2e2e34"/><path d="M0 50C40 6 80 8 120 10S220 30 280 52" fill="none" stroke="#3fbf7f" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><span class="k b" style="left:0;top:89%"></span><span class="k b s" style="left:42%;top:18%"></span><span class="k b" style="left:100%;top:92%"></span></div></div>
+   <div class="r"><label>Scale</label><div class="inline"><div class="f num" style="width:90px;flex:none">1.00<span class="u">×</span></div><span class="dim" style="font-size:11.5px;white-space:nowrap">key 0.42 · 1.18×</span></div></div>
+   <div class="r" style="min-height:22px"><span></span><span class="link" style="font-size:12px">Open curve view</span></div></div></div>
+<div class="mc"><div class="mhd"><i class="chv">▾</i><span class="tog on"></span><span class="nm">Color over life</span></div><div class="ac"><div class="cw"><i>r Age</i><i class="w">w Color</i></div></div><div class="mb" style="padding:0 12px 10px"><div class="grad" style="background:linear-gradient(90deg,#fff2c8,#ff9a3d 30%,#b5390d 70%,rgba(60,20,10,0) 100%),repeating-conic-gradient(#2a2a2f 0 25%,#1f1f23 0 50%) 0 0/10px 10px"><i style="left:0"></i><i style="left:30%"></i><i style="left:70%"></i><i style="left:100%"></i></div></div></div>
+<div class="mc"><div class="mhd"><i class="chv">▸</i><span class="tog on"></span><span class="nm">Curl drift</span><span class="badge info" title="Custom module, edited as a graph">graph</span></div><div class="ac"><div class="cw"><i>r Wind</i><i>r Position</i><i class="w">w Velocity</i></div></div></div>
+<div class="mc off"><div class="mhd"><i class="chv">▸</i><span class="tog"></span><span class="nm">Collide: depth</span><span class="dim" style="font-size:11px">disabled</span></div><div class="ac"><div class="cw"><i>r Position</i><i>r Depth</i><i class="w">w Velocity</i><i class="w">w Age</i></div></div></div>
+  <div class="stg" style="--c:var(--d5)">Render<span class="cs">sort + draw · 0.180 ms</span><span class="cost hi"><i style="width:100%"></i></span></div>
+<div class="mc"><div class="mhd"><i class="chv">▸</i><span class="tog on"></span><span class="nm">Sprite renderer</span><span class="sum">M_Ember_Add</span></div><div class="ac"><div class="cw"><i>r Position</i><i>r Size</i><i>r Color</i><i>r Rotation</i><i>r SubUV</i></div></div></div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl vp" style="height:410px">
+   <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#play"/></svg>Playing · loop · 1×</span><span class="chipd">2.41 s</span></div>
+   <div class="vpo" style="right:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#cube"/></svg>Bounds: Box · fixed</span><span class="chipd">Grey bg</span></div>
+   <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 640 410" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="eg"><stop offset="0" stop-color="#fff0c0"/><stop offset=".4" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/></radialGradient></defs><g fill="url(#eg)"><circle cx="320" cy="300" r="22" opacity=".9"/><circle cx="305" cy="250" r="7"/><circle cx="338" cy="232" r="6"/><circle cx="318" cy="200" r="5"/><circle cx="296" cy="176" r="4"/><circle cx="346" cy="160" r="4"/><circle cx="328" cy="132" r="3"/><circle cx="300" cy="118" r="2.5"/><circle cx="352" cy="104" r="2.5"/><circle cx="318" cy="84" r="2"/><circle cx="286" cy="214" r="5"/><circle cx="360" cy="196" r="4"/></g><path d="M270 330h100" stroke="#3d3d44"/></svg>
+   <svg class="bsh" viewBox="0 0 640 410" preserveAspectRatio="xMidYMid slice"><use href="#bx-obb" x="236" y="62" width="168" height="292"/><path class="l e" d="M259.5 85.4L306.6 117.5L383.8 97L336.8 73.7Z"/><text x="244" y="372">Box · 1.4 × 1.4 × 2.6 m · yaw 18°</text></svg>
+   <div class="vpo" style="right:10px;top:44px"><span class="chipd" style="color:#f7a3a6"><svg class="i s"><use href="#warn"/></svg>3 % of particles left the bounds</span></div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="gbc"><span class="p">EM_Embers</span><span class="sep">›</span><span class="p">Update</span><span class="sep">›</span><span class="t">Curl drift</span></span><span class="badge warn" style="margin-left:8px">⚠ 1 warning</span><div class="ib"><span class="ibtn" title="Compile (F7)"><svg class="i"><use href="#rst"/></svg></span><span class="ibtn" title="Close graph"><svg class="i"><use href="#chd"/></svg></span></div></div>
+   <div class="gc" style="height:296px">
+    <svg class="gw"><path class="tv" d="M152 84H208"/><path class="th" d="M152 164H172Q180 164 180 156V114Q180 106 188 106H208"/><path class="tv" d="M384 84H392Q400 84 400 92V132Q400 140 408 140H416"/><path class="tv" d="M152 244H392Q400 244 400 236V170Q400 162 408 162H416"/></svg>
+    <span class="badge ok wb" style="left:272px;top:244px" title="Wire badge: implicit cast on this link">cast f16 → f32</span>
+    <div class="gn" style="left:16px;top:40px;width:136px;--c:var(--d2)"><div class="gh"><svg><use href="#ic-rd"/></svg><span class="gt">Particle.Position</span></div><div class="gp"><span class="o">vec3</span><i class="pi ro on tv"></i></div></div>
+    <div class="gn" style="left:16px;top:120px;width:136px;--c:var(--d7)"><div class="gh"><svg><use href="#ic-si"/></svg><span class="gt">Wind field</span></div><div class="gp"><span class="o">sampler</span><i class="pi ro on th"></i></div></div>
+    <div class="gn" style="left:16px;top:200px;width:136px;--c:var(--d2)"><div class="gh"><svg><use href="#ic-rd"/></svg><span class="gt">Particle.Velocity</span></div><div class="gp"><span class="o">vec3</span><i class="pi ro on tv"></i></div></div>
+    <div class="gn sel" style="left:208px;top:40px;width:176px;--c:var(--d8)"><div class="gh"><svg><use href="#ic-nz"/></svg><span class="gt">Curl noise</span></div><div class="gp"><i class="pi on tv"></i><span>Position</span><span class="o">Curl</span><i class="pi ro on tv"></i></div><div class="gp"><i class="pi on th"></i><span>Field</span></div><div class="gp"><i class="pi tf"></i><span>Frequency</span><span class="gv">0.35</span></div><div class="gp"><i class="pi tf"></i><span>Strength</span><span class="gv">40 cm/s</span></div></div>
+    <div class="gn wrn" style="left:416px;top:96px;width:144px;--c:var(--n11)"><span class="gbx badge warn">⚠ unused</span><div class="gh"><svg><use href="#ic-wr"/></svg><span class="gt">Write Velocity</span></div><div class="gp"><i class="pi on tv"></i><span>Add</span></div><div class="gp"><i class="pi on tv"></i><span>Base</span></div><div class="gp"><i class="pi tf"></i><span>Drag</span><span class="gv dis">0</span></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="col rc" style="width:330px">
+  <div class="isl"><div class="ih"><span class="t">Emitter stats</span><span class="s">live · preview</span></div>
+   <div class="kv"><span>Particles</span><span>1 842 / 4 096</span><span>Simulation</span><span>GPU</span><span>Pool memory</span><span>192 KiB</span><span>Sort</span><span>yes · blended</span></div>
+   <div style="padding:2px 12px 4px"><div class="inline" style="font-size:12px"><span class="dim">GPU cost / frame</span><span class="mono" style="margin-left:auto;color:var(--n12)">0.317 ms</span></div><div class="meter over" title="Budget 0.25 ms (effect class Ambient)"><i style="width:100%"></i><b style="left:79%"></b></div><div class="dim" style="font-size:11.5px;margin-top:4px">⚠ over budget 0.25 ms (Ambient) · Render 57 %</div></div>
+   <div style="padding:6px 12px 10px"><div class="inline" style="font-size:12px"><span class="dim">Overdraw (avg, 1080p)</span><span class="mono" style="margin-left:auto;color:var(--n12)">2.1 ×</span></div><div class="meter" title="Budget 3 ×"><i style="width:58%"></i><b style="left:83%"></b></div></div>
+  </div>
+  <div class="isl"><div class="ih"><span class="t">Bounds</span><span class="s">fixed · emitter</span><div class="ib"><span class="btn sm" title="Fit to the particles seen in the preview">Fit</span></div></div>
+   <div class="sec" style="padding:6px 0 8px;border:0">
+    <div class="r stk"><div class="seg"><span class="on">Box</span><span>AABB</span><span>Sphere</span></div></div>
+    <div class="r"><label>Center</label><div class="vec"><div class="f ax"><b class="bx">X</b>0</div><div class="f ax"><b class="by">Y</b>1.3</div><div class="f ax"><b class="bz">Z</b>0</div></div></div>
+    <div class="r"><label>Size</label><div class="vec"><div class="f ax"><b class="bx">X</b>1.4</div><div class="f ax"><b class="by">Y</b>2.6</div><div class="f ax"><b class="bz">Z</b>1.4</div></div></div>
+    <div class="r"><label>Rotation</label><div class="vec"><div class="f ax"><b class="bx">X</b>0</div><div class="f ax"><b class="by">Y</b>18</div><div class="f ax"><b class="bz">Z</b>0</div></div></div>
+    <div class="dim" style="font-size:11.5px;padding:4px 12px 0">Oriented box: turns with the emitter. Meters and degrees.</div>
+   </div></div>
+  <div class="isl" style="flex:1"><div class="ih"><span class="t">Render</span><span class="s">Sprite renderer</span></div>
+   <div class="sec" style="padding-top:8px">
+    <div class="r stk"><label>Type</label><div class="seg"><span class="on">Sprite</span><span>Mesh</span><span>Ribbon</span><span>Beam</span></div></div>
+    <div class="r"><label>Material</label><div class="slot" style="padding:4px"><div class="pv" style="width:36px;height:36px;background:radial-gradient(circle,#ffb070,#7a2609 70%)"></div><div class="st"><div class="n">M_Ember_Add</div><div class="sub">additive · unlit</div></div></div></div>
+    <div class="r stk"><label>Facing</label><div class="seg"><span class="on">Camera</span><span>Velocity</span><span>Fixed</span></div></div>
+    <div class="r"><label>Sub-UV</label><div class="inline"><div class="f num" style="flex:1">4<span class="u">cols</span></div><div class="f num" style="flex:1">4<span class="u">rows</span></div></div></div>
+    <div class="r stk"><label>Frame by</label><div class="seg"><span class="on">Age</span><span>Rate</span><span>Random</span></div></div>
+    <div style="position:relative;height:40px;margin:6px 12px 0;background:var(--n2);border-radius:6px"><span class="cell" style="left:0;width:12%"></span><span class="cell" style="left:12.5%;width:12%"></span><span class="cell" style="left:25%;width:12%"></span><span class="cell s" style="left:37.5%;width:12%"></span><span class="cell" style="left:50%;width:12%"></span><span class="cell" style="left:62.5%;width:12%"></span><span class="cell" style="left:75%;width:12%"></span><span class="cell" style="left:87.5%;width:12%;opacity:.5"></span></div>
+    <div class="dim" style="font-size:11.5px;padding:4px 12px">16 frames · frame 4 at the playhead · 8 shown</div>
+    <div class="r"><label>Soft particles</label><div class="inline"><span class="tog on"></span><div class="f num" style="flex:1">12<span class="u">cm fade</span></div></div></div>
+    <div class="r"><label>Resolution</label><div class="seg"><span class="on">Full</span><span>Half</span></div></div>
+    <div class="r stk"><label>Lighting</label><div class="seg"><span>Unlit</span><span class="on">Per particle</span><span>Per vertex</span></div></div>
+   </div></div>
+ </div>
+</div>
+<div class="status"><span>EM_Embers · compiled 3 sim stages · 4 modules fused into S2</span><div class="r"><span>⚠ 1 budget warning</span><span>Ctrl S save</span></div></div>
+</div>
+<p class="note"><b>Stack first.</b> The stack is the emitter: stages top to bottom, modules run in order inside a stage. Each card has one enable toggle, its fields in the properties language, and read/write attribute chips (<code>r Age</code>, <code>w Size</code>) that are what the compiler orders by. Curve fields draw a 56 px mini curve view; double-click or "Open curve view" opens the full timeline-kit curve view over lifetime. A custom module (<b>graph</b> badge) opens its graph under the preview with a breadcrumb; the graph never replaces the stack. Invalid: Lifetime max under min, last valid kept. Disabled module is dim with the word "disabled".</p>
+<div class="th3"><div><svg viewBox="0 0 100 100"><use href="#bx-obb" width="100" height="100"/></svg><b>Box</b> oriented, turns with the emitter</div><div><svg viewBox="0 0 100 100"><use href="#bx-aabb" width="100" height="100"/></svg><b>AABB</b> world axes, cheapest to cull</div><div><svg viewBox="0 0 100 100"><use href="#bx-sph" width="100" height="100"/></svg><b>Sphere</b> radial, ignores rotation</div></div>
+<div class="call"><b>Claude's call</b> Cost is shown per <b>stage</b> (the fused compute dispatch the engine can time), not per module: a per-module number would be a guess. Stage bands carry ms and a bar, yellow plus the word in stats when over budget; the status line says which modules were fused.</div>
+<div class="call"><b>Claude's call</b> Inheritance is visible on every card and field: <code>parent</code> for untouched inherited values, a yellow <code>n override(s)</code> marker on cards that differ, and a batched notice when the parent changed. Revert to parent is the ↺ on row hover (same place as reset to default).</div>
+
+<h2>B · Particle system editor: emitters, life timeline, parameters, scalability</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab"><svg class="i s"><use href="#lay"/></svg>Harbor_Night</span><span class="tab on"><svg class="i s"><use href="#sys"/></svg>PS_TorchFire</span><span class="tab"><svg class="i s"><use href="#em"/></svg>EM_Embers</span></div>
+<div class="body" style="height:690px">
+ <div class="col" style="flex:1">
+  <div class="isl" style="margin:0">
+   <div class="ih"><span class="t">Composed preview</span><span class="s">PS_TorchFire · 5 emitters · 4 audible</span><div class="ib"><span class="ibtn on" title="Bounds (B)"><svg class="i"><use href="#cube"/></svg></span><span class="ibtn" title="Overlays"><svg class="i"><use href="#eye"/></svg></span></div></div>
+   <div style="display:flex;height:262px">
+    <div class="vp" style="flex:1;min-width:0">
+     <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#play"/></svg>1.20 s of 4.0 s · loop</span></div>
+     <div class="vpo" style="right:10px;top:10px"><span class="chipd">Seed 48213 · fixed</span><span class="chipd">High</span></div>
+     <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 640 262" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="sg"><stop offset="0" stop-color="#8a8f99" stop-opacity=".7"/><stop offset="1" stop-color="#8a8f99" stop-opacity="0"/></radialGradient></defs><path d="M250 222h140" stroke="#3d3d44"/><g fill="url(#sg)"><circle cx="330" cy="86" r="34"/><circle cx="352" cy="58" r="30"/><circle cx="316" cy="40" r="24"/></g><g fill="url(#eg)"><ellipse cx="320" cy="196" rx="26" ry="22" opacity=".9"/><ellipse cx="322" cy="162" rx="18" ry="26" opacity=".85"/><ellipse cx="320" cy="132" rx="11" ry="20" opacity=".7"/><circle cx="296" cy="118" r="3.500"/><circle cx="352" cy="104" r="3"/><circle cx="308" cy="84" r="2.500"/><circle cx="340" cy="70" r="2"/><circle cx="286" cy="150" r="2.500"/><circle cx="364" cy="138" r="2"/></g></svg>
+     <svg class="bsh" viewBox="0 0 640 262" preserveAspectRatio="xMidYMid meet"><use href="#bx-aabb" x="248" y="20" width="150" height="206"/><text x="252" y="242">union bounds · AABB · 2.1 × 3.4 × 2.1 m</text></svg>
+    </div>
+    <div style="width:236px;border-left:1px solid var(--n5);display:flex;flex-direction:column;min-width:0">
+     <div class="grp">Emitters in preview</div>
+     <div class="li" style="--c:var(--d4)"><span class="em-sw"></span><span class="nm">EM_Flame</span><span class="m">on</span></div>
+     <div class="li sel" style="--c:var(--d4)"><span class="em-sw"></span><span class="nm">EM_Embers</span><span class="m">on</span></div>
+     <div class="li" style="--c:var(--d8)"><span class="em-sw"></span><span class="nm">EM_Smoke</span><span class="m">on</span></div>
+     <div class="li mt" style="--c:var(--d1)"><span class="em-sw"></span><span class="nm">EM_Pop</span><span class="m">muted</span></div>
+     <div class="li" style="--c:var(--d7)"><span class="em-sw"></span><span class="nm">EM_Sparks</span><span class="m">on</span></div>
+     <div class="li mt" style="--c:var(--d8)"><span class="em-sw"></span><span class="nm">EM_HeatHaze</span><span class="m">disabled</span></div>
+     <div class="dim" style="font-size:11.5px;padding:8px 14px">View only, not saved. Click a row to mute, right-click for Solo.</div>
+    </div>
+   </div>
+   <div class="pop menu-c" style="right:252px;top:168px;min-width:150px"><div class="mi act"><span></span>Solo<kbd>S</kbd></div><div class="mi"><span></span>Mute<kbd>M</kbd></div><div class="mi"><span></span>Show all</div></div>
+   <div class="tl-tp" style="border-top:1px solid var(--n5)"><span class="ibtn pl" title="Play (Space)"><svg class="i"><use href="#play"/></svg></span><span class="ibtn" title="Restart (R)"><svg class="i"><use href="#rst"/></svg></span><span class="ibtn on" title="Loop"><svg class="i"><use href="#loop"/></svg></span><span class="sep"></span><div class="f num" style="width:78px;justify-content:flex-end;font:12px var(--mono)">1.20 s</div><span class="sep"></span><span class="dim" style="font-size:12px">System life</span><div class="seg in"><span>Once</span><span class="on">Loop</span><span>Infinite</span></div><div class="f num" style="width:80px">4.0<span class="u">s</span></div><span style="margin-left:auto" class="ibtn" title="Add emitter"><svg class="i"><use href="#plus"/></svg></span></div>
+   <div class="tl" style="position:relative">
+    <div class="tl-row"><div class="tl-h"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter emitters</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:12.5%">0.5</b><b style="left:25%">1.0</b><b style="left:37.5%">1.5</b><b style="left:50%">2.0</b><b style="left:62.5%">2.5</b><b style="left:75%">3.0</b><b style="left:87.5%">3.5</b></div></div>
+    <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">PS_TorchFire</span><span class="tr">5 emitters</span></div><div class="tl-l"></div></div>
+    <div class="tl-row"><div class="tl-h" style="--d:1"><svg class="i s" style="color:var(--n9)"><use href="#grip"/></svg><span class="tog on"></span><span class="nm">EM_Flame</span><span class="tr"><svg class="i s"><use href="#up"/></svg>EM_FlameBase</span></div><div class="tl-l"><span class="sx" style="--c:var(--d4);left:0;right:0">loop · 80 /s</span></div></div>
+    <div class="tl-row sel"><div class="tl-h" style="--d:1"><svg class="i s" style="color:var(--n9)"><use href="#grip"/></svg><span class="tog on"></span><span class="nm">EM_Embers</span><span class="tr"><svg class="i s"><use href="#up"/></svg>EM_SparkBase</span></div><div class="tl-l"><span class="sx s" style="--c:var(--d4);left:5%;right:0;padding-left:12px">loop · 120 /s</span><span class="k s" style="left:5%"></span></div></div>
+    <div class="tl-row"><div class="tl-h" style="--d:1"><svg class="i s" style="color:var(--n9)"><use href="#grip"/></svg><span class="tog on"></span><span class="nm">EM_Smoke</span><span class="tr">solo</span></div><div class="tl-l"><span class="sx" style="--c:var(--d8);left:12.5%;width:62.5%">once 0.5–3.0 s<i class="bl" style="right:0;width:30%"></i></span></div></div>
+    <div class="tl-row"><div class="tl-h" style="--d:1"><svg class="i s" style="color:var(--n9)"><use href="#grip"/></svg><span class="tog on"></span><span class="nm">EM_Pop</span><span class="tr">bursts</span></div><div class="tl-l"><span class="k" style="left:0"></span><span class="k" style="left:37.5%"></span><span class="k h" style="left:75%"></span><span class="tip" style="left:76.5%;top:3px">burst 30 @ 3.0 s</span></div></div>
+    <div class="tl-row"><div class="tl-h" style="--d:1"><svg class="i s" style="color:var(--n9)"><use href="#grip"/></svg><span class="tog on"></span><span class="nm">EM_Sparks</span><span class="tr"><svg class="i s"><use href="#link"/></svg>event</span></div><div class="tl-l"><span class="nf" style="--c:var(--d7);left:0;width:40%">on EM_Embers death → 1 each, max 64 /s</span></div></div>
+    <div class="tl-row mut"><div class="tl-h" style="--d:1"><svg class="i s" style="color:var(--n9)"><use href="#grip"/></svg><span class="tog"></span><span class="nm">EM_HeatHaze</span><span class="tr">off</span></div><div class="tl-l"><span class="sx" style="--c:var(--d8);left:0;right:0">loop</span></div></div>
+    <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Warmup</span><span class="tr">0.5 s</span></div><div class="tl-l"><span class="sx" style="--c:var(--n8);left:0;width:12.5%">pre-sim</span></div></div>
+    <div class="tl-ov"><div class="tl-sh" style="left:0;width:0"></div><div class="playhead" style="left:30%"><i>1.20 s</i></div></div>
+   </div>
+   <div class="grp">Events between emitters</div>
+   <table class="tbl"><tr><th>Source</th><th>Event</th><th>Target</th><th>Spawn</th><th>Inherit</th></tr>
+    <tr class="sel"><td>EM_Embers</td><td>death</td><td>EM_Sparks</td><td>1 per event · max 64 /s</td><td class="mono">Position, Velocity×0.3, Color</td></tr>
+    <tr><td>EM_Pop</td><td>burst</td><td>EM_Smoke</td><td>restart</td><td class="mono">—</td></tr></table>
+  </div>
+ </div>
+ <div class="col" style="width:340px"><div class="isl" style="flex:1"><div class="ih"><span class="t">System</span><span class="s">PS_TorchFire</span></div>
+  <div class="sec"><div class="sh"><i class="chev">▾</i>Parameters exposed to gameplay<span class="cnt">3</span></div>
+   <div class="r"><label>Intensity</label><div class="f num">1.0<span class="u">float</span></div></div>
+   <div class="r"><label>WindDir</label><div class="vec"><div class="f ax"><b class="bx">X</b>0.2</div><div class="f ax"><b class="by">Y</b>0</div><div class="f ax"><b class="bz">Z</b>0</div></div></div>
+   <div class="r"><label>Tint</label><div class="f"><span style="width:14px;height:14px;border-radius:3px;background:#ffb36b"></span>1.00 0.70 0.42<span class="u">color</span></div></div></div>
+  <div class="sec"><div class="sh"><i class="chev">▾</i>Simulation</div>
+   <div class="r"><label>Warmup</label><div class="f num">0.5<span class="u">s</span></div></div>
+   <div class="r"><label>Seed</label><div class="inline"><div class="seg" style="flex:1"><span>Random</span><span class="on">Fixed</span></div><div class="f num" style="width:84px">48213</div></div></div>
+   <div class="r"><label>Effect class</label><div class="f">Ambient · 0.25 ms<span class="caret"><svg class="i s"><use href="#chd"/></svg></span></div></div></div>
+  <div class="sec"><div class="sh"><i class="chev">▾</i>Scalability</div>
+   <div class="r"><label>Preview level</label><div class="seg"><span>Low</span><span>Med</span><span class="on">High</span><span>Epic</span></div></div>
+   <table class="tbl" style="margin-top:6px"><tr><th>Level</th><th>Spawn</th><th>Max</th><th>Cull</th><th>Emitters</th></tr>
+    <tr><td>Low</td><td>×0.25</td><td>512</td><td>20 m</td><td>3 of 5</td></tr><tr><td>Med</td><td>×0.5</td><td>1 024</td><td>40 m</td><td>4 of 5</td></tr><tr class="sel"><td>High</td><td>×1</td><td>4 096</td><td>60 m</td><td>5 of 5</td></tr><tr><td>Epic</td><td>×1</td><td>8 192</td><td>90 m</td><td>5 of 5</td></tr></table>
+  </div></div></div>
+</div></div>
+<p class="note"><b>One timeline row per emitter</b> (24 px, timeline kit): the header holds drag grip (order), enable toggle, name and its origin (parent emitter, burst, event); the lane shows loops and once-spans as sections, bursts as keys and event-driven emitters as notifies. Solo is in the row's context menu and shown as the word <code>solo</code> (here EM_Smoke), keeping one action per row. Events are batched in one table; selecting the EM_Sparks row highlights its link. Playhead ember (call carried over from animation). Scalability rows are a table; the segment picks which level the preview simulates.</p>
+<div class="call"><b>Claude's call</b> "Fixed seed" makes previews and captures repeatable; it does not promise gameplay determinism. Gameplay particles are CPU actors per the S24 plan, so the field's tooltip says so instead of exposing a "deterministic" toggle that would mislead.</div>
+
+<h2>C · Preview controls, debug overlays, budget warnings</h2>
+<div class="win"><div class="body" style="height:420px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1;display:flex;flex-direction:column">
+  <div class="tb" style="border-bottom:1px solid var(--n5)"><span class="ibtn" title="Pause (Space)"><svg class="i"><use href="#pause"/></svg></span><span class="ibtn" title="Restart (R)"><svg class="i"><use href="#rst"/></svg></span><span class="ibtn" title="Step one frame (.)"><svg class="i"><use href="#step"/></svg></span><span class="ibtn on" title="Loop (L)"><svg class="i"><use href="#loop"/></svg></span><span class="sep"></span><div class="seg in"><span>0.1×</span><span>0.25×</span><span>0.5×</span><span class="on">1×</span><span>2×</span></div><span class="sep"></span><div class="seg in"><span>Dark</span><span>Grey</span><span class="on">Env</span><span>Scene</span></div><span class="sep"></span><span class="btn sm"><svg class="i s"><use href="#sock"/></svg>SK_Ranger · hand_r</span><span class="sep"></span><span class="btn sm"><svg class="i s"><use href="#eye"/></svg>Overlays 2<svg class="i s"><use href="#chd"/></svg></span></div>
+  <div class="vp" style="flex:1">
+   <div style="position:absolute;left:30%;top:20%;width:40%;height:65%;border-radius:40% 40% 10% 10%;filter:blur(18px);opacity:.75" class="heat"></div>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Overdraw heat<span class="heat" style="width:120px;height:8px;border-radius:2px"></span>1× · 3× · 6×+</span></div>
+   <div class="bnd" style="left:28%;top:14%;width:44%;height:76%"><i>bounds</i></div>
+   <div class="vpo" style="left:52%;top:40%"><span class="chipd mono">#1207 · 34 cm/s</span></div>
+   <div class="pop menu-c" style="left:520px;top:4px"><div class="grp">Debug overlays</div><div class="mi"><span class="cb"></span>Particle IDs</div><div class="mi"><span class="cb"></span>Velocities</div><div class="mi act"><span class="cb on"></span>Bounds<kbd>B</kbd></div><div class="mi"><span class="cb on"></span>Overdraw heat<kbd>O</kbd></div><div class="msep"></div><div class="mi"><span class="cb"></span>Pick to inspect</div></div>
+  </div>
+ </div></div>
+ <div class="col" style="width:320px"><div class="isl" style="flex:1"><div class="ih"><svg class="i s" style="color:var(--warn)"><use href="#gauge"/></svg><span class="t">Budget</span><span class="s">Ambient class · High</span></div>
+  <div style="padding:8px;display:flex;flex-direction:column;gap:6px">
+   <div class="notice warn"><svg class="i s"><use href="#warn"/></svg><span>GPU 0.41 ms, budget 0.25 ms. Most in <b>EM_Embers · Render</b>. <span class="link">Show</span></span></div>
+   <div class="notice warn"><svg class="i s"><use href="#warn"/></svg><span>Overdraw 4.2× peak near the core, budget 3×. Try half resolution. <span class="link">Show</span></span></div>
+   <div class="notice grey"><svg class="i s"><use href="#cube"/></svg><span>EM_Embers: 3 % outside fixed bounds. <span class="link">Fit bounds</span></span></div>
+  </div>
+  <table class="tbl"><tr><th>Emitter</th><th>Particles</th><th>GPU ms</th></tr><tr><td>EM_Embers</td><td>1 842</td><td>0.317</td></tr><tr><td>EM_Flame</td><td>640</td><td>0.061</td></tr><tr><td>EM_Smoke</td><td>212</td><td>0.024</td></tr><tr><td>EM_Sparks</td><td>48</td><td>0.008</td></tr></table>
+  <div class="dim" style="font-size:11.5px;padding:8px 12px">Checked every 0.5 s while playing; warnings update in place, never as toasts.</div>
+ </div></div>
+</div></div>
+<p class="note"><b>Transport</b> sits on the preview, shared by A and B: pause or play (Space; ember only on the header play), restart R, step one frame <kbd>.</kbd>, loop L, speed and background as segments. Attach previews the effect on a mesh socket (asset slot + socket pick). Overlays are independent, so a checkbox menu; heat uses a five-stop ramp with labelled stops. Budget warnings are one batched panel, each with a word, a number and a jump link.</p>
+
+<h2>D · Placed system in a scene: properties and edit in place</h2>
+<div class="win"><div class="body" style="height:640px">
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
+  <div class="vpo" style="left:0;right:0;top:0;height:34px;padding:0 10px;background:rgba(11,53,80,.85);border-bottom:1px solid var(--frost8)"><svg class="i s" style="color:var(--frost)"><use href="#fx"/></svg><span style="color:var(--n12)">Editing PS_TorchFire in place</span><span class="dim" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">· saves to the asset · 14 placements in Harbor_Night</span><span class="btn sm" style="margin-left:auto">Open full editor</span><span class="btn sm pri">Done</span></div>
+  <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 700 420" preserveAspectRatio="xMidYMid slice"><rect x="0" y="300" width="700" height="120" fill="#1b1b1f"/><rect x="330" y="200" width="16" height="120" fill="#3d3d44"/><g fill="url(#eg)"><circle cx="338" cy="190" r="16"/><circle cx="330" cy="160" r="6"/><circle cx="348" cy="140" r="4"/><circle cx="334" cy="118" r="3"/></g></svg>
+  <svg class="bsh" viewBox="0 0 700 420" preserveAspectRatio="xMidYMid slice"><use href="#bx-sph" x="263" y="100" width="150" height="150"/><text x="263" y="270">sphere r 1.1 m · override</text></svg>
+ </div></div>
+ <div class="col" style="width:360px"><div class="isl" style="flex:1"><div class="ih"><span class="t">Properties</span><span class="s">Torch_04</span></div>
+  <div class="sec"><div class="sh"><i class="chev">▾</i>Particle system</div>
+   <div class="r"><label>System</label><div class="slot" style="padding:4px"><div class="pv" style="width:36px;height:36px;background:radial-gradient(circle,#ffb070,#4d1907 70%)"></div><div class="st"><div class="n">PS_TorchFire</div><div class="sub"><span class="link">Edit in place</span> · <span class="link">Open</span></div></div></div></div>
+   <div class="r"><label>Auto activate</label><span class="tog on"></span></div>
+   <div class="r"><label class="mod">Intensity</label><div class="f num">1.6<span class="u">default 1.0</span></div></div>
+   <div class="r"><label>WindDir</label><div class="f dis">from scene wind<span class="u">bound</span></div></div>
+   <div class="r"><label class="mod">Tint</label><div class="f"><span style="width:14px;height:14px;border-radius:3px;background:#9ad0ff"></span>0.60 0.82 1.00</div></div>
+   <div class="r"><label>Seed</label><div class="seg"><span class="on">From asset</span><span>Per placement</span></div></div>
+   <div class="r"><label>Scalability</label><div class="seg"><span class="on">Project</span><span>Low</span><span>Med</span><span>High</span></div></div>
+   <div class="sh" style="margin-top:6px"><i class="chev">▾</i>Bounds<span class="cnt">override</span></div>
+   <div class="r stk"><label class="mod">Shape</label><div class="seg"><span>Box</span><span>AABB</span><span class="on">Sphere</span></div></div>
+   <div class="r"><label>Center</label><div class="vec"><div class="f ax"><b class="bx">X</b>0</div><div class="f ax"><b class="by">Y</b>1.2</div><div class="f ax"><b class="bz">Z</b>0</div></div></div>
+   <div class="r"><label class="mod">Radius</label><div class="f num">1.1<span class="u">m · asset Box</span></div></div>
+   <div class="adv">Advanced · cull distance, sort priority</div>
+  </div>
+  <div style="padding:0 12px"><div class="notice grey">2 overrides on this placement. Ambient class: 6 of 14 torches visible cost 0.9 ms. <span class="link">Profile</span></div></div>
+ </div></div>
+</div></div>
+<p class="note"><b>Overrides</b> only touch exposed parameters (frost dot = changed from the asset default, ↺ on hover). A parameter bound to a scene source (wind) is read-only and says why. "Edit in place" opens the system's stack and timeline as tool islands over this viewport with a frost banner naming the blast radius; Done (the one primary action) or Esc leaves.</p>
+<div class="call"><b>Claude's call</b> Bounds shape is a full-width segment with the fields of that shape only (Box: center, size, rotation; AABB: center, size; Sphere: center, radius), drawn in the viewport as the chosen volume. The pane still lists only exposed parameters and per-instance settings; a changed bound shows the frost dot and names the asset value.</div>
+<div class="call"><b>Claude's call</b> Edit in place edits the <b>asset</b>, never a per-placement copy, and the banner counts affected placements. Per-placement tweaks belong in exposed parameters; a hidden local fork is the inheritance surprise users complain about.</div>
+</body></html>

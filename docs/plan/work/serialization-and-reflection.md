@@ -2,6 +2,7 @@
 
 **Systems** S01, S09, S41 · **Issues** [#83](https://github.com/Heliogrim/Heliogrim-Engine/issues/83), [#91](https://github.com/Heliogrim/Heliogrim-Engine/issues/91), [#121](https://github.com/Heliogrim/Heliogrim-Engine/issues/121); absorbed #3 to #9 · **Track** A, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Serialisation, reflection and VCS-friendly formats](../topics/serialization-and-reflection.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/serialization-and-reflection.md) (2026-12-01).
 
 ## Cross-reference
 

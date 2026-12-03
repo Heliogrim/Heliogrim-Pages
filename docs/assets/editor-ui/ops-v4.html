@@ -1,0 +1,518 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Editor Ops v3</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.s{width:14px;height:14px}
+/* log rows: fixed 22 px, grid columns never move */
+.lg{font:12px/22px var(--mono)}
+.lr{display:grid;grid-template-columns:20px 90px 66px 128px 74px minmax(0,1fr) 168px;height:22px;padding:0 8px 0 6px;margin:0 6px;border-radius:4px;color:var(--n11);white-space:nowrap}
+.lr>*{overflow:hidden;text-overflow:ellipsis}
+.lr:hover{background:var(--n4)}
+.lr.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
+.lr .tm{color:var(--n8)}.lr .ct{color:var(--n10)}.lr .cd{color:var(--n9)}
+.lr .src{color:var(--f4);text-align:right}
+.lr .x{display:inline-block;min-width:26px;margin-right:6px;padding:0 4px;height:16px;line-height:16px;border-radius:8px;background:var(--n6);color:var(--n11);font-size:10.5px;text-align:center}
+.lr .fold{color:var(--n8);margin-left:8px}
+.lv{display:flex;align-items:center;gap:4px}
+.lv.e{color:#f7a3a6}.lv.w{color:#f5dc8e}.lv.n{color:var(--n10)}.lv.d{color:var(--n8)}
+.lr.er{background:rgba(240,85,90,.05)}.lr.er.sel{background:var(--frost9)}
+.lh{display:grid;grid-template-columns:20px 90px 66px 128px 74px minmax(0,1fr) 168px;height:24px;padding:0 8px 0 6px;margin:0 6px;font-size:11px;color:var(--n8);align-items:center;border-bottom:1px solid var(--n5)}
+.ib{width:20px;display:grid;place-items:center;align-self:center}
+/* category tree */
+.tr{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;margin:0 6px;border-radius:5px;color:var(--n11);font-size:12px}
+.tr:hover{background:var(--n4)}.tr .m{margin-left:auto;color:var(--n8);font:11px var(--mono)}
+.tr.l2{padding-left:24px}.tr.l3{padding-left:40px}
+/* level chips with counts: toggles, not exclusive */
+.lvc{height:24px;padding:0 8px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid var(--n6);background:var(--n2);color:var(--n9)}
+.lvc b{font:500 11px var(--mono);color:var(--n10)}
+.lvc.on{background:var(--n6);border-color:var(--n7);color:var(--n12)}
+.lvc.on b{color:var(--n12)}
+.pill{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;height:24px;padding:0 10px;border-radius:12px;background:var(--frost9);border:1px solid var(--f6);color:var(--f3);font-size:12px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.det{display:grid;grid-template-columns:110px 1fr 110px 1fr;gap:3px 12px;padding:8px 14px 10px;font-size:12px;border-top:1px solid var(--n5);background:var(--n2)}
+.det .k{color:var(--n9)}.det .v{color:var(--n12);font-family:var(--mono);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snip{grid-column:1/5;font:11.5px/1.5 var(--mono);color:var(--n10);background:var(--n1);border:1px solid var(--n5);border-radius:6px;padding:6px 10px;margin-top:4px;white-space:pre}
+.snip .c{color:#f7a3a6}
+/* status footer slots: fixed widths, so content changes never shift */
+.status .sl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.sl.w1{width:250px}.sl.w2{width:120px}.sl.w3{width:150px}
+.sl .prog{width:70px}
+.sl .ct{display:inline-flex;gap:3px;align-items:center}
+.sl.hov{background:var(--n4);border-radius:4px;color:var(--n11)}
+.bell{position:relative;display:flex;align-items:center;gap:4px}
+.bell .n{font:10px var(--mono);background:var(--n6);color:var(--n12);border-radius:7px;padding:0 4px;min-width:16px;text-align:center}
+/* toasts */
+.tst{position:absolute;right:14px;bottom:36px;display:flex;flex-direction:column;gap:8px;z-index:6}
+.toast .acts{grid-column:2/4;display:flex;gap:6px;margin-top:6px}
+.toast .ti{position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:0 0 10px 10px;background:var(--n6);overflow:hidden}
+.toast .ti i{display:block;height:100%;width:62%;background:var(--n8)}
+.toast{position:relative}
+.toast.er{border-color:rgba(240,85,90,.45)}
+.more{width:340px;height:28px;border-radius:8px;background:var(--n3);border:1px solid var(--n6);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;color:var(--n10)}
+/* notification list rows: 44 px */
+.nr{display:grid;grid-template-columns:18px 1fr auto;gap:2px 10px;height:44px;padding:5px 10px;margin:0 6px;border-radius:6px;align-content:center}
+.nr:hover{background:var(--n5)}
+.nr .t{color:var(--n11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nr.un .t{color:var(--n12);font-weight:500}
+.nr .s{grid-column:2;color:var(--n9);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr .tm{grid-row:1;grid-column:3;color:var(--n8);font-size:11px;display:flex;gap:5px;align-items:center}
+.nr.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+/* build */
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px}
+.pc{background:var(--n2);border:1px solid var(--n6);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.pc .h{display:flex;align-items:center;gap:6px;color:var(--n12);white-space:nowrap}
+.pc .h .badge{margin-left:auto}
+.pc .c{font:11.5px var(--mono);color:var(--n10)}
+.pc.run{border-color:var(--f6)}
+.pc.q{opacity:.6}
+.kv{display:flex;gap:18px;padding:0 14px 10px;font-size:12px;color:var(--n9)}.kv b{color:var(--n12);font-weight:500;font-family:var(--mono)}
+.pr{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:8px;height:40px;padding:0 10px;margin:0 6px;border-radius:6px}
+.pr .n{color:var(--n12)}.pr .sub{color:var(--n9);font-size:11.5px}
+.pr.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.pr:hover{background:var(--n4)}
+.fm .r{grid-template-columns:150px minmax(0,1fr)}
+.chips{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden}
+.path{font-family:var(--mono);font-size:12px}.path .p{color:var(--n9)}
+.bar2{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:1px}
+.bar2 i{display:block}
+.lgd{display:flex;gap:14px;font-size:11.5px;color:var(--n10);margin-top:6px}.lgd span{display:flex;gap:5px;align-items:center}.lgd i{width:8px;height:8px;border-radius:2px;display:inline-block}
+
+/* v2 overrides */
+.sv{width:16px;height:16px;fill:currentColor;stroke:none;flex:none}
+.sv.e{color:var(--bad)}.sv.w{color:var(--warn)}.sv.n{color:var(--info)}
+.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
+.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+.lv.e,.lv.w,.lv.n{color:var(--n11)}.lv.d{color:var(--n8)}.lv{gap:5px}
+.code{font:11px var(--mono);padding:0 5px;border-radius:4px;background:#3d1618;color:#f7a3a6}.code.n{background:var(--n5);color:var(--n10)}
+.lr .cd{overflow:visible}
+.lr .x{background:var(--n5);color:var(--n10);border-radius:4px;min-width:0;height:16px;line-height:16px;padding:0 5px;margin-right:6px;font-size:10.5px}
+.chip .c{color:var(--n9)}.chip.on .c{color:var(--n11)}
+.snip .c{color:var(--bad)}
+.ih .t{white-space:nowrap;flex:none}.ih .s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib .btn{flex:none}
+.dimmed.clear{backdrop-filter:none;background:rgba(6,6,7,.45)}
+.mb{display:flex;flex-direction:column}.grp2{padding:12px 16px;border-top:1px solid var(--n5)}
+.est{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.est div{display:flex;flex-direction:column;gap:2px;min-width:0}.est .k{color:var(--n9);font-size:11.5px}.est b{color:var(--n12);font:500 13px var(--mono)}
+.toast{background:var(--n2);border:1px solid var(--n7);border-left:4px solid var(--acc,var(--n8));box-shadow:0 18px 48px rgba(0,0,0,.85);padding-left:10px}
+.toast.p{--acc:var(--frost)}.toast.w{--acc:var(--warn)}.toast.er{--acc:var(--bad);border-color:var(--n7);border-left-color:var(--bad)}
+.toast .t{font-weight:500}.toast .ti i{background:var(--acc,var(--n8))}
+.toast .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}.pc .c{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk .tbl td{max-width:none}
+.pr>div{min-width:0}.pr .n,.pr .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ih .ib{width:auto;display:flex;align-self:auto}
+.lgd{flex-wrap:wrap}
+
+/* v3 overrides */
+.sv{width:14px;height:14px;opacity:.88}
+.sv.o{color:var(--ok)}
+.sv.v2{width:16px;height:16px;opacity:1}
+.pop{overflow:hidden}
+.toast.n{--acc:var(--info)}.toast.ok{--acc:var(--ok)}.toast.bl{--acc:var(--warn)}
+.toast .prog{grid-column:2/4;margin-top:4px}.toast .prog i,.toast .prog.live i{background:var(--acc)}
+.toast .ti{border-radius:0}
+.toast .ibtn{width:20px;height:20px;margin-top:-2px}.toast>svg{margin-top:2px}.toast>svg.i{margin-top:1px}.toast .ti{left:0;right:0}
+.mx{display:grid;grid-template-columns:96px 340px 340px;gap:14px 16px;padding:16px;align-items:start}
+.mx .hd{font-size:11px;color:var(--n9);text-transform:uppercase;letter-spacing:.06em}
+.mx .rl{font-size:12px;color:var(--n10);padding-top:10px}
+.ph{display:flex;flex-wrap:wrap;gap:6px;padding:12px}
+.pc{flex:1 1 190px}
+.bl .lv{gap:5px}.bl .lv.e{color:#f7a3a6}.bl .lv.w{color:#f5dc8e}.bl .lv.n{color:var(--n10)}
+.bl .lr.er{background:rgba(240,85,90,.08)}.bl .lr.wn{background:rgba(242,201,76,.06)}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px}
+.cmp .cc{background:var(--n2);border:1px solid var(--n6);border-radius:8px;padding:10px 0;min-width:0}
+.cmp .cc>.hd{padding:0 14px 6px;font-size:11px;color:var(--n9)}
+.cmp .tw{padding:8px 14px 0}.cmp .toast{width:auto}
+
+/* v4 progress ring */
+.toast>svg.rg{width:22px;height:22px;margin:0 0 0 -2px;fill:none;stroke-width:2.6;transform:rotate(-90deg)}
+.rg .tk{stroke:var(--n6)}.rg .fl{stroke-linecap:butt}
+.rg .sg{stroke:var(--n7)}.rg .sg.d{stroke:var(--ok)}.rg .sg.f{stroke:var(--bad)}.rg .sg.c{stroke:var(--warn);animation:rgp 2.4s ease-in-out infinite}
+@keyframes rgp{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.rg .sg.c{animation:none}}
+.toast.er{border-left:4px solid var(--bad)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="i-err" viewBox="0 0 16 16"><mask id="mk-e"><rect width="16" height="16" fill="#fff"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" stroke="#000" stroke-width="1.3" stroke-linecap="round"/></mask><circle cx="8" cy="8" r="6.2" mask="url(#mk-e)"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><mask id="mk-w"><rect width="16" height="16" fill="#fff"/><path d="M8 6.2v3.2" stroke="#000" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".85" fill="#000"/></mask><path mask="url(#mk-w)" d="M8 2.1c.4 0 .75.2.95.55l5.1 9.1c.4.75-.1 1.65-.95 1.65H2.9c-.85 0-1.35-.9-.95-1.65l5.1-9.1c.2-.35.55-.55.95-.55z"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><mask id="mk-i"><rect width="16" height="16" fill="#fff"/><path d="M8 7.4v3.6" stroke="#000" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="5.3" r=".85" fill="#000"/></mask><circle cx="8" cy="8" r="6.2" mask="url(#mk-i)"/></symbol>
+<symbol id="i-okf" viewBox="0 0 16 16"><mask id="mk-o"><rect width="16" height="16" fill="#fff"/><path d="M5.4 8.2l1.8 1.8 3.4-3.6" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><circle cx="8" cy="8" r="6.2" mask="url(#mk-o)"/></symbol>
+<symbol id="i-cancel" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><rect x="5.6" y="5.6" width="4.8" height="4.8" rx="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-err2" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM5.2 6.3l1.1-1.1L8 6.9l1.7-1.7 1.1 1.1L9.1 8l1.7 1.7-1.1 1.1L8 9.1l-1.7 1.7-1.1-1.1L6.9 8z"/></symbol>
+<symbol id="i-warn2" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.6c.4 0 .8.2 1 .6l5.6 9.9c.4.7-.1 1.6-1 1.6H2.4c-.9 0-1.4-.9-1-1.6L7 2.2c.2-.4.6-.6 1-.6zM7.1 5.6v4.1h1.8V5.6zM8 10.8a1 1 0 100 2 1 1 0 000-2z"/></symbol>
+<symbol id="i-info2" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM7.1 7h1.8v4.9H7.1zM8 3.9a1 1 0 100 2 1 1 0 000-2z"/></symbol>
+<symbol id="i-err1" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></symbol>
+<symbol id="i-warn1" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2z"/><path d="M8 6.5v3M8 11.3v.2"/></symbol>
+<symbol id="i-info1" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 5v.2"/></symbol>
+<symbol id="i-dbg" viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="8" rx="3"/><path d="M8 5V3M3 8h2M11 8h2M3.5 12l1.8-1M12.5 12l-1.8-1"/></symbol>
+<symbol id="i-find" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 011-1h6.5"/></symbol>
+<symbol id="i-exp" viewBox="0 0 16 16"><path d="M8 2.5v6.8M5.3 6.6L8 9.3l2.7-2.7M2.8 9.8v2.9c0 .5.4.9.9.9h8.6c.5 0 .9-.4.9-.9V9.8"/></symbol>
+<symbol id="i-tail" viewBox="0 0 16 16"><path d="M4.8 2.8L8 6l3.2-3.2M4.8 7L8 10.2 11.2 7M3.2 13.6h9.6"/></symbol>
+<symbol id="i-dup" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="4" rx="1"/><rect x="3" y="9" width="10" height="4" rx="1"/></symbol>
+<symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+<symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 018 0V11l1 1.5H3zM6.5 14h3"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></symbol>
+<symbol id="i-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.3-3.6"/></symbol>
+<symbol id="i-box" viewBox="0 0 16 16"><path d="M2.5 5L8 2.5 13.5 5v6L8 13.5 2.5 11zM2.5 5L8 7.5 13.5 5M8 7.5v6"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2"/></symbol>
+<symbol id="i-sh" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 000 11z" fill="currentColor"/></symbol>
+<symbol id="i-imp" viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 10v3h10v-3"/></symbol>
+<symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V4M4.5 7.5L8 4l3.5 3.5M3 2.5h10"/></symbol>
+<symbol id="i-key" viewBox="0 0 16 16"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.7 8.3L13 3M11 5l1.5 1.5"/></symbol>
+<symbol id="i-fold" viewBox="0 0 16 16"><path d="M2.5 4.5a1 1 0 011-1h3l1.5 1.5h4.5a1 1 0 011 1v6a1 1 0 01-1 1h-9a1 1 0 01-1-1z"/></symbol>
+<symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="i-log" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6"/></symbol>
+<symbol id="i-hammer" viewBox="0 0 16 16"><path d="M9 3.5l3.5 3.5-1.5 1.5L7.5 5zM8.3 6.2L3 11.5 4.5 13l5.3-5.3"/></symbol>
+<symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 16 16"><path d="M12.5 10A5 5 0 016 3.5a5 5 0 106.5 6.5z"/></symbol>
+</svg>
+
+<h1>Editor Ops · Log, Notifications, Build v3</h1>
+<p class="lead">Three tools that report on work the editor does in the background: the log viewer (panel and full tab), notifications (batched toasts and a history list behind the bell), and the build and cook tab. All three feed the status footer through fixed-width slots, so a running build or a burst of warnings never shifts the footer. Rows show real codes from <code>diagnostic-codes.json</code> (ASL) and planned domains (STO, IMP, SER, EDT).</p>
+
+<div class="note"><b>S · Severity icon</b>: owner pick is v3 (solid, 14 px, thin glyph, 88 %), used everywhere in this file.</div>
+
+<!-- ================= A ================= -->
+<h2>A · Log viewer, full tab</h2>
+<div class="win">
+ <div class="bar"><b style="color:var(--ember);letter-spacing:.2em;font-weight:400">HG</b><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Build</span><span>Help</span></div>
+  <div class="ctrlk"><svg class="i s"><use href="#i-find"/></svg>Search anywhere<kbd>Ctrl K</kbd></div>
+  <div class="play"><span class="on"><svg class="i"><use href="#i-play"/></svg></span></div></div>
+ <div class="tabs"><span class="tab">Forest_Crossing</span><span class="tab">M_Bark</span><span class="tab on"><svg class="i s"><use href="#i-log"/></svg>Log</span></div>
+ <div class="body" style="height:640px">
+  <div class="isl col" style="width:230px;gap:0">
+   <div class="ih"><span class="t">Channels</span><span class="ib"><span class="ibtn" title="Show all"><svg class="i s"><use href="#i-dup"/></svg></span></span></div>
+   <div style="padding:6px 0">
+    <div class="tr"><span class="cb mix"></span>All channels<span class="m">1,412</span></div>
+    <div class="tr l2"><svg class="i s dim"><use href="#i-down"/></svg><span class="cb on"></span>Render<span class="m">388</span></div>
+    <div class="tr l3"><span class="cb on"></span>Graph<span class="m">142</span></div>
+    <div class="tr l3"><span class="cb on"></span>Pipeline<span class="m">201</span></div>
+    <div class="tr l3"><span class="cb on"></span>Vulkan<span class="m">45</span></div>
+    <div class="tr l2"><svg class="i s dim"><use href="#i-down"/></svg><span class="cb on"></span>Accel<span class="m">96</span></div>
+    <div class="tr l3"><span class="cb on"></span>ASL<span class="m">74</span></div>
+    <div class="tr l3"><span class="cb on"></span>Cache<span class="m">22</span></div>
+    <div class="tr l2"><svg class="i s dim"><use href="#i-chev"/></svg><span class="cb on"></span>Storage<span class="m">310</span></div>
+    <div class="tr l2"><svg class="i s dim"><use href="#i-chev"/></svg><span class="cb on"></span>Import<span class="m">204</span></div>
+    <div class="tr l2"><svg class="i s dim"><use href="#i-chev"/></svg><span class="cb"></span><span class="dim">Scheduler</span><span class="m">377</span></div>
+    <div class="tr l2"><svg class="i s dim"><use href="#i-chev"/></svg><span class="cb on"></span>Editor<span class="m">37</span></div>
+    <div class="grp" style="margin-top:8px">Session</div>
+    <div style="padding:0 12px"><div class="f sm"><svg class="i s dim"><use href="#i-clock"/></svg>Current · since 14:02<svg class="i s caret"><use href="#i-down"/></svg></div>
+     <div class="dim" style="font-size:11.5px;margin-top:6px">Previous: 11:40 (crashed), 09:15, yesterday 22:31. Read from <span class="mono">Saved/Logs</span>.</div></div>
+   </div>
+  </div>
+  <div class="isl col" style="flex:1;gap:0">
+   <div class="tb" style="border-bottom:1px solid var(--n5);gap:6px;padding:6px 8px">
+    <span class="chip on"><svg class="sv e"><use href="#i-err"/></svg>Error <span class="c">3</span></span>
+    <span class="chip on"><svg class="sv w"><use href="#i-warn"/></svg>Warn <span class="c">41</span></span>
+    <span class="chip on"><svg class="sv n"><use href="#i-info"/></svg>Info <span class="c">1,031</span></span>
+    <span class="chip"><svg class="i s"><use href="#i-dbg"/></svg>Debug <span class="c">337</span></span>
+    <div class="srch focus" style="flex:1;margin-left:6px"><svg class="i s dim"><use href="#i-find"/></svg><span class="tok">level:warn+</span><span class="tok">cat:Render</span>pipeline<span class="cur"></span><span class="dim" style="margin-left:auto;font-size:11.5px">44 of 1,412</span></div>
+    <span class="sep"></span>
+    <span class="ibtn on" title="Collapse duplicates (on)"><svg class="i"><use href="#i-dup"/></svg></span>
+    <span class="ibtn" title="Follow tail: keep the view on the newest line (off: scrolled up, End to resume)"><svg class="i"><use href="#i-tail"/></svg></span>
+    <span class="ibtn" title="Copy selected"><svg class="i"><use href="#i-copy"/></svg></span>
+    <span class="ibtn" title="Export log to file… (.log, .json)"><svg class="i"><use href="#i-exp"/></svg></span>
+   </div>
+   <div class="lh"><span></span><span>Time</span><span>Level</span><span>Channel</span><span>Code</span><span>Message</span><span style="text-align:right">Source</span></div>
+   <div class="lg" style="flex:1;position:relative;padding-top:2px;overflow:hidden">
+    <div class="lr"><span></span><span class="tm">14:06:11.204</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span class="ct">Render.Pipeline</span><span class="cd"></span><span>Created graphics <mark>pipeline</mark> <span class="dim">forward/opaque</span> in 3.8 ms (cache miss)</span><span class="src">PipelineCache.cpp:212</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:11.231</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Pipeline</span><span class="cd"></span><span><span class="x" title="37 identical lines collapsed">×37</span><mark>Pipeline</mark> cache entry rejected: toolchain version 14 ≠ 15</span><span class="src">PipelineCache.cpp:388</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:12.010</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span class="ct">Render.Graph</span><span class="cd"></span><span>Compiled frame graph: 23 passes, 41 images, 2 aliased; <mark>pipeline</mark> barriers 58</span><span class="src">CompileFront.cpp:96</span></div>
+    <div class="lr er sel"><span class="ib"><svg class="i s" style="color:var(--n9)"><use href="#i-chev"/></svg></span><span class="tm">14:06:12.442</span><span class="lv e"><svg class="sv e"><use href="#i-err"/></svg>error</span><span class="ct">Render.Pipeline</span><span class="cd"><span class="code">ASL0031</span></span><span>called function 'sampleShadowPcf' is not declared<span class="fold">+3 lines</span></span><span class="src">shader/forward.asl:88</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:12.443</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Pipeline</span><span class="cd"><span class="code n">ASL0020</span></span><span>toggle 'useClusteredLights' overridden by project preset; <mark>pipeline</mark> variant reused</span><span class="src">shader/forward.asl:12</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:12.447</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span class="ct">Render.Pipeline</span><span class="cd"></span><span>Falling back to last good <mark>pipeline</mark> for M_Bark (forward/opaque)</span><span class="src">MaterialPipelines.cpp:57</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:13.902</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Vulkan</span><span class="cd"></span><span><span class="x">×4</span>Swapchain out of date during <mark>pipeline</mark> warmup; recreated</span><span class="src">Swapchain.cpp:144</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:14.118</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Graph</span><span class="cd"></span><span>Pass 'ssao' reads 'depthHalf' before any write in this frame; <mark>pipeline</mark> stalls 0.4 ms</span><span class="src">CompileFront.cpp:310</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:15.660</span><span class="lv e"><svg class="sv e"><use href="#i-err"/></svg>error</span><span class="ct">Render.Pipeline</span><span class="cd"><span class="code">ASL0042</span></span><span>expression is not a compile-time constant: 'cascadeCount * 2'</span><span class="src">shader/shadow.asl:31</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:16.004</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Pipeline</span><span class="cd"></span><span>Variant explosion: M_Foliage requests 312 <mark>pipeline</mark> variants (budget 128)</span><span class="src">VariantSet.cpp:77</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:17.371</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Graph</span><span class="cd"></span><span>Transient pool grew to 412 MiB (budget 384); <mark>pipeline</mark> of pass 'bloom' kept</span><span class="src">TransientPool.cpp:140</span></div>
+    <div class="lr"><span></span><span class="tm">14:06:18.020</span><span class="lv e"><svg class="sv e"><use href="#i-err"/></svg>error</span><span class="ct">Render.Pipeline</span><span class="cd"><span class="code">ASL0031</span></span><span>called function 'sampleShadowPcf' is not declared<span class="fold">+3 lines</span></span><span class="src">shader/shadow_vsm.asl:54</span></div>
+    <div class="pill"><svg class="i s"><use href="#i-tail"/></svg>212 new · 1 error<kbd>End</kbd></div>
+   </div>
+   <div class="det">
+    <span class="k">Code</span><span class="v"><span class="link">ASL0031 unknown-function</span> <span class="dim">· called function is not declared</span></span>
+    <span class="k">Location</span><span class="v"><span class="link">shader/forward.asl:88:14</span> <span class="dim">→ asset M_Bark</span></span>
+    <span class="k">Channel · thread</span><span class="v">Render.Pipeline · Worker 3 · frame 18 204</span>
+    <span class="k">Fix</span><span class="v"><span class="dim">maybe:</span> <span class="link">include "shadow/pcf.asl"</span> <span class="dim">(needs confirm)</span></span>
+    <div class="snip">  --&gt; shader/forward.asl:88:14
+88 |     float s = <span class="c">sampleShadowPcf</span>(shadowMap, lightPos);
+   |               <span class="c">^^^^^^^^^^^^^^^</span> not declared in this module
+   = note: 'sampleShadowPcf' is declared in shadow/pcf.asl, which is not included</div>
+   </div>
+  </div>
+ </div>
+ <div class="status"><span class="sl w1"><svg class="i s"><use href="#i-ok"/></svg>Ready</span><span class="sl w2"></span>
+  <span class="r"><span class="sl w3"><span class="ct"><svg class="sv e"><use href="#i-err"/></svg>3</span><span class="ct"><svg class="sv w"><use href="#i-warn"/></svg>41</span><span>log</span></span><span class="bell"><svg class="i s"><use href="#i-bell"/></svg><span class="n">2</span></span></span></div>
+</div>
+<div class="note"><b>Rows</b> are 22 px with fixed columns: time (ms), level icon + word, channel, diagnostic code (empty for plain log lines), message, source. The source link opens a C++ file in the IDE, or an <code>.asl</code> span in the shader's own document tab. Multi-line entries show their first line and a "+3 lines" marker; the full text and the rendered diagnostic (rustc-style snippet, notes, fix) live in the <b>details strip</b>, which is fixed-height and scrolls inside, so selecting never moves rows. <b>Search</b> takes the same tokens as Ctrl K (<code>level:</code> <code>cat:</code> <code>code:</code> <code>src:</code> <code>since:</code>) with inline completion; free text highlights. <b>Collapse duplicates</b> merges identical consecutive messages into one row with a ×N count (time = first). <b>Follow tail</b> is on by default; scrolling up turns it off and the pill counts new rows, naming errors separately.</div>
+<div class="call"><b>Claude's call</b> Level chips are toggles with counts, not segments: levels are a set, not exclusive choices. <code>level:warn+</code> means "warn and above"; the chips and the token stay in sync.</div>
+<div class="call"><b>Claude's call</b> Errors get a faint red row tint in addition to icon and word, so they stay findable when you scroll fast through info spam. Selection still wins (frost fill and bar).</div>
+<div class="call"><b>Claude's call</b> The engine logger has no channel field today (<code>Logger::log(level, msg)</code>). The tree assumes a dotted channel per call site, matching diagnostic domains where they exist. Previous sessions read the rotated log files, so a crashed run can be checked after restart.</div>
+
+<h2>A2 · Log viewer, docked panel</h2>
+<div class="win" style="min-width:0;max-width:900px">
+ <div class="isl" style="margin:8px">
+  <div class="ih"><svg class="i s"><use href="#i-log"/></svg><span class="t">Log</span><span class="s">current session</span>
+   <span class="chip on" style="margin-left:12px"><svg class="sv e"><use href="#i-err"/></svg><span class="c">3</span></span>
+   <span class="chip on"><svg class="sv w"><use href="#i-warn"/></svg><span class="c">41</span></span>
+   <span class="chip"><svg class="sv n"><use href="#i-info"/></svg><span class="c">1,031</span></span>
+   <div class="srch" style="height:24px;width:240px;margin-left:8px"><svg class="i s dim"><use href="#i-find"/></svg><span class="q">Filter  level: cat: code:</span></div>
+   <span class="ib"><span class="ibtn on" title="Follow tail (on)"><svg class="i s"><use href="#i-tail"/></svg></span><span class="ibtn" title="Open as tab"><svg class="i s"><use href="#i-up"/></svg></span></span></div>
+  <div class="lg" style="padding:2px 0 6px">
+   <div class="lr" style="grid-template-columns:20px 58px 66px 110px minmax(0,1fr)"><span></span><span class="tm">14:06:16</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Pipeline</span><span>Variant explosion: M_Foliage requests 312 pipeline variants (budget 128)</span></div>
+   <div class="lr" style="grid-template-columns:20px 58px 66px 110px minmax(0,1fr)"><span></span><span class="tm">14:06:17</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span class="ct">Render.Graph</span><span>Transient pool grew to 412 MiB (budget 384)</span></div>
+   <div class="lr er" style="grid-template-columns:20px 58px 66px 110px minmax(0,1fr)"><span></span><span class="tm">14:06:18</span><span class="lv e"><svg class="sv e"><use href="#i-err"/></svg>error</span><span class="ct">Render.Pipeline</span><span><span class="cd"><span class="code">ASL0031</span></span> called function 'sampleShadowPcf' is not declared <span class="fold">+3</span></span></div>
+   <div class="lr" style="grid-template-columns:20px 58px 66px 110px minmax(0,1fr)"><span></span><span class="tm">14:06:19</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span class="ct">Storage</span><span>Committed 3 packages (crash-safe replace) in 41 ms</span></div>
+  </div>
+ </div>
+</div>
+<div class="note"><b>Panel</b>: same rows, columns drop code and source (code moves in front of the message; source shows in the tooltip and details). No channel tree; <code>cat:</code> in the filter does that job. One button promotes it to the full tab with the same filter.</div>
+
+<!-- ================= B ================= -->
+<h2>B1 · Toast matrix: every type, in progress and done</h2>
+<div class="isl" style="max-width:1440px"><div class="mx">
+<span></span><span class="hd">In progress</span><span class="hd">Done</span>
+<span class="rl">Info</span><div class="toast n"><svg class="rg" viewBox="0 0 20 20"><circle class="tk" cx="10" cy="10" r="8"/><circle class="fl" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="58 100" style="stroke:var(--info)"/></svg><span class="t">Compiling shaders · 58 %</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">612 of 1,048 variants · about 40 s left</span></div>
+<div class="toast n"><svg class="sv n"><use href="#i-info"/></svg><span class="t">Compiled 1,048 shader variants</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">2 failed, last good kept</span><div class="acts"><span class="btn sm">Open log</span></div><div class="ti"><i></i></div></div>
+<span class="rl">Warning</span><div class="toast w"><svg class="rg" viewBox="0 0 20 20"><circle class="tk" cx="10" cy="10" r="8"/><circle class="fl" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="58 100" style="stroke:var(--warn)"/></svg><span class="t">Importing Forest_Kit · 14 of 24</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">2 warnings so far</span></div>
+<div class="toast w"><svg class="sv w"><use href="#i-warn"/></svg><span class="t">Imported 24 assets <span class="badge warn">2 warnings</span></span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">Forest_Kit.fbx and 3 more files</span><div class="acts"><span class="btn sm">Show in browser</span><span class="btn ghost sm">Log</span></div><div class="ti"><i></i></div></div>
+<span class="rl">Error</span><div class="toast er"><svg class="rg" viewBox="0 0 20 20"><circle class="sg d" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="17.00 100" stroke-dashoffset="-1.50"/><circle class="sg d" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="17.00 100" stroke-dashoffset="-21.50"/><circle class="sg f" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="17.00 100" stroke-dashoffset="-41.50"/><circle class="sg c" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="17.00 100" stroke-dashoffset="-61.50"/><circle class="sg p" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="17.00 100" stroke-dashoffset="-81.50"/></svg><span class="t">Cooking assets · step 4 of 5</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">Step 3 failed (2 errors) · cook continues</span></div>
+<div class="toast er"><svg class="sv e"><use href="#i-err"/></svg><span class="t">Build failed · cook assets</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">3 errors in M_Bark, SM_Root · stays until closed</span><div class="acts"><span class="btn sm">Open build</span><span class="btn ghost sm">Copy errors</span></div></div>
+<span class="rl">Success</span><div class="toast ok"><svg class="rg" viewBox="0 0 20 20"><circle class="tk" cx="10" cy="10" r="8"/><circle class="fl" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="66 100" style="stroke:var(--ok)"/></svg><span class="t">Saving 6 assets · 4 of 6</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">Forest_Crossing, M_Bark …</span></div>
+<div class="toast ok"><svg class="sv o"><use href="#i-okf"/></svg><span class="t">Saved 6 assets</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">Forest_Crossing, M_Bark, 4 more</span><div class="ti"><i></i></div></div>
+<span class="rl">Blocked</span><div class="toast bl"><svg class="rg" viewBox="0 0 20 20"><circle class="sg d" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="22.00 100" stroke-dashoffset="-1.50"/><circle class="sg d" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="22.00 100" stroke-dashoffset="-26.50"/><circle class="sg d" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="22.00 100" stroke-dashoffset="-51.50"/><circle class="sg c" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="22.00 100" stroke-dashoffset="-76.50"/></svg><span class="t">Stopped at 3 of 4 reimports</span><span class="ibtn"><svg class="i s"><use href="#i-x"/></svg></span><span class="s">Waiting for the import dialog of Spruce.fbx</span><div class="acts"><span class="btn sm">Open dialog</span><span class="btn ghost sm">Skip file</span></div></div><span></span>
+</div></div>
+<div class="note"><b>Accent</b> = type: frost info, yellow warning, red error, green success, yellow also for blocked. In progress toasts show a progress ring in the icon slot (v4, see below) instead of a bar, no timer, and close only hides them (work continues in the footer). Done toasts add actions; info, warning and success carry the 6 s timer line, errors stay. <b>Blocked</b> is a warning-style progress toast: the bar stops at 3 of 4 (no moving highlight), the subline names what it waits for, and the action opens the blocking dialog. A progress toast whose work has already produced problems takes the accent of the worst problem so far (warning: yellow, error: red) instead of frost.</div>
+
+<div class="note"><b>Progress ring (v4)</b>: 22 px. Stepped work = one segment per step: done green, failed red, current slowly pulsing in warning yellow, pending neutral. Timed or counted work = smooth ring filling clockwise in the accent colour. Always paired with a text count or percent in the title or subline.</div>
+
+<h2>B1b · Toast stack in context and history (B2)</h2>
+<div class="win" style="height:560px">
+ <div class="body" style="height:532px">
+  <div class="isl" style="width:230px"><div class="ih"><span class="t">Hierarchy</span></div></div>
+  <div class="isl vp" style="flex:1">
+   <div class="tst">
+    <div class="more"><svg class="i s"><use href="#i-bell"/></svg>2 more, quiet<span class="link" style="margin-left:auto">Show</span></div>
+    <div class="toast p"><svg class="i" style="color:var(--frost)"><use href="#i-sh"/></svg><span class="t">Compiling shaders · 612 of 1,048</span><span class="ibtn" style="width:20px;height:20px" title="Hide (keeps running in footer)"><svg class="i s"><use href="#i-x"/></svg></span>
+     <span class="s">M_Foliage variants · about 40 s left</span><div class="prog live" style="grid-column:2/4;margin-top:4px"><i style="width:58%"></i></div></div>
+    <div class="toast w"><svg class="sv w"><use href="#i-warn"/></svg><span class="t">Imported 24 assets <span class="badge warn">2 warnings</span></span><span class="ibtn" style="width:20px;height:20px"><svg class="i s"><use href="#i-x"/></svg></span>
+     <span class="s">Forest_Kit.fbx and 3 more files</span><div class="acts"><span class="btn sm">Show in browser</span><span class="btn ghost sm">Log</span></div><div class="ti"><i></i></div></div>
+    <div class="toast er"><svg class="sv e"><use href="#i-err"/></svg><span class="t">Build failed · cook assets</span><span class="ibtn" style="width:20px;height:20px"><svg class="i s"><use href="#i-x"/></svg></span>
+     <span class="s">3 errors in M_Bark, SM_Root · stays until closed</span><div class="acts"><span class="btn sm">Open build</span><span class="btn ghost sm">Copy errors</span></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="status"><span class="sl w1"><svg class="i s"><use href="#i-sh"/></svg>Shaders 612/1,048<span class="prog"><i style="width:58%"></i></span></span><span class="sl w2"></span>
+  <span class="r"><span class="sl w3"><span class="ct"><svg class="sv e"><use href="#i-err"/></svg>3</span><span class="ct"><svg class="sv w"><use href="#i-warn"/></svg>41</span><span>log</span></span><span class="bell sl hov" style="padding:0 6px"><svg class="i s"><use href="#i-bell"/></svg><span class="n">2</span></span></span></div>
+</div>
+<div class="note" style="margin:6px 0 10px"><b>B2 · History popup</b> from the bell, in its own cell so it never sits on the toast stack.</div>
+<div class="win" style="height:560px">
+ <div class="body" style="height:532px">
+  <div class="isl" style="width:230px"><div class="ih"><span class="t">Hierarchy</span></div></div>
+  <div class="isl vp" style="flex:1">
+   <div class="pop" style="left:auto;right:12px;top:auto;bottom:10px;width:400px">
+    <div class="ih" style="border-bottom:1px solid var(--n6)"><span class="t">Notifications</span><span class="s">2 unread</span>
+     <span class="ib"><span class="ibtn" title="Quiet: errors only"><svg class="i s"><use href="#i-moon"/></svg></span><span class="btn ghost sm">Clear all</span></span></div>
+    <div style="padding:8px 10px"><div class="seg"><span class="on">All 9</span><span>Errors 1</span><span>Builds 2</span><span>Imports 3</span><span>Shaders 3</span></div></div>
+    <div class="grp" style="padding-top:2px">Today</div>
+    <div class="nr un sel"><svg class="sv e"><use href="#i-err"/></svg><span class="t">Build failed · Windows Development</span><span class="tm"><span class="dot info" title="unread"></span>14:21</span><span class="s">Cook assets · 3 errors in 2 assets · Open build</span></div>
+    <div class="nr un"><svg class="sv w"><use href="#i-warn"/></svg><span class="t">Imported 24 assets with 2 warnings</span><span class="tm"><span class="dot info" title="unread"></span>14:12</span><span class="s">Forest_Kit.fbx · LOD 3 missing on 2 meshes</span></div>
+    <div class="nr"><svg class="i" style="color:var(--n10)"><use href="#i-sh"/></svg><span class="t">Compiled 1,048 shader variants</span><span class="tm">14:07</span><span class="s">2 failed (ASL0031, ASL0042) · last good kept</span></div>
+    <div class="nr"><svg class="i" style="color:var(--n10)"><use href="#i-ok"/></svg><span class="t">Saved 6 assets</span><span class="tm">14:03</span><span class="s">Forest_Crossing, M_Bark, 4 more</span></div>
+    <div class="nr"><svg class="i" style="color:var(--n10)"><use href="#i-imp"/></svg><span class="t">3 source files changed on disk</span><span class="tm">13:58</span><span class="s">Reimported · T_Moss, T_Bark_N, SM_Root</span></div>
+    <div class="mf"><span class="l">History keeps 200 entries per project</span><span class="btn ghost sm">Settings</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="status"><span class="sl w1"><svg class="i s"><use href="#i-sh"/></svg>Shaders 612/1,048<span class="prog"><i style="width:58%"></i></span></span><span class="sl w2"></span>
+  <span class="r"><span class="sl w3"><span class="ct"><svg class="sv e"><use href="#i-err"/></svg>3</span><span class="ct"><svg class="sv w"><use href="#i-warn"/></svg>41</span><span>log</span></span><span class="bell sl hov" style="padding:0 6px"><svg class="i s"><use href="#i-bell"/></svg><span class="n">2</span></span></span></div>
+</div>
+<div class="note"><b>Toast anatomy</b>: kind icon, title with a count, one subline, at most two actions, close. Info and success auto-dismiss after 6 s (the thin timer line; hovering pauses it). <b>Errors stay</b> until closed. Progress toasts have no timer; closing hides them, the work keeps running in the footer. <b>Stack</b>: at most 3 visible, newest at the bottom next to the footer; the rest collapse into one "N more" bar. <b>Batching</b>: events of the same kind within 2 s merge into one toast whose count rises ("Imported 24 assets"), never one toast per asset. Toasts never take keyboard focus; <kbd>Ctrl Shift N</kbd> focuses the newest one. <b>History</b> opens from the bell in the footer: rows 44 px, unread rows bold with a dot (tooltip "unread"), filter segment, Clear all. Enter on a row runs its main action.</div>
+<div class="call"><b>Claude's call</b> Quiet mode (moon) is "errors only", as in VS Code's Do Not Disturb: everything still lands in the history and the footer counts.</div>
+<div class="call"><b>Claude's call</b> A toast never opens for something the user is already looking at: when the Build tab is visible, a finished build updates the tab only and adds a history row.</div>
+
+<!-- ================= C ================= -->
+<h2>C0 · Build and cook: profiles and form (no dialog)</h2>
+<div class="win" style="position:relative">
+ <div class="tabs" style="margin-top:8px"><span class="tab">Forest_Crossing</span><span class="tab on"><svg class="i s"><use href="#i-hammer"/></svg>Build</span><span class="tab">Log</span></div>
+ <div class="body" style="height:610px">
+  <div class="isl" style="width:260px">
+   <div class="ih"><span class="t">Build profiles</span><span class="ib"><span class="ibtn" title="New profile">+</span></span></div>
+   <div style="padding:6px 0">
+    <div class="pr sel"><svg class="i"><use href="#i-box"/></svg><div><div class="n">Windows · Development</div><div class="sub">Client · incremental · 14:21</div></div><span class="badge bad">failed</span></div>
+    <div class="pr"><svg class="i"><use href="#i-box"/></svg><div><div class="n">Windows · Shipping</div><div class="sub">Client · signed · yesterday 18:02</div></div><span class="badge ok">ok</span></div>
+    <div class="pr"><svg class="i"><use href="#i-cpu"/></svg><div><div class="n">Linux · Server</div><div class="sub">Server role · no shaders</div></div><span class="badge">never</span></div>
+    <div class="pr"><svg class="i"><use href="#i-box"/></svg><div><div class="n">Patch · data only</div><div class="sub">Shipping · changed cells only</div></div><span class="badge ok">ok</span></div>
+    <div class="grp">Stored in</div><div class="dim mono" style="padding:0 14px">Project/Build/Profiles/*.hgprofile</div>
+   </div>
+  </div>
+  <div class="isl fm" style="flex:1;overflow:auto">
+   <div class="ih"><span class="t">Windows · Development</span><span class="s">changed, not saved</span>
+    <span class="ib" style="gap:8px"><span class="btn sm">Save profile</span><span class="btn pri"><svg class="i s"><use href="#i-hammer"/></svg>Build…</span></span></div>
+   <div class="sec"><div class="sh"><svg class="i s chev"><use href="#i-down"/></svg>Target</div>
+    <div class="r"><label>Platform</label><div class="seg"><span class="on">Windows x64</span><span>Linux x64</span></div></div>
+    <div class="r"><label>Role</label><div class="seg"><span class="on">Client</span><span>Server</span><span>Worker</span></div></div>
+    <div class="r"><label class="mod">Configuration</label><div class="seg"><span>Debug</span><span class="on">Development</span><span>Shipping</span></div></div>
+    <div class="r"><label>Game modules</label><div class="f dis" title="Development links game modules as DLLs, Shipping links them statically">DLL (set by configuration)</div></div>
+   </div>
+   <div class="sec"><div class="sh"><svg class="i s chev"><use href="#i-down"/></svg>Content<span class="cnt">7 maps · 1,906 assets</span></div>
+    <div class="r"><label>Maps</label><div class="chips"><span class="chip on">Forest_Crossing</span><span class="chip on">Harbor_Day</span><span class="chip on">MainMenu</span><span class="chip">+4</span><span class="btn ghost sm">Edit…</span></div></div>
+    <div class="r"><label>Packages</label><div class="seg"><span class="on">One per cell</span><span>Per map</span><span>Single package</span></div></div>
+    <div class="r"><label>Compression</label><div class="inline"><div class="f" style="width:150px">LZ4HC<svg class="i s caret"><use href="#i-down"/></svg></div><div class="f num" style="width:90px">9<span class="u">level</span></div></div></div>
+    <div class="r"><label class="mod">Cook</label><div class="seg"><span class="on">Incremental (by hash)</span><span>Full recook</span></div></div>
+    <div class="r"><label>Shader formats</label><div class="inline"><span class="cb on"></span>SPIR-V 1.6 · Vulkan 1.3<span class="cb" style="margin-left:14px"></span><span class="dim">Strip debug info</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><svg class="i s chev"><use href="#i-down"/></svg>Output and signing</div>
+    <div class="r"><label>Output folder</label><div class="f path"><svg class="i s dim"><use href="#i-fold"/></svg><span class="p">Project/Build/</span>Win64-Development<svg class="i s" style="margin-left:auto;color:var(--ok)" title="exists"><use href="#i-ok"/></svg></div></div>
+    <div class="r"><label>Sign with</label><div class="inline"><div class="f" style="flex:1"><svg class="i s dim"><use href="#i-key"/></svg>Local certificate · dev-2026<svg class="i s caret"><use href="#i-down"/></svg></div><span class="badge warn">warn only</span></div></div>
+    <div class="r"><label>Upload symbols</label><div class="inline"><span class="tog"></span><span class="dim">Off for Development</span></div></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="note" style="margin:6px 0 10px">The form as the user sees it before pressing Build…, for reading what the confirm dialog (C) sits on.</div>
+
+<h2>C · Build confirm dialog over the form</h2>
+<div class="win" style="position:relative">
+ <div class="tabs" style="margin-top:8px"><span class="tab">Forest_Crossing</span><span class="tab on"><svg class="i s"><use href="#i-hammer"/></svg>Build</span><span class="tab">Log</span></div>
+ <div class="body" style="height:610px">
+  <div class="isl" style="width:260px">
+   <div class="ih"><span class="t">Build profiles</span><span class="ib"><span class="ibtn" title="New profile">+</span></span></div>
+   <div style="padding:6px 0">
+    <div class="pr sel"><svg class="i"><use href="#i-box"/></svg><div><div class="n">Windows · Development</div><div class="sub">Client · incremental · 14:21</div></div><span class="badge bad">failed</span></div>
+    <div class="pr"><svg class="i"><use href="#i-box"/></svg><div><div class="n">Windows · Shipping</div><div class="sub">Client · signed · yesterday 18:02</div></div><span class="badge ok">ok</span></div>
+    <div class="pr"><svg class="i"><use href="#i-cpu"/></svg><div><div class="n">Linux · Server</div><div class="sub">Server role · no shaders</div></div><span class="badge">never</span></div>
+    <div class="pr"><svg class="i"><use href="#i-box"/></svg><div><div class="n">Patch · data only</div><div class="sub">Shipping · changed cells only</div></div><span class="badge ok">ok</span></div>
+    <div class="grp">Stored in</div><div class="dim mono" style="padding:0 14px">Project/Build/Profiles/*.hgprofile</div>
+   </div>
+  </div>
+  <div class="isl fm" style="flex:1;overflow:auto">
+   <div class="ih"><span class="t">Windows · Development</span><span class="s">changed, not saved</span>
+    <span class="ib" style="gap:8px"><span class="btn sm">Save profile</span><span class="btn pri"><svg class="i s"><use href="#i-hammer"/></svg>Build…</span></span></div>
+   <div class="sec"><div class="sh"><svg class="i s chev"><use href="#i-down"/></svg>Target</div>
+    <div class="r"><label>Platform</label><div class="seg"><span class="on">Windows x64</span><span>Linux x64</span></div></div>
+    <div class="r"><label>Role</label><div class="seg"><span class="on">Client</span><span>Server</span><span>Worker</span></div></div>
+    <div class="r"><label class="mod">Configuration</label><div class="seg"><span>Debug</span><span class="on">Development</span><span>Shipping</span></div></div>
+    <div class="r"><label>Game modules</label><div class="f dis" title="Development links game modules as DLLs, Shipping links them statically">DLL (set by configuration)</div></div>
+   </div>
+   <div class="sec"><div class="sh"><svg class="i s chev"><use href="#i-down"/></svg>Content<span class="cnt">7 maps · 1,906 assets</span></div>
+    <div class="r"><label>Maps</label><div class="chips"><span class="chip on">Forest_Crossing</span><span class="chip on">Harbor_Day</span><span class="chip on">MainMenu</span><span class="chip">+4</span><span class="btn ghost sm">Edit…</span></div></div>
+    <div class="r"><label>Packages</label><div class="seg"><span class="on">One per cell</span><span>Per map</span><span>Single package</span></div></div>
+    <div class="r"><label>Compression</label><div class="inline"><div class="f" style="width:150px">LZ4HC<svg class="i s caret"><use href="#i-down"/></svg></div><div class="f num" style="width:90px">9<span class="u">level</span></div></div></div>
+    <div class="r"><label class="mod">Cook</label><div class="seg"><span class="on">Incremental (by hash)</span><span>Full recook</span></div></div>
+    <div class="r"><label>Shader formats</label><div class="inline"><span class="cb on"></span>SPIR-V 1.6 · Vulkan 1.3<span class="cb" style="margin-left:14px"></span><span class="dim">Strip debug info</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><svg class="i s chev"><use href="#i-down"/></svg>Output and signing</div>
+    <div class="r"><label>Output folder</label><div class="f path"><svg class="i s dim"><use href="#i-fold"/></svg><span class="p">Project/Build/</span>Win64-Development<svg class="i s" style="margin-left:auto;color:var(--ok)" title="exists"><use href="#i-ok"/></svg></div></div>
+    <div class="r"><label>Sign with</label><div class="inline"><div class="f" style="flex:1"><svg class="i s dim"><use href="#i-key"/></svg>Local certificate · dev-2026<svg class="i s caret"><use href="#i-down"/></svg></div><span class="badge warn">warn only</span></div></div>
+    <div class="r"><label>Upload symbols</label><div class="inline"><span class="tog"></span><span class="dim">Off for Development</span></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="dimmed clear"></div>
+ <div class="modal" style="left:50%;top:140px;transform:translateX(-50%);width:580px">
+  <div class="mh"><div class="t">Build Windows · Development?</div><div class="s">Incremental cook, 7 maps, output Win64-Development</div></div>
+  <div class="mb">
+   <div class="grp2"><div class="notice warn"><svg class="sv w"><use href="#i-warn"/></svg><span>3 assets have unsaved changes (M_Bark, Forest_Crossing, SM_Root). The build reads saved files.</span></div></div>
+   <div class="grp2"><div class="est"><div><span class="k">Changed since last build</span><b>212 assets</b></div><div><span class="k">Estimate</span><b>~6 min</b></div><div><span class="k">Free disk</span><b>184 GiB</b></div></div></div>
+   <div class="grp2"><label class="inline"><span class="cb on"></span>Run in background, keep editing</label></div>
+  </div>
+  <div class="mf" style="justify-content:flex-end"><span class="btn">Cancel</span><span class="btn">Build without saving</span><span class="btn pri">Save and build</span></div>
+</div>
+ </div>
+</div>
+<div class="note"><b>Profiles</b> are project files (text, under version control), one per platform + role + configuration; rows 40 px, Enter selects. The form uses the settings section layout. Mutually exclusive choices (platform, role, configuration, package layout, cook mode) are segments. <b>Game modules</b> is read-only and says why (Q53.1: DLL in development, static in shipping). Signing follows Q53.2/Q53.3: a development build only warns on a bad signature. <b>Confirm dialog</b> appears only when something needs a decision (unsaved assets, full recook, low disk space); otherwise Build starts at once.</div>
+<div class="call"><b>Claude's call</b> Role (Client/Server/Worker) sits in the profile, because S58 builds one binary composed per role; a server profile hides shader formats.</div>
+
+<h2>C2a · Phase cards wrap by width</h2>
+<div class="isl" style="width:100%;margin-bottom:10px"><div class="ih"><span class="t">Windows · Development</span><span class="s">full width (1440 px window): one row</span></div><div class="ph">
+     <div class="pc"><div class="h"><svg class="i s" style="color:var(--ok)"><use href="#i-ok"/></svg><span class="nm">Compile code</span><span class="badge ok">done</span></div><div class="c">14 modules · 0:48</div><div class="prog"><i style="width:100%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-box"/></svg><span class="nm">Cook assets</span><span class="badge bad">2 errors</span></div><div class="c">1,412 / 1,906 · 6 workers</div><div class="prog live"><i style="width:74%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-sh"/></svg><span class="nm">Shaders</span><span class="badge info">running</span></div><div class="c">612 / 1,048 variants</div><div class="prog live"><i style="width:58%"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-box"/></svg><span class="nm">Package</span><span class="badge">queued</span></div><div class="c">38 cells</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-key"/></svg><span class="nm">Sign</span><span class="badge">queued</span></div><div class="c">exe + manifest</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-up"/></svg><span class="nm">Deploy</span><span class="badge">skipped</span></div><div class="c">no target set</div><div class="prog"><i style="width:0"></i></div></div>
+    </div></div>
+<div class="isl" style="width:620px;margin-bottom:10px"><div class="ih"><span class="t">Windows · Development</span><span class="s">narrow cell: wraps to two rows</span></div><div class="ph">
+     <div class="pc"><div class="h"><svg class="i s" style="color:var(--ok)"><use href="#i-ok"/></svg><span class="nm">Compile code</span><span class="badge ok">done</span></div><div class="c">14 modules · 0:48</div><div class="prog"><i style="width:100%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-box"/></svg><span class="nm">Cook assets</span><span class="badge bad">2 errors</span></div><div class="c">1,412 / 1,906 · 6 workers</div><div class="prog live"><i style="width:74%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-sh"/></svg><span class="nm">Shaders</span><span class="badge info">running</span></div><div class="c">612 / 1,048 variants</div><div class="prog live"><i style="width:58%"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-box"/></svg><span class="nm">Package</span><span class="badge">queued</span></div><div class="c">38 cells</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-key"/></svg><span class="nm">Sign</span><span class="badge">queued</span></div><div class="c">exe + manifest</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-up"/></svg><span class="nm">Deploy</span><span class="badge">skipped</span></div><div class="c">no target set</div><div class="prog"><i style="width:0"></i></div></div>
+    </div></div>
+<div class="isl" style="width:380px;margin-bottom:10px"><div class="ih"><span class="t">Windows · Development</span><span class="s">very narrow cell: wraps to three rows</span></div><div class="ph">
+     <div class="pc"><div class="h"><svg class="i s" style="color:var(--ok)"><use href="#i-ok"/></svg><span class="nm">Compile code</span><span class="badge ok">done</span></div><div class="c">14 modules · 0:48</div><div class="prog"><i style="width:100%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-box"/></svg><span class="nm">Cook assets</span><span class="badge bad">2 errors</span></div><div class="c">1,412 / 1,906 · 6 workers</div><div class="prog live"><i style="width:74%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-sh"/></svg><span class="nm">Shaders</span><span class="badge info">running</span></div><div class="c">612 / 1,048 variants</div><div class="prog live"><i style="width:58%"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-box"/></svg><span class="nm">Package</span><span class="badge">queued</span></div><div class="c">38 cells</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-key"/></svg><span class="nm">Sign</span><span class="badge">queued</span></div><div class="c">exe + manifest</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-up"/></svg><span class="nm">Deploy</span><span class="badge">skipped</span></div><div class="c">no target set</div><div class="prog"><i style="width:0"></i></div></div>
+    </div></div>
+<div class="note"><b>Phase cards</b> are flex items (basis 190 px, grow) in a wrapping row: one row on wide screens like v1, then 3 + 3, 2 + 2 + 2 as the width shrinks; no media query, no fixed grid.</div>
+
+<h2>C2 · Build status, live and result</h2>
+<div class="win dk">
+ <div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#i-hammer"/></svg>Build</span></div>
+ <div class="body" style="height:620px">
+  <div class="col" style="flex:1">
+   <div class="isl">
+    <div class="ih"><span class="t">Windows · Development</span><span class="s">started 14:18:02 · 3:24 elapsed · ~2:40 left</span><span class="ib"><span class="btn dng sm"><svg class="i s"><use href="#i-cancel"/></svg>Cancel build</span></span></div>
+    <div class="ph">
+     <div class="pc"><div class="h"><svg class="i s" style="color:var(--ok)"><use href="#i-ok"/></svg><span class="nm">Compile code</span><span class="badge ok">done</span></div><div class="c">14 modules · 0:48</div><div class="prog"><i style="width:100%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-box"/></svg><span class="nm">Cook assets</span><span class="badge bad">2 errors</span></div><div class="c">1,412 / 1,906 · 6 workers</div><div class="prog live"><i style="width:74%"></i></div></div>
+     <div class="pc run"><div class="h"><svg class="i s" style="color:var(--frost)"><use href="#i-sh"/></svg><span class="nm">Shaders</span><span class="badge info">running</span></div><div class="c">612 / 1,048 variants</div><div class="prog live"><i style="width:58%"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-box"/></svg><span class="nm">Package</span><span class="badge">queued</span></div><div class="c">38 cells</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-key"/></svg><span class="nm">Sign</span><span class="badge">queued</span></div><div class="c">exe + manifest</div><div class="prog"><i style="width:0"></i></div></div>
+     <div class="pc q"><div class="h"><svg class="i s"><use href="#i-up"/></svg><span class="nm">Deploy</span><span class="badge">skipped</span></div><div class="c">no target set</div><div class="prog"><i style="width:0"></i></div></div>
+    </div>
+    <div class="kv"><span>Cooked <b>1,412</b></span><span>Up to date (hash) <b>1,694</b></span><span>Warnings <b>17</b></span><span>Errors <b>2</b></span><span>Cache hits <b>88 %</b></span></div>
+   </div>
+   <div class="isl" style="flex:1">
+    <div class="ih"><span class="t">Problems</span><span class="s">2 errors · 17 warnings</span><span class="ib"><div class="seg in"><span class="on">Errors</span><span>Warnings</span><span>All</span></div></span></div>
+    <div style="padding:4px 0">
+     <div class="li sel" style="height:40px"><svg class="sv e"><use href="#i-err"/></svg><div class="st"><div class="n">M_Bark · <span class="code">ASL0031</span> called function 'sampleShadowPcf' is not declared</div><div class="sub">Cook assets · shader/forward.asl:88:14 · blocks 3 maps</div></div><span class="m">Open asset</span></div>
+     <div class="li" style="height:40px"><svg class="sv e"><use href="#i-err"/></svg><div class="st"><div class="n">SM_Root · <span class="code">IMP</span> source file missing: Art/Roots/root_03.fbx</div><div class="sub">Cook assets · Project/Content/Meshes/SM_Root · last cooked version would be stale</div></div><span class="m">Open asset</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="isl" style="width:520px;flex:none;display:flex;flex-direction:column">
+   <div class="ih"><svg class="i s"><use href="#i-log"/></svg><span class="t">Build log</span><span class="s">this build only</span><span class="ib"><span class="ibtn on" title="Follow tail"><svg class="i s"><use href="#i-tail"/></svg></span><span class="ibtn" title="Open full log"><svg class="i s"><use href="#i-up"/></svg></span></span></div>
+   <div class="lg bl" style="padding:2px 0">
+    <div class="lr" style="grid-template-columns:58px 66px minmax(0,1fr)"><span class="tm">14:21:20</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span>cook M_Moss → 2 runtime blobs, 1.4 MiB</span></div>
+    <div class="lr" style="grid-template-columns:58px 66px minmax(0,1fr)"><span class="tm">14:21:20</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span>cook T_Bark_N BC5 2048² 4 mips, cache hit</span></div>
+    <div class="lr er" style="grid-template-columns:58px 66px minmax(0,1fr)"><span class="tm">14:21:21</span><span class="lv e"><svg class="sv e"><use href="#i-err"/></svg>error</span><span>M_Bark: ASL0031 'sampleShadowPcf' not declared</span></div>
+    <div class="lr wn" style="grid-template-columns:58px 66px minmax(0,1fr)"><span class="tm">14:21:21</span><span class="lv w"><svg class="sv w"><use href="#i-warn"/></svg>warn</span><span><span class="x">×12</span>LOD 3 missing, generated by decimation</span></div>
+    <div class="lr" style="grid-template-columns:58px 66px minmax(0,1fr)"><span class="tm">14:21:22</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span>shader M_Foliage variant 611/1048 ok 9 ms</span></div>
+    <div class="lr" style="grid-template-columns:58px 66px minmax(0,1fr)"><span class="tm">14:21:22</span><span class="lv n"><svg class="sv n"><use href="#i-info"/></svg>info</span><span>shader M_Foliage variant 612/1048 ok 8 ms</span></div>
+   </div>
+   <div style="margin-top:auto;border-top:1px solid var(--n5);padding:12px 14px">
+    <div class="grp" style="padding:0 0 8px">Result of last good build · Windows Shipping, yesterday 18:02</div>
+    <table class="tbl"><tr><th>Artifact</th><th>Size</th><th>Δ previous</th></tr>
+     <tr><td>Forest.exe + 6 DLLs</td><td class="mono">84.2 MiB</td><td class="mono dim">+0.3</td></tr>
+     <tr><td>Packages (38 cells)</td><td class="mono">2.61 GiB</td><td class="mono" style="color:var(--warn)">+212 MiB ▲</td></tr>
+     <tr><td>Shader cache</td><td class="mono">146 MiB</td><td class="mono dim">−4</td></tr>
+     <tr><td>Symbols (uploaded)</td><td class="mono">1.02 GiB</td><td class="mono dim">not shipped</td></tr></table>
+    <div class="bar2" style="margin-top:10px"><i style="flex:261;background:var(--d2)"></i><i style="flex:15;background:var(--d3)"></i><i style="flex:8;background:var(--d1)"></i></div>
+    <div class="lgd"><span><i style="background:var(--d2)"></i>Packages</span><span><i style="background:var(--d3)"></i>Shader cache</span><span><i style="background:var(--d1)"></i>Executables</span><span class="link" style="margin-left:auto">Show in Explorer</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="note"><b>Phase pipeline</b>: six cards of equal width in a 3 by 2 grid, each with state word, counts and its own bar; cook and shaders run in parallel. Elapsed and ETA in the header (ETA from the last run of this profile). <b>Problems</b> lists errors as 40 px rows with code, asset and phase; Enter opens the asset in its editor (one action), the context menu offers "show in build log", "copy". A failed asset does not stop the cook; the build fails at the end of the phase with all errors listed, never only the first. <b>Build log</b> is the log viewer filtered to this build's run id. <b>Result</b>: artifact sizes with change against the previous run, a growth over 5 % is flagged with word and arrow.</div>
+<div class="call"><b>Claude's call</b> Cook keeps going after an asset fails and reports all failures at the end, because "opaque cook failure, fix, re-run, next failure" is the main complaint about Unreal cooks.</div>
+<div class="call"><b>Claude's call</b> The size bar uses data series colours <code>--d1..--d3</code>; ember there is a data colour, not an action.</div>
+
+<!-- ================= D ================= -->
+<h2>D · Status footer: slots</h2>
+<div class="win" style="min-width:0;max-width:1100px;padding:6px 0">
+ <div class="status" style="border:0"><span class="sl w1"><svg class="i s" style="color:var(--ok)"><use href="#i-ok"/></svg>Ready</span><span class="sl w2"></span><span class="r"><span class="sl w3"><span class="ct dim">0 errors</span><span class="ct dim">0 warn</span></span><span class="bell"><svg class="i s"><use href="#i-bell"/></svg></span></span></div>
+ <div class="status"><span class="sl w1"><svg class="i s" style="color:var(--frost)"><use href="#i-hammer"/></svg>Build · Cook 1,412/1,906<span class="prog"><i style="width:74%"></i></span></span><span class="sl w2 dim">~2:40 left</span><span class="r"><span class="sl w3"><span class="ct"><svg class="sv e"><use href="#i-err"/></svg>2</span><span class="ct"><svg class="sv w"><use href="#i-warn"/></svg>17</span><span>log</span></span><span class="bell"><svg class="i s"><use href="#i-bell"/></svg><span class="n">1</span></span></span></div>
+ <div class="status"><span class="sl w1"><svg class="i s" style="color:var(--frost)"><use href="#i-hammer"/></svg>2 tasks · Build 74 %<span class="prog"><i style="width:66%"></i></span></span><span class="sl w2 dim">+ Shaders 58 %</span><span class="r"><span class="sl w3"><span class="ct"><svg class="sv e"><use href="#i-err"/></svg>2</span><span class="ct"><svg class="sv w"><use href="#i-warn"/></svg>17</span><span>log</span></span><span class="bell"><svg class="i s"><use href="#i-bell"/></svg><span class="n">1</span></span></span></div>
+ <div class="status"><span class="sl w1 hov" style="padding:0 6px"><svg class="sv e"><use href="#i-err"/></svg>Build failed · 2 errors</span><span class="sl w2 dim">14:21</span><span class="r"><span class="sl w3"><span class="ct"><svg class="sv e"><use href="#i-err"/></svg>3</span><span class="ct"><svg class="sv w"><use href="#i-warn"/></svg>41</span><span>log</span></span><span class="bell"><svg class="i s"><use href="#i-bell"/></svg><span class="n">2</span></span></span></div>
+</div>
+<div class="note"><b>Left slot</b> (250 px): the one running task, or "N tasks" with the combined bar; click opens a task popup (build, shaders, import) with cancel per task; a finished task leaves its result here until the next task or a click. <b>Middle slot</b> (120 px): ETA or the second task. <b>Right</b>: log counts since the last clear (icon + number, click opens the log filtered to that level), then the bell with the unread count. Every slot has a fixed width and truncates, so numbers growing from 9 to 1,412 never move the bell. Settings chips ("1 project setting lowered locally") sit left of the log counts in their own slot.</div>
+<div class="call"><b>Claude's call</b> Log counts in the footer show errors and warnings only, never info; they reset on "Clear" in the log, not on play.</div>
+</body></html>

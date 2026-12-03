@@ -20,6 +20,7 @@ This section turns that brief into a plan that survives sessions and people:
 | [Roadmap](roadmap.md) | Dependency line and milestones; which order the work can go in and why |
 | [Progress board](progress.md) | Generated: per milestone and system, chunks done, in flight, ready and blocked, and how much code is on `master` |
 | [Topics](topics/index.md) | One page per topic: research with sources, and guidance for building it here |
+| [Research](research/index.md) | Evidence base per topic: sources with Should / Can / Revisit / Ignore verdicts |
 | [Sources](sources/index.md) | Raw research reports behind the topic pages |
 | [Work packages](work/index.md) | Per topic: cross-reference with the explorations and designs, architecture and code design, chunks of work (explore, design, execute) with status, and the [questions](work/questions.md) for the owner in batches |
 

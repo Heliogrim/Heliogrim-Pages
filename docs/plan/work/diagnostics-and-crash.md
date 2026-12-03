@@ -2,6 +2,7 @@
 
 **Systems** S04, S05, S06 · **Issues** [#86](https://github.com/Heliogrim/Heliogrim-Engine/issues/86), [#87](https://github.com/Heliogrim/Heliogrim-Engine/issues/87), [#88](https://github.com/Heliogrim/Heliogrim-Engine/issues/88) · **Track** A · **Milestone** M1
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Diagnostics, observability and crash handling](../topics/diagnostics-and-crash.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/diagnostics-and-crash.md) (2026-12-01).
 
 ## Cross-reference
 

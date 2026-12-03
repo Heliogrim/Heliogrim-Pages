@@ -2,6 +2,7 @@
 
 **Systems**: S47, S48 · **Track** D · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../sources/research-tooling.md) section 3 (Live++ documentation verified) and [UI, editor, tooling, quality](../sources/research-editor-quality.md) section 4 (unverified). The [native codegen exploration](../../architecture/scripting-native-codegen-exploration.md) and the [scripting runtime exploration](../../architecture/scripting-runtime-exploration.md) hold the earlier discussion.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/visual-scripting-hmr.md) (2026-12-01).
 
 ## Target
 

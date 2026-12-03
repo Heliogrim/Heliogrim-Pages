@@ -44,7 +44,7 @@ Conventions:
 - Render removal is a scan of all models against the batch; the code comments it as naive (`RenderSceneSystem.cpp:87-105`). It marks the model deleted, and `postprocess` erases it. `ScenePostProcess` runs after `RenderTick` in the same frame (`src/Engine.Graphics.Schedule/RenderTickStage.cpp:131-141`). This is only safe because render runs inside the frame.
 - Likely defect, by reading: `PhysicsSceneSystem::postprocess` erases models whose `owner() == nullptr` (`PhysicsSceneSystem.cpp:76-84`), but nothing in `Engine.Physics.Scene*` sets `_owner` to null (a `git grep` for `_owner` finds only the constructor and `relocate`). Destroyed physics models would then never be erased, and the next `update()` would dereference `_body`, which `destroy` set to `None` (`BoxShapeCollisionModel.cpp:65-77, 100-110`). Not confirmed by a run.
 - Component memory is released through `Registry::releaseActorComponent -> Housekeeping::storePendingRelease` (`src/Engine.ACS/Registry.cpp:32-34`). Whether a removal queued after the last broadcast of a frame can be committed after that release was not traced.
-- Generational handles exist: `acs::Handle` with 12-bit space, 20-bit generation and 32-bit index, plus a global `Epoch` (`src/Engine.ACS/Handle/Handle.hpp`, `Epoch.hpp`). The scene systems do not use them.
+- Generational handles exist: `acs::Handle` with 12-bit space, 20-bit generation and 32-bit index, plus a global `Epoch` (`src/Engine.ACS/Handle/Handle.hpp`, `Epoch.hpp`). The scene systems do not use them. Superseded by ruling 52 (2026-12-01): the target drops the generation for a uid plus location.
 
 ### 1.5 Render replica
 
@@ -214,7 +214,7 @@ Scenario numbers follow the task: (1) user code mutates, (2) 0..n steps and mult
 | 1 | Captured once at the setter. Every mutation must pass a capturing setter; public fields (section 1.7) and direct writes through component references escape it. |
 | 2 | The step id is in the record. A consumer that runs every step drains every step; a slow consumer drains a coalesced batch. Interpolation needs the last two values, so either the record or the replica keeps the previous one. |
 | 3 | Shared log with cursors: unbounded while a cursor stalls, unless "cursor too old, resynchronise from state" is defined. Coalesced dirty sets: bounded by live objects times tracked fields, plus pending removes. |
-| 4 | A remove record is terminal for a handle and must carry what the consumer needs to release its replica, not a component pointer. The handle generation separates remove from re-add on a reused index. The replica's lifetime belongs to the consumer. |
+| 4 | A remove record is terminal for a handle and must carry what the consumer needs to release its replica, not a component pointer. The handle generation separates remove from re-add on a reused index (superseded by ruling 52: the uid does). The replica's lifetime belongs to the consumer. |
 | 5 | Supplies "what changed this step" directly. One cursor per connection does not scale to thousands of connections. Re-simulated steps append again; consumers must be idempotent per `(handle, field, step)` or the log must be truncated on rollback. |
 | 6 | Async producers append to an inbox merged at a sync point, as the component queue does today. |
 | 7 | The log does not freshen any index. A spatial consumer is stale between its drains unless it drains synchronously (section 5). |
@@ -466,7 +466,7 @@ No single solution wins lifetime, bound and cost together. S2 has no removals. S
 Steps 1 to 4 are common to all three combinations.
 
 1. **Fix lifetime first.** Make physics model erase work (section 1.4). Trace a removal queued late in the frame against component release. *Risk:* none of the later steps is testable while destroyed models linger.
-2. **Models identify their component by `acs::Handle`**, not only by raw pointer. *Risk:* the 20-bit generation wrap is already noted as a shortcut in `Handle.hpp`.
+2. **Models identify their component by `acs::Handle`**, not only by raw pointer. *Risk:* the 20-bit generation wrap is already noted as a shortcut in `Handle.hpp` (gone with ruling 52: no generation).
 3. **Split `Scene::update` per system and give each system its own access key.** Stop running both walks in both phases, using the flags the stages already pass. *Risk:* with the chain relaxed, undeclared access surfaces, and the state-hash check is deferred (Pages `task-graph-design.md` 6.2).
 4. **Route component mutation through setters.** Public fields such as `extent` (section 1.7) break S1 and S2 alike. *Risk:* API churn in `Heliogrim/Component/**`.
 

@@ -2,6 +2,7 @@
 
 **Systems** S30, S31 · **Issues** [#110](https://github.com/Heliogrim/Heliogrim-Engine/issues/110), [#111](https://github.com/Heliogrim/Heliogrim-Engine/issues/111) (To discuss) · **Track** C · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Ocean and fluids](../topics/ocean-fluids.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/ocean-fluids.md) (2026-12-01).
 
 ## Cross-reference
 

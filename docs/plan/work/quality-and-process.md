@@ -2,6 +2,7 @@
 
 **Systems** S10, S26, S61, S62, S63, S64 · **Issues** [#75](https://github.com/Heliogrim/Heliogrim-Engine/issues/75), [#106](https://github.com/Heliogrim/Heliogrim-Engine/issues/106), [#141](https://github.com/Heliogrim/Heliogrim-Engine/issues/141), [#142](https://github.com/Heliogrim/Heliogrim-Engine/issues/142), [#143](https://github.com/Heliogrim/Heliogrim-Engine/issues/143), [#144](https://github.com/Heliogrim/Heliogrim-Engine/issues/144), [#38](https://github.com/Heliogrim/Heliogrim-Engine/issues/38) · **Track** F · **Milestone** M1 onward
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Quality and process](../topics/quality-and-process.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/quality-and-process.md) (2026-12-01).
 
 ## Cross-reference
 

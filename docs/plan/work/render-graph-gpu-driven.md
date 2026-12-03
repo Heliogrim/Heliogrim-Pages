@@ -2,6 +2,7 @@
 
 **Systems** S07, S14, S15 · **Issues** [#89](https://github.com/Heliogrim/Heliogrim-Engine/issues/89), [#94](https://github.com/Heliogrim/Heliogrim-Engine/issues/94), [#95](https://github.com/Heliogrim/Heliogrim-Engine/issues/95) · **Track** B · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Render graph v2, GPU-driven rendering and large world](../topics/render-graph-gpu-driven.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/render-graph-gpu-driven.md) (2026-12-01).
 
 ## Cross-reference
 

@@ -2,6 +2,7 @@
 
 **Systems** S24, S25 · **Issues** [#104](https://github.com/Heliogrim/Heliogrim-Engine/issues/104), [#105](https://github.com/Heliogrim/Heliogrim-Engine/issues/105) · **Track** B · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Particles and foliage](../topics/particles-foliage.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/particles-foliage.md) (2026-12-01).
 
 ## Cross-reference
 

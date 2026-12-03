@@ -477,7 +477,7 @@ Rule: the parent link, the local transform and the epoch marks are private to th
 |---|---|---|
 | Write without a mark | The mutable `getLocalTransform()` goes; `setLocal(...)` stamps the epoch | Type: unrepresentable |
 | Torn reparent (parent arrives without its local) | `reparent(node, newParent, Keep::eWorld \| Keep::eLocal)` is the only way to change a parent; it emits one record (parent handle, local, epoch); replicas apply records whole | Type: unrepresentable |
-| Stale parent after slot reuse or relocation | Links are generational `Handle`s (the existing `HandleTable`), never pointers in replicas; a stale handle resolves to invalid, never to another object | Type: alias unrepresentable; invalid is handled |
+| Stale parent after slot reuse or relocation | Links are generational `Handle`s (the existing `HandleTable`; ruling 52 replaces the generation by a uid), never pointers in replicas; a stale handle resolves to invalid, never to another object | Type: alias unrepresentable; invalid is handled |
 | Orphans when a parent dies | `destroy(node, Children::eReparentToGrandparent \| eDestroySubtree)` with no default | Type: no orphan state |
 | Cycles | `reparent` walks the new parent's ancestors (O(depth)) and fails with a diagnostic | Runtime, at one choke point |
 | Epoch advanced while writers run | Advancing needs a barrier token that only the scheduler's stage barrier constructs | Type: capability |

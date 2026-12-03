@@ -1,0 +1,497 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Graph kit and material editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg{flex:none}
+.r .rs{display:none;color:var(--n9);margin-left:auto}.r.hov{background:var(--n4);border-radius:6px}.r.hov .rs{display:inline}
+.inh{color:var(--n9)}
+.sw{width:14px;height:14px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.tick{width:3px;height:14px;border-radius:2px;background:var(--c);flex:none}
+.sph{border-radius:50%;position:absolute}
+.ab{position:absolute;top:0;bottom:0;width:2px;background:var(--n12);left:50%}
+.ab:after{content:"⇆";position:absolute;top:50%;left:-11px;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:var(--n12);color:var(--n1);display:grid;place-items:center;font-size:12px}
+.ftbl{width:100%;border-collapse:collapse;font-size:12px;max-width:1376px}
+.ftbl th,.ftbl td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--n5);vertical-align:top}
+.ftbl th{color:var(--n9);font-weight:500}.ftbl td:first-child{color:var(--n9);width:150px}
+.mini{position:relative;height:84px;border-radius:8px;overflow:hidden}
+/* graph kit */
+.gc{position:relative;overflow:hidden;background-color:var(--n2);background-image:linear-gradient(var(--n4) 1px,transparent 1px),linear-gradient(90deg,var(--n4) 1px,transparent 1px),linear-gradient(var(--n3) 1px,transparent 1px),linear-gradient(90deg,var(--n3) 1px,transparent 1px);background-size:128px 128px,128px 128px,16px 16px,16px 16px}
+.gw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gw path{fill:none;stroke:var(--t);stroke-width:2;opacity:.9}
+.gw .x{stroke-width:3}.gw .s{stroke-width:3;opacity:1;filter:drop-shadow(0 0 3px rgba(92,200,255,.55))}
+.gw .dim{opacity:.28}.gw .bad{stroke:var(--bad);stroke-dasharray:5 4}.gw .drag{stroke-dasharray:1 0;opacity:.75}
+.gw .run{stroke-dasharray:6 6;animation:flow .6s linear infinite}@keyframes flow{to{stroke-dashoffset:-12}}
+.tx{--t:var(--n12)}.tbo{--t:var(--d6)}.ti{--t:var(--d7)}.tf{--t:var(--d4)}.tv{--t:var(--d3)}.tc{--t:var(--d5)}.tt{--t:var(--d8)}.th{--t:var(--d2)}.ts{--t:var(--n10)}
+.c-par,.c-var,.c-wr{--c:var(--d3)}.c-tex,.c-send{--c:var(--d7)}.c-math{--c:var(--d8)}.c-fn{--c:var(--d5)}.c-out{--c:var(--n11)}.c-ev,.c-in{--c:var(--d6)}.c-flow{--c:var(--n10)}.c-call,.c-rd{--c:var(--d2)}
+.gn{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:11.5px;color:var(--n11);padding-bottom:6px}
+.gn.hov{border-color:var(--n8)}
+.gn.sel{border-color:var(--frost);box-shadow:0 0 0 1px var(--frost),0 6px 16px rgba(0,0,0,.45)}
+.gn.bad{border-color:var(--bad)}.gn.bad.sel{box-shadow:0 0 0 1px var(--frost),0 0 0 3px var(--bad)}
+.gn.wrn{border-color:rgba(242,201,76,.6)}
+.gn.pz{box-shadow:0 0 0 2px var(--warn),0 6px 16px rgba(0,0,0,.45)}
+.gn.cl{padding-bottom:0}.gn.cl .gh{border-radius:7px}
+.gh{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--n12);font-weight:500;font-size:12px;border-radius:7px 7px 0 0;position:relative;white-space:nowrap;background:linear-gradient(var(--c),var(--c)) top/100% 3px no-repeat,color-mix(in srgb,var(--c) 16%,var(--n5))}
+.gh>svg{color:var(--c)}.gh .ge{margin-left:auto;color:var(--n9);display:flex}.gh .ge.on{color:var(--n12)}
+.gh+.gp{margin-top:4px}
+.gp{position:relative;height:22px;display:flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap}
+.gp .o{margin-left:auto}
+.gp .x2{font:11px var(--mono);color:var(--n10)}
+.pi{position:absolute;top:6px;left:-6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--t);background:var(--n4)}
+.pi.ro{left:auto;right:-6px}.pi.on{background:var(--t)}
+.gh .pi{top:9px}
+.pi.x{border:0;border-radius:0;width:10px;height:12px;top:5px;background:var(--t);clip-path:polygon(0 0,50% 0,100% 50%,50% 100%,0 100%)}
+.pi.x:after{content:"";position:absolute;inset:2px 3px 2px 2px;background:var(--n4);clip-path:inherit}.pi.x.on:after{display:none}
+.pi.a{border-radius:2px}.pi.m{border-radius:1px;transform:rotate(45deg) scale(.86)}
+.pi.w{box-shadow:0 0 0 2px var(--n4),0 0 0 3.5px var(--t)}
+.pi.ok{box-shadow:0 0 0 3px color-mix(in srgb,var(--t) 35%,transparent)}.pi.no{opacity:.3}
+.gv{margin-left:auto;height:18px;line-height:16px;padding:0 5px;background:var(--n2);border:1px solid var(--n6);border-radius:4px;font:11px var(--mono);color:var(--n12);display:inline-flex;gap:4px;align-items:center}
+.gv.dis{opacity:.45}
+.gpv{margin:4px 8px 0;height:64px;border-radius:5px;position:relative;overflow:hidden}
+.gmsg{margin:2px 8px 0;font-size:11px;line-height:15px;color:#f7a3a6}
+.gbx{position:absolute;top:-10px;right:8px;z-index:2}
+.gk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--t);box-shadow:0 0 0 2px var(--n2)}
+.gf{position:absolute;border:1px solid color-mix(in srgb,var(--c,var(--n8)) 70%,transparent);background:color-mix(in srgb,var(--c,var(--n8)) 9%,transparent);border-radius:10px}
+.gf b{display:block;height:26px;line-height:26px;padding:0 10px;font-weight:500;color:var(--n12);font-size:12.5px}
+.gdv{position:absolute;height:18px;line-height:16px;padding:0 5px;border-radius:4px;font:10.5px var(--mono);background:var(--frost9);border:1px solid var(--frost8);color:var(--f3);z-index:3}
+.gbp{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px rgba(240,85,90,.3)}
+.gmm{position:absolute;right:10px;bottom:10px;width:180px;height:108px;background:rgba(11,11,13,.85);border:1px solid var(--n6);border-radius:8px;overflow:hidden}
+.gmm i{position:absolute;background:var(--c,var(--n7));border-radius:2px;opacity:.8}
+.gmm .vw{position:absolute;border:1px solid var(--frost);background:rgba(92,200,255,.06);border-radius:3px}
+.gbc{display:flex;align-items:center;gap:6px}.gbc .p{color:var(--n9)}.gbc .sep{color:var(--n8)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-find" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/></g></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></g></symbol>
+<symbol id="i-mat" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><path d="M4 6.5c2 1 6 1 8 0"/></g></symbol>
+<symbol id="i-in" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6 8h5M9 6l2 2-2 2"/></g></symbol>
+<symbol id="i-img" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M3 11l3.5-3.5 3 3 1.5-1.5 2.5 2.5"/></g></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-fn" viewBox="0 0 16 16"><path d="M10.5 2.5c-2 0-2.5 1-2.8 3L6.5 13.5M5 6.5h5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-out" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M10 3h3.5v10H10M3 8h7M7 5l3 3-3 3"/></g></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2.5l6 10.5H2z"/><path d="M8 6.5v3M8 11v.5"/></g></symbol>
+<symbol id="i-err" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><path d="M6 6l4 4M10 6l-4 4"/></g></symbol>
+<symbol id="i-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="i-step" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 10a5 5 0 019-3M12 3.5V7H8.5"/><circle cx="8" cy="12.5" r="1.2"/></g></symbol>
+<symbol id="i-sph" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><ellipse cx="8" cy="8" rx="5.5" ry="2"/></g></symbol>
+<symbol id="i-cube" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3z M3 5l5 3 5-3 M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-plane" viewBox="0 0 16 16"><path d="M1.5 10.5L5 5.5h9.5L11 10.5z" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-cyl" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="8" cy="4" rx="4.5" ry="1.6"/><path d="M3.5 4v8c0 .9 2 1.6 4.5 1.6s4.5-.7 4.5-1.6V4"/></g></symbol>
+<symbol id="i-mesh" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 12l3-7 3.5 3 2-5 2.5 9z"/></g></symbol>
+<symbol id="i-sun" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></g></symbol>
+<symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-br" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 8h4l3-4h5M6 8l3 4h5"/></g></symbol>
+<symbol id="i-send" viewBox="0 0 16 16"><path d="M2 8l12-5-4 11-2.5-4.5z" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-flag" viewBox="0 0 16 16"><path d="M3.5 14V2.5M3.5 3h8l-2 3 2 3h-8" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-var" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="4.5" width="11" height="7" rx="3.5"/><circle cx="6" cy="8" r="1"/></g></symbol>
+<symbol id="i-react" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v3M8 11.5v3M2 5l2.6 1.5M11.4 9.5L14 11M2 11l2.6-1.5M11.4 6.5L14 5"/></g></symbol>
+<symbol id="i-graph" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="3" width="4.5" height="4" rx="1"/><rect x="10" y="9" width="4.5" height="4" rx="1"/><path d="M6 5c3 0 1 6 4 6"/></g></symbol>
+<symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-fit" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+</defs></svg>
+
+<h1>Graph kit · Material editor</h1>
+<p class="lead">One node-graph kit for every graph document in the editor: materials, visual scripting (Coding) and Reactors now, behaviour trees, state machines, PCG and particles later. A shows the anatomy and every state, B the material editor tab, C the material instance, D how the flavours differ. Wires are curved, typed by colour, and the pin shape says what kind of thing flows; colour never stands alone.</p>
+
+<h2>A · Graph editor anatomy (material flavour, 100 % zoom)</h2>
+<div class="win" style="min-width:0">
+ <div class="body">
+  <div class="isl" style="width:220px;flex:none">
+   <div class="ih"><span class="t">Nodes</span><span class="s">palette</span></div>
+   <div style="padding:8px 8px 4px"><div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span class="q">Filter nodes</span><kbd style="margin-left:auto">Ctrl F</kbd></div></div>
+   <div class="grp">Favourites</div>
+   <div class="li c-math"><span class="tick"></span>Multiply<span class="m">M</span></div>
+   <div class="li c-math"><span class="tick"></span>Lerp<span class="m">L</span></div>
+   <div class="li c-tex"><span class="tick"></span>Sample texture<span class="m">T</span></div>
+   <div class="grp">Parameters</div>
+   <div class="li c-par"><span class="tick"></span>Scalar parameter<span class="m">S</span></div>
+   <div class="li c-par" style="background:var(--n4)"><span class="tick"></span>Colour parameter<span class="m">V</span></div>
+   <div class="li c-par"><span class="tick"></span>Texture parameter</div>
+   <div class="li c-par"><span class="tick"></span>Static switch</div>
+   <div class="grp">Math · 42</div>
+   <div class="li c-math"><span class="tick"></span>Add<span class="m">A</span></div>
+   <div class="li c-math"><span class="tick"></span>Clamp</div>
+   <div class="li c-math"><span class="tick"></span>Power</div>
+   <div class="grp">Functions · project</div>
+   <div class="li c-fn"><span class="tick"></span>MF_PuddleMask</div>
+   <div class="li c-fn"><span class="tick"></span>MF_Triplanar</div>
+   <div style="padding:8px 14px;font-size:11.5px;color:var(--n8)">Drag onto the canvas, or Enter places at the last cursor spot.</div>
+  </div>
+
+  <div class="isl gc" style="flex:1;height:672px">
+   <div class="gf" style="left:16px;top:52px;width:592px;height:300px"><b>Wet mask · darken and smooth where puddles form</b></div>
+   <svg class="gw">
+    <path class="tv" d="M176 135C216 135 160 127 200 127"/>
+    <path class="tf s" d="M408 149C448 149 408 141 448 141"/>
+    <path class="tf s" d="M176 253C312 253 312 163 448 163"/>
+    <path class="tf s" d="M592 141C632 141 572 153 612 153"/>
+    <path class="tf" d="M740 153C780 153 730 147 770 147"/>
+    <path class="tc" d="M408 127C504 127 504 72 600 72"/><path class="tc" d="M600 72C685 72 685 103 770 103"/>
+    <path class="tv" d="M752 343C792 343 730 169 770 169"/>
+    <path class="tf drag" d="M176 253C216 253 164 372 204 372"/>
+   </svg>
+   <div class="vpo" style="left:10px;top:10px"><span class="chipd gbc"><svg width="13" height="13" class="p"><use href="#i-mat"/></svg><span class="p">M_Rock_Wet</span><span class="sep">›</span>Graph</span></div>
+   <div class="vpo" style="right:10px;top:10px"><span class="chipd"><svg width="12" height="12" style="color:var(--ok)"><use href="#i-ok"/></svg>Compiled · 18 ms · 1 warning</span><span class="chipd">100 %</span><span class="chipd"><svg width="12" height="12"><use href="#i-fit"/></svg>Fit <kbd>F</kbd></span></div>
+
+   <div class="gn c-par" style="left:32px;top:92px;width:144px"><div class="gh"><svg width="14" height="14"><use href="#i-in"/></svg>TexCoord</div>
+    <div class="gp"><span class="o">UV</span><i class="pi ro on tv"></i></div>
+    <div class="gp"><i class="pi tf"></i>Tiling<span class="gv">4.0</span></div></div>
+
+   <div class="gn c-tex" style="left:200px;top:84px;width:208px"><div class="gh"><svg width="14" height="14"><use href="#i-img"/></svg>Sample · T_Rock_Albedo<span class="ge on" title="Preview on (P)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div>
+    <div class="gp"><i class="pi on tv"></i>UV<span class="o">RGB</span><i class="pi ro on tc"></i></div>
+    <div class="gp"><i class="pi tf"></i>Mip bias<span class="gv" style="margin-left:8px">0.0</span><span class="o">R</span><i class="pi ro on tf"></i></div>
+    <div class="gp"><span class="o">A</span><i class="pi ro tf"></i></div>
+    <div class="gpv" style="background:radial-gradient(circle at 30% 40%,#8a7a66,transparent 40%),radial-gradient(circle at 70% 60%,#5e554b,transparent 45%),repeating-linear-gradient(35deg,#6b6155 0 6px,#544c43 6px 11px)"></div></div>
+
+   <div class="gn c-par" style="left:32px;top:210px;width:144px"><div class="gh"><svg width="14" height="14"><use href="#i-var"/></svg>Wetness</div>
+    <div class="gp"><span class="x2">0.35</span><span class="o">Value</span><i class="pi ro on tf"></i></div></div>
+
+   <div class="gn c-math sel" style="left:448px;top:98px;width:144px"><div class="gh"><svg width="14" height="14"><use href="#i-x"/></svg>Multiply</div>
+    <div class="gp"><i class="pi on tf"></i>A<span class="o"></span><i class="pi ro on tf"></i></div>
+    <div class="gp"><i class="pi on tf"></i>B</div></div>
+
+   <div class="gn c-math hov" style="left:612px;top:110px;width:128px"><div class="gh"><svg width="14" height="14"><use href="#i-plus"/></svg>Add</div>
+    <div class="gp"><i class="pi on tf"></i>A<span class="o"></span><i class="pi ro on tf"></i></div>
+    <div class="gp"><i class="pi tf"></i>B<span class="gv">0.1</span></div></div>
+   <div class="gk tc" style="left:600px;top:72px"></div>
+
+   <div class="gn c-out" style="left:770px;top:60px;width:224px"><div class="gh"><svg width="14" height="14"><use href="#i-out"/></svg>Output · Lit</div>
+    <div class="gp"><i class="pi on tc"></i>Base colour</div><div class="gp"><i class="pi tf"></i>Metallic</div><div class="gp"><i class="pi on tf"></i>Roughness</div><div class="gp"><i class="pi on tv"></i>Normal</div></div>
+
+   <div class="gn c-tex bad" style="left:560px;top:300px;width:192px"><span class="badge bad gbx">✕ 1 error</span><div class="gh"><svg width="14" height="14"><use href="#i-img"/></svg>Normal from height</div>
+    <div class="gp"><i class="pi tf" style="border-color:var(--bad)"></i>Height<span class="o">Normal</span><i class="pi ro on tv"></i></div>
+    <div class="gp"><i class="pi tf"></i>Strength<span class="gv">1.0</span></div>
+    <div class="gmsg">Height: required input is not connected</div></div>
+
+   <div class="gn c-math wrn" style="left:520px;top:440px;width:160px"><span class="badge warn gbx">⚠ Unused</span><div class="gh"><svg width="14" height="14"><use href="#i-sph"/></svg>Fresnel</div>
+    <div class="gp"><i class="pi tf"></i>Exponent<span class="gv">5.0</span></div>
+    <div class="gp"><i class="pi tf"></i>Base<span class="gv">0.04</span><i class="pi ro tf"></i></div></div>
+
+   <div class="pop" style="left:190px;top:372px;width:320px">
+    <div style="padding:8px"><div class="srch focus"><span class="tok">from Float out</span>pow<span class="cur"></span><span class="q" style="margin-left:auto;font-size:11px">6 hits</span></div></div>
+    <div class="grp">Best match</div>
+    <div class="li sel c-math"><span class="tick"></span><span><mark>Pow</mark>er</span><span class="m">→ Base</span></div>
+    <div class="li c-math"><span class="tick"></span><span><mark>Pow</mark>er (vector)</span><span class="m">→ Base · cast</span></div>
+    <div class="grp">Other</div>
+    <div class="li c-math"><span class="tick"></span><span>Fresnel</span><span class="m">→ Ex<mark>po</mark>nent</span></div>
+    <div class="li c-fn"><span class="tick"></span><span>MF_<mark>Pow</mark>Contrast</span><span class="m">→ In</span></div>
+    <div class="li c-math"><span class="tick"></span><span>Safe <mark>pow</mark> · alias of Power</span><span class="m">→ Base</span></div>
+    <div style="padding:6px 12px 8px;font-size:11px;color:var(--n8);border-top:1px solid var(--n6);margin-top:4px">Enter place and connect · Ctrl Space ignore pin type · Esc cancel</div>
+   </div>
+
+   <div class="gmm"><i class="c-par" style="--c:var(--d3);left:12px;top:22px;width:24px;height:10px"></i><i style="--c:var(--d7);left:44px;top:20px;width:34px;height:28px"></i><i style="left:12px;top:46px;width:24px;height:8px;--c:var(--d3)"></i><i style="left:96px;top:26px;width:24px;height:10px;--c:var(--n10)"></i><i style="left:124px;top:28px;width:20px;height:10px"></i><i style="left:120px;top:62px;width:30px;height:14px;--c:var(--bad)"></i><i style="left:148px;top:16px;width:28px;height:40px;--c:var(--n11)"></i><div class="vw" style="left:4px;top:8px;width:142px;height:94px"></div></div>
+  </div>
+
+  <div class="isl" style="width:290px;flex:none">
+   <div class="ih"><svg width="14" height="14" style="color:var(--d8)"><use href="#i-x"/></svg><span class="t">Multiply</span><span class="s">Math node</span></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Inputs</div>
+    <div class="r"><label>A</label><span class="f dis" title="Driven by a wire"><span class="link">Sample · R</span><span class="u">wired</span></span></div>
+    <div class="r"><label>B</label><span class="f dis" title="Driven by a wire"><span class="link">Wetness · Value</span><span class="u">wired</span></span></div>
+    <div class="r hov"><label class="mod">B if unwired<span class="rs" title="Reset to 1.0">↺</span></label><span class="f num">0.85</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Node</div>
+    <div class="r"><label>Precision</label><div class="seg"><span class="on">Full</span><span>Half</span></div></div>
+    <div class="r"><label>Preview</label><span class="inline"><span class="tog"></span><span class="dim">off · P</span></span></div>
+    <div class="r"><label>Comment</label><span class="f" style="color:var(--n8)">none</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Emits</div>
+    <div style="padding:0 12px"><code>float t3 = t1.r * wetness;</code><div class="dim" style="font-size:11.5px;margin-top:6px">ASL line 41 · Ctrl click opens the generated source</div></div></div>
+  </div>
+ </div>
+ <div class="status"><span>9 nodes · 1 selected</span><span><svg width="12" height="12" style="color:var(--bad);vertical-align:-2px"><use href="#i-err"/></svg> 1 error · <svg width="12" height="12" style="color:var(--warn);vertical-align:-2px"><use href="#i-warn"/></svg> 1 warning</span><span class="r"><span>Tab search · drag from a pin filters by type</span><span>Grid 16 px</span></span></div>
+</div>
+<p class="note"><b>Shown:</b> a comment frame grouping four nodes; category stripe and icon in each header; filled pins are connected, hollow are free; inline value widgets on free inputs (Tiling, Mip bias, B); a preview thumbnail on the texture sample with its eye toggle; a reroute knot carrying the colour wire over the math chain; Multiply selected (frost ring, its wires thicker with a frost glow); Add hovered (lighter border only); Normal from height in error (red border, red ring on the missing pin, word badge and message); Fresnel with an unused warning; a wire being dragged from Wetness into the node search, filtered by <code>from Float out</code>, each hit says which pin it would connect to; minimap with the view rectangle.</p>
+<div class="call"><b>Claude's call</b> Node selection is a 2 px frost ring around the node, not the list rule's fill and bar: a fill would hide the category tint, and the ring stays readable at 30 % zoom. Same frost hue, same "selected" meaning.</div>
+<div class="call"><b>Claude's call</b> Search hits show the pin they would wire to (<code>→ Base</code>, <code>→ Base · cast</code>), so the user picks a node and a pin in one step; that is the step Unreal and Unity leave to a second drag.</div>
+
+<div class="states" style="margin-top:14px">
+ <div><div class="lbl">Pin kinds (shape)</div>
+  <div class="gn" style="position:relative;width:100%;box-shadow:none">
+   <div class="gp"><i class="pi x on tx"></i>Exec · arrow<span class="o x2">order of steps</span></div>
+   <div class="gp"><i class="pi on tf"></i>Value · circle<span class="o x2">one value</span></div>
+   <div class="gp"><i class="pi a on tf"></i>Many · square<span class="o x2">array, Each&lt;T&gt;</span></div>
+   <div class="gp"><i class="pi m on tbo"></i>Stream · diamond<span class="o x2">inbox, event</span></div>
+   <div class="gp"><i class="pi w on th"></i>Writes · double ring<span class="o x2">ref&lt;T&gt;</span></div></div>
+  <div class="d">Filled = connected, hollow = free. Shape carries kind, colour carries type.</div></div>
+ <div><div class="lbl">Pin types (colour)</div>
+  <div class="gn" style="position:relative;width:100%;box-shadow:none;display:grid;grid-template-columns:1fr 1fr">
+   <div class="gp"><i class="pi on tbo"></i>Bool · d6</div><div class="gp"><i class="pi on ti"></i>Int · d7</div>
+   <div class="gp"><i class="pi on tf"></i>Float · d4</div><div class="gp"><i class="pi on tv"></i>Vec 2/3 · d3</div>
+   <div class="gp"><i class="pi on tc"></i>Colour, vec4 · d5</div><div class="gp"><i class="pi on tt"></i>Texture · d8</div>
+   <div class="gp"><i class="pi on th"></i>Handle · d2</div><div class="gp"><i class="pi on ts"></i>String · n10</div>
+   <div class="gp"><i class="pi x on tx"></i>Exec · n12</div><div class="gp dim">d1 ember: unused</div></div>
+  <div class="d">Type name is in the pin tooltip and the properties island.</div></div>
+ <div><div class="lbl">Pins while a Float wire is dragged</div>
+  <div class="gn" style="position:relative;width:100%;box-shadow:none">
+   <div class="gp"><i class="pi tf ok"></i>Roughness<span class="o x2">accepts · halo</span></div>
+   <div class="gp"><i class="pi tc ok"></i>Tint<span class="o"><span class="badge info">cast → vec4</span></span></div>
+   <div class="gp"><i class="pi tt no"></i><span class="dimmer">Texture</span><span class="o x2">30 %, ⊘ cursor</span></div>
+   <div class="gp"><i class="pi tf on" style="box-shadow:0 0 0 3px rgba(236,236,238,.25)"></i>Hover target<span class="o x2">snaps at 24 px</span></div></div>
+  <div class="d">Dropping on a taken input replaces the wire; Ctrl drop keeps both on outputs only.</div></div>
+ <div><div class="lbl">Wires</div>
+  <svg width="100%" height="118" class="gw" style="position:static">
+   <path class="tf" d="M8 12C70 12 60 26 140 26"/><text x="150" y="30" fill="#9a9aa2" font-size="11">data · 2 px</text>
+   <path class="tx x" d="M8 40C70 40 60 50 140 50"/><text x="150" y="54" fill="#9a9aa2" font-size="11">exec · 3 px</text>
+   <path class="tf s" d="M8 66C70 66 60 76 140 76"/><text x="150" y="80" fill="#9a9aa2" font-size="11">selected · glow</text>
+   <path class="bad" style="--t:var(--bad)" d="M8 92C70 92 60 104 140 104"/><text x="150" y="108" fill="#f7a3a6" font-size="11">invalid · no cast</text></svg></div>
+
+ <div><div class="lbl">Node states</div>
+  <div style="display:grid;gap:8px">
+   <div class="gn c-math cl" style="position:relative;box-shadow:none"><div class="gh">Idle</div></div>
+   <div class="gn c-math cl hov" style="position:relative;box-shadow:none"><div class="gh">Hover · border n8</div></div>
+   <div class="gn c-math cl sel" style="position:relative;box-shadow:0 0 0 1px var(--frost)"><div class="gh">Selected · multi-select = several rings</div></div></div>
+  <div class="d">The last clicked node of a multi-select drives the properties island; the others show "mixed" where they differ.</div></div>
+ <div><div class="lbl">Collapsed, knot, comment</div>
+  <div class="gc mini"><svg class="gw"><path class="tf" d="M0 26C40 26 40 26 92 26"/><path class="tf" d="M92 26C130 26 140 60 200 60"/></svg>
+   <div class="gn c-math cl" style="left:8px;top:12px;width:84px"><div class="gh">Lerp<i class="pi ro on tf"></i></div></div>
+   <div class="gk tf" style="left:150px;top:44px"></div>
+   <div class="gf" style="--c:var(--d2);left:190px;top:8px;width:96px;height:68px"><b>Note</b></div></div>
+  <div class="d">H collapses: header only, pins ride its edges. Double-click a wire adds a knot. C wraps the selection in a comment.</div></div>
+ <div><div class="lbl">Debug and preview</div>
+  <div class="gc mini"><div class="gn c-call pz" style="left:8px;top:22px;width:150px"><div class="gh"><span class="gbp" title="Breakpoint"></span>Send Damage</div></div>
+   <span class="chipd" style="position:absolute;left:8px;top:0;color:#f5dc8e;font-size:10.5px">⏸ Paused here</span><span class="gdv" style="left:170px;top:30px">amount = 34</span></div>
+  <div class="d">Breakpoint = red disc plus "Breakpoint" tooltip; paused node = 2 px warning ring and a word chip; values in frost chips.</div></div>
+ <div><div class="lbl">Zoom levels (LOD)</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:10.5px;color:var(--n9)">
+   <div><div class="gc" style="height:48px;border-radius:6px"><div class="gn c-tex" style="left:4px;top:4px;width:56px;font-size:8px;padding-bottom:2px"><div class="gh" style="height:12px;font-size:7px;padding:0 4px">Sample</div><div class="gp" style="height:9px;font-size:7px">UV</div><div class="gpv" style="height:12px;margin:1px 3px;background:#6b6155"></div></div></div>≥ 75 % full</div>
+   <div><div class="gc" style="height:48px;border-radius:6px"><div class="gn c-tex" style="left:4px;top:6px;width:44px;padding-bottom:2px"><div class="gh" style="height:12px;font-size:8px;padding:0 4px">Sample</div><div style="height:12px"></div></div></div>40–75 % no widgets</div>
+   <div><div class="gc" style="height:48px;border-radius:6px"><div class="gn c-tex cl" style="left:4px;top:12px;width:56px"><div class="gh" style="height:16px;font-size:11px;padding:0 4px">Sample</div></div></div>20–40 % titles</div>
+   <div><div class="gc" style="height:48px;border-radius:6px"><i style="position:absolute;left:6px;top:14px;width:20px;height:10px;background:var(--d7);border-radius:2px"></i><b style="position:absolute;left:4px;top:28px;font-size:11px;color:var(--n12);font-weight:500">Wet mask</b></div>&lt; 20 % map</div></div>
+  <div class="d">Titles and comment names counter-scale so they never render below 11 px.</div></div>
+</div>
+
+<h2>B · Material editor document tab</h2>
+<div class="win">
+ <div class="bar"><b style="color:var(--ember)">●</b><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Build</span><span>Window</span></div><div class="ctrlk"><svg width="12" height="12"><use href="#i-find"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span><svg width="14" height="14"><use href="#i-play"/></svg></span></div></div>
+ <div class="tabs"><span class="tab"><svg width="13" height="13"><use href="#i-cube"/></svg>Courtyard.scene</span><span class="tab on"><svg width="13" height="13"><use href="#i-mat"/></svg>M_Rock_Wet<span class="dirty" title="Unsaved changes"></span></span><span class="tab"><svg width="13" height="13"><use href="#i-mat"/></svg>MI_Rock_Wet_Moss</span></div>
+ <div class="body">
+  <div class="isl" style="width:250px;flex:none">
+   <div class="ih"><span class="t">Parameters</span><span class="s">8 exposed</span><span class="ib"><span class="ibtn" title="Add parameter"><svg width="14" height="14"><use href="#i-plus"/></svg></span></span></div>
+   <div class="grp">Surface</div>
+   <div class="li"><i class="pi on tt" style="position:static"></i>Albedo<span class="m">T_Rock_Albedo</span></div>
+   <div class="li"><i class="pi on tt" style="position:static"></i>Normal<span class="m">T_Rock_Normal</span></div>
+   <div class="li"><i class="pi on tc" style="position:static"></i>Tint<span class="m"><span class="sw" style="background:#8c8378;display:inline-block;vertical-align:-3px"></span></span></div>
+   <div class="li"><i class="pi on tf" style="position:static"></i>Roughness scale<span class="m mono">0.80</span></div>
+   <div class="grp">Wetness</div>
+   <div class="li sel"><i class="pi on tf" style="position:static"></i>Wetness<span class="m mono">0.35</span></div>
+   <div class="li"><i class="pi on tf" style="position:static"></i>Puddle depth<span class="m mono">2.0 cm</span></div>
+   <div class="li"><i class="pi on tbo" style="position:static"></i>Moss layer<span class="m">static · off</span></div>
+   <div class="grp">No group</div>
+   <div class="li"><i class="pi tf" style="position:static"></i>Detail scale<span class="m"><span class="badge warn">⚠ no group</span></span></div>
+   <div style="padding:8px 14px;font-size:11.5px;color:var(--n8)">Drag a row onto the graph for a getter. Static switches add permutations.</div>
+  </div>
+
+  <div class="col" style="flex:1">
+   <div class="isl" style="flex:none">
+    <div class="tb" style="border-bottom:1px solid var(--n5)"><span class="gbc"><svg width="13" height="13" style="color:var(--n9)"><use href="#i-mat"/></svg><span class="dim">M_Rock_Wet</span><span class="dimmer">›</span>Graph</span><span class="sep"></span><span class="badge bad">✕ 1 error</span><span class="badge warn">⚠ 1</span><span style="margin-left:auto" class="dim">Live preview</span><span class="tog on"></span><span class="sep"></span><span class="chipd">75 %</span><span class="btn sm pri">Compile <kbd>F7</kbd></span></div>
+    <div class="gc" style="height:470px">
+     <svg class="gw">
+      <path class="tc" d="M196 73C304 73 304 103 412 103"/>
+      <path class="tf" d="M164 243C204 243 160 233 200 233"/>
+      <path class="tf" d="M376 233C416 233 372 147 412 147"/><path class="tf" d="M376 233C416 233 372 287 412 287"/>
+      <path class="tf s" d="M196 373C236 373 160 255 200 255"/>
+      <path class="tf s" d="M196 373C381 373 381 330 566 330"/><path class="tf s" d="M566 330C606 330 544 261 584 261"/>
+      <path class="tc" d="M556 103C596 103 544 63 584 63"/><path class="tf" d="M556 243C596 243 544 107 584 107"/>
+     </svg>
+     <div class="gn c-tex" style="left:20px;top:30px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-img"/></svg>Albedo<span class="ge on" title="Preview on"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div>
+      <div class="gp"><span class="o">RGB</span><i class="pi ro on tc"></i></div><div class="gp"><span class="o">A</span><i class="pi ro tf"></i></div>
+      <div class="gpv" style="background:repeating-linear-gradient(35deg,#6b6155 0 6px,#544c43 6px 11px)"></div></div>
+     <div class="gn c-par sel" style="left:20px;top:200px;width:144px;box-shadow:0 0 0 1px var(--frost)"><div class="gh"><svg width="14" height="14"><use href="#i-var"/></svg>Wetness</div><div class="gp"><span class="x2">0.35</span><span class="o">Value</span><i class="pi ro on tf"></i></div></div>
+     <div class="gn c-fn" style="left:200px;top:190px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-fn"/></svg>MF_PuddleMask<span class="ge on"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div>
+      <div class="gp"><i class="pi on tf"></i>Wetness<span class="o">Mask</span><i class="pi ro on tf"></i></div><div class="gp"><i class="pi on tf"></i>Height</div>
+      <div class="gpv" style="background:radial-gradient(ellipse at 35% 60%,#eee 0 18%,#222 40%),radial-gradient(circle at 75% 30%,#ccc 0 10%,#111 30%)"></div></div>
+     <div class="gn c-tex bad sel" style="left:20px;top:330px;width:176px"><span class="badge bad gbx">✕ error</span><div class="gh"><svg width="14" height="14"><use href="#i-img"/></svg>Height<span class="ge" title="Preview off"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div>
+      <div class="gp"><span class="o">R</span><i class="pi ro on tf"></i></div><div class="gmsg">Displacement stage: sample needs an explicit LOD</div></div>
+     <div class="gn c-math" style="left:412px;top:60px;width:144px"><div class="gh">Lerp · colour</div>
+      <div class="gp"><i class="pi on tc"></i>A<span class="o"></span><i class="pi ro on tc"></i></div><div class="gp"><i class="pi tc"></i>B<span class="gv"><span class="sw" style="width:10px;height:10px;background:#3a332c"></span>dark</span></div><div class="gp"><i class="pi on tf"></i>Alpha</div></div>
+     <div class="gn c-math" style="left:412px;top:200px;width:144px"><div class="gh">Lerp · rough</div>
+      <div class="gp"><i class="pi tf"></i>A<span class="gv">0.85</span><i class="pi ro on tf"></i></div><div class="gp"><i class="pi tf"></i>B<span class="gv">0.08</span></div><div class="gp"><i class="pi on tf"></i>Alpha</div></div>
+     <div class="gk tf" style="left:566px;top:330px"></div>
+     <div class="gn c-out" style="left:584px;top:20px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-out"/></svg>Surface · Lit + coat</div>
+      <div class="gp"><i class="pi on tc"></i>Base colour</div><div class="gp"><i class="pi tf"></i>Metallic<span class="gv">0.0</span></div>
+      <div class="gp"><i class="pi on tf"></i>Roughness</div><div class="gp"><i class="pi tf"></i>Specular<span class="gv">0.5</span></div>
+      <div class="gp"><i class="pi tv"></i>Normal</div><div class="gp"><i class="pi tf"></i>Coat<span class="gv">0.6</span></div>
+      <div class="gp"><i class="pi tf"></i>Coat rough<span class="gv">0.1</span></div><div class="gp"><i class="pi tc"></i>Emissive · nits</div>
+      <div class="gp dimmer" title="Unused while transparency is Opaque"><i class="pi tf" style="opacity:.4"></i>Opacity<span class="gv dis">opaque</span></div>
+      <div class="gp"><i class="pi on tf"></i>Displacement</div></div>
+     <div class="vpo" style="left:10px;bottom:10px"><span class="chipd dim">Sheen, Subsurface off · enable in Output properties</span></div>
+    </div>
+   </div>
+   <div class="isl" style="display:flex">
+    <div style="flex:1;border-right:1px solid var(--n5)">
+     <div class="ih"><span class="t">Shader stats</span><span class="s">Vulkan · desktop high</span></div>
+     <table class="tbl"><tr><th>Pass</th><th>Instr.</th><th>Samplers</th><th>Variants</th><th></th></tr>
+      <tr><td>Base, fragment</td><td class="mono">212</td><td class="mono">6 / 16</td><td class="mono">4</td><td><span class="badge ok">✓ ok</span></td></tr>
+      <tr><td>Depth prepass</td><td class="mono">18</td><td class="mono">0</td><td class="mono">1</td><td><span class="badge ok">✓ ok</span></td></tr>
+      <tr class="sel"><td>Displacement, mesh</td><td class="mono">–</td><td class="mono">1</td><td class="mono">1</td><td><span class="badge bad">✕ failed</span></td></tr></table>
+     <div style="padding:6px 10px;font-size:11.5px;color:var(--n9)">6 of 24 permutations needed by open scenes · ASL → SPIR-V 184 ms · 3 cache hits</div>
+    </div>
+    <div style="width:46%">
+     <div class="ih"><span class="t">Problems</span><span class="s">2 · Enter goes to node</span></div>
+     <div class="li sel" style="margin-top:4px"><svg width="14" height="14" style="color:var(--bad)"><use href="#i-err"/></svg>Height · sample needs explicit LOD in displacement<span class="m">ASL 77</span></div>
+     <div class="li"><svg width="14" height="14" style="color:var(--warn)"><use href="#i-warn"/></svg>Detail scale is exposed without a group<span class="m">param</span></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="col" style="width:330px;flex:none">
+   <div class="isl">
+    <div class="tb" style="border-bottom:1px solid var(--n5)"><span class="tbg"><span class="on" title="Sphere"><svg width="14" height="14"><use href="#i-sph"/></svg></span><span title="Cube"><svg width="14" height="14"><use href="#i-cube"/></svg></span><span title="Plane"><svg width="14" height="14"><use href="#i-plane"/></svg></span><span title="Cylinder"><svg width="14" height="14"><use href="#i-cyl"/></svg></span><span title="Selected mesh"><svg width="14" height="14"><use href="#i-mesh"/></svg></span></span><span class="sep"></span><span class="f sm" style="flex:1"><svg width="12" height="12"><use href="#i-sun"/></svg>Overcast yard · EV 11<span class="caret">▾</span></span></div>
+    <div class="vp" style="height:250px"><div class="sph" style="left:75px;top:35px;width:180px;height:180px;background:radial-gradient(circle at 35% 30%,#d8d2c8 0 3%,#7d7366 10%,#4c443b 45%,#211d19 75%),#2b2622;box-shadow:0 20px 30px rgba(0,0,0,.5)"></div>
+     <div class="vpo" style="left:8px;bottom:8px"><span class="chipd">Lit</span><span class="chipd">Background · env</span></div><div class="vpo" style="right:8px;bottom:8px"><span class="chipd">compiled 0.4 s ago</span></div></div>
+   </div>
+   <div class="isl" style="flex:1">
+    <div class="ih"><svg width="14" height="14"><use href="#i-out"/></svg><span class="t">Surface output</span><span class="s">root node</span></div>
+    <div class="sec"><div class="sh"><span class="chev">▾</span>Layers</div>
+     <div class="r"><label>Clearcoat</label><span class="inline"><span class="tog on"></span><span class="dim">2 inputs</span></span></div>
+     <div class="r"><label>Sheen</label><span class="tog"></span></div>
+     <div class="r"><label>Subsurface</label><span class="tog"></span></div>
+     <div class="r"><label class="mod">Displacement</label><span class="inline"><span class="tog on"></span><span class="dim">micropoly + terrain</span></span></div></div>
+    <div class="sec"><div class="sh"><span class="chev">▾</span>Blend</div>
+     <div class="r"><label>Transparency</label><div class="seg"><span class="on">Opaque</span><span>Masked</span><span>Blend</span><span>OIT</span></div></div>
+     <div class="r"><label>Two sided</label><span class="tog"></span></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="status"><span>M_Rock_Wet · 7 nodes</span><span class="r"><span>Needs: lights, shadow maps, GI probes</span><span>Undo: Move 3 nodes</span></span></div>
+</div>
+<p class="note"><b>Shown:</b> parameters island with groups (selecting a row selects its node and frames it); per-node eye toggles; the root node lists only inputs of the enabled layers, Opacity is shown dim with its reason because the class is Opaque; the problem row Enter-jumps to Height, which is selected and framed, its wires glowing; stats per pass with words in every badge; "Needs" in the footer shows the requirement back-propagation (which passes this material enables). <b>Compile</b> is the one primary action; with Live preview on, a commit recompiles after 300 ms of quiet, the button forces it.</p>
+<div class="call"><b>Claude's call</b> The root node's inputs follow the layer toggles in its properties rather than a lighting-model dropdown: S16 composes layers at compile time, so the graph shows the layers, not one fixed model.</div>
+
+<h2>C · Material instance · preview and A/B</h2>
+<div class="win">
+ <div class="tabs" style="margin-top:10px"><span class="tab"><svg width="13" height="13"><use href="#i-mat"/></svg>M_Rock_Wet</span><span class="tab on"><svg width="13" height="13"><use href="#i-mat"/></svg>MI_Rock_Wet_Moss<span class="dirty"></span></span></div>
+ <div class="body">
+  <div class="isl" style="flex:1">
+   <div class="tb" style="border-bottom:1px solid var(--n5)"><span class="tbg"><span class="on"><svg width="14" height="14"><use href="#i-sph"/></svg></span><span><svg width="14" height="14"><use href="#i-cube"/></svg></span><span><svg width="14" height="14"><use href="#i-plane"/></svg></span><span><svg width="14" height="14"><use href="#i-mesh"/></svg></span></span><span class="sep"></span><span class="dim">Compare</span><div class="seg in"><span>Off</span><span class="on">Wipe</span><span>Side by side</span></div><span class="sep"></span><span class="f sm" style="width:200px">A · M_Rock_Wet<span class="caret">▾</span></span><span class="dim">vs B · this</span><span class="f sm" style="margin-left:auto;width:190px"><svg width="12" height="12"><use href="#i-sun"/></svg>Overcast yard · EV 11<span class="caret">▾</span></span></div>
+   <div class="vp" style="height:440px">
+    <div style="position:absolute;inset:0 50% 0 0;overflow:hidden"><div class="sph" style="left:calc(100% - 180px);top:50px;width:360px;height:360px;background:radial-gradient(circle at 35% 30%,#d8d2c8 0 2%,#7d7366 10%,#4c443b 45%,#211d19 75%)"></div></div>
+    <div style="position:absolute;inset:0 0 0 50%;overflow:hidden"><div class="sph" style="left:-180px;top:50px;width:360px;height:360px;background:radial-gradient(circle at 70% 75%,#5f7a3a 0 12%,transparent 30%),radial-gradient(circle at 35% 30%,#e8eee0 0 3%,#6b7a52 12%,#3c4630 45%,#181c13 75%)"></div></div>
+    <div class="ab"></div>
+    <div class="vpo" style="left:10px;top:10px"><span class="chipd">A · M_Rock_Wet (parent)</span></div><div class="vpo" style="right:10px;top:10px"><span class="chipd">B · MI_Rock_Wet_Moss</span></div>
+    <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Drag the split · <kbd>\</kbd> swaps A and B · A can be any snapshot</span></div>
+   </div>
+  </div>
+  <div class="isl" style="width:440px;flex:none">
+   <div class="ih"><span class="t">Parameters</span><span class="s">4 overridden</span></div>
+   <div style="padding:8px 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--n5)"><span class="dim">Parent</span><span class="chip"><svg width="12" height="12"><use href="#i-mat"/></svg>M_Rock_Wet</span><span class="dimmer">›</span><span class="chip">MI_Rock_Wet</span><span class="dimmer">›</span><span class="chip on">MI_Rock_Wet_Moss</span></div>
+   <div style="padding:8px 12px"><div class="seg"><span>All 9</span><span class="on">Overridden 4</span><span>Inherited 5</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Surface<span class="cnt">1 of 4</span></div>
+    <div class="r hov"><label class="mod">Tint<span class="rs" title="Reset to inherited #8C8378">↺</span></label><span class="f"><span class="sw" style="background:#6f7a4a"></span>#6F7A4A<span class="u">sRGB</span></span></div>
+    <div class="r"><label>Roughness scale</label><span class="f num inh" title="Inherited from MI_Rock_Wet">0.80<span class="u">MI_Rock_Wet</span></span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Wetness<span class="cnt">1 of 3</span></div>
+    <div class="r"><label class="mod">Wetness</label><span class="inline"><span class="slider"><span class="tr"><span class="fill" style="width:60%"></span><span class="h" style="left:60%"></span></span></span><span class="f num sm" style="width:56px">0.60</span></span></div>
+    <div class="r"><label>Puddle depth</label><span class="f num inh">2.0<span class="u">cm · parent</span></span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Moss<span class="cnt">2 of 2</span></div>
+    <div class="r"><label class="mod">Moss layer</label><span class="inline"><span class="tog on"></span><span class="dim">static switch</span></span></div>
+    <div style="margin:4px 12px 0" class="notice info">Static switch: this instance uses its own permutation · compiled 0.21 s, cached</div>
+    <div class="r"><label class="mod">Moss amount</label><span class="inline"><span class="slider"><span class="tr"><span class="fill" style="width:45%"></span><span class="h" style="left:45%"></span></span></span><span class="f num sm" style="width:56px">0.45</span></span></div></div>
+   <div class="mf" style="border-top:1px solid var(--n5)"><span class="l">Ctrl S saves · overrides only</span><span class="btn ghost sm">Reset all…</span></div>
+  </div>
+ </div>
+</div>
+<p class="note"><b>Shown:</b> the parent chain as chips (click opens that asset); an Overridden / Inherited / All segment; overridden rows have the frost dot, ↺ on hover resets to the inherited value, not to the material default; inherited rows show the value dim and name its source; a static switch warns that it costs a permutation. The A/B wipe compares against the parent by default; A can also be a snapshot taken with a button in the A menu, so "before my last change" is one click.</p>
+<div class="call"><b>Claude's call</b> No primary button here: an instance has nothing to run, edits apply live and Ctrl S saves. Ember stays on the active tab icon only.</div>
+
+<h2>D · Flavours: Coding and Reactors on the same kit</h2>
+<div class="win">
+ <div class="body">
+  <div class="isl" style="width:220px;flex:none">
+   <div class="ih"><span class="t">Golem_Hit</span><span class="s">script</span></div>
+   <div class="grp">Variables · live</div>
+   <div class="li"><i class="pi on th" style="position:static"></i>target<span class="m mono">Golem_04</span></div>
+   <div class="li"><i class="pi on tf" style="position:static"></i>damageScale<span class="m mono">0.1</span></div>
+   <div class="li"><i class="pi on tbo" style="position:static"></i>isEnraged<span class="m mono">false</span></div>
+   <div class="grp">Functions</div>
+   <div class="li"><svg width="14" height="14" style="color:var(--d2)"><use href="#i-fn"/></svg>applyKnockback</div>
+   <div class="grp">Events</div>
+   <div class="li sel"><svg width="14" height="14" style="color:var(--d6)"><use href="#i-bolt"/></svg>On hit<span class="m">1 BP</span></div>
+   <div class="li"><svg width="14" height="14" style="color:var(--d6)"><use href="#i-bolt"/></svg>On spawn</div>
+  </div>
+  <div class="isl gc" style="flex:1;height:340px">
+   <svg class="gw">
+    <path class="tx x run" d="M192 83C288 83 288 93 384 93"/><path class="tx x run" d="M496 93C520 93 520 93 544 93"/>
+    <path class="tx x dim" d="M752 93C768 93 768 93 784 93"/>
+    <path class="tf" d="M192 127C232 127 184 164 224 164"/><path class="tbo" d="M352 164C392 164 344 115 384 115"/>
+    <path class="tf" d="M192 127C232 127 184 273 224 273"/><path class="tf" d="M352 273C448 273 448 137 544 137"/>
+    <path class="th" d="M512 243C552 243 504 115 544 115"/>
+   </svg>
+   <div class="vpo" style="right:10px;top:10px"><span class="chipd" style="color:#f5dc8e">⏸ Paused at breakpoint · frame 18 342</span><span class="chipd"><svg width="12" height="12"><use href="#i-play"/></svg>Continue <kbd>F5</kbd></span><span class="chipd"><svg width="12" height="12"><use href="#i-step"/></svg>Step <kbd>F10</kbd></span><span class="chipd">Watching Golem_04 ▾</span></div>
+   <div class="gn c-ev" style="left:16px;top:40px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-bolt"/></svg>On hit · contact</div>
+    <div class="gp"><span class="o"></span><i class="pi ro x on tx"></i></div><div class="gp"><span class="o">other</span><i class="pi ro th"></i></div><div class="gp"><span class="o">impulse</span><i class="pi ro on tf"></i></div></div>
+   <div class="gn c-math cl" style="left:224px;top:150px;width:128px"><div class="gh"><i class="pi on tf"></i>impulse &gt; 300<i class="pi ro on tbo"></i></div></div>
+   <div class="gn c-flow" style="left:384px;top:50px;width:112px"><div class="gh"><svg width="14" height="14"><use href="#i-br"/></svg>Branch</div>
+    <div class="gp"><i class="pi x on tx"></i><span class="o">true</span><i class="pi ro x on tx"></i></div><div class="gp"><i class="pi on tbo"></i>if<span class="o">false</span><i class="pi ro x tx"></i></div></div>
+   <div class="gn c-var" style="left:384px;top:200px;width:128px"><div class="gh"><svg width="14" height="14"><use href="#i-var"/></svg>Get target</div><div class="gp"><span class="o">target</span><i class="pi ro on th"></i></div></div>
+   <div class="gn c-math" style="left:224px;top:230px;width:128px"><div class="gh"><svg width="14" height="14"><use href="#i-x"/></svg>Multiply</div>
+    <div class="gp"><i class="pi on tf"></i>A<span class="o"></span><i class="pi ro on tf"></i></div><div class="gp"><i class="pi tf"></i>B<span class="gv">damageScale</span></div></div>
+   <div class="gn c-call pz" style="left:544px;top:50px;width:208px"><div class="gh"><span class="gbp" title="Breakpoint · F9"></span><svg width="14" height="14"><use href="#i-send"/></svg>Send Vitals::Damage</div>
+    <div class="gp"><i class="pi x on tx"></i><span class="o"></span><i class="pi ro x on tx"></i></div><div class="gp"><i class="pi on th"></i>target</div><div class="gp"><i class="pi on ti"></i>amount<span class="badge info" style="margin-left:auto">cast ← float</span></div></div>
+   <div class="gn c-call" style="left:784px;top:50px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-fn"/></svg>Play sound</div><div class="gp"><i class="pi x on tx"></i>Hit_Heavy</div></div>
+   <span class="gdv" style="left:200px;top:108px">342.0</span><span class="gdv" style="left:356px;top:142px">true</span><span class="gdv" style="left:360px;top:276px">34.2</span><span class="gdv" style="left:520px;top:220px">Golem_04</span>
+   <span class="chipd" style="position:absolute;left:544px;top:22px;color:#f5dc8e;font-size:11px">⏸ Paused here</span>
+  </div>
+  <div class="isl" style="width:240px;flex:none">
+   <div class="ih"><span class="t">Call stack</span></div>
+   <div class="li sel">Send Vitals::Damage<span class="m">Golem_Hit</span></div><div class="li">On hit<span class="m">event</span></div><div class="li dim">Physics contact handler<span class="m">engine</span></div>
+   <div class="ih" style="border-top:1px solid var(--n5)"><span class="t">Watch</span></div>
+   <div class="li mono">amount<span class="m">34 (34.2)</span></div><div class="li mono">target<span class="m">Golem_04</span></div><div class="li mono">target.health<span class="m">212 · stage start</span></div>
+  </div>
+ </div>
+</div>
+<p class="note"><b>Coding:</b> exec wires (white arrows, 3 px) order the steps; the path that ran is animated, the untaken one dims. Breakpoint (F9) is a red disc named in its tooltip and counted in the Events list; the paused node has a warning ring and a "Paused here" chip; values sit in frost chips on the pins. Float into an Int pin auto-casts and says so on the pin. The interpreter (S47) runs the graph in the editor, so breakpoints work without a C++ build.</p>
+
+<div class="win" style="margin-top:12px">
+ <div class="body">
+  <div class="isl" style="width:220px;flex:none">
+   <div class="ih"><span class="t">Vitals.reactors</span><span class="s">module Game</span></div>
+   <div class="li"><svg width="14" height="14" style="color:var(--n11)"><use href="#i-react"/></svg>applyShield<span class="m">inbox</span></div>
+   <div class="li"><svg width="14" height="14" style="color:var(--n11)"><use href="#i-react"/></svg>takeDamage<span class="m">inbox</span></div>
+   <div class="li"><svg width="14" height="14" style="color:var(--n11)"><use href="#i-react"/></svg>clampHealth<span class="m">wakeOn</span></div>
+   <div class="li sel"><svg width="14" height="14" style="color:var(--n11)"><use href="#i-react"/></svg>checkDeath<span class="m">wakeOn</span></div>
+   <div style="padding:10px 14px;font-size:11.5px;color:var(--n8)">Order (derived): applyShield → takeDamage → clampHealth → checkDeath</div>
+  </div>
+  <div class="isl gc" style="flex:1;height:340px">
+   <svg class="gw">
+    <path class="tx x" d="M192 83C216 83 216 83 240 83"/><path class="tx x" d="M416 83C432 83 432 83 448 83"/><path class="tx x" d="M576 83C592 83 592 83 608 83"/>
+    <path class="th" d="M192 105C216 105 216 105 240 105"/><path class="tf" d="M192 127C216 127 216 127 240 127" style="--t:var(--d3)"/>
+    <path class="th" d="M192 105C232 105 200 243 240 243"/><path class="th" d="M416 265C512 265 512 127 608 127"/>
+    <path class="th" d="M192 149C230 149 178 310 216 310"/><path class="th" d="M216 310C520 310 520 105 608 105"/>
+   </svg>
+   <div class="gn c-out" style="left:16px;top:40px;width:176px"><div class="gh"><svg width="14" height="14" style="color:var(--n11)"><use href="#i-react"/></svg>checkDeath · step</div>
+    <div class="gp"><span class="o"></span><i class="pi ro x on tx"></i></div><div class="gp"><span class="o">vitals_ · const</span><i class="pi ro on th"></i></div><div class="gp"><span class="o">dead_ · Flag</span><i class="pi ro w on" style="--t:var(--d3)"></i></div><div class="gp"><span class="o">self_</span><i class="pi ro on th"></i></div></div>
+   <div class="gn c-flow" style="left:240px;top:40px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-br"/></svg>Guard</div>
+    <div class="gp"><i class="pi x on tx"></i><span class="o">then</span><i class="pi ro x on tx"></i></div><div class="gp"><i class="pi on th"></i>vitals<span class="o">else · return</span><i class="pi ro x tx"></i></div><div class="gp"><i class="pi on" style="--t:var(--d3)"></i>dead</div><div class="gp"><span class="x2">health ≤ 0 ∧ ¬dead</span></div></div>
+   <div class="gn c-wr" style="left:448px;top:40px;width:128px"><div class="gh"><svg width="14" height="14"><use href="#i-flag"/></svg>Set dead_</div><div class="gp"><i class="pi x on tx"></i><span class="o"></span><i class="pi ro x on tx"></i></div></div>
+   <div class="gn c-rd" style="left:240px;top:200px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-in"/></svg>Break Vitals</div>
+    <div class="gp"><i class="pi on th"></i>in<span class="o">health</span><i class="pi ro ti"></i></div><div class="gp"><span class="o">lastHit.source</span><i class="pi ro on th"></i></div></div>
+   <div class="gn c-send" style="left:608px;top:40px;width:208px"><div class="gh"><svg width="14" height="14"><use href="#i-send"/></svg>Send · Life::Died</div>
+    <div class="gp"><i class="pi x on tx"></i>exec</div><div class="gp"><i class="pi on th"></i>target</div><div class="gp"><i class="pi on th"></i>killer</div></div>
+   <div class="gk th" style="left:216px;top:310px"></div>
+   <div class="vpo" style="right:10px;bottom:10px"><span class="chipd"><svg width="12" height="12" style="color:var(--ok)"><use href="#i-ok"/></svg>Valid · sends match <code>.emits</code></span></div>
+  </div>
+  <div class="isl" style="width:240px;flex:none">
+   <div class="ih"><span class="t">Registration</span></div>
+   <div class="r"><label>Wakes on</label><span class="inline"><span class="chip on">Vitals · touched</span></span></div>
+   <div class="r"><label>Max dt</label><span class="f dis">none</span></div>
+   <div class="r"><label>Require</label><span class="f" style="color:var(--n8)">none</span></div>
+   <div class="r"><label>Exclude</label><span class="f" style="color:var(--n8)">none</span></div>
+   <div class="r"><label>Emits</label><span class="inline"><span class="chip on">Life::Died</span><span class="badge ok">✓ used</span></span></div>
+   <div class="r"><label>Order</label><span class="dim" style="font-size:11.5px">after clampHealth · derived</span></div>
+   <div class="notice grey" style="margin:8px 10px">Steps only actors whose Vitals was touched: 812 of 20 400 last frame.</div>
+  </div>
+ </div>
+</div>
+<p class="note"><b>Reactors:</b> the entry node is the reactor's signature: its pins are the parameters, so a const component is a single ring and a written one (here the flag) a double ring; there is no exec input, the engine steps the subject. Parameters are set by name (Set dead_) instead of by wire. Send nodes are checked against <code>.emits</code>; registration (wakeOn, require, exclude, emits, before) lives in the right island, the derived order in the left. The graph compiles to the same plain C++ function the guide shows.</p>
+<div class="call"><b>Claude's call</b> Reactor-only node categories: entry (n11), read component (d2), write or flag (d3), send (d7), inbox (d6). Ticks are Coding graphs; only reactor bodies use this flavour, so the write rules are visible at the pin.</div>
+
+<table class="ftbl" style="margin-top:16px">
+ <tr><th></th><th>Material</th><th>Coding</th><th>Reactor</th></tr>
+ <tr><td>Compiles to</td><td>ASL, then SPIR-V (S11)</td><td>C++ for shipping, interpreter in editor (S47)</td><td>a reactor function in C++ plus its registration</td></tr>
+ <tr><td>Exec pins</td><td>none, pure dataflow</td><td>yes, events start chains</td><td>yes, one chain per step, entry has no exec in</td></tr>
+ <tr><td>Pin types</td><td>float, vec 2/3, colour, texture, bool (static)</td><td>all value types, handle (Target), string, arrays</td><td>component read/write rings, Inbox (diamond), Each (square), Target, Flag</td></tr>
+ <tr><td>Header colours</td><td>param d3 · texture d7 · math d8 · function d5 · output n11</td><td>event d6 · flow n10 · call d2 · variable d3 · math d8</td><td>entry n11 · read d2 · write d3 · send d7 · inbox d6</td></tr>
+ <tr><td>Side islands</td><td>parameters, preview, stats + problems</td><td>variables, call stack + watch</td><td>reactor list + derived order, registration</td></tr>
+ <tr><td>Debug</td><td>per-node previews</td><td>breakpoints, values on pins, step</td><td>breakpoints per subject actor, values per micro-cycle</td></tr>
+</table>
+</body></html>

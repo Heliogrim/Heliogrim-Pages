@@ -2,6 +2,7 @@
 
 **Systems** S55, S56, S57, S59 · **Issues** [#135](https://github.com/Heliogrim/Heliogrim-Engine/issues/135), [#136](https://github.com/Heliogrim/Heliogrim-Engine/issues/136), [#137](https://github.com/Heliogrim/Heliogrim-Engine/issues/137) (To discuss), [#139](https://github.com/Heliogrim/Heliogrim-Engine/issues/139) · **Track** E · **Milestone** M3 (S59), M5, M6
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Networking and MMO](../topics/networking-mmo.md). The research behind S57 is the weakest in the plan; its chunks are prototypes before designs.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/networking-mmo.md) (2026-12-01).
 
 ## Cross-reference
 

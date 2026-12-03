@@ -2,6 +2,7 @@
 
 **Systems** S53, S58 · **Issues** [#133](https://github.com/Heliogrim/Heliogrim-Engine/issues/133), [#138](https://github.com/Heliogrim/Heliogrim-Engine/issues/138) · **Track** D, E · **Milestone** M2 (S58), M4 (S53)
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Build system, packaging, headless roles](../topics/build-and-deploy.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/build-and-deploy.md) (2026-12-01).
 
 ## Cross-reference
 

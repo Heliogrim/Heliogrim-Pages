@@ -2,6 +2,7 @@
 
 **Systems**: S37 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../sources/research-simulation.md) section 5 (Recast README verified; the rest unverified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/navigation.md) (2026-12-01).
 
 ## Target
 

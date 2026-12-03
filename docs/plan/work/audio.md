@@ -2,6 +2,7 @@
 
 **Systems** S38 · **Issues** [#118](https://github.com/Heliogrim/Heliogrim-Engine/issues/118) · **Track** C · **Milestone** M4 (milestones 1 and 2 of the design can run earlier)
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Audio](../topics/audio.md). This topic is the furthest along: an exploration and a design draft exist.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/audio.md) (2026-12-01).
 
 ## Cross-reference
 

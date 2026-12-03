@@ -2,6 +2,7 @@
 
 **Systems**: S04, S05, S06 · **Track** A · **Milestone** M1
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../sources/research-tooling.md) section 6 (Crashpad and MiniDumpWriteDump pages verified) and [editor and quality](../sources/research-editor-quality.md) section 8 (unverified). The [observability exploration](../../architecture/observability-exploration.md) holds the span design discussion.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/diagnostics-and-crash.md) (2026-12-01).
 
 ## Target
 

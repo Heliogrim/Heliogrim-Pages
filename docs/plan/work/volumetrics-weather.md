@@ -2,6 +2,7 @@
 
 **Systems** S21, S32 · **Issues** [#101](https://github.com/Heliogrim/Heliogrim-Engine/issues/101), [#112](https://github.com/Heliogrim/Heliogrim-Engine/issues/112) · **Track** B, C · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Volumetrics and weather](../topics/volumetrics-weather.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/volumetrics-weather.md) (2026-12-01).
 
 ## Cross-reference
 

@@ -2,6 +2,7 @@
 
 **Systems**: S39 · **Track** C · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../sources/research-simulation.md) section 6 (Unreal Enhanced Input, SDL3 events and the Unity Input System landing pages verified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/input.md) (2026-12-01).
 
 ## Target
 

@@ -1,0 +1,389 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mesh editor v1</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+.vp svg{display:block}
+.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
+.vtb .tbg,.vtb .grpb{background:rgba(17,17,19,.86)}
+.sp{flex:1}
+.snap{display:inline-flex;align-items:center;height:28px;border-radius:7px;border:1px solid var(--n6);background:rgba(17,17,19,.86);overflow:hidden}
+.snap>span{display:flex;align-items:center;gap:5px;height:100%;padding:0 7px;color:var(--n10);white-space:nowrap}
+.snap>span+span{border-left:1px solid var(--n6);font:11.5px var(--mono)}
+.snap.on>span:first-child{background:var(--frost9);color:var(--frost)}.snap.on>span+span{color:var(--n12)}
+.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
+.ro i{font-style:normal;color:var(--n9)}
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.strip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10)}
+.strip .f{height:26px}.strip .lab{color:var(--n9);font-size:11.5px}
+.vsep{width:1px;height:18px;background:var(--n6)}
+.ttp{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--n12);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+/* new: stats island, view-mode menu swatch, axis toggles, option cards, tiles, hover card */
+.stats{position:absolute;right:8px;top:48px;width:188px;background:rgba(17,17,19,.9);border:1px solid var(--n5);border-radius:8px;padding:6px 10px;font-size:11.5px}
+.stats div{display:flex;height:19px;align-items:center}.stats div b{margin-left:auto;font:11.5px var(--mono);color:var(--n12);font-weight:400}
+.stats .h{color:var(--n8);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.axt{display:inline-flex;gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px}
+.axt span{width:24px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--n9)}
+.axt span.x{background:rgba(240,86,79,.2);color:#ff9a95;box-shadow:inset 0 -2px 0 var(--x)}
+.opt{display:grid;grid-template-columns:20px 1fr;gap:4px 10px;padding:10px 12px;border:1px solid var(--n6);border-radius:8px;background:var(--n2)}
+.opt.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);border-color:var(--frost8)}
+.opt .t{color:var(--n12)}.opt .s{grid-column:2;color:var(--n9);font-size:12px}
+.rad{width:14px;height:14px;border-radius:50%;border:1px solid var(--n7);background:var(--n2);margin-top:2px}
+.rad.on{border-color:var(--frost);background:radial-gradient(circle,var(--f2) 3px,var(--frost8) 3.5px)}
+.tiles{display:flex;gap:12px;flex-wrap:wrap}
+.tile{width:128px;border-radius:8px;padding:6px;border:1px solid transparent;position:relative}
+.tile .pv{width:116px;height:96px}
+.tile .n{color:var(--n12);font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sub{color:var(--n9);font-size:11px}
+.tile.hov{background:var(--n4)}.tile.sel{background:var(--frost9);box-shadow:inset 0 0 0 2px var(--frost)}
+.tile .bd{position:absolute;right:10px;top:10px}
+.tile .cap{font-size:10.5px;color:var(--n8);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.lodc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.lodc div{background:var(--n2);border:1px solid var(--n6);border-radius:5px;padding:3px;font:10.5px var(--mono);color:var(--n10);text-align:center}
+.lodc svg{display:block;margin:0 auto 2px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:11.5px}.kv b{font:11.5px var(--mono);color:var(--n12);font-weight:400;text-align:right}
+.uvp{background:var(--n2)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-grid" viewBox="0 0 16 16"><path d="M2 5.5h12M2 10.5h12M5.5 2v12M10.5 2v12" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></symbol>
+<symbol id="i-pen" viewBox="0 0 16 16"><path d="M3 13l1-3.5 7-7 2.5 2.5-7 7zM10 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-ramp" viewBox="0 0 16 16"><path d="M1.5 13h3l7-8h3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-smooth" viewBox="0 0 16 16"><path d="M1.5 10c2-3 4 1 6.5-1s4.5-2 6.5 0M1.5 13.5h13" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-flat" viewBox="0 0 16 16"><path d="M1.5 12c2 0 2-4 4-4h5c2 0 2 4 4 4M5 5.5h6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-mesh" viewBox="0 0 16 16"><path d="M8 1.5l6 3.5v6l-6 3.5-6-3.5V5zM2 5l6 3.5L14 5M8 8.5v6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-v" viewBox="0 0 16 16"><path d="M3 12L8 4l5 8z" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><circle cx="8" cy="4" r="2" fill="currentColor"/><circle cx="3" cy="12" r="1.3" fill="currentColor"/><circle cx="13" cy="12" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-e" viewBox="0 0 16 16"><path d="M3 12L8 4l5 8z" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M3 12L8 4" stroke="currentColor" stroke-width="2.2"/></symbol>
+<symbol id="i-f" viewBox="0 0 16 16"><path d="M3 12L8 4l5 8z" fill="currentColor" opacity=".55" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-obj" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 3l3 3h7M6 6v7" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/></symbol>
+<symbol id="i-extr" viewBox="0 0 16 16"><path d="M2 13h12M4 13V8h8v5M8 7V2M6 4l2-2 2 2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-inset" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5" y="5" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-bev" viewBox="0 0 16 16"><path d="M2 14V7l5-5h7" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 14V8.5L8.5 5H14" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/></symbol>
+<symbol id="i-loop" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 3v10" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.5"/></symbol>
+<symbol id="i-merge" viewBox="0 0 16 16"><path d="M2 3l6 5-6 5M14 3L8 8l6 5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></symbol>
+<symbol id="i-del" viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 9h5.6l.7-9" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-flip" viewBox="0 0 16 16"><path d="M2 11h12M5 11V4M5 4L3 6M5 4l2 2M11 11v3M11 14l-2-2M11 14l2-2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-tri" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-piv" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-box" viewBox="0 0 16 16"><path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-cyl" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-stair" viewBox="0 0 16 16"><path d="M2 14V11h4V8h4V5h4V2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 14h12V2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/></symbol>
+<symbol id="i-unw" viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 11.5h4M12 9.5v4" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-plan" viewBox="0 0 16 16"><path d="M2 12l4-3h8l-4 3z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2v6M6 6l2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-pack" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8h7V2M9 11h5M5 8v6" stroke="currentColor" stroke-width="1.1"/></symbol>
+<symbol id="i-cbox" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 1.5"/></symbol>
+<symbol id="i-csph" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 1.5"/></symbol>
+<symbol id="i-ccap" viewBox="0 0 16 16"><rect x="4.5" y="1.5" width="7" height="13" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 1.5"/></symbol>
+<symbol id="i-chull" viewBox="0 0 16 16"><path d="M3 10l2-7 7 1 2 7-6 3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 1.5" stroke-linejoin="round"/></symbol>
+<symbol id="i-draw" viewBox="0 0 16 16"><path d="M1.5 12c3 0 3-4 6.5-4s3.5 4 6.5 4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 14h13" stroke="currentColor" stroke-width="1" opacity=".5"/></symbol>
+<symbol id="i-clay" viewBox="0 0 16 16"><path d="M1.5 12h3l1-3h5l1 3h3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 6.5h5" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-infl" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-pinch" viewBox="0 0 16 16"><path d="M1.5 12c4 0 5-6 6.5-8 1.5 2 2.5 8 6.5 8M3 6l2 1M13 6l-2 1" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-grab" viewBox="0 0 16 16"><path d="M5 8V3.5a1 1 0 0 1 2 0V7M7 6.5V2.5a1 1 0 0 1 2 0V7M9 6.5V3.5a1 1 0 0 1 2 0V9c0 3-2 5-4.5 5S3 12 3 10V7a1 1 0 0 1 2 0" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-mask" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" opacity=".6"/></symbol>
+<symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.8.8M9 7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.8-.8" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6.5v3.5M8 11.5v.5" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-sock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5" fill="currentColor"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3" stroke="currentColor" stroke-width="1.3"/></symbol>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="context-stroke"/></marker>
+<radialGradient id="bfill"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".34"/><stop offset=".55" stop-color="#5cc8ff" stop-opacity=".2"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5a3a"/><stop offset="1" stop-color="#4a3522"/></linearGradient>
+<linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8c90"/><stop offset="1" stop-color="#3c3e42"/></linearGradient>
+<pattern id="mk" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#060607" opacity=".55"/><path d="M0 0v6" stroke="#232328" stroke-width="2"/></pattern>
+</defs></svg>
+
+<h1>Mesh viewer, editor and sculpt</h1>
+<p class="lead">Static mesh document tab. One viewport, one set of islands; inspecting, modelling and sculpting are tool groups on the same grouped icon toolbar, not separate editors. Engine axes: Y up (<code>vec3_up = {0, 1, 0}</code>), right-handed gizmo colours X/Y/Z as everywhere. Gizmo, snap split button, drag readout, grouped toolbar, brush cursor, options strip, falloff curve and brush panel are reused from viewport-tools-v1.</p>
+
+<h2>A · Mesh viewer</h2>
+<div class="win" style="max-width:1440px">
+<div class="tabs"><span class="tab"><svg width="14" height="14"><use href="#i-eye"/></svg>Harbour_District</span><span class="tab on"><svg width="14" height="14"><use href="#i-mesh"/></svg>SM_Crate_Large</span><span class="tab"><svg width="14" height="14"><use href="#i-mesh"/></svg>SM_Rock_Cliff_03<span class="dirty" title="Unsaved changes"></span></span></div>
+<div class="body">
+<div class="col" style="width:248px;flex:none">
+<div class="isl" style="flex:1">
+<div class="ih"><span class="t">Outline</span><div class="ib"><span class="ibtn" title="Add socket or collision shape">+</span></div></div>
+<div class="grp">LODs · auto</div>
+<div class="li"><span class="sw" style="background:var(--d4)"></span>LOD0<span class="m">12,480 tris</span></div>
+<div class="li sel"><span class="sw" style="background:var(--d2)"></span>LOD1 · in view<span class="m">3,120</span></div>
+<div class="li"><span class="sw" style="background:var(--d3)"></span>LOD2 · pinned<span class="m">780</span></div>
+<div class="li"><span class="sw" style="background:var(--d6)"></span>LOD3<span class="m">196</span></div>
+<div class="grp">Sockets · 3</div>
+<div class="li"><svg width="14" height="14" style="color:var(--d3)"><use href="#i-sock"/></svg>socket_lid<span class="m">0, 1.02, 0</span></div>
+<div class="li"><svg width="14" height="14" style="color:var(--d3)"><use href="#i-sock"/></svg>socket_handle_L<span class="m">−0.61, 0.5, 0</span></div>
+<div class="li kb"><svg width="14" height="14" style="color:var(--d3)"><use href="#i-sock"/></svg>socket_handle_R<span class="m">0.61, 0.5, 0</span></div>
+<div class="grp">Collision · 2</div>
+<div class="li"><svg width="14" height="14" style="color:var(--d7)"><use href="#i-cbox"/></svg>Box 0<span class="m">imported</span></div>
+<div class="li"><svg width="14" height="14" style="color:var(--d7)"><use href="#i-chull"/></svg>UCX_Crate_01<span class="m">24 verts</span></div>
+<div class="grp">Sections · 3</div>
+<div class="li"><span class="dim mono">0</span>Planks<span class="m">8,640 tris</span></div>
+<div class="li"><span class="dim mono">1</span>Metal bands<span class="m">3,456</span></div>
+<div class="li"><span class="dim mono">2</span>Stencil decal<span class="m">384</span></div>
+</div>
+</div>
+<div class="col" style="flex:1">
+<div class="isl">
+<div class="vp" style="height:420px">
+<svg width="100%" height="420" viewBox="0 0 860 420" preserveAspectRatio="xMidYMid slice">
+<ellipse cx="430" cy="340" rx="260" ry="34" fill="#000" opacity=".35"/>
+<path d="M300 160l130-60 130 60v150l-130 60-130-60z" fill="url(#wood)"/>
+<path d="M300 160l130 60 130-60-130-60z" fill="#8f6c48"/><path d="M430 220v150l130-60V160z" fill="#5a4129"/>
+<g stroke="#232328" stroke-width="7" opacity=".9"><path d="M300 210l130 60 130-60M300 270l130 60 130-60"/></g>
+<g stroke="#b3e7ff" stroke-width=".7" opacity=".35" fill="none"><path d="M300 160l130 60 130-60M430 220v150M300 190l130 60 130-60M300 240l130 60 130-60M343 140v150M386 120v150M473 120v150M517 140v150M365 190l130-60"/></g>
+<path d="M270 95h320v300H270z" fill="none" stroke="#9a9aa2" stroke-dasharray="5 4" opacity=".7"/>
+<text x="274" y="88" fill="#75757e" font-size="10.5" font-family="Consolas,monospace">bounds 1.22 × 1.04 × 1.22 m · r 0.98</text>
+<path d="M296 156l134-62 134 62v158l-134 62-134-62z" fill="none" stroke="#2dd4bf" stroke-width="1.2" stroke-dasharray="3 3"/>
+<g fill="#e2b84a"><circle cx="430" cy="98" r="4"/><circle cx="318" cy="250" r="4"/><circle cx="542" cy="250" r="4"/></g>
+<path d="M542 250h40" stroke="#e2b84a"/><text x="586" y="254" fill="#e2b84a" font-size="10.5" font-family="Consolas,monospace">socket_handle_R</text>
+<g transform="translate(40 380)"><path d="M0 0h26" stroke="#f0564f" stroke-width="1.6"/><path d="M0 0v-26" stroke="#7cc24f" stroke-width="1.6"/><path d="M0 0l-14 10" stroke="#4a8ff0" stroke-width="1.6"/><text x="29" y="4" fill="#ff9a95" font-size="10">X</text><text x="-4" y="-30" fill="#b5e38f" font-size="10">Y</text></g>
+</svg>
+<div class="vtb">
+<span class="grpb"><span class="gl">View</span><span class="i on" title="Lit · 1"><svg width="16" height="16"><use href="#i-sun"/></svg></span><span class="i on" title="Wireframe overlay · W"><svg width="16" height="16"><use href="#i-grid"/></svg></span></span>
+<span class="snap"><span>Lit + wire</span><span style="font-family:inherit">▾</span></span>
+<span class="snap"><span>LOD</span><span>Auto · 1</span></span>
+<span class="sp"></span>
+<span class="chip on"><span class="sw" style="background:#2dd4bf"></span>Collision</span><span class="chip on"><span class="sw" style="background:#e2b84a"></span>Sockets</span><span class="chip on">Bounds</span><span class="chip">Grid</span>
+<span class="snap"><span><svg width="14" height="14"><use href="#i-sun"/></svg>Studio grey</span><span style="font-family:inherit">▾</span></span>
+</div>
+<div class="pop menu-c" style="left:42px;top:44px;width:250px">
+<div class="mi act"><span>●</span>Lit<span class="k">1</span></div><div class="mi"><span></span>Unlit (base colour)<span class="k">2</span></div><div class="mi"><span>✓</span>Wireframe overlay<span class="k">W</span></div>
+<div class="msep"></div>
+<div class="mi"><span></span>Normals and tangents<span class="k">N</span></div><div class="mi"><span></span>UV checker · UV0<span class="k">U</span></div><div class="mi"><span></span>Vertex colours<span class="k">V</span></div>
+<div class="mi"><span></span>LOD colouring<span class="k">L</span></div><div class="mi"><span></span>Micropoly clusters<span class="k">C</span></div><div class="mi"><span></span>Micropoly DAG level</div>
+<div class="msep"></div><div class="mi"><span></span>Overdraw (quad)</div>
+</div>
+<div class="stats">
+<div class="h">LOD1 · drawn</div>
+<div>Tris<b>3,120 / 12,480</b></div><div>Verts<b>1,734 / 6,912</b></div><div>Sections<b>3</b></div><div>LODs<b>4</b></div>
+<div>Clusters<b>98 · 3 levels</b></div><div>Memory<b>1.9 MB GPU</b></div><div>UV channels<b>2</b></div><div>Lightmap UV<b>UV1 · overlap</b></div>
+</div>
+<div class="ro" style="left:8px;bottom:8px">screen size <span style="color:var(--frost)">0.42</span> <i>→ LOD1 (auto, ≥ 0.30)</i> · 3.4 m</div>
+</div>
+</div>
+<div class="isl" style="height:196px">
+<div class="ih"><span class="t">UV</span><span class="seg in" style="margin-left:6px"><span>UV0</span><span class="on">UV1 · lightmap</span></span><span class="s">section</span><span class="seg in"><span class="on">All</span><span>0</span><span>1</span><span>2</span></span><div class="ib"><span class="badge warn" title="2 islands overlap; lightmap bakes will bleed">⚠ 2 overlaps</span></div></div>
+<div style="display:flex;gap:10px;padding:8px 10px">
+<svg width="150" height="146" viewBox="0 0 150 146" class="checker" style="border-radius:4px;flex:none"><g fill="rgba(92,200,255,.16)" stroke="#86d7ff" stroke-width=".8"><path d="M8 8h60v40H8zM8 54h60v40H8zM74 8h40v86H74z"/><path d="M8 100h40v38H8zM54 100h40v38H54z"/></g><path d="M86 72h44v44H86z" fill="rgba(240,85,90,.25)" stroke="#f0555a"/><path d="M98 84h40v40H98z" fill="rgba(240,85,90,.25)" stroke="#f0555a"/></svg>
+<div style="font-size:12px;color:var(--n10);display:grid;gap:4px;align-content:start">
+<div>12 islands · 71 % used · padding 4 px at 256</div>
+<div class="notice warn" style="width:330px"><svg width="14" height="14"><use href="#i-warn"/></svg><span>Islands 9 and 11 overlap in UV1. Lightmaps bleed. <span class="link">Repack UV1…</span></span></div>
+<div class="dim">Hover an island to highlight its faces in the viewport.</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col" style="width:330px;flex:none">
+<div class="isl" style="flex:1">
+<div class="ih"><span class="t">Mesh</span><span class="s">from crate_large.fbx</span><div class="ib"><span class="badge ok" title="Source unchanged since import">✓ source</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Material slots<span class="cnt">3</span></div>
+<div style="padding:0 12px;display:grid;gap:4px">
+<div class="slot"><span class="dim mono">0</span><div class="pv" style="width:40px;height:40px;background:linear-gradient(135deg,#8f6c48,#4a3522)"></div><div class="st"><div class="n">M_Wood_Planks</div><div class="sub">Planks · Material · Props/Mat</div></div><span class="ibtn">…</span></div>
+<div class="slot"><span class="dim mono">1</span><div class="pv" style="width:40px;height:40px;background:linear-gradient(135deg,#9aa0a8,#3c4046)"></div><div class="st"><div class="n">MI_Steel_Rusty</div><div class="sub">Metal bands · Instance · Props/Mat</div></div><span class="ibtn">…</span></div>
+<div class="slot" style="border-color:var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.18)"><span class="dim mono">2</span><div class="pv checker" style="width:40px;height:40px"></div><div class="st"><div class="n dim">None · drop a material</div><div class="sub">Stencil decal · renders default grey</div></div><span class="ibtn">…</span></div>
+</div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>LOD<span class="cnt">auto by screen size</span></div>
+<div class="r"><label>Selection</label><div class="seg"><span class="on">Auto</span><span>Forced</span></div></div>
+<div style="padding:4px 12px 0"><table class="tbl"><tr><th>LOD</th><th>Screen ≥</th><th>Tris</th><th>Source</th></tr>
+<tr><td>0</td><td class="mono">0.60</td><td class="mono">12,480</td><td>imported</td></tr>
+<tr class="sel"><td>1 · now</td><td class="mono">0.30</td><td class="mono">3,120</td><td>reduce 25 %</td></tr>
+<tr><td>2</td><td class="mono">0.12</td><td class="mono">780</td><td>reduce 6 %</td></tr>
+<tr><td>3</td><td class="mono">0.04</td><td class="mono">196</td><td>reduce 1.6 %</td></tr></table></div>
+</div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Micropoly<span class="cnt">stand-in fields</span></div>
+<div class="r"><label>Build</label><div class="inline"><span class="tog on"></span><span class="dim" style="font-size:12px">built 0.8 s · 98 clusters</span></div></div>
+<div class="r"><label>Fallback LOD</label><div class="f">LOD2 · pinned, never streams out<span class="caret">▾</span></div></div>
+<div class="r"><label>Error target</label><div class="f num">1.0<span class="u">px</span></div></div>
+</div>
+<div class="sec"><div class="sh"><span class="chev">▸</span>Collision<span class="cnt">2 shapes · complex = LOD1</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▸</span>Preview<span class="cnt">Studio grey · floor on</span></div></div>
+</div>
+</div>
+</div>
+<div class="status">SM_Crate_Large · 12,480 tris · 3 sections<div class="r"><span>LOD1 · screen 0.42</span><span>⚠ UV1 overlaps</span></div></div>
+</div>
+<div class="note"><b>Viewer is the default tool.</b> Left Outline lists LODs, sockets, collision shapes and sections, one fixed row each; Enter focuses the item in the viewport, the context menu holds rename/delete. View modes live in one dropdown (keys 1, 2, W, N, U, V, L, C); the wireframe overlay is a toggle beside it because it combines with any mode. The LOD split button shows the LOD in effect; with Auto the readout bottom-left gives screen size, the threshold that picked it and camera distance. Collision (teal), sockets (amber) and bounds draw in data-series colours, never frost, so they never read as selection. Slot 2 shows the drop-hover state of an asset slot (section 8.3).</div>
+<div class="call"><b>Claude's call</b> LOD list and micropoly coexist: a micropoly mesh keeps classic LODs only as the pinned fallback (micropolygon.md stage 4) and for platforms or tools that skip micropoly; the table stays, the Micropoly section names which LOD is pinned. Cluster view and DAG-level view are view modes, not separate panels.</div>
+<div class="call"><b>Claude's call</b> The stats island lives in the viewport (top right, toggled with <kbd>Shift S</kbd>), shows drawn / total for the LOD in view, and every warning in it carries a word ("overlap"), mirrored in the status footer.</div>
+
+<h2>B · Mesh editor (modelling tools in the same tab)</h2>
+<div class="win" style="max-width:1440px">
+<div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-mesh"/></svg>SM_Crate_Large_Edit<span class="dirty" title="Unsaved changes"></span></span><span class="chip" title="Editable copy of SM_Crate_Large; source link kept"><svg width="12" height="12"><use href="#i-link"/></svg>copy of SM_Crate_Large · crate_large.fbx</span></div>
+<div class="body">
+<div class="col" style="flex:1">
+<div class="isl">
+<div class="vp" style="height:450px">
+<svg width="100%" height="450" viewBox="0 0 1050 450" preserveAspectRatio="xMidYMid slice">
+<path d="M380 170l160-74 160 74v170l-160 74-160-74z" fill="url(#wood)"/>
+<path d="M380 170l160 74 160-74-160-74z" fill="#8f6c48"/><path d="M540 244v170l160-74V170z" fill="#5a4129"/>
+<path d="M440 170l100-46 100 46-100 46z" fill="rgba(92,200,255,.28)" stroke="#5cc8ff" stroke-width="1.4"/>
+<path d="M440 170v-30l100-46 100 46v30M540 216v-30M440 140l100 46 100-46" fill="none" stroke="#86d7ff" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>
+<g stroke="#b3e7ff" stroke-width=".7" opacity=".3" fill="none"><path d="M380 230l160 74 160-74M380 290l160 74 160-74M433 146v170M647 146v170"/></g>
+<g><path d="M540 155V65" stroke="#7cc24f" stroke-width="2.4" marker-end="url(#ah)"/><path d="M540 155h85" stroke="#f0564f" stroke-width="2" opacity=".3"/><path d="M540 155l-60 34" stroke="#4a8ff0" stroke-width="2" opacity=".3"/><rect x="536" y="151" width="8" height="8" fill="#ececee"/></g>
+</svg>
+<div class="vtb">
+<span class="grpb"><span class="gl">Select</span><span class="i" title="Object · 1"><svg width="16" height="16"><use href="#i-obj"/></svg></span><span class="i" title="Vertex · 2"><svg width="16" height="16"><use href="#i-v"/></svg></span><span class="i" title="Edge · 3"><svg width="16" height="16"><use href="#i-e"/></svg></span><span class="i on" title="Face · 4"><svg width="16" height="16"><use href="#i-f"/></svg></span></span>
+<span class="grpb"><span class="gl">Model</span><span class="i on" title="Extrude · E"><svg width="16" height="16"><use href="#i-extr"/></svg></span><span class="i" title="Inset · I"><svg width="16" height="16"><use href="#i-inset"/></svg></span><span class="i" title="Bevel · Ctrl B"><svg width="16" height="16"><use href="#i-bev"/></svg></span><span class="i" title="Loop cut · Ctrl R"><svg width="16" height="16"><use href="#i-loop"/></svg></span><span class="i" title="Merge / weld · M"><svg width="16" height="16"><use href="#i-merge"/></svg></span><span class="i" title="Delete · X"><svg width="16" height="16"><use href="#i-del"/></svg></span><span class="i" title="Flip normals"><svg width="16" height="16"><use href="#i-flip"/></svg></span><span class="i" title="Triangulate · Ctrl T"><svg width="16" height="16"><use href="#i-tri"/></svg></span><span class="i" title="Edit pivot · D"><svg width="16" height="16"><use href="#i-piv"/></svg></span></span>
+<span class="grpb"><span class="gl">Create</span><span class="i" title="Box"><svg width="16" height="16"><use href="#i-box"/></svg></span><span class="i" title="Cylinder"><svg width="16" height="16"><use href="#i-cyl"/></svg></span><span class="i" title="Stairs"><svg width="16" height="16"><use href="#i-stair"/></svg></span><span class="i" title="Ramp"><svg width="16" height="16"><use href="#i-ramp"/></svg></span></span>
+<span class="grpb"><span class="gl">UV</span><span class="i" title="Auto unwrap"><svg width="16" height="16"><use href="#i-unw"/></svg></span><span class="i" title="Planar project"><svg width="16" height="16"><use href="#i-plan"/></svg></span><span class="i" title="Pack"><svg width="16" height="16"><use href="#i-pack"/></svg></span></span>
+<span class="grpb"><span class="gl">Collide</span><span class="i" title="Box from selection"><svg width="16" height="16"><use href="#i-cbox"/></svg></span><span class="i" title="Sphere"><svg width="16" height="16"><use href="#i-csph"/></svg></span><span class="i" title="Capsule"><svg width="16" height="16"><use href="#i-ccap"/></svg></span><span class="i" title="Convex hull"><svg width="16" height="16"><use href="#i-chull"/></svg></span></span>
+<span class="sp"></span>
+<span class="snap on"><span><svg width="14" height="14"><use href="#i-grid"/></svg></span><span>0.05 m</span></span>
+</div>
+<div class="ro" style="left:556px;top:96px">Y +0.25 m <i>· step 0.05 · normal</i><br><i>top</i> 1.29 m</div>
+<div class="ttp" style="left:356px;top:44px">Extrude <kbd>E</kbd> · along face normal</div>
+<div class="ro" style="left:8px;bottom:8px">Face · 1 selected <i>(4 tris)</i> · Alt click = loop · Ctrl click = add</div>
+</div>
+</div>
+</div>
+<div class="col" style="width:330px;flex:none">
+<div class="isl">
+<div class="ih"><span class="t">Extrude</span><span class="s">live preview</span></div>
+<div class="sec">
+<div class="r"><label class="mod">Distance</label><div class="f num focus">0.25<span class="cur"></span><span class="u">m</span></div></div>
+<div class="r"><label>Direction</label><div class="seg"><span class="on">Normal</span><span>Average</span><span>Axis</span></div></div>
+<div class="r"><label>Faces</label><div class="seg"><span class="on">Together</span><span>Each</span></div></div>
+<div class="r"><label>Output</label><div class="seg"><span>Keep side group</span><span class="on">New section</span></div></div>
+<div style="display:flex;gap:6px;padding:10px 12px 0"><span class="btn ghost">Cancel <kbd>Esc</kbd></span><span class="sp"></span><span class="btn pri">Apply <kbd>Enter</kbd></span></div>
+</div>
+</div>
+<div class="isl">
+<div class="ih"><span class="t">Collision from selection</span></div>
+<div class="sec">
+<div class="r"><label>Shape</label><div class="seg"><span>Box</span><span>Sphere</span><span>Capsule</span><span class="on">Convex</span></div></div>
+<div class="r"><label>Hull verts</label><div class="f num">24<span class="u">max 32</span></div></div>
+<div class="r"><label>Fit</label><div class="dim" style="font-size:12px">1 face → 8 hull verts · 0.4 % volume error</div></div>
+<div style="display:flex;padding:8px 12px 0"><span class="sp"></span><span class="btn">Add shape</span></div>
+</div>
+</div>
+<div class="isl">
+<div class="ih"><span class="t">History</span><span class="s">this session</span></div>
+<div class="li">Copy of SM_Crate_Large<span class="m">source</span></div>
+<div class="li">Loop cut · 2 loops<span class="m">Ctrl Z</span></div>
+<div class="li sel">Extrude · preview<span class="m">open</span></div>
+</div>
+</div>
+</div>
+<div class="status">Edit · face mode · 1 face<div class="r"><span>12,512 tris (+32)</span><span>micropoly rebuild on save</span></div></div>
+</div>
+<div class="note"><b>No mode switch.</b> Picking a select mode (keys 1 to 4) or any Model, Create, UV or Collide tool starts editing in place; <kbd>Esc</kbd> backs out one layer at a time: open op, then component mode, then viewer. Ops with settings open a small op island with live preview; one Apply (Enter) commits one undo step, Esc cancels. Ops without settings (delete, flip, triangulate, weld) run at once and show a one-line toast summary only when they change the count ("Welded 6 verts"). The drag readout and the snap split button are the shared parts; the gizmo sits at the selection centroid, aligned to the face normal for faces.</div>
+<div class="call"><b>Claude's call</b> The Create group adds a primitive to the open mesh at the cursor. From the asset browser, "New blockout mesh" makes a native editable asset with no source; it never needs the copy question below.</div>
+<div class="call"><b>Claude's call</b> Collision authoring reuses component selection: select faces or verts, pick a shape, fit happens live (hull vertex cap and volume error shown). Shapes land in the Outline Collision list; the imported <code>UCX_</code> shapes stay and are labelled "imported".</div>
+
+<h2>B2 · Editing an imported mesh: the explicit decision</h2>
+<div class="win" style="max-width:1440px;height:420px">
+<div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-mesh"/></svg>SM_Crate_Large</span></div>
+<div class="vp" style="height:376px;margin:8px 10px"></div>
+<div class="dimmed"></div>
+<div class="modal" style="left:50%;top:60px;width:600px;transform:translateX(-50%)">
+<div class="mh"><div class="t">Edit an imported mesh</div><div class="s">SM_Crate_Large comes from <span class="mono">Props/Source/crate_large.fbx</span>. Reimport replaces its geometry.</div></div>
+<div style="display:grid;gap:8px;padding:6px 16px 12px">
+<div class="opt sel"><span class="rad on"></span><span class="t">Make an editable copy <span class="badge info">recommended</span></span><span class="s"><b style="color:var(--n11);font-weight:500">SM_Crate_Large_Edit</b> is created beside it with a link to the original and its source. The original stays untouched and reimportable. Swap users: <span class="seg in" style="vertical-align:middle"><span class="on">This scene (14)</span><span>Everywhere (31)</span><span>None</span></span></span></div>
+<div class="opt"><span class="rad"></span><span class="t">Edit in place and detach from source</span><span class="s">Edits go into SM_Crate_Large. Reimport is turned off for it; the source path stays as a note. Undo for detaching: <span class="mono">Reattach</span> in the asset menu, which discards the edits.</span></div>
+<div class="notice grey"><svg width="14" height="14"><use href="#i-warn"/></svg><span>Asked once per asset. Sculpt asks the same question. Remember for this project: <span class="link">Editor › Assets › Editing imported meshes</span></span></div>
+</div>
+<div class="mf"><span class="l">Ctrl Enter makes the copy</span><span class="btn">Cancel</span><span class="btn pri">Make copy and edit</span></div>
+</div>
+</div>
+<div class="note"><b>The source link never silently breaks.</b> The question comes on the first edit gesture (not on opening the tab), once per asset, batched: one modal even if the user pressed a tool on several selected meshes. The copy keeps a visible link chip in its tab (see B) and a <code>copy</code> badge on its tile (D); when the original's source changes the copy shows "original changed" in its header, it never reimports on its own.</div>
+<div class="call"><b>Claude's call</b> Editable copy over an override layer. An override that replays topology edits on reimport breaks as soon as vertex order changes; a copy is predictable, and the link keeps "where did this come from" answerable. Replaying the edit log onto a new source is listed as an owner question, not drawn.</div>
+
+<h2>C · Basic sculpting</h2>
+<div class="win" style="max-width:1440px">
+<div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-mesh"/></svg>SM_Rock_Cliff_03<span class="dirty" title="Unsaved changes"></span></span></div>
+<div class="body">
+<div class="col" style="flex:1">
+<div class="isl">
+<div class="strip"><svg width="16" height="16"><use href="#i-clay"/></svg><b style="color:var(--n12);font-weight:500">Clay</b><span class="vsep"></span>
+<span class="lab">Size</span><div class="f num" style="width:68px">84<span class="u">px</span></div>
+<span class="lab">Strength</span><div class="f num" style="width:58px">0.40</div>
+<span class="ibtn on" title="Pressure drives strength"><svg width="14" height="14"><use href="#i-pen"/></svg></span>
+<span class="lab">Falloff</span><span class="seg in"><span class="on">Smooth</span><span>Linear</span><span>Sphere</span><span>Tip</span><span>Custom</span></span>
+<span class="vsep"></span><span class="lab">Symmetry</span><span class="axt"><span class="x" title="Mirror across X: on">X</span><span title="Y: off">Y</span><span title="Z: off">Z</span></span>
+<span class="vsep"></span><span class="lab">Mask</span><span class="ibtn on" title="Show mask"><svg width="14" height="14"><use href="#i-eye"/></svg></span>
+<span class="sp"></span><span class="ibtn">⋯</span></div>
+<div class="vp" style="height:440px">
+<svg width="100%" height="440" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid slice">
+<path d="M260 360C230 260 300 150 420 120S640 90 720 170 790 330 740 370 330 400 260 360z" fill="url(#rock)"/>
+<path d="M330 300C380 260 440 280 470 240M560 200C600 230 660 220 700 260" fill="none" stroke="#2e2e34" stroke-width="3" opacity=".6"/>
+<path d="M260 360C240 300 270 250 320 230 360 260 350 330 380 370 330 380 280 375 260 360z" fill="url(#mk)"/>
+<path d="M500 90V410" stroke="#f0564f" stroke-dasharray="6 5" opacity=".55"/>
+<text x="506" y="104" fill="#ff9a95" font-size="10.5" font-family="Consolas,monospace">mirror X</text>
+<ellipse cx="620" cy="230" rx="70" ry="44" fill="url(#bfill)"/>
+<ellipse cx="620" cy="230" rx="70" ry="44" fill="none" stroke="#86d7ff" stroke-width="1.3" stroke-dasharray="6 5"/>
+<ellipse cx="620" cy="230" rx="38" ry="24" fill="none" stroke="#86d7ff" stroke-width="1.5"/>
+<path d="M612 230h16M620 222v16" stroke="#ececee"/><path d="M620 230V196" stroke="#ececee" marker-end="url(#ah)"/>
+<ellipse cx="380" cy="230" rx="70" ry="44" fill="none" stroke="#86d7ff" stroke-dasharray="3 5" opacity=".5"/>
+</svg>
+<div class="vtb">
+<span class="grpb"><span class="gl">Sculpt</span><span class="i" title="Draw · D"><svg width="16" height="16"><use href="#i-draw"/></svg></span><span class="i on" title="Clay · C"><svg width="16" height="16"><use href="#i-clay"/></svg></span><span class="i" title="Inflate · I"><svg width="16" height="16"><use href="#i-infl"/></svg></span><span class="i" title="Smooth · Shift (hold)"><svg width="16" height="16"><use href="#i-smooth"/></svg></span><span class="i" title="Flatten · F"><svg width="16" height="16"><use href="#i-flat"/></svg></span><span class="i" title="Pinch · P"><svg width="16" height="16"><use href="#i-pinch"/></svg></span><span class="i" title="Grab · G"><svg width="16" height="16"><use href="#i-grab"/></svg></span><span class="i" title="Mask · M"><svg width="16" height="16"><use href="#i-mask"/></svg></span></span>
+<span class="sp"></span>
+<span class="chipd">1.42 M verts · stroke 4.8 ms · 120 Hz</span>
+</div>
+<div class="ro" style="left:8px;bottom:8px">Clay · Ctrl = invert (dig) · Shift = smooth · Ctrl drag on Mask = unmask</div>
+</div>
+</div>
+</div>
+<div class="col" style="width:340px;flex:none">
+<div class="isl">
+<div class="ih"><span class="t">Brush</span><span class="s">Sculpt · mesh</span><div class="ib"><span class="ibtn">⋯</span></div></div>
+<div class="sec">
+<div class="r"><label>Preset</label><div class="f">Clay soft<span class="caret">▾</span></div></div>
+<div class="r"><label class="mod">Size</label><div class="inline"><div class="f num" style="flex:1">84<span class="u">px</span></div><span class="seg in"><span>World</span><span class="on">Screen</span></span></div></div>
+<div class="r"><label>Strength</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:40%"></div><div class="h" style="left:40%"></div></div></div><div class="f num sm" style="width:52px">0.40</div></div></div>
+</div>
+<div class="sec"><div class="sh"><span class="chev">▸</span>Falloff<span class="cnt">Smooth · 0.50</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▸</span>Stroke · Stamp · Pen pressure<span class="cnt">shared</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Symmetry</div>
+<div class="r"><label>Axes</label><span class="axt"><span class="x">X</span><span>Y</span><span>Z</span></span></div>
+<div class="r"><label>Origin</label><div class="seg"><span class="on">Mesh pivot</span><span>Bounds centre</span></div></div>
+</div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Mask</div>
+<div class="r"><label>Show</label><div class="inline"><span class="tog on"></span><div class="f num sm" style="width:64px">55<span class="u">%</span></div></div></div>
+<div style="display:flex;gap:4px;padding:4px 12px 0"><span class="btn sm">Invert</span><span class="btn sm">Grow</span><span class="btn sm">Shrink</span><span class="btn sm">Clear</span></div>
+</div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Resolution</div>
+<div class="r"><label>Voxel size</label><div class="f num">0.8<span class="u">cm</span></div></div>
+<div class="r"><label>Result</label><div class="dim" style="font-size:12px">≈ 2.1 M verts (now 1.42 M)</div></div>
+<div style="padding:4px 12px 0;display:grid;gap:6px">
+<div class="notice warn"><svg width="14" height="14"><use href="#i-warn"/></svg><span>Remesh rebuilds topology: UVs, vertex colours and sections are re-projected; mask is kept.</span></div>
+<div style="display:flex;gap:6px"><span class="btn">Remesh <kbd>Ctrl R</kbd></span><span class="btn">Subdivide ×1</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="status">Sculpt · Clay · symmetry X<div class="r"><span>1.42 M verts · 2.84 M tris</span><span>undo: 23 strokes · 310 MB</span><span>micropoly rebuild on save</span></div></div>
+</div>
+<div class="note"><b>Brush parts are the shared ones.</b> Options strip, brush cursor, falloff curve, stroke, stamp and pressure come from viewport-tools-v1 E unchanged; sculpt adds Symmetry, Mask and Resolution sections below them. Size defaults to Screen for sculpt. The mirrored cursor draws dashed at 50 % across the mirror plane. Masked area shows as dark hatching (colour plus pattern, so it reads without colour). The live stats chip shows vertex count, last stroke time and rate; above 4 M verts it turns warning with the word "slow" and the Resolution section suggests a bigger voxel size.</div>
+<div class="call"><b>Claude's call</b> No dyntopo. Resolution comes from Voxel remesh (even topology, manifold result) plus a one-way Subdivide. Dyntopo needs edge split/collapse under the brush and loses UVs and colours (Blender manual); multires needs stored subdivision levels. Fixed topology between remeshes is the simplest and keeps brushes fast. Real multires levels are an owner question.</div>
+<div class="call"><b>Claude's call</b> A stroke is one undo step; the undo budget for sculpt is shown in the footer because sculpt undo is memory heavy. Micropoly rebuilds on save, in the background, never per stroke.</div>
+
+<h2>D · Mesh asset tile states and hover card</h2>
+<div class="win" style="max-width:1440px;padding:16px">
+<div style="display:flex;gap:24px;align-items:flex-start">
+<div class="tiles" style="flex:1">
+<div class="tile"><div class="cap">Default</div><div class="pv" style="background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span></div><div class="n">SM_Crate_Large</div><div class="sub">12.5 k tris · 4 LOD</div></div>
+<div class="tile hov"><div class="cap">Hover</div><div class="pv" style="background:linear-gradient(135deg,#9aa0a8,#3c4046)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span></div><div class="n">SM_Barrel_Iron</div><div class="sub">8.1 k tris · 3 LOD</div></div>
+<div class="tile sel"><div class="cap">Selected</div><div class="pv" style="background:linear-gradient(135deg,#8a8c90,#2e3034)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span></div><div class="n">SM_Rock_Cliff_03</div><div class="sub">2.8 M tris · micropoly</div></div>
+<div class="tile"><div class="cap">Building</div><div class="pv" style="background:linear-gradient(135deg,#6b6f75,#2a2c30)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span><div class="prog live" style="position:absolute;left:6px;right:6px;bottom:6px"><i style="width:62%"></i></div></div><div class="n">SM_Statue_Lion</div><div class="sub">micropoly 62 %</div></div>
+<div class="tile"><div class="cap">Copy</div><div class="pv" style="background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span></div><span class="bd badge info" title="Editable copy of SM_Crate_Large"><svg width="10" height="10"><use href="#i-link"/></svg> copy</span><div class="n">SM_Crate_Large_Edit</div><div class="sub">of SM_Crate_Large</div></div>
+<div class="tile"><div class="cap">Outdated</div><div class="pv" style="background:linear-gradient(135deg,#7c6a52,#2c241b)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span></div><span class="bd badge warn" title="Source changed; old content still works">outdated</span><div class="n">SM_Fence_Post</div><div class="sub">source changed</div></div>
+<div class="tile"><div class="cap">Build failed</div><div class="pv" style="background:var(--n5)"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span><svg width="22" height="22" style="color:#f7a3a6"><use href="#i-warn"/></svg></div><span class="bd badge bad" title="Micropoly build failed: non-manifold edges">failed</span><div class="n">SM_Tarp_Cloth</div><div class="sub">non-manifold · LODs used</div></div>
+<div class="tile"><div class="cap">Loading</div><div class="pv" style="background:linear-gradient(90deg,var(--n4),var(--n5),var(--n4))"><span class="ty"><svg width="12" height="12"><use href="#i-mesh"/></svg></span></div><div class="n">SM_Pier_Plank_A</div><div class="sub dimmer">thumbnail…</div></div>
+</div>
+<div class="pop" style="position:relative;width:300px;padding:10px;flex:none">
+<div style="display:flex;gap:10px"><div class="pv" style="width:72px;height:72px;background:linear-gradient(135deg,#8f6c48,#3a2a1c)"></div><div class="st"><div class="n">SM_Crate_Large</div><div class="sub">Static mesh · Props/Crates</div><div class="sub">crate_large.fbx · <span style="color:#8fe0b6">✓ source</span></div></div></div>
+<div class="lodc" style="margin:10px 0 8px">
+<div><svg width="40" height="30"><path d="M8 10l12-6 12 6v12l-12 6-12-6z" fill="none" stroke="#3fbf7f"/><path d="M8 10l12 6 12-6M20 16v12M14 7v12M26 7v12" stroke="#3fbf7f" stroke-width=".6" fill="none"/></svg>12.5 k</div>
+<div><svg width="40" height="30"><path d="M8 10l12-6 12 6v12l-12 6-12-6z" fill="none" stroke="#5cc8ff"/><path d="M8 10l12 6 12-6M20 16v12" stroke="#5cc8ff" stroke-width=".6" fill="none"/></svg>3.1 k</div>
+<div><svg width="40" height="30"><path d="M8 10l12-6 12 6v12l-12 6-12-6z" fill="none" stroke="#e2b84a"/></svg>780</div>
+<div><svg width="40" height="30"><path d="M8 12l12-8 12 8-12 16z" fill="none" stroke="#f472b6"/></svg>196</div>
+</div>
+<div class="kv"><span class="dim">Verts</span><b>6,912</b><span class="dim">Sections · slots</span><b>3 · 2 set, 1 empty</b><span class="dim">Micropoly</span><b>98 clusters</b><span class="dim">Memory</span><b>1.9 MB GPU · 3.4 MB disk</b><span class="dim">UV</span><b>2 ch · ⚠ UV1 overlap</b><span class="dim">Collision</span><b>2 shapes</b><span class="dim">Used by</span><b>31 actors · 4 scenes</b></div>
+</div>
+</div>
+</div>
+<div class="note"><b>Tiles keep one size in every state.</b> State shows as a worded badge top right (copy, outdated, failed) or a progress bar inside the preview (building), never as a border colour alone; selection is the frost fill and ring as everywhere. The hover card (after 400 ms on a tile) reuses the stat set of the viewer's stats island and adds a LOD strip coloured like LOD colouring mode (LOD0 green, LOD1 blue, LOD2 amber, LOD3 pink, matching the Outline swatches), each with its triangle count.</div>
+<div class="call"><b>Claude's call</b> "Build failed" keeps the mesh usable on its classic LODs and says so in the subline; the failure reason is in the tooltip and in the asset's header, not a popup.</div>
+</body></html>

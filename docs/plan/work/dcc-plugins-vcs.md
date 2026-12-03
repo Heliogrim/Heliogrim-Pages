@@ -2,6 +2,7 @@
 
 **Systems** S49, S50, S51 · **Issues** [#129](https://github.com/Heliogrim/Heliogrim-Engine/issues/129), [#130](https://github.com/Heliogrim/Heliogrim-Engine/issues/130), [#131](https://github.com/Heliogrim/Heliogrim-Engine/issues/131) · **Track** D · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [DCC, plugins, VCS](../topics/dcc-plugins-vcs.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/dcc-plugins-vcs.md) (2026-12-01).
 
 ## Cross-reference
 

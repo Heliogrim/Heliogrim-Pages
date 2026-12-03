@@ -2,6 +2,7 @@
 
 **Systems**: S16, S22, S23 · **Track** B · **Milestone** M2 to M3
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../sources/research-rendering.md) sections 6 to 8 (Khronos PBR Neutral verified; the rest unverified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/materials-post.md) (2026-12-01).
 
 ## Target
 

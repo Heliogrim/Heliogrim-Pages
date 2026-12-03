@@ -2,6 +2,7 @@
 
 **Systems** S16, S22, S23 · **Issues** [#96](https://github.com/Heliogrim/Heliogrim-Engine/issues/96), [#102](https://github.com/Heliogrim/Heliogrim-Engine/issues/102), [#103](https://github.com/Heliogrim/Heliogrim-Engine/issues/103) · **Track** B · **Milestone** M2 to M3
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Materials, transparency and post](../topics/materials-post.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/materials-post.md) (2026-12-01).
 
 ## Cross-reference
 

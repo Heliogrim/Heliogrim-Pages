@@ -2,6 +2,7 @@
 
 **Systems** S44, S45, S46, S54 · **Issues** [#124](https://github.com/Heliogrim/Heliogrim-Engine/issues/124), [#125](https://github.com/Heliogrim/Heliogrim-Engine/issues/125), [#126](https://github.com/Heliogrim/Heliogrim-Engine/issues/126), [#134](https://github.com/Heliogrim/Heliogrim-Engine/issues/134); absorbed #23, #45, #46, #47, #50 · **Track** D · **Milestone** M2 to M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Editor workflows](../topics/editor-workflows.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/editor-workflows.md) (2026-12-01).
 
 ## Cross-reference
 

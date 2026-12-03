@@ -2,6 +2,7 @@
 
 **Systems**: S07, S14, S15 · **Track** B · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../sources/research-rendering.md) sections 1 and 3 (unverified) and [runtime](../sources/research-runtime.md) section 3 (UE5 large-world docs verified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/render-graph-gpu-driven.md) (2026-12-01).
 
 ## Target
 

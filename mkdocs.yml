@@ -117,6 +117,7 @@ nav:
           - Audio and DSP: architecture/audio-dsp.md
           - Bounding volumes: architecture/bounding-volumes.md
           - Editor UI and UX: architecture/editor-ui-exploration.md
+          - Editor tool screens: architecture/editor-tools-exploration.md
           - "Uikit: editor widget review": architecture/uikit-exploration.md
           - Engine loop: architecture/engine-loop-exploration.md
           - Engine stop teardown: architecture/engine-stop-teardown-exploration.md
@@ -179,6 +180,35 @@ nav:
           - Localisation: plan/topics/localization.md
           - Build and deploy: plan/topics/build-and-deploy.md
           - Networking and MMO: plan/topics/networking-mmo.md
+      - Research:
+          - plan/research/index.md
+          - Quality and process: plan/research/quality-and-process.md
+          - Diagnostics and crash: plan/research/diagnostics-and-crash.md
+          - Concurrency and fibers: plan/research/concurrency-fibers.md
+          - Storage and streaming: plan/research/storage-streaming.md
+          - Serialisation and reflection: plan/research/serialization-and-reflection.md
+          - Accel Lang: plan/research/accel-lang.md
+          - Render graph and GPU-driven: plan/research/render-graph-gpu-driven.md
+          - Materials and post: plan/research/materials-post.md
+          - Micropolygon: plan/research/micropolygon.md
+          - Shadows and GI: plan/research/shadows-gi.md
+          - Volumetrics and weather: plan/research/volumetrics-weather.md
+          - Particles and foliage: plan/research/particles-foliage.md
+          - Terrain: plan/research/terrain.md
+          - Ocean and fluids: plan/research/ocean-fluids.md
+          - Procedural generation: plan/research/procedural-generation.md
+          - Physics and cloth: plan/research/physics-cloth.md
+          - Animation: plan/research/animation.md
+          - Navigation: plan/research/navigation.md
+          - Audio: plan/research/audio.md
+          - Input: plan/research/input.md
+          - Vector UI and uikit: plan/research/vector-ui-uikit.md
+          - Editor workflows: plan/research/editor-workflows.md
+          - Visual scripting and HMR: plan/research/visual-scripting-hmr.md
+          - DCC, plugins, VCS: plan/research/dcc-plugins-vcs.md
+          - Localisation: plan/research/localization.md
+          - Build and deploy: plan/research/build-and-deploy.md
+          - Networking and MMO: plan/research/networking-mmo.md
       - Sources:
           - plan/sources/index.md
           - Rendering: plan/sources/research-rendering.md

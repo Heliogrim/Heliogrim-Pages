@@ -2,6 +2,7 @@
 
 **Systems**: S03, S08, S17, S40 · **Track** A, B, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../sources/research-runtime.md) sections 2 and 3 (DirectStorage Xbox doc and UE5 large-world docs verified; the rest unverified). The [storage exploration](../../architecture/storage-exploration.md) records the Windows backend gap.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/storage-streaming.md) (2026-12-01).
 
 ## Target
 

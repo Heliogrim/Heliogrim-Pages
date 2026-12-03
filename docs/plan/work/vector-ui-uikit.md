@@ -2,6 +2,7 @@
 
 **Systems** S42, S43 · **Issues** [#122](https://github.com/Heliogrim/Heliogrim-Engine/issues/122), [#123](https://github.com/Heliogrim/Heliogrim-Engine/issues/123); absorbed #10 to #17, #22, #25 to #37, #39, #41, #43, #44, #74 · **Track** D · **Milestone** M3 (start when S12 exists)
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Vector UI and uikit](../topics/vector-ui-uikit.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/vector-ui-uikit.md) (2026-12-01).
 
 ## Cross-reference
 

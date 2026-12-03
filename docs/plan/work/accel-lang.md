@@ -2,6 +2,7 @@
 
 **Systems** S11, S12, S13, S60 · **Issues** [#82](https://github.com/Heliogrim/Heliogrim-Engine/issues/82), [#92](https://github.com/Heliogrim/Heliogrim-Engine/issues/92), [#78](https://github.com/Heliogrim/Heliogrim-Engine/issues/78), [#93](https://github.com/Heliogrim/Heliogrim-Engine/issues/93), [#140](https://github.com/Heliogrim/Heliogrim-Engine/issues/140), [#148](https://github.com/Heliogrim/Heliogrim-Engine/issues/148), [#202](https://github.com/Heliogrim/Heliogrim-Engine/issues/202) · **Track** B, E · **Milestone** M2, M6
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Accel Lang](../topics/accel-lang.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/accel-lang.md) (2026-12-01).
 
 ## Cross-reference
 

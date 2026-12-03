@@ -2,6 +2,7 @@
 
 **Systems** S03, S08, S17, S40 · **Issues** [#85](https://github.com/Heliogrim/Heliogrim-Engine/issues/85), [#90](https://github.com/Heliogrim/Heliogrim-Engine/issues/90), [#97](https://github.com/Heliogrim/Heliogrim-Engine/issues/97), [#120](https://github.com/Heliogrim/Heliogrim-Engine/issues/120); absorbed #24, #73, #80 · **Track** A, B, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Storage and streaming](../topics/storage-streaming.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/storage-streaming.md) (2026-12-01).
 
 ## Cross-reference
 

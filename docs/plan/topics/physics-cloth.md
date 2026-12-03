@@ -2,6 +2,7 @@
 
 **Systems**: S34, S35 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../sources/research-simulation.md) sections 1 and 2 (Jolt documentation verified; solver literature unverified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/physics-cloth.md) (2026-12-01).
 
 ## Target
 

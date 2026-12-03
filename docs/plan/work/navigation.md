@@ -2,6 +2,7 @@
 
 **Systems** S37 · **Issues** [#117](https://github.com/Heliogrim/Heliogrim-Engine/issues/117) · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Navigation](../topics/navigation.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/navigation.md) (2026-12-01).
 
 ## Cross-reference
 

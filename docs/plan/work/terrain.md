@@ -2,6 +2,7 @@
 
 **Systems** S27, S28, S29 · **Issues** [#107](https://github.com/Heliogrim/Heliogrim-Engine/issues/107), [#108](https://github.com/Heliogrim/Heliogrim-Engine/issues/108), [#109](https://github.com/Heliogrim/Heliogrim-Engine/issues/109) · **Track** C · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Terrain](../topics/terrain.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/terrain.md) (2026-12-01).
 
 ## Cross-reference
 

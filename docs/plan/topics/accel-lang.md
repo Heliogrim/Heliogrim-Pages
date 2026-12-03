@@ -2,6 +2,7 @@
 
 **Systems**: S11, S12, S13, S60 (issues #78, #82) · **Track** B, E · **Milestone** M2, M6
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../sources/research-tooling.md) sections 1 and 2 (Slang user guide TOC, Vulkan graphics pipeline library proposal and LLVM ORCv2 verified) and [rendering](../sources/research-rendering.md) cross-cutting prerequisites.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/accel-lang.md) (2026-12-01).
 
 ## Target
 

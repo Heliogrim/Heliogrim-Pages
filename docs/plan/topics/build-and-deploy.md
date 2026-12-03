@@ -2,6 +2,7 @@
 
 **Systems**: S53, S58 · **Track** D, E · **Milestone** M2, M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../sources/research-tooling.md) section 4 (Godot export docs verified) and [runtime](../sources/research-runtime.md) section 5 (Agones docs verified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/build-and-deploy.md) (2026-12-01).
 
 ## Target
 

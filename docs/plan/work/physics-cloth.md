@@ -2,6 +2,7 @@
 
 **Systems** S34, S35 · **Issues** [#114](https://github.com/Heliogrim/Heliogrim-Engine/issues/114), [#115](https://github.com/Heliogrim/Heliogrim-Engine/issues/115) · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Physics and cloth](../topics/physics-cloth.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/physics-cloth.md) (2026-12-01).
 
 ## Cross-reference
 

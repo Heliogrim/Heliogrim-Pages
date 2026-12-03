@@ -2,6 +2,7 @@
 
 **Systems**: S38 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. The research for this topic was done in November 2026 and lives in the [audio and DSP exploration](../../architecture/audio-dsp.md) with its [sources](../../architecture/sources/audio-research-middleware.md); the [audio runtime design](../../architecture/audio-runtime-design.md) is drafted and not yet approved. This page places it in the plan.
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/audio.md) (2026-12-01).
 
 ## Target
 

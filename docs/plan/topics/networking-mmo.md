@@ -2,6 +2,7 @@
 
 **Systems**: S55, S56, S57, S59 · **Track** E · **Milestone** M3, M5, M6
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../sources/research-runtime.md) sections 3, 4 and 6 (RFC 9000 abstract, Fiedler's snapshot compression and floating-point determinism articles, UE5 large-world docs verified; MMO architecture claims are the weakest evidence in the whole plan).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/networking-mmo.md) (2026-12-01).
 
 ## Target
 

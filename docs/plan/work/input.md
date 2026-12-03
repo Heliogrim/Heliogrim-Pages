@@ -2,6 +2,7 @@
 
 **Systems** S39 · **Issues** [#119](https://github.com/Heliogrim/Heliogrim-Engine/issues/119) · **Track** C · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Input](../topics/input.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/input.md) (2026-12-01).
 
 ## Cross-reference
 

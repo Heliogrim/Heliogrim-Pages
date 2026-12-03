@@ -2,6 +2,7 @@
 
 **Systems** S19, S20 · **Issues** [#99](https://github.com/Heliogrim/Heliogrim-Engine/issues/99), [#100](https://github.com/Heliogrim/Heliogrim-Engine/issues/100) (To discuss) · **Track** B · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Shadows and GI](../topics/shadows-gi.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/shadows-gi.md) (2026-12-01).
 
 ## Cross-reference
 

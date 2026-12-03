@@ -2,6 +2,7 @@
 
 **Systems**: S27, S28, S29 · **Track** C · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [world](../sources/research-world.md) section 4 (all unverified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/terrain.md) (2026-12-01).
 
 ## Target
 

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>VCS Scene Merge v1</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+.i{fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.row{display:flex;gap:8px;align-items:center;min-width:0}.grow{flex:1;min-width:0}
+/* opaque badge style of graph-material-v3 (SETTLED: one badge style) */
+.badge{display:inline-flex;align-items:center;gap:4px;background:var(--n6);color:var(--n11);overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.badge .i{width:10px;height:10px}
+.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
+.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+/* merge tree: fixed 28 px rows, Mine | Theirs | Status columns */
+.mt,.mth{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 104px;gap:6px;align-items:center;margin:0 6px;padding:0 8px 0 4px}
+.mt{height:28px;border-radius:6px;font-size:12.5px;color:var(--n11)}
+.mt:hover{background:var(--n4)}
+.mt.sel{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
+.mt.kb{box-shadow:inset 0 0 0 1px var(--frost)}
+.mth{height:26px;font-size:11px;color:var(--n8);border-bottom:1px solid var(--n5);margin:0;padding:0 14px 0 10px}
+.nm{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;padding-left:calc(var(--l,0)*16px)}
+.nm .t{overflow:hidden;text-overflow:ellipsis;min-width:0}.nm .x{width:12px;color:var(--n8);flex:none;text-align:center}
+.nm .m{color:var(--n8);font-size:11px;flex:none}
+.mt.anc .t{color:var(--n9)}.mt.ghost .t{color:var(--n9);font-style:italic}
+.mt.prop .t{font:11.5px var(--mono)}
+.mt>span:not(.nm){min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px}
+.no{color:var(--n7)}.au{color:var(--n9)}
+.hdr{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;background:var(--n3);border:1px solid var(--n5);border-radius:10px;margin:8px 10px 0;white-space:nowrap;font-size:12px}
+.side{display:inline-flex;align-items:center;gap:6px;color:var(--n10);min-width:0}.side b{color:var(--n12);font-weight:500}
+.sk{display:inline-grid;place-items:center;width:20px;height:18px;border-radius:4px;font:600 10.5px var(--mono);background:var(--n6);color:var(--n12);flex:none}
+/* property merge card */
+.pc{border:1px solid var(--n5);border-radius:8px;margin:10px 12px;padding:10px 12px 12px;background:var(--n2)}
+.pc .h{display:flex;align-items:center;gap:8px;margin-bottom:8px;white-space:nowrap}.pc .h b{font-weight:500;color:var(--n12);overflow:hidden;text-overflow:ellipsis}
+.pc .h .badge{margin-left:auto;flex:none}
+.tw{display:grid;grid-template-columns:58px minmax(0,1fr);gap:4px 10px;align-items:center;font-size:12px}
+.tw>span:nth-child(odd){color:var(--n9)}
+.vv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font:11.5px var(--mono);color:var(--n9);height:24px;align-items:center}
+.vv i{font-style:normal;font-size:10px;margin-right:5px}.vv .c{color:var(--n12)}
+.ix{color:#ff9a95}.iy{color:#b5e38f}.iz{color:#9cc2ff}
+.one{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;height:30px;padding:0 12px;font-size:12px;border-top:1px solid var(--n4)}
+.one span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.one .mono{color:var(--n10)}
+/* viewport preview */
+.vpw{height:366px}
+.vpw svg text{font:10.5px var(--mono);fill:var(--n12)}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 12px;font-size:11.5px;color:var(--n10);border-top:1px solid var(--n5)}
+.lgd span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pin{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#3a3112;color:#f5dc8e;font:600 10px var(--mono);flex:none}
+.pin.b{background:#3d1618;color:#f7a3a6}
+.cl{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;height:26px;padding:0 12px;font-size:12px;white-space:nowrap}
+.cl span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+/* prefab table */
+.pt,.pth{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) 240px;gap:12px;align-items:center;padding:0 14px}
+.pth{height:30px;font-size:11px;color:var(--n8);border-bottom:1px solid var(--n5)}
+.pt{height:44px;border-bottom:1px solid var(--n4);font-size:12px}
+.pt.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.pt>span,.pt>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pt .mono{color:var(--n11)}.pt .sub{display:block;font-size:11px;color:var(--n9);overflow:hidden;text-overflow:ellipsis}
+.pt .seg{width:100%}
+.ar{color:var(--n8);margin:0 4px}
+/* conflict cards */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+.cc .bd{padding:12px 14px 14px;display:grid;gap:10px;font-size:12.5px}
+.cc .ln{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}
+.cc .ln>span:first-child{color:var(--n9);font-size:12px}
+.cc .ln>span:last-child{color:var(--n11);min-width:0}
+.pth2{font:11.5px/20px var(--mono);color:var(--n10);background:var(--n2);border:1px solid var(--n5);border-radius:6px;padding:6px 10px;white-space:pre;overflow:hidden}
+.cc .cons{color:var(--n9);font-size:12px;min-height:34px}
+.al{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;padding:12px 14px;font-size:12.5px;align-items:center}
+.al>span:nth-child(odd){display:flex}
+/* summary modal */
+.sumg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 16px 12px}
+.sumg div{background:var(--n2);border:1px solid var(--n5);border-radius:8px;padding:10px 12px;min-width:0}
+.sumg b{display:block;font:500 20px var(--mono);color:var(--n12)}.sumg span{font-size:11.5px;color:var(--n9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ck{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;height:30px;padding:0 16px;font-size:12.5px;white-space:nowrap}
+.ck span:nth-child(2){overflow:hidden;text-overflow:ellipsis}.ck .m{color:var(--n9);font-size:11.5px}
+.c-ok{color:var(--ok)}.c-w{color:var(--warn)}
+.sect{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);padding:10px 16px 4px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-find" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/></symbol>
+<symbol id="i-map" viewBox="0 0 16 16"><path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5z M6 2.5v9.5M10 4v9.5"/></symbol>
+<symbol id="i-merge" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M4.5 6c0 3 7 2 7 5"/></symbol>
+<symbol id="i-cube" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3z M3 5l5 3 5-3 M8 8v6"/></symbol>
+<symbol id="i-pre" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3z"/><path d="M6 8h4M8 6v4"/></symbol>
+<symbol id="i-comp" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2"/><path d="M6 8h4"/></symbol>
+<symbol id="i-grp" viewBox="0 0 16 16"><path d="M2 4.5h4.5l1.5 1.5H14v6.5H2z"/></symbol>
+<symbol id="i-prop" viewBox="0 0 16 16"><path d="M4 5h8M4 8h8M4 11h5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2.5l6 11H2zM8 6.5v3.5M8 12v.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+<symbol id="i-id" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5"/><path d="M5 7v2M8 7h1.5a1 1 0 010 2H8z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+<symbol id="i-tag" viewBox="0 0 16 16"><path d="M2.5 2.5h5l6 6-5 5-6-6z"/><circle cx="5.5" cy="5.5" r="1"/></symbol>
+<symbol id="i-frame" viewBox="0 0 16 16"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/></symbol>
+<symbol id="i-l" viewBox="0 0 16 16"><path d="M10 4l-4 4 4 4"/></symbol>
+<symbol id="i-r" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+<symbol id="i-more" viewBox="0 0 16 16"><circle cx="4" cy="8" r=".8"/><circle cx="8" cy="8" r=".8"/><circle cx="12" cy="8" r=".8"/></symbol>
+<symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004.2 0l2-2a3 3 0 00-4.2-4.2l-.8.8M9 7a3 3 0 00-4.2 0l-2 2a3 3 0 004.2 4.2l.8-.8"/></symbol>
+</defs></svg>
+
+<h1>VCS · Scene merge</h1>
+<p class="lead">Mockup v1 (2026-12-03, owner round 6 on profiler-capture-vcs-v2 F2). A scene is saved as one file: the hierarchy with its actors, components and prefab instances as data. Its merge is a 3-way merge over that whole tree, matched by stable ids, never by line or by position. Changes to a prefab asset arrive through the asset's own merge (F) and show here only as their effect on the instances in this scene, kept apart from the instances' overrides. Conflicts left after the automatic merge are decided node by node or property by property while the viewport shows the merged result.</p>
+
+<h2>A · Merge document: tree diff, viewport of the result, property resolution</h2>
+<div class="win"><div class="bar"><svg width="18" height="18" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#9a9aa2" stroke-opacity=".14"/><circle cx="16" cy="16" r="8.2" fill="#ff6a1f"/><circle cx="19.6" cy="13" r="6.6" fill="#0b0b0d"/></svg><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Tools</span><span>Window</span><span>Help</span></div><div class="ctrlk"><svg class="i" width="12" height="12"><use href="#i-find"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><span class="btn" style="height:26px">▶ Play</span></div>
+<div class="tabs"><span class="tab"><svg class="i" width="13" height="13"><use href="#i-map"/></svg>Cliffs_03</span><span class="tab on"><svg class="i" width="13" height="13"><use href="#i-merge"/></svg>Merge · Cliffs_03</span></div>
+<div class="hdr"><span class="side"><span class="sk">B</span>Base <b>5d02e11</b></span><span class="side"><span class="sk">M</span>Mine <b>working copy</b> · you</span><span class="side"><span class="sk">T</span>Theirs <b>e03c9aa</b> · Mara Lind</span>
+ <span style="margin-left:auto" class="dim">3 of 4 conflicts left</span><span class="btn sm" title="Previous conflict (Shift F7)"><svg class="i" width="12" height="12"><use href="#i-l"/></svg>Prev</span><span class="btn sm" title="Next conflict (F7)">Next<svg class="i" width="12" height="12"><use href="#i-r"/></svg></span><span class="btn pri" style="opacity:.5" title="Decide 3 conflicts first: Lantern_02, Tent_01, Torch_05">Apply merge…</span></div>
+<div class="body">
+ <div class="isl" style="width:520px;flex:none"><div class="ih"><span class="t">Changes</span><span class="s">Cliffs_03 · 27 changes</span><div class="ib"><span class="ibtn" title="More"><svg class="i" width="14" height="14"><use href="#i-more"/></svg></span></div></div>
+  <div style="padding:8px 12px 8px;display:grid;gap:8px"><div class="seg"><span class="on">All changes 27</span><span>Conflicts 4</span><span>Prefabs 2</span></div><div class="srch"><svg class="i" width="13" height="13"><use href="#i-find"/></svg><span class="q">Filter by name or property</span></div></div>
+  <div class="mth"><span>Node</span><span>Mine</span><span>Theirs</span><span>Status</span></div>
+  <div style="padding:4px 0">
+   <div class="mt anc"><span class="nm"><span class="x">▾</span><svg class="i" width="14" height="14"><use href="#i-grp"/></svg><span class="t">Camp</span><span class="m">4 inside</span></span><span></span><span></span><span></span></div>
+   <div class="mt"><span class="nm" style="--l:1"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Tent_01</span></span><span><span class="badge info">~ Changed</span></span><span><span class="badge bad">− Removed</span></span><span><span class="badge warn"><svg class="i"><use href="#i-alert"/></svg>Conflict</span></span></div>
+   <div class="mt"><span class="nm" style="--l:1"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Lantern_02</span></span><span><span class="badge bad">− Removed</span></span><span><span class="badge">↷ Moved</span></span><span><span class="badge warn"><svg class="i"><use href="#i-alert"/></svg>Conflict</span></span></div>
+   <div class="mt"><span class="nm" style="--l:1"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Banner_01</span></span><span><span class="badge ok">+ Added</span></span><span class="no">—</span><span class="au">Auto · mine</span></div>
+   <div class="mt"><span class="nm" style="--l:1"><span class="x">▸</span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">CampFire</span></span><span class="no">—</span><span><span class="badge info">~ Changed</span></span><span class="au">Auto · theirs</span></div>
+   <div class="mt"><span class="nm"><span class="x">▾</span><svg class="i" width="14" height="14"><use href="#i-pre"/></svg><span class="t">Bridge_02</span><span class="m">PF_Bridge</span></span><span><span class="badge info">~ Override</span></span><span><span class="badge info">~ Prefab</span></span><span><span class="badge info"><svg class="i"><use href="#i-eye"/></svg>Review</span></span></div>
+   <div class="mt ghost"><span class="nm" style="--l:1"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Lantern_02</span><span class="m">moved here</span></span><span class="no">—</span><span><span class="badge">↷ Moved in</span></span><span class="au">see above</span></div>
+   <div class="mt anc"><span class="nm"><span class="x">▾</span><svg class="i" width="14" height="14"><use href="#i-grp"/></svg><span class="t">Rocks</span><span class="m">2 inside</span></span><span></span><span></span><span></span></div>
+   <div class="mt sel"><span class="nm" style="--l:1"><span class="x">▾</span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Rock_02_07</span></span><span><span class="badge info">~ Changed</span></span><span><span class="badge info">~ Changed</span></span><span><span class="badge ok"><svg class="i"><use href="#i-check"/></svg>Resolved</span></span></div>
+   <div class="mt"><span class="nm" style="--l:2"><span class="x">▾</span><svg class="i" width="14" height="14"><use href="#i-comp"/></svg><span class="t">transform</span></span><span><span class="badge info">~ Changed</span></span><span><span class="badge info">~ Changed</span></span><span><span class="badge ok"><svg class="i"><use href="#i-check"/></svg>Resolved</span></span></div>
+   <div class="mt prop kb"><span class="nm" style="--l:3"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-prop"/></svg><span class="t">scale</span></span><span class="mono">1.40 1.40 1.40</span><span class="mono">0.85 0.85 1.10</span><span><span class="badge ok"><svg class="i"><use href="#i-check"/></svg>Mine</span></span></div>
+   <div class="mt prop"><span class="nm" style="--l:3"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-prop"/></svg><span class="t">position</span></span><span class="no">—</span><span class="mono">12.6 4.2 −3.1</span><span class="au">Auto · theirs</span></div>
+   <div class="mt"><span class="nm" style="--l:2"><span class="x">▸</span><svg class="i" width="14" height="14"><use href="#i-comp"/></svg><span class="t">mesh</span></span><span><span class="badge info">~ Changed</span></span><span class="no">—</span><span class="au">Auto · mine</span></div>
+   <div class="mt"><span class="nm" style="--l:1"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Rock_02_09</span></span><span class="no">—</span><span><span class="badge bad">− Removed</span></span><span class="au">Auto · theirs</span></div>
+   <div class="mt"><span class="nm"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Torch_05</span></span><span><span class="badge ok">+ Added</span></span><span><span class="badge ok">+ Added</span></span><span><span class="badge bad"><svg class="i"><use href="#i-id"/></svg>Same id</span></span></div>
+   <div class="mt"><span class="nm"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Fog_Volume_01</span></span><span class="no">—</span><span><span class="badge ok">+ Added</span></span><span class="au">Auto · theirs</span></div>
+   <div class="mt"><span class="nm"><span class="x"></span><svg class="i" width="14" height="14"><use href="#i-map"/></svg><span class="t">Scene settings</span></span><span class="no">—</span><span><span class="badge info">~ Changed</span></span><span class="au">Auto · theirs</span></div>
+   <div class="dim" style="font-size:11.5px;padding:8px 14px">398 unchanged actors hidden · <span class="link">show all</span></div>
+  </div></div>
+ <div class="isl grow"><div class="ih"><span class="t">Result</span><div class="seg in" style="margin-left:8px"><span class="on">Merged</span><span>Base</span><span>Mine</span><span>Theirs</span></div><div class="ib"><div class="tbg"><span class="on" title="Ghosts of removed and moved-from nodes"><svg class="i" width="14" height="14"><use href="#i-eye"/></svg></span><span class="on" title="Conflict pins"><svg class="i" width="14" height="14"><use href="#i-alert"/></svg></span><span title="Frame selection (F)"><svg class="i" width="14" height="14"><use href="#i-frame"/></svg></span></div></div></div>
+  <div class="vp vpw"><svg width="100%" height="100%" viewBox="0 0 520 452" preserveAspectRatio="xMidYMid meet">
+   <path d="M0 170 Q130 140 260 160 T520 150 V452 H0z" fill="#363b2f"/><path d="M0 230 Q140 210 300 236 T520 226 V452 H0z" fill="#3f4535"/>
+   <path d="M230 160 C250 240 210 320 250 452 H330 C300 330 330 240 300 158z" fill="#2c4656"/>
+   <g><rect x="190" y="262" width="150" height="20" rx="2" fill="#6b5a44"/><path d="M200 262v20M215 262v20M230 262v20M245 262v20M260 262v20M275 262v20M290 262v20M305 262v20M320 262v20" stroke="#4b3f30"/><path d="M190 258 Q265 276 340 258" stroke="#a08a66" fill="none" stroke-width="1.5"/></g>
+   <text x="232" y="298">Bridge_02</text>
+   <ellipse cx="96" cy="300" rx="44" ry="24" fill="#6a6a62"/><ellipse cx="96" cy="300" rx="49" ry="29" fill="none" stroke="#5cc8ff" stroke-width="2"/><text x="64" y="345">Rock_02_07</text>
+   <ellipse cx="150" cy="380" rx="26" ry="14" fill="none" stroke="#f0555a" stroke-dasharray="4 3"/><text x="118" y="408" style="fill:#f7a3a6">− Rock_02_09</text>
+   <path d="M400 230 l34 -40 l34 40z" fill="#7a6a4a" opacity=".9"/><path d="M400 230 l34 -40 l34 40z" fill="none" stroke="#f2c94c" stroke-dasharray="4 3" stroke-width="1.5"/><text x="408" y="248">Tent_01</text>
+   <circle cx="372" cy="292" r="5" fill="none" stroke="#9a9aa2" stroke-dasharray="2 2"/><path d="M366 290 C330 270 320 262 302 258" stroke="#c4c4ca" fill="none" stroke-dasharray="3 2"/><path d="M302 258l7 -1 -3 6" stroke="#c4c4ca" fill="none"/>
+   <circle cx="298" cy="252" r="5" fill="#ffd27a"/><circle cx="298" cy="252" r="11" fill="#ffd27a" opacity=".18"/>
+   <circle cx="470" cy="330" r="6" fill="#e0a050"/><circle cx="476" cy="336" r="6" fill="none" stroke="#f0555a" stroke-width="1.5"/>
+   <rect x="40" y="120" width="170" height="70" rx="4" fill="rgba(63,191,127,.08)" stroke="#3fbf7f" stroke-dasharray="5 3"/><text x="48" y="138" style="fill:#8fe0b6">+ Fog_Volume_01</text>
+   <g><circle cx="458" cy="184" r="9" fill="#3a3112"/><text x="455" y="188" style="fill:#f5dc8e;font-weight:600">1</text></g>
+   <g><circle cx="384" cy="282" r="9" fill="#3a3112"/><text x="381" y="286" style="fill:#f5dc8e;font-weight:600">2</text></g>
+   <g><circle cx="494" cy="318" r="9" fill="#3d1618"/><text x="491" y="322" style="fill:#f7a3a6;font-weight:600">3</text></g>
+  </svg>
+   <div class="vpo" style="left:10px;top:10px"><span class="chipd">Merged · 3 conflicts unresolved, shown as Mine</span></div></div>
+  <div class="lgd"><span><span class="badge ok">+</span>added</span><span><span class="badge bad">−</span>removed, dashed ghost</span><span><span class="badge">↷</span>moved, arrow from old place</span><span><span class="pin">1</span>conflict</span><span><span class="pin b">3</span>same id</span></div>
+  <div style="padding:2px 0 8px"><div class="cl"><span class="pin">1</span><span>Tent_01 · you changed it, Mara removed it</span><span class="link">F7</span></div><div class="cl"><span class="pin">2</span><span>Lantern_02 · you removed it, Mara moved it to Bridge_02</span><span class="link">F7</span></div><div class="cl"><span class="pin b">3</span><span>Torch_05 · added on both sides with the same id</span><span class="link">F7</span></div></div></div>
+ <div class="isl" style="width:400px;flex:none"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Rock_02_07</span><span class="s">transform</span><div class="ib"><span class="ibtn" title="Previous change (Shift F7)"><svg class="i" width="14" height="14"><use href="#i-l"/></svg></span><span class="ibtn" title="Next change (F7)"><svg class="i" width="14" height="14"><use href="#i-r"/></svg></span></div></div>
+  <div class="pc"><div class="h"><svg class="i" width="14" height="14"><use href="#i-prop"/></svg><b>scale</b><span class="badge ok"><svg class="i"><use href="#i-check"/></svg>Resolved · mine</span></div>
+   <div class="tw"><span>Base</span><div class="vv"><span><i class="ix">X</i>1.00</span><span><i class="iy">Y</i>1.00</span><span><i class="iz">Z</i>1.00</span></div>
+    <span>Mine</span><div class="vv"><span class="c"><i class="ix">X</i>1.40</span><span class="c"><i class="iy">Y</i>1.40</span><span class="c"><i class="iz">Z</i>1.40</span></div>
+    <span>Theirs</span><div class="vv"><span class="c"><i class="ix">X</i>0.85</span><span class="c"><i class="iy">Y</i>0.85</span><span class="c"><i class="iz">Z</i>1.10</span></div>
+    <span>Take</span><div class="seg"><span class="on">Mine</span><span>Theirs</span></div>
+    <span>Result</span><div class="vec"><div class="f num ax"><b class="bx">X</b>1.40</div><div class="f num ax"><b class="by">Y</b>1.40</div><div class="f num ax"><b class="bz">Z</b>1.40</div></div></div></div>
+  <div class="one"><span>position <span class="dim">· only Mara changed it</span></span><span class="au" style="font-size:11.5px">Auto · theirs</span></div>
+  <div class="one"><span class="mono">12.0 4.2 −3.5 <span class="ar">→</span> 12.6 4.2 −3.1</span><span></span></div>
+  <div class="one"><span>mesh.material <span class="dim">· only you changed it</span></span><span class="au" style="font-size:11.5px">Auto · mine</span></div>
+  <div class="one"><span class="mono">MI_Rock_Moss <span class="ar">→</span> MI_Rock_Moss_Wet</span><span></span></div>
+  <div class="one"><span>tags <span class="dim">· both added one</span></span><span class="au" style="font-size:11.5px">Auto · both</span></div>
+  <div class="one"><span class="mono">cliff <span class="ar">+</span> night (mine) <span class="ar">+</span> wet (theirs)</span><span></span></div>
+  <div class="call" style="margin:12px 12px">Auto rows can be overridden from their context menu (Take mine, Take theirs); the row then shows Resolved.</div></div>
+</div>
+<div class="status"><span>Merge · Cliffs_03</span><span>4 conflicts · 1 resolved · 23 auto-merged · 2 prefab changes to review</span><div class="r"><span>Undo covers every pick</span><span>main ← e03c9aa</span></div></div></div>
+<p class="note"><b>One tree for the whole scene file.</b> The left island is the hierarchy diff: only changed nodes and their unchanged ancestors (dim, with a count) show; actors, components and properties are rows of the same tree, each with what Mine and Theirs did to it (+ Added, − Removed, ↷ Moved, ~ Changed, ~ Override, ~ Prefab) and one status (Auto with the winning side, Conflict, Same id, Review, Resolved). A move shows at its old place and as a ghost row at its new parent. The viewport renders the merged result; Base, Mine and Theirs switch it to that side; removed nodes stay as dashed ghosts and conflicts carry numbered pins that match the list under it. The right island resolves the selected node: for a property clash, Base, Mine and Theirs values, a Take segment and an editable Result field (typing a value resolves it as "edited").</p>
+<div class="call"><b>Claude's call</b> Unresolved conflicts render as Mine in the preview (the working copy wins until you decide), and the pin says so. Alternative: hide conflicted nodes, which would make the scene look broken while you decide.</div>
+<div class="call"><b>Claude's call</b> "Both" appears only where a merge can keep two things: set-like lists (tags, added components, added children) and an id collision. Single values never offer it; the Result field covers a value between the two.</div>
+
+<h2>B · Prefab instances: incoming asset change against local overrides</h2>
+<div class="win" style="min-width:0"><div class="body">
+ <div class="isl" style="width:280px;flex:none"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-pre"/></svg><span class="t">PF_Bridge</span><span class="s">3 instances here</span></div>
+  <div style="padding:8px 12px 4px" class="dim">Mara changed the asset in e03c9aa. It merged on its own (F); this is what it does to each instance.</div>
+  <div style="padding:4px 0">
+   <div class="li" style="height:40px"><div class="st"><div class="n">Bridge_01</div><div class="sub">no overrides · takes all 3 changes</div></div><span class="badge">Auto</span></div>
+   <div class="li sel" style="height:40px"><div class="st"><div class="n">Bridge_02</div><div class="sub">2 overrides meet the change</div></div><span class="badge info"><svg class="i"><use href="#i-eye"/></svg>Review</span></div>
+   <div class="li" style="height:40px"><div class="st"><div class="n">Bridge_03</div><div class="sub">1 override, untouched by it</div></div><span class="badge">Auto</span></div></div>
+  <div style="padding:10px 12px"><span class="btn sm"><svg class="i" width="12" height="12"><use href="#i-link"/></svg>Open PF_Bridge diff</span></div></div>
+ <div class="isl grow"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-pre"/></svg><span class="t">Bridge_02</span><span class="s">prefab asset change kept apart from your instance overrides</span></div>
+  <div class="pth"><span>Slot</span><span>Prefab asset · base → theirs</span><span>Your override on Bridge_02</span><span>Merged instance</span><span>Decide</span></div>
+  <div class="pt sel"><span class="mono">rail/material</span><span class="mono">MI_Wood_Old<span class="ar">→</span>MI_Wood_Wet</span><span class="mono">MI_Wood_Painted</span><div>MI_Wood_Painted<span class="sub">your override hides the new asset value</span></div><div class="seg"><span class="on">Keep override</span><span>Use asset</span></div></div>
+  <div class="pt"><span class="mono">lamps/2/intensity</span><div><span class="badge bad">− Slot removed</span></div><span class="mono">3.5 lm</span><div>Orphaned, kept inactive<span class="sub">listed in Problems</span></div><div class="seg"><span class="on">Keep orphan</span><span>Drop</span></div></div>
+  <div class="pt"><span class="mono">deck/plankCount</span><span class="mono">12<span class="ar">→</span>16</span><span class="no">—</span><span>16 <span class="dim">· from asset</span></span><span class="au">Auto · asset</span></div>
+  <div class="pt"><span class="mono">ropeLight</span><div><span class="badge ok">+ Component added</span></div><span class="no">—</span><span>inherited <span class="dim">· new slot</span></span><span class="au">Auto · asset</span></div>
+  <div class="pt"><span class="mono">banner</span><span class="no">—</span><div><span class="badge ok">+ Added on instance</span></div><span>kept <span class="dim">· instance-only component</span></span><span class="au">Auto · mine</span></div>
+  <div class="pt" style="border-bottom:0"><span class="mono">root transform</span><span class="no">— not part of the asset</span><span class="mono">at 18.0 3.9 −6.2</span><span>unchanged <span class="dim">· instance-owned</span></span><span class="no">—</span></div>
+  <div style="padding:10px 14px 12px"><div class="notice info"><svg class="i" width="14" height="14"><use href="#i-eye"/></svg><span>Review rows never block Apply: the default keeps every override you made. They are listed so you see that Mara's new rail material does not reach Bridge_02.</span></div></div></div>
+</div></div>
+<p class="note"><b>Two layers, two columns.</b> A prefab instance in the scene file is a link to the asset plus override records (per slot path, with the value). The asset's own change is merged in the asset (F) and reaches the instance through the link; the scene merge only compares it with the overrides. Override against changed asset value: the override stays by default and the row says the asset value is hidden. Override against a removed slot: the override becomes an orphan, kept inactive and listed, never dropped silently. Asset additions arrive in every instance; instance-only components and the root transform are the instance's own and never conflict with the asset.</p>
+<div class="call"><b>Claude's call</b> Override wins by default (as in Unity and Unreal) and Review is informational, not a blocking conflict; orphans are kept, matching the PCG rule "orphans are kept and listed, never dropped". Alternative: treat every shadowed asset change as a conflict, which would block Apply for routine prefab edits.</div>
+
+<h2>C · Conflicts that need a decision, and what merges without asking</h2>
+<div class="win" style="min-width:0"><div class="cg" style="background:var(--n1)">
+ <div class="isl cc"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-prop"/></svg><span class="t">Same property, both sides</span><div class="ib"><span class="badge warn" style="align-self:center"><svg class="i"><use href="#i-alert"/></svg>Conflict</span></div></div><div class="bd">
+  <div class="ln"><span>Mine</span><span>Rock_02_07 · transform.scale 1.40 1.40 1.40</span></div>
+  <div class="ln"><span>Theirs</span><span>Rock_02_07 · transform.scale 0.85 0.85 1.10</span></div>
+  <div class="pth2">Rocks/Rock_02_07/transform/scale    base 1.00 1.00 1.00</div>
+  <div class="seg"><span>Mine</span><span>Theirs</span></div>
+  <div class="cons">Or type into Result (A). A vector resolves as one value, as its reset does.</div></div></div>
+ <div class="isl cc"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Moved on one side, removed on the other</span><div class="ib"><span class="badge warn" style="align-self:center"><svg class="i"><use href="#i-alert"/></svg>Conflict</span></div></div><div class="bd">
+  <div class="ln"><span>Mine</span><span>removed Lantern_02 from Camp</span></div>
+  <div class="ln"><span>Theirs</span><span>moved Lantern_02 to Bridge_02, changed its light.color</span></div>
+  <div class="pth2">Camp/Lantern_02  ↷  Bridge_02/Lantern_02    id 3e9b…a4</div>
+  <div class="seg"><span>Keep, moved</span><span>Remove</span></div>
+  <div class="cons">Remove also drops Mara's color change. 1 reference (CampFire.lightTarget) points to it.</div></div></div>
+ <div class="isl cc"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-cube"/></svg><span class="t">Changed on one side, removed on the other</span><div class="ib"><span class="badge warn" style="align-self:center"><svg class="i"><use href="#i-alert"/></svg>Conflict</span></div></div><div class="bd">
+  <div class="ln"><span>Mine</span><span>Tent_01 · changed mesh.material and 2 children</span></div>
+  <div class="ln"><span>Theirs</span><span>removed Tent_01 with its 3 children</span></div>
+  <div class="pth2">Camp/Tent_01/{TentPole, TentCloth, TentRope}</div>
+  <div class="seg"><span>Keep with my changes</span><span>Remove</span></div>
+  <div class="cons">Applies to the whole subtree: children are not decided one by one.</div></div></div>
+ <div class="isl cc"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-id"/></svg><span class="t">Same id, different content</span><div class="ib"><span class="badge bad" style="align-self:center"><svg class="i"><use href="#i-id"/></svg>Same id</span></div></div><div class="bd">
+  <div class="ln"><span>Mine</span><span>added Torch_05 at the camp (pasted from Cliffs_02)</span></div>
+  <div class="ln"><span>Theirs</span><span>added Torch_05 by the tent (pasted from Cliffs_02)</span></div>
+  <div class="pth2">id 7f3a…e1  ×2   content differs in transform, light.radius</div>
+  <div class="seg"><span>Keep both</span><span>Mine</span><span>Theirs</span></div>
+  <div class="cons">Keep both gives Theirs' copy a new id and renames it Torch_06; 0 references to update.</div></div></div>
+</div>
+<div class="isl" style="margin:0 10px 10px"><div class="ih"><svg class="i" width="14" height="14"><use href="#i-check"/></svg><span class="t">Merges without asking</span><span class="s">shown as Auto in the tree, each can be overridden</span></div>
+ <div class="al">
+  <span><span class="badge">Different fields</span></span><span>Two people changed different properties or components of the same actor.</span>
+  <span><span class="badge">Adds</span></span><span>New actors or components on both sides with different ids, even under the same parent.</span>
+  <span><span class="badge">Order</span></span><span>Sibling order is a sort key per node, so reordering merges like a property; equal keys sort by id.</span>
+  <span><span class="badge">Sets</span></span><span>Tags, layers and other set-like lists take the union of both sides' adds and removes.</span>
+  <span><span class="badge">One side</span></span><span>Any change, move or removal made on one side only.</span></div></div>
+</div>
+<p class="note"><b>Four conflict kinds, each decided once.</b> A conflict exists only where both sides touched the same node or property in incompatible ways. Each card is what the right island of A shows for that kind: what each side did in words, the path in the scene, a Take segment with only the choices that make sense, and the consequence (dropped edits, references) before you pick. Structural decisions apply to the whole subtree. No segment is preselected.</p>
+<div class="call"><b>Claude's call</b> Nothing is preselected in a conflict, because every choice drops someone's work or reshapes the tree; the consequence line says what each choice costs. Alternative: preselect the choice that loses least (Keep, moved; Keep both), which is faster but lets a conflict pass unread.</div>
+
+<h2>D · Summary and apply</h2>
+<div class="win" style="min-width:0;height:480px"><div class="body" style="height:100%"><div class="isl" style="width:520px;flex:none"></div><div class="isl grow"></div><div class="isl" style="width:400px;flex:none"></div></div>
+<div class="dimmed"></div>
+<div class="modal" style="left:50%;top:36px;transform:translateX(-50%);width:780px">
+ <div class="mh"><div class="t">Apply merge to Cliffs_03</div><div class="s">Base 5d02e11 · Mine working copy · Theirs e03c9aa (Mara Lind)</div></div>
+ <div class="sumg"><div><b>23</b><span>merged automatically</span></div><div><b>4</b><span>decided by you</span></div><div><b>2</b><span>prefab overrides kept</span></div><div><b>1</b><span>orphaned override kept</span></div></div>
+ <div class="sect">Checks on the merged scene</div>
+ <div class="ck"><svg class="i c-ok" width="14" height="14"><use href="#i-check"/></svg><span>Every id is unique: Torch_06 got a new id</span><span class="m">ok</span></div>
+ <div class="ck"><svg class="i c-ok" width="14" height="14"><use href="#i-check"/></svg><span>Every actor and component reference resolves (CampFire.lightTarget follows Lantern_02)</span><span class="m">ok</span></div>
+ <div class="ck"><svg class="i c-ok" width="14" height="14"><use href="#i-check"/></svg><span>Every parent exists; no node sits under a removed one</span><span class="m">ok</span></div>
+ <div class="ck"><svg class="i c-w" width="14" height="14"><use href="#i-alert"/></svg><span>Bridge_02: override lamps/2/intensity has no slot (kept inactive)</span><span class="m">1 warning</span></div>
+ <div class="ck"><svg class="i c-ok" width="14" height="14"><use href="#i-check"/></svg><span>Dry-run load through the scene reader</span><span class="m">0 errors</span></div>
+ <div style="padding:10px 16px 14px"><div class="notice grey"><svg class="i" width="14" height="14"><use href="#i-merge"/></svg><span>Writes Cliffs_03 to your working copy and marks the conflict resolved. Nothing is committed: the scene shows as Merged in Changes until you commit. Ctrl Z in the scene tab undoes the whole merge as one step.</span></div></div>
+ <div class="mf"><span class="l"><span class="link">Save decisions and close</span></span><span class="btn">Back to merge</span><span class="btn pri">Apply merge</span></div></div></div>
+<p class="note"><b>One question at the end, with the checks that matter for a whole-scene merge.</b> Apply opens once every conflict is decided (before that it is disabled and its tooltip names the open conflicts). The summary counts what happened by kind and runs the structural checks a tree merge can break: unique ids, resolvable references, existing parents, override targets, and a dry-run load through the same reader the editor uses. A warning does not block; an error does and links back to its node. Closing without applying keeps the decisions, so the merge can be resumed from the conflicted badge in Changes. A pull whose scene merge has no conflicts never opens this document: the F toast reports it as merged.</p>
+<div class="call"><b>Claude's call</b> The merge result goes through the same validation as a load (bounded reader, duplicate-identity and reference checks of the serialisation design), so a merged scene that would not load can never be written.</div>
+</body></html>

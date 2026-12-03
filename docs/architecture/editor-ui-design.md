@@ -65,7 +65,7 @@ Palette from [Brand identity](../guides/brand-identity.md); roles repeated here 
 |-------|--------|----------------------|
 | n0 to n12 | `060607 0b0b0d 111113 151518 1b1b1f 232328 2e2e34 3d3d44 55555d 75757e 9a9aa2 c4c4ca ececee` | n0 to n1 window base and tab band, n2 field wells, n3 islands and modals, n4 popups and hover lift, n5 to n7 surfaces and borders, n8 decoration only, n9 to n10 secondary text, n11 to n12 text |
 | ember 900 to 200 | `2a0e05 4d1907 7a2609 b5390d ff6a1f ff8a4a ffab7a ffd3b8` | primary button tint (500 fill and border, 300 text), active tab icon (400) |
-| frost 900 to 200 | `06202f 0b3550 115079 1f7cb5 5cc8ff 86d7ff b3e7ff daf3ff` | focus ring (500), selected row (800 fill, 500 left bar), checkbox and toggle on (700 fill), slider fill (700), links, variables and filter tokens (400 text), tick (200), changed dot (500) |
+| frost 900 to 200 | `06202f 0b3550 115079 1f7cb5 5cc8ff 86d7ff b3e7ff daf3ff` | focus ring (500), selected row (800 fill, 500 left bar), toggle on (700 fill), lamp and tick checkbox frost glyph (5.4), slider fill (700), links, variables and filter tokens (400 text), tick (200), changed dot (500) |
 | semantic | success `3fbf7f`, warning `f2c94c`, danger `f0555a`, info `5cc8ff` | warning = override notices and yellow nav dot; danger = invalid fields, destructive buttons, risky rows |
 | axes | X `f0564f`, Y `7cc24f`, Z `4a8ff0` | axis tabs on vector fields |
 
@@ -96,7 +96,14 @@ Geometry: fields and buttons 28 px high, radius 6; islands radius 10 with 1 px n
 
 ### 5.4 Checkbox and toggle
 
-**Decided.** Checked checkbox = frost 700 fill, frost 500 border, light tick (frost 200, stroked SVG path). Unchecked = n2 fill, n7 border. 14 px, radius 4. Toggles: off n6 track, on frost 700 track with frost 500 knob.
+**Decided** (2026-12-01, supersedes the earlier frost-fill checkbox). Two styles by use case, both 14 px, radius 4, off = n2 fill, n7 border, hover border n9, focus ring frost 1.5 px offset 2, disabled 40 % opacity.
+- Lamp (default: forms, settings, dialogs, property rows, toolbars): on = n2 fill, frost 600 border, an 8 px radius 2 frost block lit inside; on hover the border goes frost.
+- Tick (selectable rows: lists, tables, trees, menus, multi-select lists such as the import file list, reimport rows and changelists): on = n6 fill, n8 border, frost tick (10 px stroked SVG); on hover the fill goes n7.
+- Why: selected rows are frost, and a lit lamp would merge with the selection fill; the grey box keeps the checkbox readable there.
+- Mixed is the same thin frost line (10 px, rounded) in both styles, inside each style's box.
+- Mockup: [checkbox-v2](../assets/editor-ui/checkbox-v2.html). Older mockups still show the previous checkbox until they are revised.
+
+Toggles: off n6 track, on frost 700 track with frost 500 knob.
 
 ### 5.5 Lists and highlighting
 

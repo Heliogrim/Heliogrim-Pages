@@ -2,6 +2,7 @@
 
 **Systems** S36 · **Issues** [#116](https://github.com/Heliogrim/Heliogrim-Engine/issues/116) · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Animation](../topics/animation.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/animation.md) (2026-12-01).
 
 ## Cross-reference
 

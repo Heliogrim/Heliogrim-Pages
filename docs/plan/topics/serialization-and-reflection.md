@@ -2,6 +2,7 @@
 
 **Systems**: S01, S09, S41 · **Track** A, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../sources/research-tooling.md) section 7 (Git LFS spec verified) and the [serializer evolution exploration](../../architecture/serialization-evolution-exploration.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/serialization-and-reflection.md) (2026-12-01).
 
 ## Target
 

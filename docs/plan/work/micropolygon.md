@@ -2,6 +2,7 @@
 
 **Systems** S18 · **Issues** [#98](https://github.com/Heliogrim/Heliogrim-Engine/issues/98), [#82](https://github.com/Heliogrim/Heliogrim-Engine/issues/82) · **Track** B · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Micropolygon](../topics/micropolygon.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/micropolygon.md) (2026-12-01).
 
 ## Cross-reference
 
@@ -80,6 +81,6 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 
 | ID | Question | Blocks | Suggested default |
 |---|---|---|---|
-| Q18.1 | meshoptimizer vendored (algorithm library, zlib licence) or in-house meshlet builder? | W18.1 | Vendor meshoptimizer for the builder; simplification in-house in stage 2 if its simplifier proves insufficient |
+| Q18.1 | meshoptimizer vendored (algorithm library, MIT licence) or in-house meshlet builder? | W18.1 | Vendor meshoptimizer for the builder; simplification in-house in stage 2 if its simplifier proves insufficient |
 | Q18.2 | Mesh shaders: required, optional, or skipped for compute everywhere? | W18.5 | Optional; compute path is the baseline |
 | Q18.3 | Page size: equal to the storage chunk (64 KiB) or a multiple (e.g. 128 KiB)? | W18.1 | 128 KiB, two storage chunks |

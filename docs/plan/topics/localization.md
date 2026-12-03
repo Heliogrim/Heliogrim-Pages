@@ -2,6 +2,7 @@
 
 **Systems**: S52 · **Track** D · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../sources/research-editor-quality.md) section 7 (all unverified).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](../research/localization.md) (2026-12-01).
 
 ## Target
 
