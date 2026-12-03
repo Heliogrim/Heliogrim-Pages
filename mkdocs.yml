@@ -243,6 +243,7 @@ nav:
       - Package commits: systems/package-commits.md
       - Diagnostics: systems/diagnostics.md
       - Actors: systems/actors.md
+      - Reactors: systems/reactors.md
       - GPU test harness: systems/gpu-test-harness.md
       - Render graph: systems/render-graph.md
       - Micropoly renderer: systems/micropoly-renderer.md

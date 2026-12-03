@@ -50,7 +50,7 @@ The `Registry` (reached through `Engine::getEngine()->getActors()->getRegistry()
 | `ActorClass` / `TypedActorClass<T>` | everything captured from the templates: meta class, slot shape (`ClusterDesc`), offsets, `ArchetypeOps`, layout hash |
 | `ArchetypeOps` | type-erased function pointers over spans of slots: `construct`, `destroy`, `relocate`, `tick`, `serialize`, `hydrate`, `dumpLayout`, `loadLayout` |
 | `ClusterRegion` | slots of one archetype in one space, in chunks |
-| `Handle` | 64 bit `(space, generation, index)` |
+| `Handle` | 64 bit `(space, generation, index)` in code today; target: identity plus location, no generation (ruling 52, [actor system](../architecture/actor-system.md) 4.5) |
 | `ActorRef<T>`, `ComponentRef<T>` | handle plus cached pointer, re-resolved once per epoch |
 | `VolatileActor<T>` | owning pointer to an actor that is not mounted; destroys the actor when dropped |
 
@@ -158,12 +158,12 @@ A `ClusterRegion` hands out raw slots; it never constructs anything. Chunks are 
 ### Handles, references and the epoch
 
 ```cpp
-// Generational handle; bit layout (msb to lsb): 12 bit space | 20 bit generation | 32 bit index.
+// Generational handle as built today; ruling 52 replaces the generation by a uid; bit layout (msb to lsb): 12 bit space | 20 bit generation | 32 bit index.
 ```
 
 Each space has a paged `HandleTable` (4096 entries per page). Releasing a handle bumps its generation, so a stale handle resolves to `nullptr`, never to another actor. An index that reaches the last generation is retired, and a reused space id starts its generations above every earlier one.
 
-`ActorRef<T>::of(actor)` looks up the actor's handle; `get()` returns `Opt<ref<T>>` and re-resolves through the registry only when the global `Epoch` changed since the last call. `ComponentRef<T>` stores the owner's handle plus the component's byte offset from the actor; `get()` checks that the offset is a real component offset of the actor's class. Both return `None` for dynamic actors, because those have no handle.
+`ActorRef<T>::of(actor)` looks up the actor's handle; `get()` returns `Opt<ref<T>>` and re-resolves through the registry only when the global `Epoch` changed since the last call. `ComponentRef<T>` stores the owner's handle plus the component's byte offset from the actor; `get()` checks that the offset is a real component offset of the actor's class. Both return `None` for dynamic actors, because those have no handle. Target (rulings 42, 44 and 52, not built): every actor has a handle, and a component is found by its never-reused serial, the offset being only a cache for sealed actors.
 
 The epoch is bumped by every archetype move (`moveActor`), every archetype destroy, every `releaseSpace`, and by housekeeping when slots were reclaimed or moved.
 
@@ -289,10 +289,11 @@ Keep the returned `ActorRef`s, not pointers. To despawn, resolve the ref and pas
 - **`CloneActorInto` is `todo_panic`.** `removeComponents<T>()` without an argument is too.
 - **Chunks come from the global heap** (`operator new`), not a page allocator, so freed chunks do not return to the OS. A `shortcut:` notes this.
 - **Linear scans.** Finding a free chunk scans the region, and `locate` (behind `handleOf`, `ActorRef::of`, `moveActor`, destroy) scans every space. Both are `shortcut:`s for a few hundred chunks / a few dozen spaces.
-- **20 bit generations.** An index is retired after about one million reuses; long sessions with heavy churn on one level will leak indices slowly.
-- **Components still hold `CachedActorPointer`**, a guid plus raw pointer, re-stamped on relocation; it was not replaced by `ActorRef`.
+- **20 bit generations.** (Planned away by ruling 52: uid plus location, no retirement.) An index is retired after about one million reuses; long sessions with heavy churn on one level will leak indices slowly.
+- **Components still hold `CachedActorPointer`**, a guid plus raw pointer, re-stamped on relocation; it was not replaced by `ActorRef`. Ruling 49 decommissions it.
 - **Scene registration is per component**, not per span, even for batch spawns.
 - **Dynamic actors** keep the old pools, guid lookup and component-by-component release.
+- **Cross-actor sends are not wired to ticks.** The reactor core (record path, barrier, build pass; [PR #350](https://github.com/Heliogrim/Heliogrim-Engine/pull/350)) is on `master`, but no tick or stage runner uses it yet; see [reactors](reactors.md).
 
 ## Changing it
 

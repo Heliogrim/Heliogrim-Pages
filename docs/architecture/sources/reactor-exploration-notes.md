@@ -208,7 +208,7 @@ Bearing: A is the first row, expressed through stages instead of a scheduler. A 
 
 ## 8. Server nodes and overheated density: first ideas (2026-11-29)
 
-Nothing here is ruled. The cluster layout is open; ruling 30 only fixes what the handle and record formats must not rule out. The ideas below come from the properties of the design, not from a survey; a comparison with shipped architectures (zone servers, load-balanced cells with ghosts, server meshing, time dilation, mailbox actors, logic inside a database) was given from memory and is not verified.
+Nothing here is ruled. The cluster layout is open; ruling 30 only fixes what the handle and record formats must not rule out. Superseded by rulings 50 to 53 (2026-11-30, 2026-12-01) where the ideas below speak of handles that change on a space move or of ids on the wire: a handle names a domain and survives moves (stale references self-heal through a uid-keyed map, no forwarder in the table), and uids never leave the process. The ideas below come from the properties of the design, not from a survey; a comparison with shipped architectures (zone servers, load-balanced cells with ghosts, server meshing, time dilation, mailbox actors, logic inside a database) was given from memory and is not verified.
 
 **The owner's picture.** Where nothing happens, the whole world can be spread over few nodes, and spatial density keeps the nodes balanced: a wide region with few actors causes little stress, so one node takes more space at once; a dense region such as a large city needs more shards. Questions the owner raised:
 
@@ -250,3 +250,14 @@ Two forms of step 4. Loose: the helper's records are applied one step late; it f
 | Classic zone servers | static and instanced zones | not found beyond a wiki |
 
 What the verified rows support: a single authority per entity with read-only copies elsewhere (Star Citizen) is the shape of ruling 30, lines 5 and 8; dilation instead of dropped work, at node level, is the shape of ruling 31. BigWorld adds the closest match to the transition idea above: a ghost in the border region, real and ghost swapping roles at the offload, a margin against flapping, borders that move with load. It accepts messages out of order at the offload, which the redirect here must not. Not supported by anything read: cooperative nodes for one cell (the overlap region of SpatialOS has two possible authorities but still one writer per component), and a rebalancing mechanism in any detail.
+
+## Graph-driven shortcuts (owner ideas, 2026-11-30)
+
+Owner ideas, NOT designed and NOT ruled. Related: rulings 24 (micro-cycles, flow DAG), 25 (build pass into flat tables), 32 (accumulators), 38 (touched marks).
+
+1. **Observation.** Reactors amount to the systems of a classical ECS with implicit structural support plus an actor messaging model.
+2. **Fold on send.** Setters, tags and emits are the only tracked outputs and the reactor graph is known at build time. An accumulator field that no reactor watches (no `wakeOn`, no inbox reads it) can be folded at send time instead of buffered (stock accumulators only).
+3. **Chain fusion.** Where the graph shows a reactor's output consumed along a single unbranched, uninterrupted deterministic path, the chain of N reactors could process one record end to end in one dispatch instead of one micro-cycle per hop. This needs weighting of operation cost against cache locality: break the chain early when a reactor pulls in heavy processing, follow through when inlined operations are cheap.
+4. **Composition.** Registration is dynamic, so fusion needs metaprogramming and/or a separate compilation unit that composes the streamlined reactor, so the compiler can inline across reactors and fuse operations (multiply in reactor L plus add in L+1 becomes an FMA).
+
+Open questions: interaction with the cap and trace of ruling 24; determinism (same result as unfused); when a fused chain must split (a new watcher is registered).
