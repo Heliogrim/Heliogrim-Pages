@@ -29,6 +29,7 @@ Overview documents for the engine and editor systems. Exploration notes are not 
 | Page | Status | Scope |
 |------|--------|-------|
 | [Actor system](actor-system.md) | <span class="hg-status exploration">exploration</span> | Archetype storage, dispatch, causality, serialization |
+| [ACS pool and storage](acs-storage-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-30 | W02.20: a handle and a space for every actor; pools stay behind the handle table, handle order is not memory order, saved data holds guids (rulings 44 to 53, owner) |
 | [Agent and player sync](agent-sync-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-09 | Tiered prediction, scheduled actions, cost per player (W56.0 desk study) |
 | [Audio and DSP](audio-dsp.md) | <span class="hg-status exploration">exploration</span> | Middleware, DAW ingestion, live and baked processing |
 | [Bounding volumes](bounding-volumes.md) | <span class="hg-status exploration">exploration</span> | Spatial queries |

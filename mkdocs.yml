@@ -112,6 +112,7 @@ nav:
           - Actor system: architecture/actor-system.md
           - Reactors (W02.18): architecture/reactor-design.md
           - Reactors, game-code guide: architecture/reactor-guide.md
+          - ACS pool and storage (W02.20): architecture/acs-storage-exploration.md
           - Agent and player sync: architecture/agent-sync-exploration.md
           - Audio and DSP: architecture/audio-dsp.md
           - Bounding volumes: architecture/bounding-volumes.md
