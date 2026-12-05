@@ -82,190 +82,6 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Architecture:
-      - architecture/index.md
-      - Module map: architecture/modules.md
-      - Timeline: architecture/timeline.md
-      - Code documentation: architecture/code-documentation.md
-      - Designs:
-          - Sealed actor archetypes: architecture/actor-archetypes-design.md
-          - Audio runtime: architecture/audio-runtime-design.md
-          - Scheduler waitables: architecture/scheduler-waitable-design.md
-          - Promise and future: architecture/promise-future-design.md
-          - Affine threads: architecture/affine-thread-design.md
-          - Task graph: architecture/task-graph-design.md
-          - Worker policy: architecture/worker-policy-design.md
-          - Scheduler lanes and priority: architecture/lane-policy-design.md
-          - Scheduler lanes, owner review: architecture/lane-policy-review.md
-          - GPU test harness: architecture/gpu-test-harness-design.md
-          - Shader performance adapter: architecture/shader-perf-adapter-design.md
-          - Storage: architecture/storage-design.md
-          - Texture storage: architecture/texture-storage-design.md
-          - Accel Lang: architecture/accel-lang-design.md
-          - Variant and pipeline cache: architecture/pipeline-cache-design.md
-          - Render graph v2: architecture/render-graph-v2-design.md
-          - Diagnostics: architecture/diagnostics-design.md
-          - Coding standard: architecture/coding-standard-design.md
-          - Serialisation: architecture/serialization-design.md
-          - Large-world coordinates: architecture/large-world-design.md
-          - World partition: architecture/world-partition-design.md
-          - Process roles: architecture/process-roles-design.md
-          - Post processing: architecture/post-processing-design.md
-          - Input v2: architecture/input-v2-design.md
-          - Reflow and uikit runtime: architecture/uikit-design.md
-          - Editor UI screens: architecture/editor-ui-design.md
-          - Module layout: architecture/module-layout-design.md
-          - C++ modules: architecture/cxx-modules-design.md
-          - Engine module access: architecture/engine-module-access-design.md
-      - Explorations:
-          - Actor system: architecture/actor-system.md
-          - Reactors (W02.18): architecture/reactor-design.md
-          - Reactors, game-code guide: architecture/reactor-guide.md
-          - ACS pool and storage (W02.20): architecture/acs-storage-exploration.md
-          - Agent and player sync: architecture/agent-sync-exploration.md
-          - Audio and DSP: architecture/audio-dsp.md
-          - Bounding volumes: architecture/bounding-volumes.md
-          - Editor UI and UX: architecture/editor-ui-exploration.md
-          - Editor tool screens: architecture/editor-tools-exploration.md
-          - "Uikit: editor widget review": architecture/uikit-exploration.md
-          - Engine loop: architecture/engine-loop-exploration.md
-          - Engine stop teardown: architecture/engine-stop-teardown-exploration.md
-          - Fiber scheduler iteration: architecture/fiber-scheduler-exploration.md
-          - Frame pacing: architecture/frame-pacing-exploration.md
-          - GPU minimum spec: architecture/gpu-minimum-spec.md
-          - Input backends: architecture/input-exploration.md
-          - Navmesh library fit: architecture/navigation-exploration.md
-          - Crash handling: architecture/crash-handling-exploration.md
-          - Observability and profiling: architecture/observability-exploration.md
-          - Pointer sets: architecture/pointer-sets-exploration.md
-          - Rendering composition: architecture/rendering-composition-exploration.md
-          - Scene layer and spatial index: architecture/scene-layer-exploration.md
-          - Scheduler lanes and priority: architecture/lane-policy-exploration.md
-          - Scripting by native codegen: architecture/scripting-native-codegen-exploration.md
-          - Scripting runtime: architecture/scripting-runtime-exploration.md
-          - Serializer evolution and VCS: architecture/serialization-evolution-exploration.md
-          - Storage engine: architecture/storage-exploration.md
-      - Sources:
-          - Audio middleware: architecture/sources/audio-research-middleware.md
-          - Audio optimisation: architecture/sources/audio-research-optimisation.md
-          - Audio tools and libraries: architecture/sources/audio-research-tools-libs.md
-          - Audio review: architecture/sources/audio-dsp-gemini-review.md
-          - Bounding volumes review: architecture/sources/bounding-volumes-gemini-review.md
-          - Cross-object mutation: architecture/sources/actor-mutation-research.md
-          - Archetype iteration: architecture/sources/archetype-iteration-research.md
-          - Reactor exploration notes: architecture/sources/reactor-exploration-notes.md
-  - Battle plan:
-      - plan/index.md
-      - Vision: plan/vision.md
-      - Target architecture: plan/architecture.md
-      - Required modules: plan/modules.md
-      - Gap analysis: plan/gap-analysis.md
-      - Systems to build: plan/systems.md
-      - Roadmap: plan/roadmap.md
-      - Progress board: plan/progress.md
-      - Legal register: plan/legal-register.md
-      - Topics:
-          - plan/topics/index.md
-          - Quality and process: plan/topics/quality-and-process.md
-          - Diagnostics and crash: plan/topics/diagnostics-and-crash.md
-          - Concurrency and fibers: plan/topics/concurrency-fibers.md
-          - Storage and streaming: plan/topics/storage-streaming.md
-          - Serialisation and reflection: plan/topics/serialization-and-reflection.md
-          - Accel Lang: plan/topics/accel-lang.md
-          - Render graph and GPU-driven: plan/topics/render-graph-gpu-driven.md
-          - Materials and post: plan/topics/materials-post.md
-          - Micropolygon: plan/topics/micropolygon.md
-          - Shadows and GI: plan/topics/shadows-gi.md
-          - Volumetrics and weather: plan/topics/volumetrics-weather.md
-          - Particles and foliage: plan/topics/particles-foliage.md
-          - Terrain: plan/topics/terrain.md
-          - Ocean and fluids: plan/topics/ocean-fluids.md
-          - Procedural generation: plan/topics/procedural-generation.md
-          - Physics and cloth: plan/topics/physics-cloth.md
-          - Animation: plan/topics/animation.md
-          - Navigation: plan/topics/navigation.md
-          - Audio: plan/topics/audio.md
-          - Input: plan/topics/input.md
-          - Vector UI and uikit: plan/topics/vector-ui-uikit.md
-          - Editor workflows: plan/topics/editor-workflows.md
-          - Visual scripting and HMR: plan/topics/visual-scripting-hmr.md
-          - DCC, plugins, VCS: plan/topics/dcc-plugins-vcs.md
-          - Localisation: plan/topics/localization.md
-          - Build and deploy: plan/topics/build-and-deploy.md
-          - Networking and MMO: plan/topics/networking-mmo.md
-      - Research:
-          - plan/research/index.md
-          - Quality and process: plan/research/quality-and-process.md
-          - Diagnostics and crash: plan/research/diagnostics-and-crash.md
-          - Concurrency and fibers: plan/research/concurrency-fibers.md
-          - Storage and streaming: plan/research/storage-streaming.md
-          - Serialisation and reflection: plan/research/serialization-and-reflection.md
-          - Accel Lang: plan/research/accel-lang.md
-          - Render graph and GPU-driven: plan/research/render-graph-gpu-driven.md
-          - Materials and post: plan/research/materials-post.md
-          - Micropolygon: plan/research/micropolygon.md
-          - Shadows and GI: plan/research/shadows-gi.md
-          - Volumetrics and weather: plan/research/volumetrics-weather.md
-          - Particles and foliage: plan/research/particles-foliage.md
-          - Terrain: plan/research/terrain.md
-          - Ocean and fluids: plan/research/ocean-fluids.md
-          - Procedural generation: plan/research/procedural-generation.md
-          - Physics and cloth: plan/research/physics-cloth.md
-          - Animation: plan/research/animation.md
-          - Navigation: plan/research/navigation.md
-          - Audio: plan/research/audio.md
-          - Input: plan/research/input.md
-          - Vector UI and uikit: plan/research/vector-ui-uikit.md
-          - Editor workflows: plan/research/editor-workflows.md
-          - Visual scripting and HMR: plan/research/visual-scripting-hmr.md
-          - DCC, plugins, VCS: plan/research/dcc-plugins-vcs.md
-          - Localisation: plan/research/localization.md
-          - Build and deploy: plan/research/build-and-deploy.md
-          - Networking and MMO: plan/research/networking-mmo.md
-      - Sources:
-          - plan/sources/index.md
-          - Rendering: plan/sources/research-rendering.md
-          - World: plan/sources/research-world.md
-          - Tooling: plan/sources/research-tooling.md
-          - Runtime: plan/sources/research-runtime.md
-          - SPIR-V backend: plan/sources/research-spirv-backend.md
-          - Simulation: plan/sources/research-simulation.md
-          - Editor and quality: plan/sources/research-editor-quality.md
-          - SIGGRAPH 2026: plan/sources/research-siggraph-2026.md
-          - SIGGRAPH 2022 to 2025: plan/sources/research-siggraph-2022-2025.md
-          - SIGGRAPH 2019 to 2023: plan/sources/research-siggraph-2019-2023.md
-          - Open rendering topics: plan/sources/research-open-topics.md
-          - Editor shell prior art: plan/sources/research-editor-shell.md
-      - Work packages:
-          - plan/work/index.md
-          - Questions for the owner: plan/work/questions.md
-          - Concurrency and fibers: plan/work/concurrency-fibers.md
-          - Diagnostics and crash: plan/work/diagnostics-and-crash.md
-          - Storage and streaming: plan/work/storage-streaming.md
-          - Serialisation and reflection: plan/work/serialization-and-reflection.md
-          - Quality and process: plan/work/quality-and-process.md
-          - Accel Lang: plan/work/accel-lang.md
-          - Render graph and GPU-driven: plan/work/render-graph-gpu-driven.md
-          - Materials and post: plan/work/materials-post.md
-          - Micropolygon: plan/work/micropolygon.md
-          - Shadows and GI: plan/work/shadows-gi.md
-          - Volumetrics and weather: plan/work/volumetrics-weather.md
-          - Particles and foliage: plan/work/particles-foliage.md
-          - Terrain: plan/work/terrain.md
-          - Ocean and fluids: plan/work/ocean-fluids.md
-          - Procedural generation: plan/work/procedural-generation.md
-          - Physics and cloth: plan/work/physics-cloth.md
-          - Animation: plan/work/animation.md
-          - Navigation: plan/work/navigation.md
-          - Audio: plan/work/audio.md
-          - Input: plan/work/input.md
-          - Vector UI and uikit: plan/work/vector-ui-uikit.md
-          - Editor workflows: plan/work/editor-workflows.md
-          - Visual scripting and HMR: plan/work/visual-scripting-hmr.md
-          - DCC, plugins, VCS: plan/work/dcc-plugins-vcs.md
-          - Localisation: plan/work/localization.md
-          - Build and deploy: plan/work/build-and-deploy.md
-          - Networking and MMO: plan/work/networking-mmo.md
   - Systems:
       - systems/index.md
       - Accel shader toolchain:
@@ -283,34 +99,248 @@ nav:
           - Task graph: systems/scheduler/task-graph.md
           - Reference measurements: systems/scheduler/benchmarks.md
           - Focus worker priority: systems/scheduler/focus-worker-priority.md
-      - Storage: systems/storage.md
-      - Package commits: systems/package-commits.md
-      - Diagnostics: systems/diagnostics.md
-      - Actors: systems/actors.md
-      - Reactors: systems/reactors.md
-      - GPU test harness: systems/gpu-test-harness.md
-      - Render graph: systems/render-graph.md
-      - Micropoly renderer: systems/micropoly-renderer.md
-      - Animation pipeline: systems/animation-pipeline.md
+      - Storage: systems/storage/index.md
+      - Package commits: systems/package-commits/index.md
+      - Diagnostics: systems/diagnostics/index.md
+      - Actors: systems/actors/index.md
+      - Reactors:
+          - systems/reactors/index.md
+          - Reactors, game-code guide: systems/reactors/guide.md
+      - GPU test harness: systems/gpu-test-harness/index.md
+      - Render graph: systems/render-graph/index.md
+      - Micropoly renderer: systems/micropoly-renderer/index.md
+      - Animation pipeline: systems/animation-pipeline/index.md
       - Page template: systems/template.md
-  - Glossary: glossary.md
+  - Topics:
+      - topics/index.md
+      - Research verdicts: topics/research-index.md
+      - Quality and process:
+          - topics/quality-and-process/index.md
+          - Research: topics/quality-and-process/research.md
+          - Work packages: topics/quality-and-process/work.md
+          - CI (design): topics/quality-and-process/ci-design.md
+          - Coding standard (design): topics/quality-and-process/coding-standard-design.md
+          - C++ modules (design): topics/quality-and-process/cxx-modules-design.md
+          - Engine module access (design): topics/quality-and-process/engine-module-access-design.md
+          - GPU test harness (design): topics/quality-and-process/gpu-test-harness-design.md
+          - Shader performance adapter (design): topics/quality-and-process/shader-perf-adapter-design.md
+      - Diagnostics and crash:
+          - topics/diagnostics-and-crash/index.md
+          - Research: topics/diagnostics-and-crash/research.md
+          - Work packages: topics/diagnostics-and-crash/work.md
+          - Crash handling (exploration): topics/diagnostics-and-crash/crash-handling-exploration.md
+          - Observability and profiling (exploration): topics/diagnostics-and-crash/observability-exploration.md
+          - Diagnostics (design): topics/diagnostics-and-crash/diagnostics-design.md
+          - Observability (design): topics/diagnostics-and-crash/observability-design.md
+      - Concurrency and fibers:
+          - topics/concurrency-fibers/index.md
+          - Research: topics/concurrency-fibers/research.md
+          - Work packages: topics/concurrency-fibers/work.md
+          - Fiber scheduler iteration (exploration): topics/concurrency-fibers/fiber-scheduler-exploration.md
+          - Scheduler lanes and priority (exploration): topics/concurrency-fibers/lane-policy-exploration.md
+          - Affine threads (design): topics/concurrency-fibers/affine-thread-design.md
+          - Scheduler lanes and priority (design): topics/concurrency-fibers/lane-policy-design.md
+          - Promise and future (design): topics/concurrency-fibers/promise-future-design.md
+          - Scheduler waitables (design): topics/concurrency-fibers/scheduler-waitable-design.md
+          - Task graph (design): topics/concurrency-fibers/task-graph-design.md
+          - Worker policy (design): topics/concurrency-fibers/worker-policy-design.md
+          - Scheduler lanes, owner review: topics/concurrency-fibers/lane-policy-review.md
+      - Engine loop and frame:
+          - Engine loop (exploration): topics/engine-loop/engine-loop-exploration.md
+          - Engine stop teardown (exploration): topics/engine-loop/engine-stop-teardown-exploration.md
+          - Frame pacing (exploration): topics/engine-loop/frame-pacing-exploration.md
+          - Frame safety (design): topics/engine-loop/frame-safety-design.md
+      - Actors and scene:
+          - ACS pool and storage (W02.20) (exploration): topics/actors-and-scene/acs-storage-exploration.md
+          - Actor system (exploration): topics/actors-and-scene/actor-system.md
+          - Bounding volumes (exploration): topics/actors-and-scene/bounding-volumes.md
+          - Pointer sets (exploration): topics/actors-and-scene/pointer-sets-exploration.md
+          - Scene layer and spatial index (exploration): topics/actors-and-scene/scene-layer-exploration.md
+          - Sealed actor archetypes (design): topics/actors-and-scene/actor-archetypes-design.md
+          - Reactors (W02.18) (design): topics/actors-and-scene/reactor-design.md
+      - Storage and streaming:
+          - topics/storage-streaming/index.md
+          - Research: topics/storage-streaming/research.md
+          - Work packages: topics/storage-streaming/work.md
+          - Storage engine (exploration): topics/storage-streaming/storage-exploration.md
+          - Storage (design): topics/storage-streaming/storage-design.md
+          - Texture storage (design): topics/storage-streaming/texture-storage-design.md
+          - World partition (design): topics/storage-streaming/world-partition-design.md
+      - Serialisation and reflection:
+          - topics/serialization-and-reflection/index.md
+          - Research: topics/serialization-and-reflection/research.md
+          - Work packages: topics/serialization-and-reflection/work.md
+          - Serializer evolution and VCS (exploration): topics/serialization-and-reflection/serialization-evolution-exploration.md
+          - Reflection v2 (design): topics/serialization-and-reflection/reflection-design.md
+          - Serialisation (design): topics/serialization-and-reflection/serialization-design.md
+      - Accel Lang:
+          - topics/accel-lang/index.md
+          - Research: topics/accel-lang/research.md
+          - Work packages: topics/accel-lang/work.md
+          - Accel Lang (design): topics/accel-lang/accel-lang-design.md
+          - Variant and pipeline cache (design): topics/accel-lang/pipeline-cache-design.md
+      - Render graph and GPU-driven:
+          - topics/render-graph-gpu-driven/index.md
+          - Research: topics/render-graph-gpu-driven/research.md
+          - Work packages: topics/render-graph-gpu-driven/work.md
+          - GPU minimum spec (exploration): topics/render-graph-gpu-driven/gpu-minimum-spec.md
+          - Rendering composition (exploration): topics/render-graph-gpu-driven/rendering-composition-exploration.md
+          - Large-world coordinates (design): topics/render-graph-gpu-driven/large-world-design.md
+          - Render graph v2 (design): topics/render-graph-gpu-driven/render-graph-v2-design.md
+      - Materials and post:
+          - topics/materials-post/index.md
+          - Research: topics/materials-post/research.md
+          - Work packages: topics/materials-post/work.md
+          - Post processing (design): topics/materials-post/post-processing-design.md
+      - Micropolygon:
+          - topics/micropolygon/index.md
+          - Research: topics/micropolygon/research.md
+          - Work packages: topics/micropolygon/work.md
+      - Shadows and GI:
+          - topics/shadows-gi/index.md
+          - Research: topics/shadows-gi/research.md
+          - Work packages: topics/shadows-gi/work.md
+      - Volumetrics and weather:
+          - topics/volumetrics-weather/index.md
+          - Research: topics/volumetrics-weather/research.md
+          - Work packages: topics/volumetrics-weather/work.md
+      - Particles and foliage:
+          - topics/particles-foliage/index.md
+          - Research: topics/particles-foliage/research.md
+          - Work packages: topics/particles-foliage/work.md
+      - Terrain:
+          - topics/terrain/index.md
+          - Research: topics/terrain/research.md
+          - Work packages: topics/terrain/work.md
+      - Ocean and fluids:
+          - topics/ocean-fluids/index.md
+          - Research: topics/ocean-fluids/research.md
+          - Work packages: topics/ocean-fluids/work.md
+      - Procedural generation:
+          - topics/procedural-generation/index.md
+          - Research: topics/procedural-generation/research.md
+          - Work packages: topics/procedural-generation/work.md
+      - Physics and cloth:
+          - topics/physics-cloth/index.md
+          - Research: topics/physics-cloth/research.md
+          - Work packages: topics/physics-cloth/work.md
+      - Animation:
+          - topics/animation/index.md
+          - Research: topics/animation/research.md
+          - Work packages: topics/animation/work.md
+      - Navigation:
+          - topics/navigation/index.md
+          - Research: topics/navigation/research.md
+          - Work packages: topics/navigation/work.md
+          - Navmesh library fit (exploration): topics/navigation/navigation-exploration.md
+      - Audio:
+          - topics/audio/index.md
+          - Research: topics/audio/research.md
+          - Work packages: topics/audio/work.md
+          - Audio and DSP (exploration): topics/audio/audio-dsp-exploration.md
+          - Audio runtime (design): topics/audio/audio-runtime-design.md
+      - Input:
+          - topics/input/index.md
+          - Research: topics/input/research.md
+          - Work packages: topics/input/work.md
+          - Input backends (exploration): topics/input/input-exploration.md
+          - Input v2 (design): topics/input/input-v2-design.md
+      - Vector UI and uikit:
+          - topics/vector-ui-uikit/index.md
+          - Research: topics/vector-ui-uikit/research.md
+          - Work packages: topics/vector-ui-uikit/work.md
+          - "Uikit: editor widget review (exploration)": topics/vector-ui-uikit/uikit-exploration.md
+          - Reflow and uikit runtime (design): topics/vector-ui-uikit/uikit-design.md
+      - Editor UI design:
+          - Editor tool screens (exploration): topics/editor-ui/editor-tools-exploration.md
+          - Editor UI and UX (exploration): topics/editor-ui/editor-ui-exploration.md
+          - Editor UI screens (design): topics/editor-ui/editor-ui-design.md
+      - Editor workflows:
+          - topics/editor-workflows/index.md
+          - Research: topics/editor-workflows/research.md
+          - Work packages: topics/editor-workflows/work.md
+      - Visual scripting and HMR:
+          - topics/visual-scripting-hmr/index.md
+          - Research: topics/visual-scripting-hmr/research.md
+          - Work packages: topics/visual-scripting-hmr/work.md
+          - Scripting by native codegen (exploration): topics/visual-scripting-hmr/scripting-native-codegen-exploration.md
+          - Scripting runtime (exploration): topics/visual-scripting-hmr/scripting-runtime-exploration.md
+      - DCC, plugins, VCS:
+          - topics/dcc-plugins-vcs/index.md
+          - Research: topics/dcc-plugins-vcs/research.md
+          - Work packages: topics/dcc-plugins-vcs/work.md
+      - Localisation:
+          - topics/localization/index.md
+          - Research: topics/localization/research.md
+          - Work packages: topics/localization/work.md
+      - Build and deploy:
+          - topics/build-and-deploy/index.md
+          - Research: topics/build-and-deploy/research.md
+          - Work packages: topics/build-and-deploy/work.md
+          - Process roles (design): topics/build-and-deploy/process-roles-design.md
+      - Networking and MMO:
+          - topics/networking-mmo/index.md
+          - Research: topics/networking-mmo/research.md
+          - Work packages: topics/networking-mmo/work.md
+          - Agent and player sync (exploration): topics/networking-mmo/agent-sync-exploration.md
+  - Plan:
+      - plan/index.md
+      - Vision: plan/vision.md
+      - Target architecture: architecture/target-architecture.md
+      - Required modules: plan/modules.md
+      - Gap analysis: plan/gap-analysis.md
+      - Systems to build: plan/systems.md
+      - Roadmap: plan/roadmap.md
+      - Progress board: plan/progress.md
+      - Work packages: plan/work-packages.md
+      - Timeline: plan/timeline.md
+      - Legal register: plan/legal-register.md
   - Decisions:
-      - adr/README.md
-      - "0001: pointer sets": adr/0001-pointer-sets.md
-      - "0002: trace profiler": adr/0002-trace-profiler.md
-      - "0003: record schema versioning": adr/0003-record-schema-versioning.md
-      - "0004: text form": adr/0004-text-form-yaml.md
-      - "0005: queue ownership": adr/0005-queue-ownership.md
-      - "0006: IOCP first": adr/0006-io-backend-iocp-first.md
-      - "0007: diagnostics at boundaries": adr/0007-diagnostics-at-boundaries.md
-      - "0008: in-house crash handler": adr/0008-in-house-crash-handler.md
-      - "0009: explicit allocators": adr/0009-explicit-allocators.md
-      - "0010: navmesh library": adr/0010-navmesh-recastnavigation.md
-      - "0011: input backends": adr/0011-input-backend-sdl3-base.md
-      - "0012: trunk and linear history": adr/0012-trunk-based-linear-history.md
-      - "0013: versioned releases": adr/0013-versioned-forward-only-releases.md
-      - "0014: security policy": adr/0014-security-policy.md
-      - Template: adr/template.md
+      - decisions/adr/README.md
+      - Questions for the owner: decisions/questions.md
+      - "0001: pointer sets": decisions/adr/0001-pointer-sets.md
+      - "0002: trace profiler": decisions/adr/0002-trace-profiler.md
+      - "0003: record schema versioning": decisions/adr/0003-record-schema-versioning.md
+      - "0004: text form": decisions/adr/0004-text-form-yaml.md
+      - "0005: queue ownership": decisions/adr/0005-queue-ownership.md
+      - "0006: IOCP first": decisions/adr/0006-io-backend-iocp-first.md
+      - "0007: diagnostics at boundaries": decisions/adr/0007-diagnostics-at-boundaries.md
+      - "0008: in-house crash handler": decisions/adr/0008-in-house-crash-handler.md
+      - "0009: explicit allocators": decisions/adr/0009-explicit-allocators.md
+      - "0010: navmesh library": decisions/adr/0010-navmesh-recastnavigation.md
+      - "0011: input backends": decisions/adr/0011-input-backend-sdl3-base.md
+      - "0012: trunk and linear history": decisions/adr/0012-trunk-based-linear-history.md
+      - "0013: versioned releases": decisions/adr/0013-versioned-forward-only-releases.md
+      - "0014: security policy": decisions/adr/0014-security-policy.md
+      - Template: decisions/adr/template.md
+  - Sources:
+      - sources/index.md
+      - Audio middleware: sources/audio-research-middleware.md
+      - Audio optimisation: sources/audio-research-optimisation.md
+      - Audio tools and libraries: sources/audio-research-tools-libs.md
+      - Audio review: sources/audio-dsp-gemini-review.md
+      - Bounding volumes review: sources/bounding-volumes-gemini-review.md
+      - Cross-object mutation: sources/actor-mutation-research.md
+      - Archetype iteration: sources/archetype-iteration-research.md
+      - Reactor exploration notes: sources/reactor-exploration-notes.md
+      - Rendering: sources/research-rendering.md
+      - World: sources/research-world.md
+      - Tooling: sources/research-tooling.md
+      - Runtime: sources/research-runtime.md
+      - SPIR-V backend: sources/research-spirv-backend.md
+      - Simulation: sources/research-simulation.md
+      - Editor and quality: sources/research-editor-quality.md
+      - SIGGRAPH 2026: sources/research-siggraph-2026.md
+      - SIGGRAPH 2022 to 2025: sources/research-siggraph-2022-2025.md
+      - SIGGRAPH 2019 to 2023: sources/research-siggraph-2019-2023.md
+      - Open rendering topics: sources/research-open-topics.md
+      - Editor shell prior art: sources/research-editor-shell.md
+  - Architecture:
+      - architecture/index.md
+      - Module map: architecture/modules.md
+      - Module layout: architecture/module-layout-design.md
+      - Code documentation: architecture/code-documentation.md
+  - Glossary: glossary.md
   - Guides:
       - guides/index.md
       - Getting started: guides/getting-started.md

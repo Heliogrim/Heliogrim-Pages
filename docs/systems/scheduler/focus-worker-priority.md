@@ -1,7 +1,7 @@
 # Focus-Dependent Worker Priority (Design)
 
-**Status**: <span class="hg-status design">design</span> Proposal, draft 2026-12-03, fix round 1 applied 2026-12-03, waiting for owner acceptance. Work chunk W02.19 in [concurrency and fibers](../../plan/work/concurrency-fibers.md), issue [#235](https://github.com/Heliogrim/Heliogrim-Engine/issues/235), evidence [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224) and [reference measurements](benchmarks.md). Code read on `master` `54e630cc8` (`git show master:<path>`); every file:line below is from that commit.
-**Related**: [worker policy design](../../architecture/worker-policy-design.md) (W02.8), [fibers and workers](fibers-and-workers.md), [affine threads](affine-threads.md).
+**Status**: <span class="hg-status design">design</span> Proposal, draft 2026-12-03, fix round 1 applied 2026-12-03, waiting for owner acceptance. Work chunk W02.19 in [concurrency and fibers](../../topics/concurrency-fibers/work.md), issue [#235](https://github.com/Heliogrim/Heliogrim-Engine/issues/235), evidence [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224) and [reference measurements](benchmarks.md). Code read on `master` `54e630cc8` (`git show master:<path>`); every file:line below is from that commit.
+**Related**: [worker policy design](../../topics/concurrency-fibers/worker-policy-design.md) (W02.8), [fibers and workers](fibers-and-workers.md), [affine threads](affine-threads.md).
 
 Markers: **Ruling** = quoted owner decision. **Verified** = checked in code or a primary source. **Proposal** = this page, open to correction. **Owner call** = numbered in section 9 with its options and their cost; the default is a recommendation, not a decision. **Unverified** = listed in section 11. This page recommends; it decides nothing.
 
@@ -10,7 +10,7 @@ Rulings and goals this design rests on (verbatim):
 - Chunk goal (not a ruling; owner text in the chunk, 2026-11-24): "Workers run above normal while the process has focus and normal otherwise; never High."
 - Q02.9 (2026-11-12): "Worker policy, all five parts: park idle workers; count from cores against the hot non-worker threads; no IO workers, IO stays on the affine IO thread; OS priority for latency-critical affine threads instead of reserved cores; count from `Engine.Config`. Chunk W02.8."
 - Q02.7 (2026-11-12): "Lift the one-worker override: auto worker count by default, `USE_WORKER_COUNT` to force. Done in W02.5."
-- Q02.8 (2026-11-13): "Ageing is removed, not re-timed: three lanes by deadline, inheritance, wait boost, Frame-first allocation with caps under contention and a time floor; background falls behind under overload. [Lane policy exploration](../../architecture/lane-policy-exploration.md) (W02.13), implemented by W02.14." Nothing here changes lanes, ageing or the wait boost.
+- Q02.8 (2026-11-13): "Ageing is removed, not re-timed: three lanes by deadline, inheritance, wait boost, Frame-first allocation with caps under contention and a time floor; background falls behind under overload. [Lane policy exploration](../../topics/concurrency-fibers/lane-policy-exploration.md) (W02.13), implemented by W02.14." Nothing here changes lanes, ageing or the wait boost.
 
 ## 1. Today's facts (verified on master)
 

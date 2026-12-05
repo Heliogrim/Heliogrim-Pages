@@ -1,6 +1,6 @@
 # Required Modules
 
-**Status**: <span class="hg-status summary">plan</span>. The bundles the [target architecture](architecture.md) needs, mapped to the bundles that exist. File and line counts were taken from the source on 2026-11-07 (`src/<Bundle>/**`, headers and sources only); they grade size, not quality. The generated [module map](../architecture/modules.md) has the include graph.
+**Status**: <span class="hg-status summary">plan</span>. The bundles the [target architecture](../architecture/target-architecture.md) needs, mapped to the bundles that exist. File and line counts were taken from the source on 2026-11-07 (`src/<Bundle>/**`, headers and sources only); they grade size, not quality. The generated [module map](../architecture/modules.md) has the include graph.
 
 Legend: <span class="hg-status accepted">exists</span> usable as is · <span class="hg-status design">partial</span> exists, needs the listed work · <span class="hg-status planned">missing</span> no bundle yet · <span class="hg-status closed">replace</span> exists but will be superseded.
 

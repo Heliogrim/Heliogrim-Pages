@@ -1,7 +1,7 @@
 # Module Layout (Design)
 
 **Status**: implemented. Design draft 2026-11-21; the layered conversion followed it and merged 2026-11-24 (now on `master`) as PR [#233](https://github.com/Heliogrim/Heliogrim-Engine/pull/233) (`286b99d2`). It restructures bundles so the header-level include
-graph is acyclic and every bundle can become a module. Phase 1 of the [C++ modules design](cxx-modules-design.md)
+graph is acyclic and every bundle can become a module. Phase 1 of the [C++ modules design](../topics/quality-and-process/cxx-modules-design.md)
 needs that; phase 2 (hand-written named modules) needs it even more.
 
 **Origin**: owner brainstorm of 2026-11-20/21 on `feat/cxx-modules` (head `16e54e04`). Decisions marked **(owner)**
@@ -33,7 +33,7 @@ types. Two more knots, a data cycle (assets/resources/storage) and a graphics cy
   `import Heliogrim.Actors;`) are equally short and allowed. Imports no longer steer anyone towards the facade; depth
   of the names does.
 - **(owner)** Internals stay reachable. A knowledgeable game dev may import deep modules, and the planned node-graph
-  code generator ([scripting by native code generation](scripting-native-codegen-exploration.md)) needs them to emit
+  code generator ([scripting by native code generation](../topics/visual-scripting-hmr/scripting-native-codegen-exploration.md)) needs them to emit
   correct code. Nothing is hidden because it is "internal".
 - **(owner)** Depth signals intent:
 

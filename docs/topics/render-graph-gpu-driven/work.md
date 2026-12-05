@@ -1,0 +1,131 @@
+# Work: Render Graph v2, GPU-Driven Renderer, Large-World Coordinates
+
+**Systems** S07, S14, S15 · **Issues** [#89](https://github.com/Heliogrim/Heliogrim-Engine/issues/89), [#94](https://github.com/Heliogrim/Heliogrim-Engine/issues/94), [#95](https://github.com/Heliogrim/Heliogrim-Engine/issues/95) · **Track** B · **Milestone** M2
+**Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Render graph v2, GPU-driven rendering and large world](index.md).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+
+## Cross-reference
+
+| Existing page | What it already settles | Still open or in tension |
+|---|---|---|
+| [Render graph system page](../../systems/render-graph/index.md) | The "as is" graph (W14.0, verified on `master` `67dfe30b`): lifecycle, symbols, semaphore chain, limits, and what v2 keeps | Whether `Diverge`, `Converge`, `Selector` and `Bin` survive for data-dependent paths (W14.1) |
+| [Engine vision note](../../plan/vision.md) and memory (2026-10-31) | Double world positions and camera-relative rendering are required by the MMO target; float ulp at 10 km is about 1 mm (jitter claim overstated) | Rebasing threshold decided by measurement, not by the claim |
+| [Bounding volumes exploration](../actors-and-scene/bounding-volumes.md) | Options for CPU spatial queries | GPU culling owns its own bounds; CPU bounds stay for picking (S44) and interest |
+| [Actor archetypes design](../actors-and-scene/actor-archetypes-design.md) | Scene mirror from archetype components | The render scene becomes GPU tables fed by the mirror |
+| Viewport and gizmo notes (memory) | Large-world coordinates affect picking and gizmos | S44 works in camera-relative space |
+| [Accel Lang work](../accel-lang/work.md) | `InterfaceDesc` per entry point | Pass declarations consume it (W14.1) |
+
+## Architecture
+
+- **Bundles**: `Engine.Graphics.RenderGraph` (+`.Compile`) evolve into v2 in place (declarations, compile cache, derived barriers, aliasing, queues). `Engine.Graphics.Render.Subpass/Impl` is superseded by declarative passes in a new `Engine.Graphics.Render.Passes`. New `Engine.Graphics.Scene.Gpu` (instance, material, geometry, light tables, upload rings) and `Engine.Graphics.Render.Culling` (frustum, HZB, meshlet culling, indirect argument generation), `Engine.Graphics.Render.Visibility` (visibility pass, classification, resolve). `Engine.Math` split out of `Engine.Common` with `dvec3` and `WorldPosition`. `Engine.Driver.Vulkan` gains bindless layout, timeline semaphores, multi-queue.
+- **Layer**: L3 rendering, `Engine.Math` in L1.
+- **Provides**: pass declaration API, compiled frame graph, GPU-resident scene, indirect draw pipeline, visibility buffer; `WorldPosition` for every system.
+- **Consumes**: `InterfaceDesc` (S11), pipeline kinds (S12), `Waitable` for fences (S02), spans (S04), cell origin (S40), material requirements (S16).
+
+```hg-diagram
+flowchart LR
+    MIR["Scene mirror<br/>components to models"] --> TAB["GPU tables<br/>instances, materials, geometry, lights"]
+    TAB --> CULL["Culling<br/>frustum, HZB, meshlets → indirect args"]
+    CULL --> VIS["Visibility pass<br/>{instance, triangle}"]
+    VIS --> CLS["Classification<br/>tiles per material"] --> RESV["Resolve<br/>barycentrics, derivatives, shade"]
+    DECL["Pass declarations<br/>+ InterfaceDesc"] --> CMP["Graph compile<br/>cull, order, barriers, alias, queues"] --> EXE["Record per pass on fibers → submit"]
+```
+
+## Code design
+
+| Type | Contract |
+|---|---|
+| `PassDecl` | `{ name, kind, module: ref<InterfaceDesc>, extraUses (indirect args, readback), flags { asyncHint, persistent } }`; inputs and outputs come from the interface, never from hand-written lists. |
+| `GraphBuilder` | Collects `PassDecl`s and resource declarations; `compile(hash) -> ref<CompiledGraph>` cached by graph hash; culling of unused passes, topological order, synchronization2 barriers and layout transitions, transient aliasing by lifetime interval in a pooled heap, queue assignment with ownership transfers. Errors are `Diagnostic`s naming the passes. |
+| `CompiledGraph::execute` | Records each pass on a fiber into its own command buffer, submits in order; timeline semaphores complete into waitables for cross-queue and cross-frame waits. |
+| `GpuSceneTables` | SoA buffers: `Instance { cameraRelativeTransform: mat4x3f, cellId, materialIndex, geometryIndex, flags }`, `MaterialEntry { paramOffset, featureBits }`, `GeometryEntry { meshletRange, bounds, cone }`, `Light`. Persistent mapped upload rings; dirty ranges from the mirror. |
+| `CullingPipeline` | Instance frustum and HZB pass, meshlet cone and bounds pass, indirect argument buffer; two-pass occlusion with the previous frame's HZB. |
+| `VisibilityBuffer` | `R32G32_UINT` or 64-bit `{ instance id, triangle id }`; classification pass bins pixels into per-material tile lists; resolve per permutation computes barycentrics and analytic derivatives. Deferred or forward output per Q15.2. |
+| `BindlessSet` | One descriptor set with runtime arrays for sampled images, storage buffers, samplers; `nonuniformEXT` indexing expressed in ASL. |
+| `WorldPosition` | `dvec3`; `Transform { WorldPosition translation; quatf rotation; vec3f scale }`; `getUniverseTransform` folds translation in double. |
+| `CameraOrigin` | Current render origin (double); the mirror rebuilds camera-relative floats when the camera moves beyond the threshold from Q07.1; aligned to cell origins (S40). |
+
+Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, `Engine.Graphics.Scene.Gpu/Tables.hpp`, `Engine.Graphics.Render.Culling/`, `Engine.Graphics.Render.Visibility/`, `Engine.Math/{DVec3,WorldPosition,Transform}.hpp`. Tests: graph compile tests without a device (barrier derivation on fixtures), harness tests for culling and visibility, a 100 km origin test.
+
+## Work chunks
+
+### W14.0 Write the render graph "as is" system page · explore · done 2026-11-24
+
+- **Goal**: read `Engine.Graphics.RenderGraph` and `.Compile`, the subpass implementations and `VkRCmdTranslator`; describe the lifecycle with source links; list what v2 keeps.
+- **Output**: `systems/render-graph.md` filled from the template.
+- **Result**: [Render graph system page](../../systems/render-graph/index.md), first written 2026-11-16 against `a7252c7f`, re-verified on `master` `67dfe30b` (the modules conversion moved `RenderTarget` to `Engine.Graphics.Render`, `Graphics` to `Engine.Graphics.Core` and `SubPass` to `Engine.Graphics.RenderGraph`; behaviour unchanged). New section [What v2 keeps](render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page): keep the compile/runtime split, gather-before-record phases, resource descriptions, imported targets, the command buffer and translator, the renderer registry; replace links and visitors, the semaphore chain, per-pass fence waits, pass-owned textures; delete the `rep` adapter; open for W14.1: the data-dependent node types. No engine change.
+
+### W07.1 Large-world coordinates design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](large-world-design.md))
+
+- **Goal**: `Engine.Math` split, `WorldPosition`, `Transform` change, `getUniverseTransform`, camera-relative scene, rebasing policy, a fixed-origin project mode for small-scale games (Q07.1), consumers list (physics, audio, navigation, picking, gizmos).
+- **Inputs**: `HierarchyComponent`, `Engine.Math.Test`, UE5 LWC docs (verified).
+- **Output**: `architecture/large-world-design.md`; plan.
+- **Questions**: Q07.1, Q07.2.
+- **Result**: [Large-world design](large-world-design.md): double `WorldPosition`, a 48-byte `Transform`, a double fold, a camera-relative render scene with origin-policy rebasing, a fixed-origin project mode, consumers and a W07.2 step order; the serialisation step is open as Q-017.
+
+### W07.2 Implement double world positions · execute · after W07.1
+
+- **Done when**: a test world 100 km from the origin renders without jitter; transforms fold translation in double; `Engine.Math` is its own bundle.
+
+### W14.1 Render graph v2 design · design · done 2026-11-25
+
+- **Goal**: declaration API, compile and cache, barrier derivation with synchronization2, aliasing, queue assignment, fiber recording, editor versus game composition fragments.
+- **Output**: `architecture/render-graph-v2-design.md`; plan.
+- **Questions**: Q14.1, Q14.2.
+- **Result**: [Render graph v2 design](render-graph-v2-design.md), accepted by the owner 2026-11-25 after a builder check and a review of design and plan. Owner decisions in the design and the [exploration](rendering-composition-exploration.md): Q14.3 to Q14.11 and Q15.4 (blocks in declarative C++, shape hysteresis, settings recompile, switches one-of with diverge zones, release delay, reorder-only optimiser, material outputs as own resource set, channel packing designed but off, dynamic rendering after a benchmark, side-by-side migration with a legacy rename). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-25-render-graph-v2.md` (22 tasks: legacy split, device-free core with next-generation fixtures, Accel storage access, device layer, migration, measurements).
+- **Owner input (2026-11-24)**: the owner's picture of the whole rendering system is recorded in [Rendering composition](rendering-composition-exploration.md): engine shape, effect blocks and materials feed one demand-driven graph that owns resources and gets an optimiser step. Proposed for this chunk, not confirmed: block format, [demand flow](rendering-composition-exploration.md#demand-flow-proposal), [resources](rendering-composition-exploration.md#resources-and-intermediates-proposal), [optimiser](rendering-composition-exploration.md#optimiser-proposal); follow-up questions Q14.3 to Q14.8 are [listed there](rendering-composition-exploration.md#open-questions-for-the-owner).
+
+### W14.2 Implement render graph v2 and migrate existing passes · execute · done 2026-12-04 (merged: PRs [#364](https://github.com/Heliogrim/Heliogrim-Engine/pull/364) and [#343](https://github.com/Heliogrim/Heliogrim-Engine/pull/343))
+
+- **Result**: [system page](../../systems/render-graph/index.md) describes the merged system; [design 13a](render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) lists the rulings. Built, not wired: `Demand`, host tasks, `Unwritten` runtime actions, event-driven switches. Not delivered against #94: parallel recording proof (#302), image match (replaced by per-block checks). Legacy graph deleted 2026-12-05 (#298, PR #369). Open: #299 to #342, #355 to #362; frame-safe resource access is #360.
+
+- **Also (from W11.2, 2026-11-16)**: delete the `rep` symbol adapter of [Accel Lang design 7.8](../accel-lang/accel-lang-design.md#78-what-is-removed); resource binding moves to interface string ids.
+- **Done when**: the existing passes run as declarations; validation layer reports no synchronisation errors; transient memory drops measurably.
+- **Owner input (2026-11-24)**: the graph allocates its own resources with a stable, delayed release; the two-generation cache that already exists is unwired, see the [reality check](rendering-composition-exploration.md#current-code-reality-check). BRDF-IBL is the owner's example of a block that is skipped when no material uses it.
+
+### W15.0 Decide the GPU minimum spec · explore · in review (written 2026-12-03, waiting for owner review; [page](gpu-minimum-spec.md))
+
+- **Goal**: record the feature matrix for the decided minimum spec (RDNA3 and Ada Lovelace, mesh shaders and ray query required, Q12.2 and Q15.1) in #95 and on the site; no optional tiers.
+- **Questions**: Q12.2, Q15.1.
+- **Result**: [GPU minimum spec](gpu-minimum-spec.md): feature matrix for RDNA3 and Ada Lovelace (RTX 4070, RX 7600, lowest Ada part, lavapipe) with sources, status on `master` and #343; gap: no feature that the rulings or their dependencies require (mesh, ray query, acceleration structures, buffer device address, descriptor indexing, 64-bit atomics) is enabled on either, where "required" means named by a ruling or design, not checked at startup (`shaderInt64` and `multiDrawIndirect` are enabled only when supported, through the core 1.0 feature struct, and not checked); conflicts with the #95 text and stale Questions rows listed; unnumbered ADR draft and #95 text draft. Owner calls 1 to 9 open (call 1 may already be settled by accel-lang-design.md:145).
+
+### W15.1 GPU-driven renderer design · design · after W14.1, W07.1, W15.0, W11.5 (B5, B8)
+
+- **Goal**: GPU tables and upload rings, culling pipeline, visibility buffer, classification and resolve (geometry-effect variants before the visibility pass, Q15.2), bindless set, the mirror's dirty tracking, feedback buffer slot for S17.
+- **Output**: `architecture/gpu-driven-design.md`; plan.
+- **Questions**: Q15.2, Q15.3 (recommended: 2x32 until S18 stage 3, then one 64-bit target per QSG.16; see [visibility buffer](../../sources/research-open-topics.md#visibility-buffer)).
+- **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement; intermediates such as the G-buffer belong to the system. See [layers](rendering-composition-exploration.md#layers-proposal) and the open Q15.4 (one render path or several) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
+
+### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W14.2, W07.2, W11.5 (B6)
+
+- **Done when**: a 1M-instance scene is culled and drawn by indirect draws; CPU submission time is near constant in instance count.
+
+### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W16.1 (material table layout)
+
+- **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness.
+
+## Decisions (2026-11-09)
+
+| ID | Decision |
+|---|---|
+| Q15.1 | Baseline GPU is the RTX 4070. Frame budget stays the proposed 16.6 ms at 1440p until the owner states otherwise. |
+| Q12.2 | Shared with S12: RDNA3 and Ada Lovelace class, mesh shaders and ray query required. W15.0 records the feature matrix against that class only. |
+| Q07.1 | Per-cell origin once S40 exists, fixed 1 km threshold until then. Large-world adoption is the primary focus, but small-scale games must run without the overhead: the design includes a fixed-origin project mode in which rebasing never triggers and the camera-relative path costs nothing beyond the double-precision storage. |
+| Q07.2 | Per-region offset first; the Jolt double-precision build is evaluated in W34.0. |
+| Q14.1 | Hint-only in the render graph v2 that W14.2 implements: passes declare queue affinity and the graph derives the barriers, but everything submits on the graphics queue. Async compute is enabled after a measurement, with no API change. Intended async-compute work once enabled: GI probe updates, SSAO and SSR denoise, particle simulation, next-frame cluster culling, VSM page allocation, froxel integration, light culling and atmosphere LUTs, overlapped with the shadow and depth passes that leave ALUs idle. |
+| Q14.2 | One primary command buffer per pass, recorded in parallel on fibers and submitted in graph order. Secondaries only if a single pass needs parallel recording inside one render pass instance, which dynamic rendering makes rare. |
+| Q15.3 | Visibility buffer as 2x32 for the hardware raster path; the 64-bit atomic path arrives with the software rasteriser in S18. Conflict: Nanite writes 64-bit atomics from both raster paths; how the S18 hardware path writes the 64-bit target is open (QSG.16), the [thesis](../../sources/research-siggraph-2019-2023.md#msc-hybrid-raster-vulkan) used fragment-shader atomics into the same storage buffer; see [conflicts](../../sources/research-siggraph-2019-2023.md#conflicts-with-the-plan). |
+
+| Q15.2 | Resolve the visibility buffer into a thin G-buffer through material-classified resolve passes; transparency and exotic BRDFs forward. Two additions from the owner: materials with tessellation, displacement or other geometry effects need a separate geometry variant that runs before the visibility buffer is written; and W16.1 analyses whether materials can be merged, up to uber-shaders per material class, to cut control and dispatch overhead in the resolve. Counter-evidence for the merge analysis: [TLOU2](../../sources/research-siggraph-2019-2023.md#tlou2-tech-art) kept one G-buffer shader per material and de-duplicated only depth and shadow. |
+
+## Questions for the owner
+
+| ID | Question | Blocks | Suggested default |
+|---|---|---|---|
+| Q07.1 | Rebasing threshold: fixed distance (e.g. 1 km) or per-cell origin aligned with S40's cell grid? | W07.1 | Per-cell origin once S40 exists; fixed 1 km until then |
+| Q07.2 | Jolt: double-precision build or per-region base offset? (shared with S34) | W07.1, W34.1 | Per-region offset first; Jolt double build evaluated in W34.0 |
+| Q14.1 | Async compute from the first version or hint-only later? | W14.1 | Hint-only; queue assignment designed in, enabled after measurement |
+| Q14.2 | Recording granularity: one primary command buffer per pass, or secondaries merged per queue? | W14.1 | Primary per pass; measure |
+| Q15.1 | Baseline GPU for budgets: name a concrete card and a frame budget. | W15.0 | RTX 2070 or RX 6600 class, 16.6 ms at 1440p |
+| Q15.2 | Visibility buffer resolve into a G-buffer (deferred) or shade directly (forward from VB)? Decides S16, S20, S22 shapes. | W15.1 | Resolve into a thin G-buffer; transparency stays forward |
+| Q15.3 | Visibility buffer format: 64-bit atomics required (software raster later) or 2x32 now and 64-bit only for S18? | W15.1 | 2x32 for hardware raster; 64-bit path added in S18 |

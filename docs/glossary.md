@@ -1,6 +1,6 @@
 # Glossary
 
-Terms used across the architecture pages and the [battle plan](plan/index.md), in the sense Heliogrim uses them. Most entries started as explanations the owner asked for while answering the [question batches](plan/work/questions.md); the chunk W64.4 on the [quality and process page](plan/work/quality-and-process.md) turns them into hover definitions.
+Terms used across the architecture pages and the [battle plan](plan/index.md), in the sense Heliogrim uses them. Most entries started as explanations the owner asked for while answering the [question batches](decisions/questions.md); the chunk W64.4 on the [quality and process page](topics/quality-and-process/work.md) turns them into hover definitions.
 
 Entries are alphabetical. A term in *italics* inside a definition has its own entry.
 
@@ -84,7 +84,7 @@ Dual quaternion skinning
 :   Blends bone transforms as dual quaternions instead of matrices, which keeps volume at twisted joints (no candy-wrapper collapse). A per-asset option beside *linear blend skinning* (Q36.2).
 
 Engaged tier (T1)
-:   The sync tier for entities the player is interacting with: current target, melee attackers, projectiles aimed at or by the player. Predicted at full fidelity under a floating cap that starts at 32 (Q56.4). See [agent sync](architecture/agent-sync-exploration.md).
+:   The sync tier for entities the player is interacting with: current target, melee attackers, projectiles aimed at or by the player. Predicted at full fidelity under a floating cap that starts at 32 (Q56.4). See [agent sync](topics/networking-mmo/agent-sync-exploration.md).
 
 Eulerian solver
 :   A fluid solver that stores velocity and density on a fixed grid. The smoke, fire and dust scope of the fluids bundle (Q31.2).

@@ -1,0 +1,4 @@
+# Intended removals for tools/parity.py: <hash>  <reason>. Reviewed by the owner.
+e4bd7bdbb74d  phase 2: generated progress board regenerated (was stale at 298cf44: S13 and S14 rows, M2 totals)
+81ea09522b04  phase 2: generated progress board regenerated (was stale at 298cf44: S13 and S14 rows, M2 totals)
+63a8c6421028  phase 2: generated progress board regenerated (was stale at 298cf44: S13 and S14 rows, M2 totals)

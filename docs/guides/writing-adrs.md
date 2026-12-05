@@ -8,9 +8,9 @@ Write the record in the same commit that records the decision: the answer to a w
 
 ## Steps
 
-1. **Number it.** Take the next free number in the [ADR index](../adr/README.md). Name the file `NNNN-short-title.md`.
-2. **Fill the [template](../adr/template.md).** *Date* is the decision date, *Status* is `accepted`, and *Source* links the battle-plan issue and the design or work page that holds the discussion. Use only what was actually decided.
-3. **Register it.** Add a row to the [ADR index](../adr/README.md), an entry under *Decisions* in `mkdocs.yml`, and a row to the [timeline](../architecture/timeline.md) log.
+1. **Number it.** Take the next free number in the [ADR index](../decisions/adr/README.md). Name the file `NNNN-short-title.md`.
+2. **Fill the [template](../decisions/adr/template.md).** *Date* is the decision date, *Status* is `accepted`, and *Source* links the battle-plan issue and the design or work page that holds the discussion. Use only what was actually decided.
+3. **Register it.** Add a row to the [ADR index](../decisions/adr/README.md), an entry under *Decisions* in `mkdocs.yml`, and a row to the [timeline](../plan/timeline.md) log.
 4. **Link it back.** The exploration, design or work page that led to it links the record; the exploration stays as the record of rejected options.
 
 ## Rules

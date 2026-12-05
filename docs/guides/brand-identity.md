@@ -2,7 +2,7 @@
 
 **Status**: accepted by the owner on 2026-11-16 (editor UI brainstorm). This is the source of truth for the Heliogrim mark, palette, wordmarks and splash. It does not apply to the docs web site: the site was aligned on 2026-11-16 and reverted to its original [site design system](design-system.md) on 2026-11-17 (owner), which wins for the site (see [Site redesign brief](#site-redesign-brief)).
 
-**Preview**: [identity-preview.html](../assets/brand/identity-preview.html) shows everything on this page in one place: splash, title bar, app icon, mark sizes, wordmarks, UI icon style and palette. The editor UI mockups behind it are listed in the [editor UI exploration](../architecture/editor-ui-exploration.md).
+**Preview**: [identity-preview.html](../assets/brand/identity-preview.html) shows everything on this page in one place: splash, title bar, app icon, mark sizes, wordmarks, UI icon style and palette. The editor UI mockups behind it are listed in the [editor UI exploration](../topics/editor-ui/editor-ui-exploration.md).
 
 ## Idea
 

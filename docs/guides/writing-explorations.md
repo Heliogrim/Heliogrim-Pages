@@ -28,4 +28,4 @@ The existing pages share one shape. Reuse it:
 - Measure before you design. A claim from a blog post is a claim, not evidence.
 - Give dates for every check against the source; the engine moves.
 - Put long research under `sources/` and link it.
-- Add the page to `nav` and the [architecture index](../architecture/index.md), and add a row to the [timeline](../architecture/timeline.md) log.
+- Add the page to `nav` and the [architecture index](../architecture/index.md), and add a row to the [timeline](../plan/timeline.md) log.

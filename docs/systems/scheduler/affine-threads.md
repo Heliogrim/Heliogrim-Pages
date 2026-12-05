@@ -3,7 +3,7 @@
 **Status**: <span class="hg-status accepted">implemented</span>
 **Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. Built in PR [#164](https://github.com/Heliogrim/Heliogrim-Engine/pull/164).
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.Async` ([`Affine/AffineThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Affine/AffineThread.hpp)), `Support.Platform.Win32` ([`WinPlatform`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Support.Platform.Win32/WinPlatform.cpp)), `Engine.IO.Dispatcher` ([`IoThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.IO.Dispatcher/IoThread.cpp)), `Engine.Scheduler` (the affine flag in [`Thread/Thread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Thread/Thread.hpp))
-**Related**: [affine threads design](../../architecture/affine-thread-design.md) (the reasoning and the measurements), [engine stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84). Scheduler pages: [overview](index.md), [fibers and workers](fibers-and-workers.md), [waitables](waitables.md), [futures](futures.md).
+**Related**: [affine threads design](../../topics/concurrency-fibers/affine-thread-design.md) (the reasoning and the measurements), [engine stop teardown exploration](../../topics/engine-loop/engine-stop-teardown-exploration.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84). Scheduler pages: [overview](index.md), [fibers and workers](fibers-and-workers.md), [waitables](waitables.md), [futures](futures.md).
 
 ## Purpose
 
@@ -186,7 +186,7 @@ The threads are named (`SetThreadDescription`), so they show as `Platform Thread
 - **Not observed with real input** at the time of the design's as-built record: the drag nudge, the import dialog and live resize on the new loop. The design records them as owner checks.
 - **Window destroyed during its own drag** is not handled (design section 9).
 - **Events from inside `SDL_CreateWindow`** precede the window's registration and are dropped (comment in `makeNativeWindow`).
-- **Teardown races with frames** (R1 to R5 in the [stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md)) are outside this seam.
+- **Teardown races with frames** (R1 to R5 in the [stop teardown exploration](../../topics/engine-loop/engine-stop-teardown-exploration.md)) are outside this seam.
 
 ## Changing it
 

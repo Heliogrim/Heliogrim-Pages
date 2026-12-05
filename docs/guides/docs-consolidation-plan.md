@@ -1,6 +1,6 @@
 # Docs Consolidation Plan
 
-**Status**: <span class="hg-status summary">plan</span>, approved 2026-12-05 (section 6). The five broken anchors were fixed with the plan commit; the "What v2 keeps" table, dropped from the render graph system page when it was rewritten for v2, now lives in the [render graph v2 design, appendix A](../architecture/render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page). Written against commit `317663f` (237 pages, about 790k words, 1952 distinct external URLs). Nothing has moved yet.
+**Status**: <span class="hg-status summary">plan</span>, approved 2026-12-05 (section 6). The five broken anchors were fixed with the plan commit; the "What v2 keeps" table, dropped from the render graph system page when it was rewritten for v2, now lives in the [render graph v2 design, appendix A](../topics/render-graph-gpu-driven/render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page). Written against commit `317663f` (237 pages, about 790k words, 1952 distinct external URLs). Nothing has moved yet.
 
 ## 1. Problem
 
@@ -122,7 +122,7 @@ Usage guides that already exist move here: `architecture/reactor-guide.md` becom
 The chunk grammar in [work and release](work-and-release.md) gets one rule, checked by `tools/gen_progress.py`:
 
 - An **execute** chunk names its system page in its output line. It is not `done` until that page's `verified` commit is at or after the merge. `gen_progress.py` prints the chunks that are done with a stale or missing system page, so the board shows the debt instead of the owner having to ask.
-- A **design** chunk that lands code sets the design's status to `built` and adds `See [system](...)` to it; the design stays as the record of why.
+- A **design** chunk that lands code sets the design's status to `built` and adds `See [system]()` to it; the design stays as the record of why.
 - A **decision** in any conversation gets a register row in the same commit.
 
 ### 2.6 Agent lookup

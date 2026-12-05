@@ -1,6 +1,6 @@
 # Code Documentation (Exploration)
 
-**Status**: exploration. Nothing here is decided. Accepted parts move to an ADR in [`adr/`](../adr/README.md), processed in the engine project. Option C was spiked on 2026-12-03 (W64.1), in review: see [clang-doc spike results](#clang-doc-spike-results-2026-12-03).
+**Status**: exploration. Nothing here is decided. Accepted parts move to an ADR in [`adr/`](../decisions/adr/README.md), processed in the engine project. Option C was spiked on 2026-12-03 (W64.1), in review: see [clang-doc spike results](#clang-doc-spike-results-2026-12-03).
 
 **Date**: 2026-11-05.
 

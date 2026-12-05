@@ -4,7 +4,7 @@
 Usage: python -I tools/gen_progress.py [output]
 
 Reads the systems catalog (docs/plan/systems.md), short names from the roadmap diagram
-and every chunk heading `### W<sys>.<n> <title> · <kind> · <status>` on docs/plan/work/*.md.
+and every chunk heading `### W<sys>.<n> <title> · <kind> · <status>` on docs/topics/*/work.md.
 The status grammar is in docs/guides/work-and-release.md; unknown statuses print a warning.
 """
 import re
@@ -68,13 +68,13 @@ def load():
             systems[sid] = dict(name=name, ms=ms, track=t.group(1) if t else "?", chunks=[])
         if t:
             tracks[t.group(1)] = t.group(2)
-    for page in sorted((PLAN / "work").glob("*.md")):
+    for page in sorted(PLAN.parent.glob("topics/*/work.md")):
         for wid, sys_no, title, kind, status in CHUNK.findall(page.read_text(encoding="utf8")):
             sid = "S" + sys_no
             if sid not in systems:
-                print(f"warning: {wid} on {page.name} has no system {sid}", file=sys.stderr)
+                print(f"warning: {wid} on topics/{page.parent.name}/work.md has no system {sid}", file=sys.stderr)
                 continue
-            systems[sid]["chunks"].append(dict(id=wid, page=page.name, kind=phase(kind.strip()),
+            systems[sid]["chunks"].append(dict(id=wid, page=page.parent.name, kind=phase(kind.strip()),
                                                state=state(status.strip()), land=landing(status), status=status))
     # "after W.." whose chunks are all done is ready, even if its heading was not updated yet.
     done = {c["id"] for s in systems.values() for c in s["chunks"] if c["state"] == "done"}
@@ -102,7 +102,7 @@ def now(chunks):
         hit = [x for x in chunks if x["state"] in states]
         if hit:
             label = "in flight" if "review" in states else "ready"
-            ids = ", ".join(f"[{x['id']}](work/{x['page']})" for x in hit[:3]) + (" …" if len(hit) > 3 else "")
+            ids = ", ".join(f"[{x['id']}](../topics/{x['page']}/work.md)" for x in hit[:3]) + (" …" if len(hit) > 3 else "")
             return f"{label}: {ids}"
     if chunks and all(x["state"] in ("done", "deferred") for x in chunks):
         return "complete"
@@ -114,7 +114,7 @@ def render(tracks, systems):
         "# Progress Board",
         "",
         '**Status**: <span class="hg-status summary">generated</span> from the [systems catalog](systems.md), '
-        "the [roadmap](roadmap.md) and the chunk headings on the [work pages](work/index.md). "
+        "the [roadmap](roadmap.md) and the chunk headings on the [work pages](work-packages.md). "
         "Do not edit by hand; run `python -I tools/gen_progress.py` (CI runs it before every build). "
         "A chunk counts as its heading says, except that an `after` chunk whose listed chunks are all done counts as ready.",
         "",
