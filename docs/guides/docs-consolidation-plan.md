@@ -161,14 +161,14 @@ No page text is rewritten during the restructure; it is moved, and duplicates ar
 
 ## 4. Page mapping (draft)
 
-Derived from which work and topic pages link to each page; `?` marks a guess the owner should confirm.
+Derived from which work and topic pages link to each page; placements confirmed by the owner 2026-12-05. A page whose subject reaches into another topic keeps one home and lists the other under `also:` in its front matter (section 2.2).
 
 | New folder | Pages moving in |
 |---|---|
-| `topics/quality-and-process/` | ci-design, coding-standard-design, cxx-modules-design, gpu-test-harness-design, shader-perf-adapter-design, engine-module-access-design ? |
+| `topics/quality-and-process/` | ci-design, coding-standard-design, cxx-modules-design, gpu-test-harness-design, shader-perf-adapter-design, engine-module-access-design (moves to a plugins and native modules topic if one is opened: third-party plugins and DLLs loaded at runtime shape engine module access) |
 | `topics/diagnostics-and-crash/` | crash-handling-exploration, diagnostics-design, observability-design, observability-exploration |
 | `topics/concurrency-fibers/` | fiber-scheduler-exploration, scheduler-waitable-design, promise-future-design, affine-thread-design, task-graph-design, worker-policy-design, lane-policy-design, lane-policy-exploration, lane-policy-review |
-| `topics/actors-and-scene/` **new** | actor-system, actor-archetypes-design, acs-storage-exploration, reactor-design, scene-layer-exploration, pointer-sets-exploration, bounding-volumes, agent-sync-exploration ? |
+| `topics/actors-and-scene/` **new** | actor-system, actor-archetypes-design, acs-storage-exploration, reactor-design, scene-layer-exploration, pointer-sets-exploration, bounding-volumes |
 | `topics/engine-loop/` **new** | engine-loop-exploration, frame-pacing-exploration, frame-safety-design, engine-stop-teardown-exploration |
 | `topics/storage-streaming/` | storage-design, storage-exploration, texture-storage-design, world-partition-design |
 | `topics/serialization-and-reflection/` | serialization-design, serialization-evolution-exploration, reflection-design |
@@ -178,8 +178,9 @@ Derived from which work and topic pages link to each page; `?` marks a guess the
 | `topics/audio/` | audio-dsp (renamed audio-dsp-exploration), audio-runtime-design |
 | `topics/input/` | input-exploration, input-v2-design |
 | `topics/navigation/` | navigation-exploration |
-| `topics/vector-ui-uikit/` | uikit-design, uikit-exploration, editor-ui-design ?, editor-ui-exploration ? |
-| `topics/editor-workflows/` | editor-tools-exploration |
+| `topics/vector-ui-uikit/` | uikit-design, uikit-exploration (the UI runtime: rendering method, how UI is processed and captured, how elements combine) |
+| `topics/editor-ui/` **new** | editor-ui-design, editor-ui-exploration, editor-tools-exploration (design work: building, designing and preparing the editor's user interface, with the mockups in `assets/editor-ui/`) |
+| `topics/networking-mmo/` | agent-sync-exploration (`also: [actors-and-scene]`: it hooks into and affects the actor and scene layer) |
 | `topics/visual-scripting-hmr/` | scripting-native-codegen-exploration, scripting-runtime-exploration |
 | `topics/build-and-deploy/` | process-roles-design |
 | `systems/reactors/` | reactor-guide (as `guide.md`) |
@@ -188,7 +189,7 @@ Derived from which work and topic pages link to each page; `?` marks a guess the
 | `sources/` | all 8 of `architecture/sources/` and 12 of `plan/sources/`; `plan/sources/index.md` (research standard) becomes `sources/index.md` |
 | `topics/<t>/` | `plan/topics/<t>.md` as `index.md`, `plan/research/<t>.md` as `research.md`, `plan/work/<t>.md` as `work.md` (27 topics each) |
 
-The two new topics have no catalog system id yet (open decision O3).
+The three new topics (`actors-and-scene`, `engine-loop`, `editor-ui`) get new catalog ids S65 to S67 (O3, O5), added under the rules in 2.7. `editor-workflows` keeps its scope (picking, actions, search, automation) and links to `editor-ui` for the screens.
 
 ## 5. Phases
 
@@ -214,7 +215,7 @@ Answered by the owner 2026-12-05.
 |---|---|---|
 | O1 | Topic folders (section 2.1) or keep type folders (`architecture/`, `plan/research/`, ...) and only add hubs and the register? | **Topic folders.** Type folders keep the split that causes the problem; hubs alone would be one more page to keep in sync. |
 | O2 | Add `mkdocs-redirects` so old URLs keep working? | **Nice to have, not required.** Phase 1 adds it if it costs nothing more than a dependency line; no phase waits for it, and parity does not depend on it. Without it, the path map is still published under `guides/` so old links can be resolved by hand. |
-| O3 | New topics `actors-and-scene` and `engine-loop`: give them catalog ids (S65, S66) or attach to existing systems? | **New ids.** The catalog stays open to change under the rules in 2.7. |
+| O3 | New topics `actors-and-scene` and `engine-loop` (and `editor-ui`, see O5): give them catalog ids (S65, S66) or attach to existing systems? | **New ids.** The catalog stays open to change under the rules in 2.7. |
 | O4 | Precedence order in 2.3 | **As written in 2.3.** |
-| O5 | Editor UI pages: under `vector-ui-uikit` or `editor-workflows`, or a new `editor-shell` topic? | **As mapped**: `vector-ui-uikit` for the design system, `editor-workflows` for tool screens. |
+| O5 | Editor UI pages: under `vector-ui-uikit` or `editor-workflows`, or a new `editor-shell` topic? | **New `editor-ui` topic** (refined 2026-12-05): vector UI is the runtime (rendering method, processing and capture, how elements fuse, correct distinctions); editor UI design is design work on the interface. Both stay separate; see section 4. |
 | O6 | Work-page decision rows get ids `D<system>.<n>`? | **Yes**, refined: existing rows already carry `Q` ids and keep them; `D` ids are for new decisions that answer no question. |
