@@ -204,11 +204,15 @@
 - **Questions**: Q10.1.
 - **Outcome**: go, by the phased route in [C++ modules](cxx-modules-design.md) instead of the direct rewrite the estimate assumed. The 49-bundle header SCC was broken by the [module layout](../../architecture/module-layout-design.md); every engine and editor bundle is a module. Phase-1 checkpoint, clean Debug editor build: frontend 2249 s -> 1341 s (-40 %), wall 373 s -> 274 s. Known compiler issue: [#232](https://github.com/Heliogrim/Heliogrim-Engine/issues/232).
 
+- **No system page**: build-structure decision; the result is the [module layout](../../architecture/module-layout-design.md) and the [module map](../../architecture/modules.md).
+
 ### W10.3 Rename `Engine.PFX` to `Engine.Physics` and `Engine.GFX` to `Engine.Graphics` · execute · done 2026-11-10 (PR [#167](https://github.com/Heliogrim/Heliogrim-Engine/pull/167), merged 2026-11-11, on `master`)
 
 - **Goal**: owner decision (Q24.2, 2026-11-09): spelled-out bundle names. Rename the directories, CMake targets, include paths and namespaces in one mechanical pass; new bundles follow the convention (`Engine.Particles`, `Engine.Foliage`, `Engine.Graphics.Render.Foliage`).
 - **Done when**: the build and all tests pass with no `Engine.GFX` or `Engine.PFX` left in `src/`; `ARCHITECTURE.md` and the module map on this site use the new names. Until then the work pages keep the current names.
 - **Result**: six signed commits on branch `refactor/spelled-out-bundle-names` (PR #167), stacked on `refactor/lock-types` (#165): `Engine.PFX` → `Engine.Physics`, `Engine.GFX*` → `Engine.Graphics*` (17 bundles), `Editor.GFX*` → `Editor.Graphics*` (4 bundles), namespaces `hg::engine::gfx` / `hg::editor::gfx` → `::graphics`, and `Engine.SFX` → `Engine.Audio` with `hg::engine::sfx` → `::audio` and `SfxMaterial` → `AudioMaterial`. Another commit spells out the remaining short forms: `GfxMaterial*` → `GraphicsMaterial*`, `PfxMaterial` → `PhysicsMaterial` (types, files, asset type ids), the `"::Gfx::RenderScenePipeline"` stage id, and parameter names. The owner chose this over keeping the stored ids (2026-11-10), while renaming still needs no migration path; any material already stored under an old type id does not load until it is re-saved. Editor and all tests build, and 29 of 29 suites pass with the same counts as the base. The [module map](../../architecture/modules.md) is regenerated at `b6887c17`; `ARCHITECTURE.md` is updated in the worktree, because it is still untracked in the engine. The render graph `ctid` ids change, but they are runtime-only. The other work pages and `ARCHITECTURE.md` switched to the new names on 2026-11-11, after the merge.
+
+- **No system page**: mechanical rename; the [module map](../../architecture/modules.md) shows the new names.
 
 ## Decisions (2026-11-08)
 

@@ -43,7 +43,7 @@ The [progress board](../plan/progress.md) is generated from chunk headings, so h
 
 Write where the code is: `on master` once it is on the default branch. `feat/wip` was retired on 2026-11-24; older statuses that said `into feat/wip` now read `on master`.
 
-**An execute chunk is done only when its system page is.** In the same session that lands the code: write or update `systems/<system>/` (quick start, recipes, how it works, limits; see the [template](../systems/template.md)), set its **Verified against** line to the merged commit, and link the page in the chunk's **Result** line. The design page keeps the reasons and gets `Status: built` with a link to the system page. The [progress board](../plan/progress.md#system-pages-owed) lists every done execute chunk whose body links no system page.
+**An execute chunk is done only when its system page is.** In the same session that lands the code: write or update `systems/<system>/` (quick start, recipes, how it works, limits; see the [template](../systems/template.md)), set its **Verified against** line to the merged commit, and link the page in the chunk's **Result** line. The design page keeps the reasons and gets `Status: built` with a link to the system page. The [progress board](../plan/progress.md#system-pages-owed) lists every done execute chunk whose body links no system page. A chunk that changes no system's behaviour (a rename, a build decision) writes `**No system page**: <reason>` instead.
 
 ## Branches and pull requests
 

@@ -79,7 +79,7 @@ def load():
                 continue
             systems[sid]["chunks"].append(dict(id=wid, page=page.parent.name, kind=phase(kind.strip()), title=title,
                                                state=state(status.strip()), land=landing(status), status=status,
-                                               syspage="systems/" in body or "systems/" in status))
+                                               syspage=any(k in body or k in status for k in ("systems/", "No system page"))))
     # "after W.." whose chunks are all done is ready, even if its heading was not updated yet.
     done = {c["id"] for s in systems.values() for c in s["chunks"] if c["state"] == "done"}
     for c in (c for s in systems.values() for c in s["chunks"]):
@@ -158,7 +158,8 @@ def render(tracks, systems):
             if c["kind"] == "execute" and c["state"] == "done" and not c["syspage"]]
     out += ["## System pages owed", "",
             "Execute chunks marked done whose heading or body links no page under `systems/`. Each one owes a system page "
-            "(new, or an update with a current **Verified against** commit) and a link to it in the chunk's Result line.", ""]
+            "(new, or an update with a current **Verified against** commit) and a link to it in the chunk's Result line. "
+            "A chunk that changes no system's behaviour (a rename, a build decision) says `**No system page**: <reason>` instead.", ""]
     out += [f"- [{c['id']}](../topics/{c['page']}/work.md) {c['title']} ({sid} {systems[sid]['name']})" for sid, c in owed] or ["None."]
     out.append("")
     return "\n".join(out)
