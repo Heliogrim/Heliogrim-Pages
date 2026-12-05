@@ -1,6 +1,6 @@
 # Docs Consolidation Plan
 
-**Status**: <span class="hg-status summary">plan</span>, approved 2026-12-05 (section 6). The five broken anchors were fixed with the plan commit; the "What v2 keeps" table, dropped from the render graph system page when it was rewritten for v2, now lives in the [render graph v2 design, appendix A](../topics/render-graph-gpu-driven/render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page). Written against commit `317663f` (237 pages, about 790k words, 1952 distinct external URLs). Phases 0 to 5 were carried out on 2026-12-05; section 5.1 records what was built and where it differs from this plan. Phase 6 is open.
+**Status**: <span class="hg-status summary">plan</span>, approved 2026-12-05 (section 6). The five broken anchors were fixed with the plan commit; the "What v2 keeps" table, dropped from the render graph system page when it was rewritten for v2, now lives in the [render graph v2 design, appendix A](../topics/render-graph-gpu-driven/render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page). Written against commit `317663f` (237 pages, about 790k words, 1952 distinct external URLs). Phases 0 to 5 were carried out on 2026-12-05; section 5.1 records what was built and where it differs from this plan. Phase 6 followed the same day.
 
 ## 1. Problem
 
@@ -220,7 +220,8 @@ Phases 0 to 5 are mechanical and can run in one or two sessions. Phase 6 needs t
 | 0, 1 | `298cf44` | `tools/parity.py`, `tools/move_pages.py` (links in fenced code are left alone: they quote other pages, like an ADR draft), `tools/path-map.yml` |
 | 2 | `7b93f9c` | 192 pages moved, links rewritten, nav rebuilt as Systems / Topics / Plan / Decisions / Sources / Architecture / Guides. Parity: nothing missing; 3 exceptions, all rows of the generated progress board that were stale before the move |
 | 3, 4 | `4c76662` | Pages tables on the topic hubs (rows moved from the architecture index, missing pages added); hubs for the three new topics; old architecture sources listed in `sources/index.md`; generated `map.md` and `decisions/index.md`; `related.py --id`; `map.py --check` in CI. `focus-worker-priority` moved from `systems/scheduler/` to the concurrency topic: it is a design waiting for acceptance, not a built system |
-| 5 | this commit | `CLAUDE.md` routing, `docs-workflow.md`, `work-and-release.md` (execute chunks owe a system page), usage-first system template, home page doors, "System pages owed" on the progress board |
+| 5 | `01a8305` | `CLAUDE.md` routing, `docs-workflow.md`, `work-and-release.md` (execute chunks owe a system page), usage-first system template, home page doors, "System pages owed" on the progress board |
+| 6 | `e80b90b` | All 11 built systems' pages rewritten usage-first against engine `f4ed2f8db` (quick start, recipes with pitfalls, API reference, performance from existing measurements only, diagrams); new [uikit](../systems/uikit/index.md) page; 516 engine permalinks checked to resolve at that commit; every done execute chunk links its system page or states why it has none. 237 lines that were wrong at `f4ed2f8db` were corrected, each listed in `tools/parity-exceptions.txt` |
 
 Not done, on purpose: the hubs' "Research summary" sections were not merged into `research.md`; they summarise the 2026-11-07 reports, `research.md` the 2026-12-01 evidence, so neither duplicates the other. Redirects (O2) were not added. The three new topics have no catalog rows (S65 to S67) or work pages yet; their chunks stay on the pages that held them.
 
