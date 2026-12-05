@@ -1,6 +1,6 @@
 # Docs Consolidation Plan
 
-**Status**: <span class="hg-status summary">plan</span>, approved 2026-12-05 (section 6). The five broken anchors were fixed with the plan commit; the "What v2 keeps" table, dropped from the render graph system page when it was rewritten for v2, now lives in the [render graph v2 design, appendix A](../topics/render-graph-gpu-driven/render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page). Written against commit `317663f` (237 pages, about 790k words, 1952 distinct external URLs). Nothing has moved yet.
+**Status**: <span class="hg-status summary">plan</span>, approved 2026-12-05 (section 6). The five broken anchors were fixed with the plan commit; the "What v2 keeps" table, dropped from the render graph system page when it was rewritten for v2, now lives in the [render graph v2 design, appendix A](../topics/render-graph-gpu-driven/render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page). Written against commit `317663f` (237 pages, about 790k words, 1952 distinct external URLs). Phases 0 to 5 were carried out on 2026-12-05; section 5.1 records what was built and where it differs from this plan. Phase 6 is open.
 
 ## 1. Problem
 
@@ -82,10 +82,13 @@ superseded_by: topics/audio/audio-runtime-design.md
 
 The human `**Status**:` line stays; `tools/map.py` warns when it disagrees with the front matter.
 
+**As built**: no front matter. Type follows from the folder and file name, status from the Status line, so front matter would only duplicate both and drift. A page about two topics names the other topic in its first lines instead of an `also:` key. Front matter can still be added later if a field appears that neither path nor Status line can carry.
+
 ### 2.3 Decisions
 
 - **One register**, `decisions/index.md`: ADRs (`ADR-0001`), rulings (`R1` to `R55`, existing numbers kept), answered questions (`Q38.1`; all 140 rows in today's work-page "Decisions" tables already carry a `Q` id) and decisions that answer no question (`D38.1`, numbered per system like questions; new ones only). Each row: id, date, one line, status (in force, superseded by X), link to the text that counts.
 - **The text stays where it was argued** (no ruling text is moved out of its design page, so no context is lost); the register only points. A ruling quoted on another page links to its register row.
+- **As built**: rulings are not numbered globally. Rulings 1 to 55 are the actor-system series; other designs number their own (`R1` on the serialisation design is not `R1` on the lane policy review). The register therefore lists ruling *sections* per page, and a ruling is cited with its page. `related.py --id "ruling 44"` finds the defining heading.
 - **Precedence, stated once** in `decisions/index.md`. Rank follows two things: who decided (the owner, or an agent) and how deliberately (written with alternatives and consequences, or settled in a conversation).
 
 | Rank | Kind | Who and how | Why it sits here |
@@ -124,6 +127,8 @@ The chunk grammar in [work and release](work-and-release.md) gets one rule, chec
 - An **execute** chunk names its system page in its output line. It is not `done` until that page's `verified` commit is at or after the merge. `gen_progress.py` prints the chunks that are done with a stale or missing system page, so the board shows the debt instead of the owner having to ask.
 - A **design** chunk that lands code sets the design's status to `built` and adds `See [system]()` to it; the design stays as the record of why.
 - A **decision** in any conversation gets a register row in the same commit.
+
+**As built**: the register is generated, so a decision written in a ruling heading or a work-page Decisions table appears without a manual row. The board's "System pages owed" list checks that a done execute chunk links a page under `systems/`; whether that page's verified commit is at or after the merge is not checked automatically (it needs the engine repository), so the session that lands the code updates it.
 
 ### 2.6 Agent lookup
 
@@ -207,6 +212,17 @@ Each phase is one commit (or one PR), strict build and parity green.
 | 6. Systems backfill | Per system, one chunk against the engine checkout: quick start and recipes from tests, API reference table, performance section. Order: scheduler, storage, render graph, actors, reactors, accel, diagnostics, package commits, GPU test harness | Each system page has quick start, at least two recipes, and a current `verified` commit |
 
 Phases 0 to 5 are mechanical and can run in one or two sessions. Phase 6 needs the engine source and is ongoing work; it goes onto the progress board as chunks.
+
+### 5.1 As built (2026-12-05)
+
+| Phase | Commit | Result |
+|---|---|---|
+| 0, 1 | `298cf44` | `tools/parity.py`, `tools/move_pages.py` (links in fenced code are left alone: they quote other pages, like an ADR draft), `tools/path-map.yml` |
+| 2 | `7b93f9c` | 192 pages moved, links rewritten, nav rebuilt as Systems / Topics / Plan / Decisions / Sources / Architecture / Guides. Parity: nothing missing; 3 exceptions, all rows of the generated progress board that were stale before the move |
+| 3, 4 | `4c76662` | Pages tables on the topic hubs (rows moved from the architecture index, missing pages added); hubs for the three new topics; old architecture sources listed in `sources/index.md`; generated `map.md` and `decisions/index.md`; `related.py --id`; `map.py --check` in CI. `focus-worker-priority` moved from `systems/scheduler/` to the concurrency topic: it is a design waiting for acceptance, not a built system |
+| 5 | this commit | `CLAUDE.md` routing, `docs-workflow.md`, `work-and-release.md` (execute chunks owe a system page), usage-first system template, home page doors, "System pages owed" on the progress board |
+
+Not done, on purpose: the hubs' "Research summary" sections were not merged into `research.md`; they summarise the 2026-11-07 reports, `research.md` the 2026-12-01 evidence, so neither duplicates the other. Redirects (O2) were not added. The three new topics have no catalog rows (S65 to S67) or work pages yet; their chunks stay on the pages that held them.
 
 ## 6. Decisions on this plan
 

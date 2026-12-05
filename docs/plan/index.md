@@ -1,6 +1,6 @@
 # Battle Plan
 
-**Status**: <span class="hg-status summary">plan</span>. A working plan, not a decision record. Accepted parts move to an [ADR](../decisions/adr/README.md); designs move to `architecture/*-design.md`.
+**Status**: <span class="hg-status summary">plan</span>. A working plan, not a decision record. Accepted parts move to an [ADR](../decisions/adr/README.md); designs move to `topics/<topic>/<name>-design.md`.
 
 **Date**: 2026-11-07. Written against engine commit `d1aeb790` (branch `build/ankerl-v5-3-3`) and the pages on this site. Bundle sizes and file lists were checked in the source; behaviour claims cite the page that checked them.
 

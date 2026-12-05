@@ -122,3 +122,30 @@ Single shard. Done when: see the [roadmap](roadmap.md#m6-single-shard).
 | S60 JIT | E | 0 / 1 | `▱▱▱▱▱▱` | <span class="hg-chunk blocked" title="W60.1 blocked"></span> | – | – | – | blocked |
 
 Tracks: **A** foundation · **B** shading and rendering · **C** world and simulation · **D** editor and tooling · **E** runtime at scale · **F** quality and process.
+
+## System pages owed
+
+Execute chunks marked done whose heading or body links no page under `systems/`. Each one owes a system page (new, or an update with a current **Verified against** commit) and a link to it in the chunk's Result line.
+
+- [W02.2](../topics/concurrency-fibers/work.md) Implement waitables and port `Engine.Async` (S02 Scheduler v2)
+- [W02.3](../topics/concurrency-fibers/work.md) Affine thread seam (S02 Scheduler v2)
+- [W02.5](../topics/concurrency-fibers/work.md) Implement task graph and lanes (S02 Scheduler v2)
+- [W02.8](../topics/concurrency-fibers/work.md) Worker policy (S02 Scheduler v2)
+- [W02.10](../topics/concurrency-fibers/work.md) Park the yield-polling waits (S02 Scheduler v2)
+- [W02.15](../topics/concurrency-fibers/work.md) Wake-up fan-out (S02 Scheduler v2)
+- [W03.2](../topics/storage-streaming/work.md) Implement stack cache (S03 Async storage)
+- [W03.4](../topics/storage-streaming/work.md) Implement async storage (S03 Async storage)
+- [W03.9](../topics/storage-streaming/work.md) Implement stage 1: crash-safe replace commit (S03 Async storage)
+- [W05.2](../topics/diagnostics-and-crash/work.md) Implement `Engine.Diagnostics` and migrate ASL (S05 Diagnostics)
+- [W05.4](../topics/diagnostics-and-crash/work.md) Reword ASL messages to the diagnostic wording rules (S05 Diagnostics)
+- [W10.2](../topics/quality-and-process/work.md) C++ modules decision (S10 Build speed and module structure)
+- [W10.3](../topics/quality-and-process/work.md) Rename `Engine.PFX` to `Engine.Physics` and `Engine.GFX` to `Engine.Graphics` (S10 Build speed and module structure)
+- [W11.0](../topics/accel-lang/work.md) Land milestone 2 and record ASL state on the site (S11 ASL SPIR-V)
+- [W11.1](../topics/accel-lang/work.md) Region borrows (#82) (S11 ASL SPIR-V)
+- [W11.3](../topics/accel-lang/work.md) Implement SPIR-V emitter, feature analysis, interface export (S11 ASL SPIR-V)
+- [W11.4](../topics/accel-lang/work.md) Uniformity and interface check passes (S11 ASL SPIR-V)
+- [W13.2](../topics/accel-lang/work.md) Implement the cache (S13 Variant cache)
+- [W26.2](../topics/quality-and-process/work.md) Implement the harness and the five baseline shader tests (S26 GPU harness)
+- [W43.2](../topics/vector-ui-uikit/work.md) Implement invalidation protocol and inputs (#27 to #36) (S43 Uikit)
+- [W43.6](../topics/vector-ui-uikit/work.md) Routing and focus core (S43 Uikit)
+- [W43.7](../topics/vector-ui-uikit/work.md) Authoring core: attribute sets, cascade, contexts, descriptions (S43 Uikit)

@@ -8,9 +8,9 @@ Every chunk has an ID `W<system>.<n>` (for example `W02.1` is the second chunk o
 
 | Kind | What the session does | Skill to run | Output lands in |
 |---|---|---|---|
-| **explore** | Brainstorm, spike, benchmark or read the code; answer a question with evidence | `brainstorming`, research in subagents | `architecture/<topic>-exploration.md` (new section or new page), numbers with hardware stated |
-| **design** | Choose a direction, write the code design, write the implementation plan | `brainstorming` (builder check), then `writing-plans` | `architecture/<topic>-design.md` on this site; the plan stays untracked in the engine checkout under `docs/superpowers/plans/` |
-| **execute** | Run an existing plan task by task with tests | `subagent-driven-development` (or `executing-plans`) | Atomic commits on a `<type>/<slug>` branch, a PR linking the issue, a system page from the [template](../systems/template.md) |
+| **explore** | Brainstorm, spike, benchmark or read the code; answer a question with evidence | `brainstorming`, research in subagents | `topics/<topic>/<name>-exploration.md` (new section or new page), numbers with hardware stated |
+| **design** | Choose a direction, write the code design, write the implementation plan | `brainstorming` (builder check), then `writing-plans` | `topics/<topic>/<name>-design.md` on this site; the plan stays untracked in the engine checkout under `docs/superpowers/plans/` |
+| **execute** | Run an existing plan task by task with tests | `subagent-driven-development` (or `executing-plans`) | Atomic commits on a `<type>/<slug>` branch, a PR linking the issue, a system page under `systems/<system>/` from the [template](../systems/template.md), linked from the chunk's Result line |
 
 Statuses: **ready** nothing blocks it · **after W..** waits for those chunks · **needs Q..** waits for an owner answer (see [questions](../decisions/questions.md)). A design chunk may start before its "after" chunks finish when only interface shapes are needed; the page says so.
 
@@ -22,7 +22,7 @@ Statuses: **ready** nothing blocks it · **after W..** waits for those chunks ·
 4. Apply the page's "Decisions" table where one exists; it overrides the code-design rows and the suggested defaults. If a listed question is still unanswered, use the suggested default and state the assumption in the output.
 5. Finish by updating the chunk's status on its work page, adding a row to the [timeline](timeline.md), and writing the memory checkpoint.
 
-Session prompt that works for any kind: *"Pick up `W<id>` from Heliogrim-Pages `docs/plan/work/<topic>.md`. Read the page's cross-reference, architecture, code design and Decisions sections, then the chunk and its issue. Follow the kind's skill. Do not mutate the engine unless the kind is execute; designs go on the Pages site, plans stay untracked in the engine checkout. Finish by updating the chunk status, the timeline and the memory checkpoint. Report the output path and the status change."*
+Session prompt that works for any kind: *"Pick up `W<id>` from Heliogrim-Pages `docs/topics/<topic>/work.md`. Read the page's cross-reference, architecture, code design and Decisions sections, then the chunk and its issue. Follow the kind's skill. Do not mutate the engine unless the kind is execute; designs go on the Pages site, plans stay untracked in the engine checkout. Finish by updating the chunk status, the timeline and the memory checkpoint; an execute chunk also writes or updates its system page under `docs/systems/`. Report the output path and the status change."*
 
 ## Ready now
 

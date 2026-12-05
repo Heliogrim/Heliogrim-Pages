@@ -69,13 +69,17 @@ def load():
         if t:
             tracks[t.group(1)] = t.group(2)
     for page in sorted(PLAN.parent.glob("topics/*/work.md")):
-        for wid, sys_no, title, kind, status in CHUNK.findall(page.read_text(encoding="utf8")):
+        text = page.read_text(encoding="utf8")
+        for m in CHUNK.finditer(text):
+            wid, sys_no, title, kind, status = m.groups()
+            body = re.split(r"^#{2,3} ", text[m.end():], maxsplit=1, flags=re.M)[0]
             sid = "S" + sys_no
             if sid not in systems:
                 print(f"warning: {wid} on topics/{page.parent.name}/work.md has no system {sid}", file=sys.stderr)
                 continue
-            systems[sid]["chunks"].append(dict(id=wid, page=page.parent.name, kind=phase(kind.strip()),
-                                               state=state(status.strip()), land=landing(status), status=status))
+            systems[sid]["chunks"].append(dict(id=wid, page=page.parent.name, kind=phase(kind.strip()), title=title,
+                                               state=state(status.strip()), land=landing(status), status=status,
+                                               syspage="systems/" in body or "systems/" in status))
     # "after W.." whose chunks are all done is ready, even if its heading was not updated yet.
     done = {c["id"] for s in systems.values() for c in s["chunks"] if c["state"] == "done"}
     for c in (c for s in systems.values() for c in s["chunks"]):
@@ -149,6 +153,14 @@ def render(tracks, systems):
             out.append(f"| {sid} {s['name']} | {s['track']} | {done} / {len(ch)} | `{bar(done, len(ch), 6)}` "
                        f"| {cell(ch, 'explore')} | {cell(ch, 'design')} | {cell(ch, 'execute')} | {landed} | {now(ch)} |")
     out += ["", "Tracks: " + " · ".join(f"**{k}** {v.lower()}" for k, v in sorted(tracks.items())) + ".", ""]
+    # An execute chunk is done only once its system page describes the merged code (work-and-release guide).
+    owed = [(sid, c) for sid, s in sorted(systems.items()) for c in s["chunks"]
+            if c["kind"] == "execute" and c["state"] == "done" and not c["syspage"]]
+    out += ["## System pages owed", "",
+            "Execute chunks marked done whose heading or body links no page under `systems/`. Each one owes a system page "
+            "(new, or an update with a current **Verified against** commit) and a link to it in the chunk's Result line.", ""]
+    out += [f"- [{c['id']}](../topics/{c['page']}/work.md) {c['title']} ({sid} {systems[sid]['name']})" for sid, c in owed] or ["None."]
+    out.append("")
     return "\n".join(out)
 
 

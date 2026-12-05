@@ -1,7 +1,7 @@
 # Work: Concurrency, Fibers, Task Graph
 
 **Systems** S02 (absorbs #77) · **Issues** [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84), [#77](https://github.com/Heliogrim/Heliogrim-Engine/issues/77) · **Track** A · **Milestone** M1
-**Status**: <span class="hg-status summary">plan</span>. Work breakdown for the topic [Concurrency](index.md). Nothing here is decided; designs produced by these chunks land in `architecture/*-design.md`, decisions in `adr/`.
+**Status**: <span class="hg-status summary">plan</span>. Work breakdown for the topic [Concurrency](index.md). Nothing here is decided; designs produced by these chunks land in this topic folder as `*-design.md`, decisions in `decisions/adr/`.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
 ## Cross-reference

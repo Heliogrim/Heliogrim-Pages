@@ -13,11 +13,11 @@ Every system goes through the same stages. A stage may be skipped when its quest
 |---|---|---|---|
 | **Vision** | What "done" means for a target | [Vision](../plan/vision.md) | The owner states the target and its acceptance bar |
 | **Topic** | Which systems the target needs, in what order | [Topic page](../topics/index.md), a row in the [systems catalog](../plan/systems.md) with milestone, a `battle-plan` issue on the engine | The system has an ID, a milestone and an issue with "done when" |
-| **Research** | What others do and what is known | [Sources](../sources/index.md), `architecture/sources/`; each claim marked `verified` or `unverified` | Never on its own: research informs, it does not decide |
-| **Exploration** | What is true in our engine, with evidence | `explore` chunk, `architecture/<topic>-exploration.md`, numbers with hardware stated; open points become Q ids on the [questions page](../decisions/questions.md) | The owner answers the questions; a cross-cutting answer becomes an [ADR](../decisions/adr/README.md) |
-| **Design** | How we build it | `design` chunk, `architecture/<topic>-design.md`, builder-checked | The owner accepts it; the page's Status line says so |
+| **Research** | What others do and what is known | [Sources](../sources/index.md) (raw reports, one library) and `topics/<topic>/research.md` (verdicts); each claim marked `verified` or `unverified` | Never on its own: research informs, it does not decide |
+| **Exploration** | What is true in our engine, with evidence | `explore` chunk, `topics/<topic>/<name>-exploration.md`, numbers with hardware stated; open points become Q ids on the [questions page](../decisions/questions.md) | The owner answers the questions; a cross-cutting answer becomes an [ADR](../decisions/adr/README.md) |
+| **Design** | How we build it | `design` chunk, `topics/<topic>/<name>-design.md`, builder-checked | The owner accepts it; the page's Status line says so, and its rulings show up in the [decision register](../decisions/index.md) |
 | **Planning** | In which atomic steps | `execute` chunks on the work page; the implementation plan stays untracked in the engine checkout | Each execute chunk has inputs and a "done when" |
-| **Execution** | The code | Engine branch, pull request into the default branch, system page from the [template](../systems/template.md) | The pull request is merged |
+| **Execution** | The code | Engine branch, pull request into the default branch, system page under `systems/<system>/` from the [template](../systems/template.md) | The pull request is merged **and** the system page describes the merged code |
 | **Milestone** | Whether the milestone's systems pass their "done when" | [Roadmap](../plan/roadmap.md) records the commit | Every listed system passes on one commit of the default branch |
 
 Who decides: the owner closes exploration, design and milestone. An agent session or contributor may do any chunk, and states the assumption when it uses a suggested default instead of an answer.
@@ -42,6 +42,8 @@ The [progress board](../plan/progress.md) is generated from chunk headings, so h
 | `deferred` | – deferred |
 
 Write where the code is: `on master` once it is on the default branch. `feat/wip` was retired on 2026-11-24; older statuses that said `into feat/wip` now read `on master`.
+
+**An execute chunk is done only when its system page is.** In the same session that lands the code: write or update `systems/<system>/` (quick start, recipes, how it works, limits; see the [template](../systems/template.md)), set its **Verified against** line to the merged commit, and link the page in the chunk's **Result** line. The design page keeps the reasons and gets `Status: built` with a link to the system page. The [progress board](../plan/progress.md#system-pages-owed) lists every done execute chunk whose body links no system page.
 
 ## Branches and pull requests
 
