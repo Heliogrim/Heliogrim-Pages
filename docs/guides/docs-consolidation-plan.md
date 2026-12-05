@@ -144,7 +144,7 @@ The chunk grammar in [work and release](work-and-release.md) gets one rule, chec
 The 27 topics and the systems catalog (`S01` to `S64`) are a working split, not a fixed one. Topics and systems are added, split, merged or retired when the work shows the split is wrong. This plan already adds two topics (section 4). The structure must make such a change cheap and lossless:
 
 - **Ids are never reused.** A retired `S` id or topic slug keeps a row in `plan/systems.md` (or `topics/index.md`) marked `retired 2026-..`, with where its content went. Chunk ids (`W38.2`) and question ids (`Q38.1`) keep their old prefix after a move; the new page lists them under "Carried over from S38".
-- **Split or merge = move plus redirect.** Pages move with `git mv`, the path map in `path-map.yml` gets the new entry, `mkdocs-redirects` (if enabled, O2) keeps the old URL working, and the parity check runs as in section 3. No text is dropped because a topic disappeared.
+- **Split or merge = move plus redirect.** Pages move with `tools/move_pages.py`, the path map in `tools/path-map.yml` gets the new entry, `mkdocs-redirects` (if enabled, O2) keeps the old URL working, and the parity check runs as in section 3. No text is dropped because a topic disappeared.
 - **Every catalog change is a decision.** It gets a register row in `decisions/index.md` (what changed, why, where the content went) and a row in the timeline.
 - **Generated pages follow automatically.** `gen_progress.py`, `map.py` and the topic index read the catalog and the topic folders, so nothing lists topics or systems by hand.
 - **Who may change it.** An agent may propose a change (in the work page's open decisions or in `questions.md`); the owner approves it. A proposal never moves pages by itself.
@@ -153,9 +153,10 @@ The 27 topics and the systems catalog (`S01` to `S64`) are a working split, not 
 
 No page text is rewritten during the restructure; it is moved, and duplicates are merged only where marked. This is checked by script, not by review.
 
-1. **Snapshot** (`tools/parity.py snapshot`, new): split every page into blocks (paragraph, list item, table row, code block, heading), normalise whitespace, strip link targets (so link rewrites do not count as change), hash each block. Also record every external URL and every id definition.
-2. **Moves** use `git mv` so history follows. Links (including to `assets/editor-ui/*.html`) and anchors are rewritten by script from one `path-map.yml`.
-3. **Check** (`tools/parity.py check`): every snapshot block hash, URL and id definition must exist in the new tree. Intended merges are listed in `parity-exceptions.yml` with old block, new location and reason; the owner reviews that file, not the whole diff.
+1. **Baseline** is a git commit, not a snapshot file: `tools/parity.py <commit>` reads every page at that commit, splits it into units (each content line; a fenced code block is one unit), normalises whitespace, blanks link targets and `src`/`href` values (so link rewrites do not count as change) and hashes each unit. External URLs are compared separately. Ids are content lines, so they are covered.
+2. **Moves**: `tools/move_pages.py` renames per `tools/path-map.yml` (one `old: new` line per page, 192 entries) and rewrites every relative link, image and asset reference, keeping anchors; fenced code is left as written. Git detects the renames by content, so history follows.
+3. **Check**: every unit and URL of the baseline must exist somewhere in the new tree, on any page and in any order. Intended merges go in `tools/parity-exceptions.txt` (`<hash>  <reason>`); the owner reviews that file, not the whole diff. Exit code 1 on anything missing.
+   Dry run 2026-12-05 against `d9bf973` in a scratch worktree: 192 pages moved, strict build passes, 28079 units and 1921 URLs, none missing; the regenerated progress board differs only in link paths.
 4. **Old URLs** (optional, O2): the `mkdocs-redirects` plugin can read the same path map so links in engine issues and PRs keep working; otherwise the path map is published for manual lookup.
 5. Every phase: `mkdocs build --strict` passes and `parity.py check` is green before the commit.
 
@@ -197,10 +198,10 @@ Each phase is one commit (or one PR), strict build and parity green.
 
 | Phase | Work | Done when |
 |---|---|---|
-| 0. Fix and snapshot | Write `tools/parity.py`; take the snapshot. Write `path-map.yml` from section 4 after the owner confirms it. | Snapshot committed under `tools/`; build has no anchor notices |
-| 1. Tooling | `tools/rewrite_links.py` (path map to relative links and anchors), `tools/map.py`, `related.py --id`, `mkdocs-redirects` in `requirements.txt` and the CI workflow (optional, O2); update `gen_progress.py` paths (`plan/work/*.md` becomes `topics/*/work.md`) | Dry run on a copy moves everything and builds strict |
-| 2. Moves | `git mv` per path map, rewrite links, new nav (Use / Build / Steer / Decisions / Guides), redirects if enabled. No text edits. | Strict build, parity check with zero exceptions |
-| 3. Merges | Topic hub absorbs the page list; the "Research summary" section of each hub is checked against `research.md` and duplicates listed in `parity-exceptions.yml`; `sources/index.md` merges the two source indexes; `architecture/index.md` shrinks to cross-cutting pages | Parity green with reviewed exceptions |
+| 0. Fix and baseline | Fix broken anchors; write `tools/parity.py` and `tools/path-map.yml`. **Done 2026-12-05.** | Build has no anchor notices; parity against HEAD is clean |
+| 1. Tooling | `tools/move_pages.py` (**done 2026-12-05**, dry run green); `tools/map.py`, `related.py --id`, `mkdocs-redirects` (optional, O2) follow in phase 4. `gen_progress.py` paths (`plan/work/*.md` becomes `topics/*/work.md`) change in the phase 2 commit, since they only work after the move | Dry run on a copy moves everything and builds strict |
+| 2. Moves | `move_pages.py` per path map (links rewritten), `gen_progress.py` paths, new nav (Use / Build / Steer / Decisions / Guides), redirects if enabled. No text edits. | Strict build, parity check with zero exceptions |
+| 3. Merges | Topic hub absorbs the page list; the "Research summary" section of each hub is checked against `research.md` and duplicates listed in `tools/parity-exceptions.txt`; `sources/index.md` merges the two source indexes; `architecture/index.md` shrinks to cross-cutting pages | Parity green with reviewed exceptions |
 | 4. Metadata and register | Front matter on all pages (script-assisted, from path and Status line); `map.md` generated; `decisions/index.md` built from ADRs, `### Ruling N` headings, work-page Decisions tables and answered questions | Every id in the register resolves; `map.py` reports no status mismatch |
 | 5. Rules | Rewrite `guides/docs-workflow.md` (where things go, lifecycle, front matter), `work-and-release.md` (execute chunk names its system page), `CLAUDE.md` (routing table), `systems/template.md` (usage template) | An agent following only `CLAUDE.md` can place a new page and find a ruling |
 | 6. Systems backfill | Per system, one chunk against the engine checkout: quick start and recipes from tests, API reference table, performance section. Order: scheduler, storage, render graph, actors, reactors, accel, diagnostics, package commits, GPU test harness | Each system page has quick start, at least two recipes, and a current `verified` commit |
