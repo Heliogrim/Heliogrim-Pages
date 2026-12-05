@@ -35,22 +35,26 @@
 
 ## Work chunks
 
-### W63.1 Write `STANDARD.md` and `.clang-tidy` baseline · design+plan · ready
+### W63.1 Write `STANDARD.md` and `.clang-tidy` baseline · design+plan · in review (design and plan written 2026-12-03, waiting for owner acceptance)
 
 - **Goal**: the written standard, the clang-tidy profile with a baseline, the PR template checklist.
 - **Inputs**: `STYLE.md`, test notes, MISRA C++:2023 and Core Guidelines as reading lists, the ownership rules recorded in memory (explicit const on handled types, `Opt` semantics).
 - **Output**: draft `STANDARD.md` and `.clang-tidy` in the engine checkout on a branch (text only, no code changes); a short decision page `architecture/coding-standard-design.md` listing the rules and their rationale.
 - **Questions**: Q63.1, Q63.2.
+- **Result**: [coding standard design](../../architecture/coding-standard-design.md); local branch `docs/coding-standard` (`STANDARD.md` with 39 rules, extended `.clang-tidy`, PR template, `ci/tidy-baseline.txt` with 5 555 findings; test bundles partly covered (447 lines), 264 test TUs missing); W63.2 plan untracked in the engine checkout (`docs/superpowers/plans/2026-12-03-coding-standard.md`). Open owner questions Q-012, Q-013, Q-014.
 
 ### W63.2 Contract comments on L1 and L2 public types · execute · after W63.1
 
 - **Done when**: every public type in `Engine.Common`, `Engine.Scheduler`, `Engine.Serialization`, `Engine.Storage.*` has the contract block; clang-tidy passes on those bundles without baseline entries.
+- **Left for later** (#143): contract blocks on every other public type (W63.2 covers four bundle groups only).
+- **Proposed later chunk** (not numbered; the owner has not made it): hardened-bundle review of `Engine.Resource.Archive`, `Engine.Accel.Lang` and `Engine.Network` (#143 Done-when (c)). Neither W63.1 nor W63.2 covers it.
 
-### W62.1 CI design · design+plan · ready (#38 is the issue)
+### W62.1 CI design · design+plan · in review (design and plan written 2026-12-03, waiting for owner acceptance; #38 is the issue)
 
 - **Goal**: job matrix, caching (sccache, asset cache), runner class, nightly layout, how bands are stored, the workstation evidence report format and its validation job (Q62.1).
 - **Output**: `architecture/ci-design.md`; plan with the workflow files.
 - **Questions**: Q62.1, Q62.2, Q62.3.
+- **Result (2026-12-03)**: [CI design](../../architecture/ci-design.md). Runner classes as named labels (`hostedWin`, `hostedLinux`, `workstation`, reserved `selfHosted`); `build-test.yml` with one always-run `gate` job, `tidy.yml` building only the changed objects before clang-tidy against a line-free multiset baseline, `nightly.yml` (sanitize, fuzz, gpu on lavapipe, perf, msvc-check, codeql, clean build time), `docs.yml`, and a fifth `evidence.yml` that validates `hg-evidence` YAML blocks posted on issues. Performance: the same-machine baseline on hosted runners is an in-job interleaved A/B against a stored `baselineCommit`, with A/A calibration deciding per scenario whether it gates (`ci/perf/<runnerClass>.yaml`). Five spikes (toolchain, sccache on modules, clang-tidy on modules, CodeQL, lavapipe). Open for the owner: Q-003 (#38 self-hosted servers), Q-A fuzz reproducer transport (no public upload meanwhile, ADR-0014), Q-B docs publishing (pull model, no secret), Q-C the A/B reading of the band rule. Plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-03-ci.md`.
 
 ### W62.2 Implement build and test workflows · execute · after W62.1
 
@@ -81,11 +85,12 @@
 
 - **Done when**: the five tests pass in CI with lavapipe goldens.
 
-### W26.4 Shader performance analysis adapter · design+plan+execute · after W26.2 (added 2026-11-14)
+### W26.4 Shader performance analysis adapter · design+plan+execute · in review (design written 2026-12-03, waiting for owner acceptance; added 2026-11-14)
 
 - **Goal**: measure and optimise shader implementations, for example new shading functions written for materials, on the dispatches the harness already describes. Mainly a tool for the editor, not a gtest check. It needs GPU timing queries, readback, and pipeline state and ISA statistics from the driver (owner, 2026-11-14, split out of W26.1 to keep that scope small).
 - **Inputs**: the GPU harness design (W26.1): a test describes its dispatch, so timing can later wrap the same dispatch without rewriting the test. The Q11.3 measurement rule: own shader optimisations need numbers first.
 - **Open**: which driver interfaces provide the statistics (for example `VK_KHR_pipeline_executable_properties`, vendor tools), where the editor shows results, and how measurements stay stable enough to compare. One way to make comparisons stable: timestamps between explicit full barriers, as in the [owner's thesis](../sources/research-siggraph-2019-2023.md#msc-hybrid-raster-vulkan) §10.1.
+- **Result (2026-12-03)**: [shader performance adapter design](../../architecture/shader-perf-adapter-design.md), a page of its own because the accepted harness design lists W26.4 as a separate work package. The adapter takes the same `FunctionTestDesc` after its contract passed, splits `FunctionTier.cpp` into prepare and record steps, and records through `RenderCommandBuffer`: full barriers, timestamps around a render pass of `k` repeated draws, a null-shader baseline, median, MAD, min and p95 with the device, driver, build and commit identity stored. Pipeline statistics queries and `VK_KHR_pipeline_executable_properties` sit behind default-off headless parameters; results go to `<test>.perf.yaml` beside the report. Not a CI gate; lavapipe runs only the timing-free checks. Conflicts: the validation layer is on only in Debug while perf numbers come only from optimised builds; #106 lists performance capture as left for later; Q11.3 names RGP captures. Open for the owner: owner calls 1 to 21 (section 12, after fix round 1), 9 open checks. Plan: `docs/superpowers/plans/2026-12-03-shader-perf-adapter.md` in the engine checkout (untracked), 13 tasks (0 to 12).
 
 ### W61.1 Logged bugs to issues and fixes · execute · in progress (12 of 25 fixed, 2 not bugs; no issues filed yet, checked 2026-11-13)
 
@@ -150,11 +155,12 @@
   - Linux CI later: libFuzzer + ASan on the same targets (ClusterFuzzLite), AFL++ as a second engine. google/fuzztest only for typed property fuzzing; it is Linux-only and needs rewritten targets.
   - Licences: libFuzzer Apache-2.0 with LLVM exception; fuzztest Apache-2.0; Jackalope, WinAFL, LibAFL, honggfuzz permissive. AFL++ `afl-fuzz` is AGPL-3.0 (its target runtime is Apache-2.0); a dev tool only, never shipped.
 
-### W64.1 Run the `clang-doc` spike · explore · ready
+### W64.1 Run the `clang-doc` spike · explore · in review
 
 - **Goal**: generate a reference for two bundles with `clang-doc` on clang-cl 22; judge output quality, build time and site integration; compare with Doxygen plus a theme only if `clang-doc` fails.
 - **Output**: results in `architecture/code-documentation.md`; recommendation.
 - **Questions**: Q64.1.
+- **Result**: `clang-doc` fails by the fail criteria fixed before the first run: `Engine.Event` passes via header inputs, `Engine.Common` fails F2 (2 of 5 sample types absent; its headers are not self-contained when parsed alone and 13 of 113 crash `clang-doc`; the method may cause the fail). Doxygen comparison triggered but not run (not installed). Recommendation as 14 owner calls, default: no symbol-level reference yet, a fair `clang-doc` retry first (call 6), Doxygen install not now; see [results](../../architecture/code-documentation.md#clang-doc-spike-results-2026-12-03).
 
 ### W64.2 Reference generation into Pages · execute · after W64.1, W62.2
 

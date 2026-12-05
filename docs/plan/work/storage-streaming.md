@@ -131,11 +131,12 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Later, own chunk if wanted**: a per-device auto-tune that grows the in-flight byte budget while throughput still rises and p50 latency stays under a target, and stops at the knee.
 - **Done when**: the cap is configurable; a streamed package read is unbuffered; the W03.5 drive spike shows no throughput loss against its unbuffered numbers; the burst check has picked the default byte budget.
 
-### W03.7 Texture import format and positional sub-region reads · design · after W03.5
+### W03.7 Texture import format and positional sub-region reads · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/texture-storage-design.md), plan `docs/superpowers/plans/2026-12-03-texture-import-format.md`)
 
 - **Goal**: change the default texture import format, lossless while authoring in the editor (owner, Q03.10), with a block format (BCn) left to cook. Update the image loader and stream chain: today they rely on predictable tiling and memory layout to read a sub-region by reading only its byte ranges. With per-chunk compression and new formats, byte offsets are no longer computable, so the chain needs a positional reconstruction per format: an index from (mip, layer, tile) to chunk(s), with the compression chunk aligned to the tile so a sub-region read decodes only whole wanted chunks.
 - **Output**: design section in `architecture/storage-exploration.md` or its own design page; plan.
 - **Then**: re-check the codec on the new corpus (Q03.3 left the shipping codec open).
+- **Result**: [texture storage design](../../architecture/texture-storage-design.md) #85, in review. A texture is a chunked archive of 64 KiB tiles (Vulkan sparse block shapes), one tile per LZ4HC 9 chunk, found by (mip, layer, tile) through a per-archive chunk table; coarse mips and a small-mip tail first; a `TextureLayout` interface per format with the legacy KTX path behind it; failures as diagnostics; codec re-check method for cook and shipping. Owner calls 1 to 16 open.
 
 ### W03.8 Crash-safe package commits · explore+design · explored 2026-11-26 ([storage exploration](../../architecture/storage-exploration.md#7-crash-safe-package-commits-w038-2026-11-26) section 7); Q03.11 to Q03.13 ruled 2026-11-26; design accepted 2026-11-26 ([storage design](../../architecture/storage-design.md#3-crash-safe-package-commits) section 3); W03.9 ready
 
@@ -172,10 +173,11 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 
 - **Goal**: [storage design](../../architecture/storage-design.md#3-crash-safe-package-commits) 3.9. Cook, export and profiling runs retry a failed package at the end or in a second run; volume-wide errors stop the run at once; file-scope errors stop it past a threshold (a setting); any unrecovered failure ends the run as failed; these builds force compaction.
 
-### W03.13 Lock owners on locked commits · design+execute · after W03.9
+### W03.13 Lock owners on locked commits · design+execute · in review (design written 2026-12-03, waiting for owner acceptance; [design](../../architecture/storage-design.md#35-lock-owners)); after W03.9
 
 - **Goal**: [storage design](../../architecture/storage-design.md#3-crash-safe-package-commits) 3.5: on `eLocked` and `eAccessDenied`, name the processes holding the package or temp (Restart Manager, pid and image name) through a Win32 support module, best effort, only after the retries are spent.
 - **Done when**: a test holding the package without share-delete gets `eLocked` with the test process among the lock owners; an empty owner list stays valid.
+- **Result**: [storage design](../../architecture/storage-design.md#35-lock-owners) §3.5 #85, in review. After the rename retries, an `eLocked` or `eAccessDenied` from `runReplaceSteps` asks Restart Manager, one session per file (package, temp), on a one-shot thread with a 500 ms budget so no worker or IO thread blocks; `CommitError` gains `lockOwners` (pid, UTF-8 image base name, which file; at most 8); every Rm failure is an empty list with the kind unchanged; own process kept for the package, dropped for the temp; names stay in the error value only; POSIX returns an empty list. Owner calls 1 to 17 open.
 
 ### W03.14 POSIX crash-safe commits (Linux, macOS) · execute · after W03.9
 
@@ -193,12 +195,13 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 
 - **Done when**: memory per subsystem is reported in the trace and in headless telemetry.
 
-### W40.1 World partition design · design · after S01 W01.1, W03.3 (interfaces only)
+### W40.1 World partition design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/world-partition-design.md), plan `docs/superpowers/plans/2026-12-03-world-partition.md`)
 
 - **Goal**: cell grid, cell lifecycle, activation barrier, handle epochs, persistence as package deltas, `Level` as cell set, editor cell view.
 - **Inputs**: actor archetypes design, `Engine.Level`, #80 leftovers, #73.
 - **Output**: `architecture/world-partition-design.md`; plan.
 - **Questions**: Q40.1, Q40.2, Q40.3.
+- **Result**: [world partition design](../../architecture/world-partition-design.md) #120, in review. Fixed 256 m leaves (world setting) under a quadtree index; 2D columns with authored height layers and connections; cell lifecycle with a `CellStreaming` stage before `ActorReactPrePhysics`; groups published whole, nearest first; one placement domain per resident cell; cell = one leaf package with archive-level deltas until S41; `Level` as a named cell set. Owner calls 1 to 12 open (VSBVH reference asked in call 3; `ActorRef` stays None after reload per rulings 46/52, call 5); W40.2 gated on W02.20 part 2 and Q-016 where named.
 
 ### W40.2 Implement cells, streaming and persistence · execute · after W40.1, W03.4, W01.2
 

@@ -29,7 +29,7 @@
 | `RecordHeader` | Dropped by owner review 2026-11-20: no typed-record header, no per-record checksum; identity stays `@type`, revision is `@rev` only when a migration exists ([design](../../architecture/serialization-design.md) §4). |
 | `OpaqueRecord` | Dropped 2026-11-20: unknown data is not preserved, its save is refused (Q01.4, design §5). |
 | `Upcaster<T>` | Now `Migration { type_id, from, fn }` in per-bundle tables, bytes steps by default, native steps last (design §4.2). |
-| `TextWriter` / `TextReader` | Canonical YAML subset emitted and parsed through the vendored `ryml` (decision Q01.3): block style only, sorted keys, scalars typed by the schema and never guessed, numbers formatted by the engine with `std::to_chars` and passed as plain scalars, binary as base64 or a blob hash, `@` symbols as `@name`, unknown keys kept as opaque subtrees for round trip; byte-identical on re-save. W01.4 first verifies that the `ryml` emitter is deterministic under these rules; if not, fall back to an own grammar. |
+| `TextWriter` / `TextReader` | Canonical YAML subset emitted and parsed through the vendored `ryml` (decision Q01.3): block style only, sorted keys, scalars typed by the schema and never guessed, numbers formatted by the engine with `std::to_chars` and passed as plain scalars, binary as base64 or a blob hash, `@` symbols as `@name`, unknown keys not kept (superseded by owner review 2026-11-20: unknown data is not preserved, its save is refused, Q01.4, [design](../../architecture/serialization-design.md) §5; owner, 2026-12-04, Q-015a); byte-identical on re-save. W01.4 first verifies that the `ryml` emitter is deterministic under these rules; if not, fall back to an own grammar. |
 | `DenseEncoding` | Behind a format flag; MessagePack-style fix forms, interned keys per archive, native-layout `Layout` payloads; adopted only after W01.3 measures size and speed. |
 | `TypeId` | Content hash of the fully qualified name plus the field layout; equal across processes and DLL reloads; `TypedMetaClass` keeps its address for fast paths but identity compares by hash. |
 | `FieldMeta` | `{ name, type id, offset, attributes: span<Attribute> }`; `Attribute` is a small tagged value (editor display, replication policy, serialisation policy). |
@@ -60,35 +60,38 @@ Placement (W01.1 rev 3 supersedes the schema part, see design and plan): `Engine
 - **Research first**: `memmove` as the baseline and as the copy primitive inside the layout passes (overlap rules, in-place loads); W01.2 measured layout/`memmove` at 0.43 to 0.71.
 - **Native fast path** (owner, 2026-11-24): mass `memcpy`/`memmove` of whole slots into allocated regions. The portable stream (L8) stays the format of record; a native section beside it is keyed by a native hash (offsets, `sizeof`, stride, build config), holds slots as they lie in memory, and loads with one copy of `count × stride` plus the ref and pointer patch pass. Only relocatable slot types (`relocatable_v`) qualify. A native hash mismatch falls back to the portable stream without error. Fits cooked packages built for one config; editor data stays portable. Open: where the native section lives (package archive or derived cache), and how padding bytes are cleared so the dump stays deterministic.
 
-### W01.7 Post-materialize reference resolution · design+plan · ready ([#246](https://github.com/Heliogrim/Heliogrim-Engine/issues/246))
+### W01.7 Post-materialize reference resolution · design+plan · in review (design and plan written 2026-12-03, waiting for owner acceptance; [#246](https://github.com/Heliogrim/Heliogrim-Engine/issues/246))
 
 - **Goal**: one resolve step after a load unit (actor, level) is fully built: instantiate, hydrate, attach, then resolve references in one pass, on the structured and the layout path alike (`resolveLayout`, L5, becomes its layout case).
 - **Constraint** (owner, 2026-11-24): a no-op for strict archetypes that need no post-step, decided at compile time (no `refs`, no resolve hook means no code in the pass).
 - **Found by**: #236. The camera and light prefabs resolved their components by guid inside `hydrate`, before the components were attached; [#241](https://github.com/Heliogrim/Heliogrim-Engine/pull/241) makes them archetypes, so they no longer need it. References to other actors, a plain actor's references to its own components, and forward references within a level still have no place to resolve.
 - **Output**: section next to L5 in [`architecture/serialization-design.md`](../../architecture/serialization-design.md) (load unit, phase order, hook shape, diagnostics); plan.
 - **Open**: unit boundaries (level vs package, streaming), order with fibers and async storage (W03.4), references across units.
+- **Result (2026-12-03)**: [serialization design §15](../../architecture/serialization-design.md); plan `docs/superpowers/plans/2026-12-03-post-materialize-resolve.md` in the engine checkout. One pending-reference list per load unit (level; actor root unit left as a seam), filled after `hydrate` from compile-time `Structure<T>::refs` / `Layout<T>::refs`; no refs means no code and a `nullptr` resolve op. Order: instantiate, hydrate, attach, home, resolve, publish (`Universe::publishActors`). Checked lookups through the guid table (scan on identity part 1), `unresolved-reference` at the field with `warnAt`, unknown-data mark, save refused. `resolveLayout` becomes the layout case. Cross-unit references, streaming, editor undo and re-load stay seams. Owner calls 1 to 19 open.
 
 ### W01.3 Dense encoding benchmark · explore · after W01.2
 
 - **Goal**: measure MessagePack-style fix forms, key interning and native-layout payloads against the 9-byte-per-key form on real packages.
 - **Output**: results section in the exploration; adopt or close.
 
-### W01.4 Canonical text form · design+plan · after W01.1
+### W01.4 Canonical text form · design+plan · in review (design and plan written 2026-12-03, waiting for owner acceptance)
 
 - **Goal**: syntax, float formatting, symbol writing, text for VCS assets and binary for packages, editor save path.
 - **Output**: section in `serialization-design.md`; plan.
 - **Questions**: Q01.3.
+- **Result**: [serialization design §14](../../architecture/serialization-design.md); spike on local branch `spike/text-form-ryml` shows the vendored `ryml` v0.9.0 emitter is deterministic with per-node styles (block containers, plain identifier keys, double-quoted strings and `@` keys, plain engine-formatted numbers), byte-identical under clang-cl and cl; W01.5 plan untracked in the engine checkout (`docs/superpowers/plans/2026-12-03-text-form.md`). Open owner questions: Q-015, §14 owner calls.
 
 ### W01.5 Implement text form · execute · after W01.4, W01.2
 
 - **Done when**: an asset saved twice is byte-identical and diffs line by line in Git.
 
-### W09.1 Reflection v2 design · design · ready
+### W09.1 Reflection v2 design · design · in review (design and plan written 2026-12-03, waiting for owner acceptance)
 
 - **Goal**: hashed `TypeId`, field attributes, functions, enums, module-init registration, fix and test the transitive `inherits` query. Function reflection covers non-overloaded functions only (Q09.1); the design states how console commands with varying parameter sets are expressed.
 - **Inputs**: `Engine.Reflect` (`TypedMetaClass`, `InheritMeta`), #80 registration rule, scripting native codegen exploration (reflection backend needs), replication needs (S56).
 - **Output**: `architecture/reflection-design.md`; plan.
 - **Questions**: Q09.1, Q09.2.
+- **Result (2026-12-03)**: [`architecture/reflection-design.md`](../../architecture/reflection-design.md). Identity pair `nameId` (the unchanged `@type`) plus `shapeHash` (L8-style field tuple, transitive over by-value fields), everything keyed by `nameId`; explicit `registerTypes` per bundle into an engine-owned registry with units; closed attribute variant; bounded `Value`, `ref<ClassMetaBase>` roots and `FieldPath`; non-overloaded functions with defaulted or `span<const Value>` parameters for console commands. The disabled transitive test likely queries with `ctid` against static `typeId`s. Plan untracked at engine `docs/superpowers/plans/2026-12-03-reflection-v2.md`. Owner points Q-009, Q-011.
 
 ### W09.2 Implement reflection v2 · execute · after W09.1
 

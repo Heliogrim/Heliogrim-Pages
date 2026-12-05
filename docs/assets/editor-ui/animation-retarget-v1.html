@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Animation retargeting v1 (rig, retargeter, batch, families)</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:14px;height:14px}
+/* settled parts copied from animation-v2 / mesh-v2 (in-place toggle group, stacked row, tile) */
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86)}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
+.r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
+.vec.two{grid-template-columns:1fr 1fr}
+.src{font-size:10.5px;color:var(--n9);border:1px solid var(--n6);border-radius:4px;padding:0 5px;white-space:nowrap;font-weight:400}
+.dl{color:var(--n9);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{font-size:11.5px;color:var(--n9);padding:4px 12px 0}
+.vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
+.slotrow{padding:0 12px}.slotlbl{color:var(--n10);font-size:12px;margin:2px 0 4px;display:flex;gap:6px}.slotlbl span{color:var(--n8)}
+.slot .sa{display:flex;gap:2px;flex:none}
+.iss{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;height:34px;padding:0 10px;margin:0 6px;border-radius:6px}
+.iss:hover{background:var(--n4)}.iss .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .badge{text-align:center}
+.tiles{display:flex;gap:14px}
+.tile{width:128px;height:146px;border-radius:8px;padding:6px;background:var(--n3);border:1px solid var(--n5);position:relative;flex:none}
+.tile .pv{width:114px;height:96px}
+.tile .n{color:var(--n12);font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sub{color:var(--n9);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.sel{background:var(--frost9);border-color:var(--frost8);box-shadow:inset 0 0 0 2px var(--frost)}.tile.sel .sub{color:var(--n10)}
+.tile.err{border-color:rgba(240,85,90,.55)}
+.tg{position:absolute;right:4px;top:4px;font-size:10px;line-height:15px;padding:0 6px;border-radius:8px;white-space:nowrap}
+.tg.warn{background:linear-gradient(rgba(242,201,76,.2),rgba(242,201,76,.2)) var(--n1);color:#f5dc8e}.tg.bad{background:linear-gradient(rgba(240,85,90,.22),rgba(240,85,90,.22)) var(--n1);color:#f7a3a6}
+/* this page: fixed-height rows (40 px two-line list, 36 px stack item, 34 px table) */
+.l2{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;height:40px;padding:0 10px;margin:0 6px;border-radius:6px}
+.l2:hover{background:var(--n4)}
+.l2.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.l2 .a{color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:17px}
+.l2 .b{font:11px var(--mono);color:var(--n9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:15px}
+.l2.sel .b{color:var(--n10)}
+.l2.dis .a,.l2.dis .b{color:var(--n8)}
+.sw{width:10px;height:10px;border-radius:3px;background:var(--c,var(--n8));display:inline-block;flex:none}
+.sti{display:grid;grid-template-columns:12px 18px 16px minmax(0,1fr) auto 14px;gap:8px;align-items:center;height:36px;padding:0 10px 0 6px;margin:0 6px;border-radius:6px}
+.sti:hover{background:var(--n4)}.sti.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.sti .g{color:var(--n7);font-size:11px;letter-spacing:-2px}
+.sti .no{font:11px var(--mono);color:var(--n8);text-align:right}
+.sti .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--n12)}.sti .a i{font-style:normal;color:var(--n9);font-size:12px;margin-left:6px}
+.sti.off .a,.sti.off svg{opacity:.45}
+.addb{margin:6px 12px 10px;display:flex}
+.tbl.rm td{height:34px}.tbl.rm th{height:30px}
+.tbl td .f{height:26px}
+.cf{display:flex;align-items:center;gap:6px}.cf .wbar{width:54px;height:6px;border-radius:3px;background:var(--n6);position:relative;overflow:hidden;flex:none}.cf .wbar i{position:absolute;left:0;top:0;bottom:0;background:var(--c,var(--ok))}
+.cf b{font:500 11.5px var(--mono);color:var(--n11);width:34px;text-align:right}
+.vh{position:absolute;left:10px;top:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--n9)}
+.vh b{color:var(--n12);font-weight:500;letter-spacing:0;text-transform:none;font-size:12.5px;margin-left:6px}
+.mx{display:grid;grid-template-columns:180px repeat(5,minmax(0,1fr));gap:4px;padding:8px 10px}
+.mx>div{height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;font:11.5px var(--mono);color:var(--n11);background:var(--n2);border:1px solid var(--n5);white-space:nowrap;overflow:hidden}
+.mx>.h{background:none;border:0;color:var(--n9);font:500 12px Inter,system-ui,sans-serif}
+.mx>.rh{background:none;border:0;justify-content:flex-start;padding-left:4px;font:12px Inter,system-ui,sans-serif;color:var(--n11)}
+.mx>.rh span{margin-left:auto;font:11px var(--mono);color:var(--n8);padding-right:6px}
+.mx>.ok{background:rgba(63,191,127,.1);border-color:rgba(63,191,127,.3);color:#8fe0b6}
+.mx>.wn{background:rgba(242,201,76,.09);border-color:rgba(242,201,76,.32);color:#f5dc8e}
+.mx>.bd{background:rgba(240,85,90,.1);border-color:rgba(240,85,90,.4);color:#f7a3a6}
+.mx>.sel{box-shadow:inset 0 0 0 2px var(--frost)}
+.mx>.na{color:var(--n8);background:repeating-linear-gradient(135deg,var(--n2) 0 6px,var(--n3) 6px 12px)}
+.job{display:grid;grid-template-columns:16px minmax(0,1fr) 150px 70px;gap:10px;align-items:center;height:36px;padding:0 10px;margin:0 6px;border-radius:6px}
+.job .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.job .m{font:11.5px var(--mono);color:var(--n9);text-align:right}
+.cmp td{text-align:center;padding:0 4px}.cmp td:first-child,.cmp th:first-child{text-align:left}.cmp th{text-align:center}
+.cy{color:#8fe0b6}.cp{color:#f5dc8e}.cn{color:#f7a3a6}
+.bf{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:860px}
+.bf .cap{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);margin-bottom:6px}
+.lk{display:flex;flex-wrap:wrap;gap:6px}
+.chip.lnk{height:26px;border-radius:13px;padding:0 10px;color:var(--n11);background:var(--n4)}
+.chip.lnk:hover{background:var(--n5);border-color:var(--n7)}
+.chip.lnk svg.e{color:var(--n8)}
+.del{opacity:.5;text-decoration:line-through}
+.pv .ty svg{fill:none;stroke:currentColor;stroke-width:1.4}
+.prp{display:flex;gap:26px;align-items:flex-end;justify-content:center;height:calc(100% - 34px);padding:14px 20px 10px}
+.prp figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--n9)}
+.prp figure b{color:var(--n12);font-weight:500}
+/* kit pins: keep this page's own variant where a kit rule of the same name differs */
+.grpb{flex-shrink:1}
+.grpb span.i{column-gap:normal;justify-content:normal;min-width:auto;padding-left:0px;padding-right:0px;row-gap:normal}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="play" viewBox="0.5 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="srch" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="lay" viewBox="0 0 16 16"><path d="M8 2.5l6 3-6 3-6-3zM2 10.5l6 3 6-3"/></symbol>
+<symbol id="bone" viewBox="0 0 16 16"><path d="M5.5 10.5l5-5M5 13a2 2 0 1 1-2-2 2 2 0 1 1 2.5-2.5M11 3a2 2 0 1 1 2 2 2 2 0 1 1-2.5 2.5"/></symbol>
+<symbol id="key" viewBox="0 0 16 16"><path d="M8 2.5l5.5 5.5L8 13.5 2.5 8z"/></symbol>
+<symbol id="ikr" viewBox="0 0 16 16"><path d="M3 13l4-5 3 2 3-7"/><circle cx="13" cy="3" r="1.6"/><circle cx="3" cy="13" r="1.2"/></symbol>
+<symbol id="rt" viewBox="0 0 16 16"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M6 4h3a3 3 0 0 1 3 3v3M10 8l2 2 2-2"/></symbol>
+<symbol id="fam" viewBox="0 0 16 16"><circle cx="8" cy="4" r="1.8"/><circle cx="3.5" cy="7" r="1.5"/><circle cx="12.5" cy="7" r="1.5"/><path d="M5 13.5c0-2 1.3-4 3-4s3 2 3 4M1 13.5c0-1.6.9-3 2.5-3M15 13.5c0-1.6-.9-3-2.5-3"/></symbol>
+<symbol id="bat" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></symbol>
+<symbol id="goal" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><circle cx="8" cy="8" r="1.6"/><path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15"/></symbol>
+<symbol id="pel" viewBox="0 0 16 16"><path d="M8 2.5l5 5-5 5-5-5z"/><path d="M8 12.5V15"/></symbol>
+<symbol id="sol" viewBox="0 0 16 16"><path d="M3 13l4-6 6-3"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="7" r="1.4"/><circle cx="13" cy="4" r="1.4"/></symbol>
+<symbol id="fk" viewBox="0 0 16 16"><path d="M3 3l4 4 2 6"/><path d="M11 3a5 5 0 0 1 2 4" stroke-dasharray="2 1.6"/></symbol>
+<symbol id="foot" viewBox="0 0 16 16"><path d="M5 2.5h3l1 7 4 2v2H5z"/><path d="M2 14.5h12"/></symbol>
+<symbol id="flr" viewBox="0 0 16 16"><path d="M2 12h12M4 12l2-3M8 12l2-3M12 12l2-3"/><path d="M8 2v6M6 6l2 2 2-2"/></symbol>
+<symbol id="pin" viewBox="0 0 16 16"><path d="M8 9.5V14M5 2.5h6l-1 3 2 2v2H4v-2l2-2z"/></symbol>
+<symbol id="ext" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11 9.5v4H2.5V5h4"/></symbol>
+<symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="man" viewBox="0 0 16 16"><circle cx="8" cy="4.5" r="2.2"/><path d="M3.5 14c0-3 2-5 4.5-5s4.5 2 4.5 5"/></symbol>
+<symbol id="lim" viewBox="0 0 16 16"><path d="M8 2.5L3 12.5M8 2.5l5 10"/><ellipse cx="8" cy="12.5" rx="5" ry="1.6"/></symbol>
+<symbol id="warn" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.3v.2"/></symbol>
+<symbol id="chk" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+<symbol id="x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+<symbol id="wand" viewBox="0 0 16 16"><path d="M2.5 13.5l8-8M9 4l1.5-1.5M12 7l1.5-1.5M11.5 2v2M14 4.5h-2"/></symbol>
+<symbol id="rst" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5"/></symbol>
+<symbol id="fold" viewBox="0 0 16 16"><path d="M2 4.5h4.5l1.5 1.5H14v7H2z"/></symbol>
+<symbol id="ref" viewBox="0 0 16 16"><path d="M13 7a5 5 0 0 0-9-2M3 9a5 5 0 0 0 9 2M4 2v3h3M12 14v-3H9"/></symbol>
+<symbol id="ax" viewBox="0 0 16 16"><path d="M4 12h9M4 12V3M4 12l-2 2"/></symbol>
+<symbol id="star" viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></symbol>
+<symbol id="i-find" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="i-open" viewBox="0 0 16 16"><path d="M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/></symbol>
+<symbol id="rig" viewBox="0 0 200 290"><g stroke="rgba(255,255,255,.07)" stroke-width="20" fill="none" stroke-linecap="round"><path d="M100 150V66M82 76l-18 36-10 36M118 76l18 36 10 36M90 152l-4 54-2 52M110 152l4 54 2 52"/><circle cx="100" cy="42" r="10"/></g><g stroke="#75757e" stroke-width="2" fill="none"><path d="M100 150V64M100 74l-18 2-18 36-10 36-4 16M100 74l18 2 18 36 10 36 4 16M100 150l-10 2-4 54-2 52-10 12M100 150l10 2 4 54 2 52 10 12M100 64V30"/></g><g fill="#9a9aa2"><circle cx="100" cy="150" r="3"/><circle cx="100" cy="128" r="2.5"/><circle cx="100" cy="106" r="2.5"/><circle cx="100" cy="84" r="2.5"/><circle cx="100" cy="64" r="2.5"/><circle cx="82" cy="76" r="2.5"/><circle cx="118" cy="76" r="2.5"/><circle cx="64" cy="112" r="2.5"/><circle cx="54" cy="148" r="2.5"/><circle cx="90" cy="152" r="2.5"/><circle cx="110" cy="152" r="2.5"/><circle cx="86" cy="206" r="2.5"/><circle cx="114" cy="206" r="2.5"/><circle cx="84" cy="258" r="2.5"/><circle cx="116" cy="258" r="2.5"/></g></symbol>
+<symbol id="chains" viewBox="0 0 200 290"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"><path d="M100 148V86" stroke="#e2b84a"/><path d="M100 84V64M100 64V36" stroke="#2dd4bf"/><path d="M100 74l-18 2" stroke="#94a3b8"/><path d="M82 76l-18 36-10 36" stroke="#a78bfa"/><path d="M100 74l18 2" stroke="#94a3b8"/><path d="M90 152l-4 54-2 52" stroke="#f472b6"/><path d="M110 152l4 54 2 52" stroke="#3fbf7f"/></g></symbol>
+</svg>
+
+<h1>Animation retargeting · v1 (A to E)</h1>
+<p class="lead">Round 11c. Plan for the owner's goal: tech demos, then a game with hundreds to thousands of detailed characters, their clips and IK. Four assets carry it: the <b>IK rig</b> per skeleton (chains, goals, solver stack, retarget root), the <b>Retargeter</b> per rig pair (usually generated), the <b>Retarget batch</b> as a saved recipe, and the <b>Rig family</b> that shares one animation library across many skeletons. Screen E shows what moves out of the accepted skeleton editor. Research: notes/anim-research-retarget.md.</p>
+
+<!-- ============ A ============ -->
+<h2>A · IK rig asset: chains, goals, solver stack, retarget root, inherited joint limits</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div class="ctrlk"><svg class="i s"><use href="#srch"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span class="on"><svg class="i"><use href="#play"/></svg></span></div></div>
+<div class="tabs"><span class="tab"><svg class="i s"><use href="#lay"/></svg>Harbor_Day</span><span class="tab"><svg class="i s"><use href="#bone"/></svg>SK_Ranger</span><span class="tab on"><svg class="i s"><use href="#ikr"/></svg>IKR_Ranger<i class="dirty"></i></span><span class="tab"><svg class="i s"><use href="#rt"/></svg>RT_Canon_to_Ranger</span></div>
+<div class="body" style="height:860px">
+ <div class="col" style="width:320px">
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Retarget chains</span><span class="s">14 · Humanoid</span><div class="ib"><span class="ibtn" title="Auto-create chains from the family template"><svg class="i"><use href="#wand"/></svg></span><span class="ibtn" title="New chain from selected bones"><svg class="i"><use href="#plus"/></svg></span></div></div>
+   <div style="padding:8px 8px 8px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter chains, bones</span></div></div>
+   <div class="l2"><span class="sw" style="--c:var(--d3)"></span><div style="min-width:0"><div class="a">Root</div><div class="b">pelvis · retarget root</div></div><span class="badge">root</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d3)"></span><div style="min-width:0"><div class="a">Spine</div><div class="b">spine_01 → spine_05</div></div><span class="badge ok">Spine</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d7)"></span><div style="min-width:0"><div class="a">Neck</div><div class="b">neck_01 → neck_02</div></div><span class="badge ok">Neck</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d7)"></span><div style="min-width:0"><div class="a">Head</div><div class="b">head → head</div></div><span class="badge ok">Head</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d8)"></span><div style="min-width:0"><div class="a">Clavicle.L</div><div class="b">clavicle_l</div></div><span class="badge ok">Clav.L</span></div>
+   <div class="l2 sel"><span class="sw" style="--c:var(--frost)"></span><div style="min-width:0"><div class="a">Arm.L</div><div class="b">upperarm_l → hand_l · goal</div></div><span class="badge ok">Arm.L</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d5)"></span><div style="min-width:0"><div class="a">Arm.R</div><div class="b">upperarm_r → hand_r · goal</div></div><span class="badge ok">Arm.R</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d4)"></span><div style="min-width:0"><div class="a">Leg.L</div><div class="b">thigh_l → foot_l · goal</div></div><span class="badge ok">Leg.L</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--d6)"></span><div style="min-width:0"><div class="a">Leg.R</div><div class="b">thigh_r → foot_r · goal</div></div><span class="badge ok">Leg.R</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--n8)"></span><div style="min-width:0"><div class="a">Fingers</div><div class="b">10 chains · thumb to pinky</div></div><span class="badge ok">10 slots</span></div>
+   <div class="l2"><span class="sw" style="--c:var(--n8)"></span><div style="min-width:0"><div class="a">Quiver</div><div class="b">quiver_01 → quiver_03</div></div><span class="badge warn">no slot</span></div>
+  </div>
+  <div class="isl" style="height:230px">
+   <div class="ih"><span class="t">Goals</span><span class="s">4 · drag in viewport to test</span><div class="ib"><span class="ibtn"><svg class="i"><use href="#plus"/></svg></span></div></div>
+   <div style="padding:6px 0">
+   <div class="li sel"><svg class="i s"><use href="#goal"/></svg>hand_l_goal<span class="m">Arm.L · hand_l</span></div>
+   <div class="li"><svg class="i s"><use href="#goal"/></svg>hand_r_goal<span class="m">Arm.R · hand_r</span></div>
+   <div class="li"><svg class="i s"><use href="#goal"/></svg>foot_l_goal<span class="m">Leg.L · foot_l</span></div>
+   <div class="li"><svg class="i s"><use href="#goal"/></svg>foot_r_goal<span class="m">Leg.R · foot_r</span></div>
+   <div class="li" style="color:var(--n9)"><svg class="i s"><use href="#warn"/></svg>2 bones in no chain<span class="m">quiver_strap, jaw</span></div></div>
+  </div>
+ </div>
+ <div class="col" style="flex:1">
+  <div class="isl vp" style="flex:1">
+   <svg class="sc" viewBox="0 0 620 760" preserveAspectRatio="xMidYMid meet"><g transform="translate(150 70) scale(1.6)"><use href="#rig" width="200" height="290"/><use href="#chains" width="200" height="290"/>
+    <path d="M118 76l18 36 10 36" stroke="#5cc8ff" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <path d="M136 112L164 92A34 34 0 0 1 168 122z" fill="rgba(236,236,238,.06)" stroke="#c4c4ca" stroke-width=".9"/>
+    <g fill="none" stroke="#5cc8ff" stroke-width="1.2"><circle cx="150" cy="164" r="7"/><circle cx="150" cy="164" r="1.6" fill="#5cc8ff"/><path d="M150 153v4M150 171v4M139 164h4M157 164h4"/></g>
+    <g fill="none" stroke="#c4c4ca" stroke-width="1"><circle cx="50" cy="164" r="6"/><circle cx="74" cy="270" r="6"/><circle cx="126" cy="270" r="6"/></g>
+    <path d="M100 143l7 7-7 7-7-7z" fill="#e2b84a" stroke="#151518" stroke-width="1"/>
+   </g>
+    <text x="398" y="210" fill="#86d7ff" font-size="13" font-family="Consolas,monospace">Arm.L</text>
+    <text x="434" y="258" fill="#c4c4ca" font-size="11.5" font-family="Consolas,monospace">lowerarm_l hinge 0–150°</text>
+    <text x="434" y="274" fill="#f5dc8e" font-size="11.5" font-family="Consolas,monospace">rig override</text>
+    <text x="396" y="356" fill="#86d7ff" font-size="11.5" font-family="Consolas,monospace">hand_l_goal</text>
+    <text x="54" y="322" fill="#e2b84a" font-size="11.5" font-family="Consolas,monospace">retarget root · pelvis</text>
+   </svg>
+   <div class="vpo" style="left:10px;top:10px"><div class="seg in" title="Pose shown"><span class="on">Retarget pose</span><span>Reference</span><span>Anim</span></div></div>
+   <div class="vpo" style="right:10px;top:10px"><span class="grpb"><span class="gl">Show</span><span class="i on" title="Chains"><svg class="i s"><use href="#ikr"/></svg></span><span class="i on" title="Goals"><svg class="i s"><use href="#goal"/></svg></span><span class="i on" title="Joint limits"><svg class="i s"><use href="#lim"/></svg></span><span class="i" title="Bone axes"><svg class="i s"><use href="#ax"/></svg></span></span></div>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><svg class="i s"><use href="#bone"/></svg>Skeleton <b style="color:var(--n12);font-weight:500">SK_Ranger</b></span><span class="chipd"><svg class="i s"><use href="#man"/></svg>Preview mesh <b style="color:var(--n12);font-weight:500">SKM_Ranger</b> ▾</span></div>
+   <div class="vpo" style="right:10px;bottom:10px"><span class="chipd"><svg class="i s"><use href="#fam"/></svg>Family Humanoid · 13 of 14 slots<svg class="i s"><use href="#ext"/></svg></span></div>
+  </div>
+ </div>
+ <div class="col" style="width:400px">
+  <div class="isl" style="height:300px">
+   <div class="ih"><span class="t">Solver stack</span><span class="s">runs top to bottom</span><div class="ib"><span class="ibtn" title="Add solver"><svg class="i"><use href="#plus"/></svg></span></div></div>
+   <div style="padding:6px 0">
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">1</span><svg class="i s"><use href="#pel"/></svg><span class="a">Body mover<i>pelvis</i></span><span class="badge">4 goals</span><span class="cb on"></span></div>
+   <div class="sti sel"><span class="g">⋮⋮</span><span class="no">2</span><svg class="i s"><use href="#sol"/></svg><span class="a">Full-body IK<i>12 iterations</i></span><span class="badge">4 goals</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">3</span><svg class="i s"><use href="#sol"/></svg><span class="a">Limb IK<i>Leg.L</i></span><span class="badge">1 goal</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">4</span><svg class="i s"><use href="#sol"/></svg><span class="a">Limb IK<i>Leg.R</i></span><span class="badge">1 goal</span><span class="cb on"></span></div>
+   <div class="sti off"><span class="g">⋮⋮</span><span class="no">5</span><svg class="i s"><use href="#pin"/></svg><span class="a">Set transform<i>quiver_01</i></span><span class="badge">off</span><span class="cb"></span></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="sw" style="--c:var(--frost)"></span><span class="t">Arm.L</span><span class="s">retarget chain</span><div class="ib"><span class="src">IK rig</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Chain</div>
+    <div class="r"><label>Start bone</label><div class="f">upperarm_l<span class="caret">▾</span></div></div>
+    <div class="r"><label>End bone</label><div class="f">hand_l<span class="caret">▾</span></div></div>
+    <div class="r"><label>Goal</label><div class="f">hand_l_goal<span class="caret">▾</span></div></div>
+    <div class="r"><label>Family slot</label><div class="inline"><div class="f" style="flex:1">Arm.L<span class="caret">▾</span></div><span class="badge ok">matches</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Joint limits<span class="cnt">from SK_Ranger · 1 override</span></div>
+    <table class="tbl rm" style="margin:0 6px;width:calc(100% - 12px)"><tr><th style="width:96px">Bone</th><th>Limit</th><th style="width:96px">Source</th></tr>
+     <tr><td class="mono">upperarm_l</td><td>Cone ±70° / ±45°</td><td><span class="src">bone</span></td></tr>
+     <tr class="sel"><td class="mono">lowerarm_l</td><td>Hinge 0–150°</td><td><span class="badge warn">override</span></td></tr>
+     <tr><td class="mono">hand_l</td><td>Cone ±60° / ±35°</td><td><span class="src">bone</span></td></tr></table>
+    <div class="r" style="margin-top:10px"><label class="mod">Hinge range</label><div class="vec two"><span class="f num">0<span class="u">°</span></span><span class="f num">150<span class="u">°</span></span></div></div>
+    <div class="r"><label>Bone value</label><div class="inline"><span class="dl">0–145° on SK_Ranger</span><span class="btn sm" style="margin-left:auto"><svg class="i s"><use href="#rst"/></svg>Reset to bone</span></div></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="status"><span>IKR_Ranger · SK_Ranger · 14 chains · 4 goals · 5 solvers</span><span><i class="dot warn"></i> 1 chain without family slot · 2 bones in no chain</span><div class="r"><span>Drag a goal in the viewport = live solve, never saved</span></div></div>
+</div>
+<p class="note"><b>Chains</b> are 40 px rows: name, bone range and the <b>family slot</b> they fill (green = matches the template). A chain with no slot (Quiver) still retargets between rigs that both have it, but auto-map across the family skips it. <b>Solver stack</b>: an ordered list with grip, number, enable lamp; the same stack component as the Retargeter ops in B. <b>Joint limits</b> are read from the skeleton bones (settled: authored once on the bone); the rig shows them per chain bone with their source, and an override is a worded tag plus "Reset to bone". Goals are tested by dragging in the viewport; the test pose is never saved.</p>
+<div class="call"><b>Claude's call</b> Chains, goals, solvers and the retarget root live in an <b>IK rig</b> asset per skeleton, not on the skeleton. The rig binds to the Skeleton (not to a mesh as in UE) so every mesh variant on that skeleton shares it; the preview mesh is a chip.</div>
+<div class="call"><b>Claude's call</b> Solver stack as an ordered list, not a node graph. Solvers run strictly in order with no branching; a graph would add wiring with no meaning. The graph kit stays for Control-rig style logic if that comes later.</div>
+
+<!-- ============ B ============ -->
+<h2>B · Retargeter asset: source and target, chain map with confidence, per-side pose, op stack, chain settings</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div class="ctrlk"><svg class="i s"><use href="#srch"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span class="on"><svg class="i"><use href="#play"/></svg></span></div></div>
+<div class="tabs"><span class="tab"><svg class="i s"><use href="#ikr"/></svg>IKR_Brute</span><span class="tab on"><svg class="i s"><use href="#rt"/></svg>RT_Canon_to_Brute<i class="dirty"></i></span><span class="tab"><svg class="i s"><use href="#fam"/></svg>RF_Humanoid</span></div>
+<div class="body" style="height:920px">
+ <div class="col" style="flex:1">
+  <div class="isl" style="height:430px">
+   <div class="ih"><span class="t">Preview</span><span class="s">AC_Canon_Run_Fwd · 0.42 s</span><div class="ib" style="gap:8px;align-items:center"><span class="dl">Edit pose</span><div class="seg in"><span>Off</span><span>Source</span><span class="on">Target</span></div></div></div>
+   <div style="display:flex;height:calc(100% - 34px)">
+    <div class="vp" style="flex:1;border-right:1px solid var(--n5)">
+     <svg class="sc" viewBox="0 0 440 390"><g transform="translate(140 50) scale(1.05)"><use href="#rig" width="200" height="290"/><use href="#chains" width="200" height="290"/><path d="M118 76l18 36 10 36" stroke="#5cc8ff" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg>
+     <div class="vh">Source<b>IKR_Canon · SK_Canon</b></div>
+     <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">retarget pose: skeleton</span></div>
+    </div>
+    <div class="vp" style="flex:1">
+     <svg class="sc" viewBox="0 0 440 390"><g transform="translate(96 74) scale(1.24 .98)"><use href="#rig" width="200" height="290"/><use href="#chains" width="200" height="290"/><path d="M118 76l22 32 14 34" stroke="#5cc8ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g fill="none" stroke-width="1.6"><ellipse cx="118" cy="76" rx="16" ry="5" stroke="#f0564f"/><ellipse cx="118" cy="76" rx="5" ry="16" stroke="#7cc24f"/><circle cx="118" cy="76" r="16" stroke="#4a8ff0"/></g></g></svg>
+     <div class="vh">Target<b>IKR_Brute · SK_Brute</b></div>
+     <div class="ro" style="left:286px;top:118px">upperarm_l <i>Z</i> +8.0° <i>offset</i></div>
+     <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">skeleton pose + 3 offsets</span><span class="btn sm"><svg class="i s"><use href="#wand"/></svg>Auto-align</span><span class="btn sm"><svg class="i s"><use href="#rst"/></svg>Reset offsets</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Chain mapping</span><span class="s">14 target chains · 11 exact · 2 to review · 1 unmapped</span><div class="ib" style="gap:6px;align-items:center"><div class="seg in"><span class="on">Family slot</span><span>Exact name</span><span>Fuzzy</span></div><span class="btn sm"><svg class="i s"><use href="#wand"/></svg>Auto-map</span></div></div>
+   <table class="tbl rm"><tr><th style="width:150px">Target chain</th><th style="width:170px">Source chain</th><th style="width:120px">Match</th><th style="width:132px">FK rotation</th><th style="width:118px">Translation</th><th style="width:50px">IK</th><th>Status</th></tr>
+    <tr><td><span class="sw" style="--c:var(--d3)"></span> Root</td><td><span class="f">Root<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td class="dim">–</td><td>Scaled</td><td class="dim">–</td><td><span class="badge ok">ok</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--d3)"></span> Spine</td><td><span class="f">Spine<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td>Interpolated</td><td>None</td><td class="dim">–</td><td><span class="dl">5 → 3 bones</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--d7)"></span> Neck</td><td><span class="f">Neck<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td>Interpolated</td><td>None</td><td class="dim">–</td><td><span class="badge ok">ok</span></td></tr>
+    <tr class="sel"><td><span class="sw" style="--c:var(--frost)"></span> Arm.L</td><td><span class="f">Arm.L<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td>One to one</td><td>None</td><td><span class="cb on"></span></td><td><span class="badge ok">ok</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--d5)"></span> Arm.R</td><td><span class="f">Arm.R<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td>One to one</td><td>None</td><td><span class="cb on"></span></td><td><span class="badge ok">ok</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--d4)"></span> Leg.L</td><td><span class="f">Leg.L<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td>One to one</td><td>None</td><td><span class="cb on"></span></td><td><span class="badge ok">ok</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--d6)"></span> Leg.R</td><td><span class="f">Leg.R<span class="caret">▾</span></span></td><td><div class="cf"><span class="wbar"><i style="width:100%"></i></span><b>slot</b></div></td><td>One to one</td><td>None</td><td><span class="cb on"></span></td><td><span class="badge ok">ok</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--n8)"></span> Jaw</td><td><span class="f">Head_Jaw<span class="caret">▾</span></span></td><td><div class="cf" style="--c:var(--warn)"><span class="wbar"><i style="width:72%"></i></span><b>72%</b></div></td><td>One to one</td><td>None</td><td class="dim">–</td><td><span class="badge warn">review</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--n8)"></span> Ring.L</td><td><span class="f">Finger3.L<span class="caret">▾</span></span></td><td><div class="cf" style="--c:var(--warn)"><span class="wbar"><i style="width:64%"></i></span><b>64%</b></div></td><td>One to one</td><td>None</td><td class="dim">–</td><td><span class="badge warn">review</span></td></tr>
+    <tr><td><span class="sw" style="--c:var(--n8)"></span> Belly</td><td><span class="f" style="color:var(--n9)">none<span class="caret">▾</span></span></td><td class="dim">–</td><td class="dim">–</td><td class="dim">–</td><td class="dim">–</td><td><span class="dl">holds retarget pose</span></td></tr>
+   </table>
+   <div class="hint" style="padding-top:8px">10 of 14 rows shown · filter: all · Spine maps 5 source bones onto 3 target bones by chain length</div>
+  </div>
+ </div>
+ <div class="col" style="width:380px">
+  <div class="isl" style="height:318px">
+   <div class="ih"><span class="t">Retarget ops</span><span class="s">run top to bottom</span><div class="ib"><span class="ibtn"><svg class="i"><use href="#plus"/></svg></span></div></div>
+   <div style="padding:6px 0">
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">1</span><svg class="i s"><use href="#pel"/></svg><span class="a">Pelvis motion</span><span class="badge">scaled</span><span class="cb on"></span></div>
+   <div class="sti sel"><span class="g">⋮⋮</span><span class="no">2</span><svg class="i s"><use href="#fk"/></svg><span class="a">FK chains</span><span class="badge">13</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">3</span><svg class="i s"><use href="#sol"/></svg><span class="a">IK chains<i>runs IKR_Brute</i></span><span class="badge">4</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">4</span><svg class="i s"><use href="#foot"/></svg><span class="a">Speed planting</span><span class="badge">feet</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">5</span><svg class="i s"><use href="#flr"/></svg><span class="a">Stride warping</span><span class="badge">LOD 0–1</span><span class="cb on"></span></div>
+   <div class="sti off"><span class="g">⋮⋮</span><span class="no">6</span><svg class="i s"><use href="#pin"/></svg><span class="a">Pin bones<i>weapon_r</i></span><span class="badge">off</span><span class="cb"></span></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="sw" style="--c:var(--frost)"></span><span class="t">Arm.L</span><span class="s">Arm.L → Arm.L</span><div class="ib"><span class="src">Retargeter</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>FK</div>
+    <div class="r stk"><label class="dl">Rotation mode</label><div class="seg"><span>Interpolated</span><span class="on">One to one</span><span>Global</span><span>None</span></div></div>
+    <div class="r stk"><label class="dl">Translation</label><div class="seg"><span class="on">None</span><span>Scaled</span><span>Absolute</span></div></div>
+    <div class="r"><label>Rotation blend</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:100%"></div><div class="h" style="left:100%"></div></div></div><span class="f num" style="width:70px">1.00</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>IK<span class="cnt">goal hand_l_goal</span></div>
+    <div class="r"><label>Enabled</label><span class="cb on"></span></div>
+    <div class="r"><label>Blend to source</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:25%"></div><div class="h" style="left:25%"></div></div></div><span class="f num" style="width:70px">0.25</span></div></div>
+    <div class="r"><label>Reach</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:50%"></div><div class="h" style="left:50%"></div></div></div><span class="f num" style="width:70px">1.00</span></div></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="status"><span>RT_Canon_to_Brute · generated from RF_Humanoid · 3 manual edits</span><span><i class="dot warn"></i> 2 chains to review</span><div class="r"><span>Space = play preview · Tab = swap edited side</span></div></div>
+</div>
+<p class="note"><b>Preview</b>: source and target side by side under one header; the "Edit pose" segment picks the side whose pose is edited (Off, Source, Target), so only one viewport ever shows a gizmo. <b>Auto-map</b>: by family slot first (exact by construction), then exact name, then fuzzy name; the Match column shows the bar plus "slot" or a percentage, and anything below 100 % reads "review". Rows are 34 px and never grow; the bone count note sits in Status. <b>Ops</b>: the same stack component as the solver stack in A; each op has a LOD range. The chain panel shows the settings of the selected chain for the selected op.</p>
+<div class="call"><b>Claude's call</b> The retarget pose stays on the skeleton (accepted animation-v2 A). A retargeter stores only <b>offsets</b> on top of it for this pair ("skeleton pose + 3 offsets", Reset offsets). Unreal keeps whole poses per retargeter; at our scale that is one pose per pair to maintain instead of one per skeleton.</div>
+<div class="call"><b>Claude's call</b> Retargeters are usually <b>generated</b> from the family (status footer says so) and become a normal asset on the first manual edit. A hand-made retargeter for a pair outside a family uses the same screen.</div>
+
+<!-- ============ C ============ -->
+<h2>C · Retarget batch: clips × targets as a saved recipe, jobs, failures, naming, update on source change</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div class="ctrlk"><svg class="i s"><use href="#srch"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span class="on"><svg class="i"><use href="#play"/></svg></span></div></div>
+<div class="tabs"><span class="tab"><svg class="i s"><use href="#fam"/></svg>RF_Humanoid</span><span class="tab on"><svg class="i s"><use href="#bat"/></svg>RB_Humanoid_Locomotion</span></div>
+<div class="body" style="height:900px">
+ <div class="col" style="width:330px">
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Source clips</span><span class="s">by rule · 214 clips</span></div>
+   <div class="sec" style="border:0">
+    <div class="r"><label>Skeleton</label><div class="f">SK_Canon<span class="caret">▾</span></div></div>
+    <div class="r"><label>Folder</label><div class="f mono">/Anim/Canon/Locomotion/**</div></div>
+    <div class="r"><label>Tags</label><div class="lk"><span class="chip">locomotion</span><span class="chip">ship</span></div></div>
+    <div class="r"><label>Exclude</label><div class="f mono">*_WIP</div></div>
+   </div>
+   <div class="grp">Folders</div>
+   <div class="li"><svg class="i s"><use href="#fold"/></svg>Walk<span class="m">38</span></div>
+   <div class="li sel"><svg class="i s"><use href="#fold"/></svg>Run<span class="m">42 · 4 changed</span></div>
+   <div class="li"><svg class="i s"><use href="#fold"/></svg>Jump<span class="m">18</span></div>
+   <div class="li"><svg class="i s"><use href="#fold"/></svg>Turn<span class="m">24</span></div>
+   <div class="li"><svg class="i s"><use href="#fold"/></svg>Stairs<span class="m">30</span></div>
+   <div class="li"><svg class="i s"><use href="#fold"/></svg>Climb<span class="m">16</span></div>
+   <div class="li"><svg class="i s"><use href="#fold"/></svg>Swim<span class="m">46</span></div>
+  </div>
+  <div class="isl" style="height:330px">
+   <div class="ih"><span class="t">Targets</span><span class="s">RF_Humanoid · 12 of 37</span></div>
+   <div style="padding:6px 0">
+   <div class="li"><span class="cb row on"></span>SK_Ranger<span class="m">auto</span></div>
+   <div class="li sel"><span class="cb row on"></span>SK_Brute<span class="m">RT edited</span></div>
+   <div class="li"><span class="cb row on"></span>SK_Child_A<span class="m">auto</span></div>
+   <div class="li"><span class="cb row on"></span>SK_Elf_F<span class="m">auto</span></div>
+   <div class="li"><span class="cb row on"></span>SK_Ogre<span class="m">auto</span></div>
+   <div class="li"><span class="cb row"></span>SK_Dwarf_M<span class="m">direct</span></div>
+   <div class="li" style="color:var(--n8)"><span class="cb row dis"></span>SK_Centaur<span class="m">partial</span></div>
+   <div class="li" style="color:var(--n8)">+ 30 more · Select all members</div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="flex:1">
+  <div class="isl" style="height:330px">
+   <div class="ih"><span class="t">Clips × targets</span><span class="s">2,568 outputs · 2,531 ok · 30 outdated · 7 failed</span><div class="ib"><span class="dl">+ 7 targets →</span></div></div>
+   <div class="mx">
+    <div class="h"></div><div class="h">Ranger</div><div class="h">Brute</div><div class="h">Child_A</div><div class="h">Elf_F</div><div class="h">Ogre</div>
+    <div class="rh">Walk<span>38</span></div><div class="ok">38</div><div class="ok">38</div><div class="ok">38</div><div class="ok">38</div><div class="ok">38</div>
+    <div class="rh">Run<span>42</span></div><div class="wn">4 outdated</div><div class="wn sel">4 outdated</div><div class="wn">4 outdated</div><div class="wn">4 outdated</div><div class="wn">4 outdated</div>
+    <div class="rh">Jump<span>18</span></div><div class="ok">18</div><div class="ok">18</div><div class="bd">3 failed</div><div class="ok">18</div><div class="ok">18</div>
+    <div class="rh">Turn<span>24</span></div><div class="ok">24</div><div class="ok">24</div><div class="ok">24</div><div class="ok">24</div><div class="ok">24</div>
+    <div class="rh">Stairs<span>30</span></div><div class="ok">30</div><div class="ok">30</div><div class="ok">30</div><div class="ok">30</div><div class="bd">1 failed</div>
+    <div class="rh">Climb<span>16</span></div><div class="ok">16</div><div class="ok">16</div><div class="ok">16</div><div class="ok">16</div><div class="na">not run</div>
+    
+   </div>
+  </div>
+  <div class="isl" style="height:236px">
+   <div class="ih"><span class="t">Jobs</span><span class="s">re-run of 30 outdated · 2 workers</span><div class="ib"><span class="btn sm">Pause</span></div></div>
+   <div style="padding:6px 0">
+   <div class="job"><svg class="i s" style="color:var(--frost)"><use href="#ref"/></svg><span class="a">AC_Canon_Run_Fwd → SK_Brute</span><div class="prog live"><i style="width:64%"></i></div><span class="m">64 %</span></div>
+   <div class="job"><svg class="i s" style="color:var(--frost)"><use href="#ref"/></svg><span class="a">AC_Canon_Run_Fwd → SK_Child_A</span><div class="prog live"><i style="width:22%"></i></div><span class="m">22 %</span></div>
+   <div class="job"><svg class="i s" style="color:var(--ok)"><use href="#chk"/></svg><span class="a">AC_Canon_Run_Fwd → SK_Ranger</span><span class="dl">0.8 s</span><span class="m">done</span></div>
+   <div class="job" style="color:var(--n9)"><svg class="i s"><use href="#key"/></svg><span class="a">AC_Canon_Run_Left → 6 targets</span><span class="dl">queued</span><span class="m">6</span></div>
+   <div class="job" style="color:var(--n9)"><svg class="i s"><use href="#key"/></svg><span class="a">AC_Canon_Run_Right → 6 targets</span><span class="dl">queued</span><span class="m">6</span></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Failures</span><span class="s">7 · grouped by cause</span></div>
+   <div style="padding:6px 0">
+   <div class="iss"><span class="badge bad">failed</span><span class="t">Jump_Ledge × Child_A: hand_l goal 14 cm short</span><span class="link">Open in RT</span></div>
+   <div class="iss"><span class="badge bad">failed</span><span class="t">Stairs_Down × Ogre: foot 6 cm under the floor</span><span class="link">Open in RT</span></div>
+   <div class="iss"><span class="badge warn">warning</span><span class="t">Run × Brute: root motion scaled to 0.86</span><span class="link">Show</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Output rules</span><div class="ib"><span class="src">RB asset</span></div></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Naming and folder</div>
+   <div class="r"><label>Folder</label><div class="f mono">/Anim/{family}/{target}/{folder}</div></div>
+   <div class="r"><label>Name</label><div class="f mono">{clip:Canon→{target}}</div></div>
+   <div class="r"><label>Example</label><span class="dl mono">AC_Brute_Run_Fwd</span></div>
+   <div class="r stk"><label class="dl">Existing output</label><div class="seg"><span>Skip</span><span class="on">Replace generated</span><span>New version</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>When a source clip changes</div>
+   <div class="r stk"><div class="seg"><span class="on">Mark outdated</span><span>Re-run on save</span><span>Manual</span></div></div>
+   <div class="r"><label>Hand-edited</label><div class="f">Keep, flag for review<span class="caret">▾</span></div></div>
+   <div class="hint">An output with keys edited after retargeting is never replaced silently.</div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Retargeter</div>
+   <div class="r stk"><div class="seg"><span class="on">From family</span><span>Fixed asset</span></div></div>
+   <div class="r"><label>Compression</label><div class="f">Project default<span class="caret">▾</span></div></div>
+  </div>
+  <div class="slotrow" style="padding-top:4px"><div class="slotlbl">Outputs <span>SK_Brute · Run</span></div>
+   <div class="tiles" style="gap:10px">
+    <div class="tile sel"><div class="pv" style="background:radial-gradient(circle at 50% 40%,#4a4f5a,#1f2126)"><svg width="44" height="64" viewBox="0 0 200 290" style="opacity:.8"><use href="#rig" width="200" height="290"/></svg><span class="ty"><svg width="11" height="11" style="color:var(--d5)"><use href="#key"/></svg></span><span class="tg warn">outdated</span></div><div class="n">AC_Brute_Run_Fwd</div><div class="sub">Source changed</div></div>
+    <div class="tile err"><div class="pv" style="background:var(--n5)"><span class="ty"><svg width="11" height="11" style="color:var(--d5)"><use href="#key"/></svg></span><span class="tg bad">failed</span></div><div class="n">AC_Brute_Jump_L…</div><div class="sub">IK goal short</div></div>
+   </div>
+  </div>
+  <div style="display:flex;gap:8px;padding:16px 12px 0"><span class="btn">Dry run</span><span class="btn pri" style="margin-left:auto">Run 30 outdated</span></div>
+ </div></div>
+</div>
+<div class="status"><span>RB_Humanoid_Locomotion · last run today 11:20 · 4 source clips changed since</span><div class="r"><span>Click a cell = its jobs and failures · double-click = open the output folder</span></div></div>
+</div>
+<p class="note"><b>A batch is an asset</b> (RB_…): source rule, target list, output rules. Each output keeps a link to its source clip and the retargeter used, so a source change marks exactly those outputs outdated (the standard tile tag) and the matrix shows where. <b>Matrix</b>: rows are source folders, columns are targets; cells are 34 px and show a count and one state in words, never colour alone; hatched = not run. <b>Failures</b> are grouped by cause with a link into the retargeter at the failing frame. The primary action names what it does ("Run 30 outdated").</p>
+<div class="call"><b>Claude's call</b> Default on a source change is "Mark outdated", not an automatic re-run: a re-run at 2,500 outputs is a job the user starts, and hand-edited outputs are kept and flagged. Unreal's batch is (as far as the docs show) a one-shot copy without this link.</div>
+
+<!-- ============ D ============ -->
+<h2>D · Rig family: one animation library across many skeletons, with what is compatible and why not</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div class="ctrlk"><svg class="i s"><use href="#srch"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span class="on"><svg class="i"><use href="#play"/></svg></span></div></div>
+<div class="tabs"><span class="tab on"><svg class="i s"><use href="#fam"/></svg>RF_Humanoid</span><span class="tab"><svg class="i s"><use href="#bat"/></svg>RB_Humanoid_Locomotion</span></div>
+<div class="body" style="height:860px">
+ <div class="col" style="width:300px">
+  <div class="isl" style="height:250px">
+   <div class="ih"><span class="t">Families</span><span class="s">5</span><div class="ib"><span class="ibtn"><svg class="i"><use href="#plus"/></svg></span></div></div>
+   <div style="padding:6px 0">
+   <div class="li sel"><svg class="i s"><use href="#fam"/></svg>Humanoid<span class="m">37 · 1,284 clips</span></div>
+   <div class="li"><svg class="i s"><use href="#fam"/></svg>Quadruped<span class="m">9 · 412</span></div>
+   <div class="li"><svg class="i s"><use href="#fam"/></svg>Avian<span class="m">4 · 96</span></div>
+   <div class="li"><svg class="i s"><use href="#fam"/></svg>Arachnid<span class="m">2 · 58</span></div>
+   <div class="li"><svg class="i s"><use href="#fam"/></svg>Hybrid<span class="m">1 · 0</span></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Humanoid</span><span class="s">family asset</span></div>
+   <div class="sec" style="border:0">
+    <div class="slotrow"><div class="slotlbl">Canonical rig <span>the hub; library authored here</span></div>
+     <div class="slot"><div class="pv" style="background:radial-gradient(circle at 50% 35%,#4a4f5a,#23252b)"><svg width="22" height="22" class="i" style="color:var(--n11)"><use href="#man"/></svg><span class="ty"><svg width="11" height="11" style="color:var(--d4)"><use href="#ikr"/></svg></span></div><div class="st"><div class="n">IKR_Canon</div><div class="sub">SK_Canon · 14 slots</div></div><div class="sa"><span class="ibtn"><svg class="i s"><use href="#i-find"/></svg></span><span class="ibtn"><svg class="i s"><use href="#i-open"/></svg></span></div></div></div>
+    <div class="slotrow" style="margin-top:8px"><div class="slotlbl">Template <span>chain slots members fill</span></div>
+     <div class="lk"><span class="chip">Root</span><span class="chip">Spine</span><span class="chip">Neck</span><span class="chip">Head</span><span class="chip">Clav.L/R</span><span class="chip">Arm.L/R</span><span class="chip">Leg.L/R</span><span class="chip">Fingers ×10</span><span class="chip c">Jaw opt.</span></div></div>
+    <div class="r" style="margin-top:10px"><label>Library</label><div class="inline"><span class="link">AL_Humanoid</span><span class="dl">1,284 clips</span></div></div>
+    <div class="r stk"><label class="dl">Default delivery</label><div class="seg"><span class="on">Baked per member</span><span>Runtime retarget</span></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="flex:1">
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Members and compatibility</span><span class="s">37 skeletons · 33 full · 2 partial · 2 need fixes</span><div class="ib"><span class="btn sm"><svg class="i s"><use href="#plus"/></svg>Add skeletons…</span></div></div>
+   <table class="tbl rm cmp"><tr><th style="width:124px">Skeleton</th><th>Spine</th><th>Head</th><th>Arms</th><th>Legs</th><th>Fingers</th><th style="width:128px">Plays library via</th><th style="width:108px">Status</th></tr>
+    <tr><td><svg class="i s" style="color:var(--d3);vertical-align:-2px"><use href="#star"/></svg> SK_Canon</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td>source</td><td><span class="badge ok">canonical</span></td></tr>
+    <tr><td>SK_Dwarf_M</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td>direct</td><td><span class="badge ok">compatible</span></td></tr>
+    <tr><td>SK_Ranger</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td>retarget · auto</td><td><span class="badge ok">full</span></td></tr>
+    <tr class="sel"><td>SK_Brute</td><td class="cp">5→3</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cp">3 of 5</td><td>retarget · edited</td><td><span class="badge ok">full</span></td></tr>
+    <tr><td>SK_Child_A</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td>retarget · auto</td><td><span class="badge ok">full</span></td></tr>
+    <tr><td>SK_Ogre</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cp">3 of 5</td><td>retarget · auto</td><td><span class="badge ok">full</span></td></tr>
+    <tr><td>SK_Centaur</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cn">4 legs</td><td class="cy">✓</td><td>upper body only</td><td><span class="badge warn">partial</span></td></tr>
+    <tr><td>SK_Merfolk</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cn">tail</td><td class="cy">✓</td><td>upper body only</td><td><span class="badge warn">partial</span></td></tr>
+    <tr><td>SK_Guard_Old</td><td class="cn">broken</td><td class="cy">✓</td><td class="cy">✓</td><td class="cy">✓</td><td class="cn">none</td><td>–</td><td><span class="badge bad">needs fix</span></td></tr>
+    <tr><td>SK_Wolf</td><td class="dim">–</td><td class="dim">–</td><td class="cn">none</td><td class="cn">4 legs</td><td class="dim">–</td><td>–</td><td><span class="badge">Quadruped</span></td></tr>
+   </table>
+   <div class="hint" style="padding-top:8px">10 of 37 rows · "5→3" = chain resampled by length, "3 of 5" = optional slots missing, played without them</div>
+  </div>
+  <div class="isl" style="height:236px">
+   <div class="ih"><span class="t">Proportions</span><span class="s">retarget pose, scaled to SK_Canon height</span></div>
+   <div class="prp">
+    <figure><svg width="90" height="150" viewBox="0 0 200 290"><use href="#rig" width="200" height="290"/></svg><span><b>Canon</b> 1.00 · arm 1.00</span></figure>
+    <figure><svg width="118" height="140" viewBox="0 0 200 290" preserveAspectRatio="none"><use href="#rig" width="200" height="290"/></svg><span><b>Brute</b> 0.96 · arm 1.18</span></figure>
+    <figure><svg width="66" height="96" viewBox="0 0 200 290"><use href="#rig" width="200" height="290"/></svg><span><b>Child_A</b> 0.64 · arm 0.92</span></figure>
+    <figure><svg width="104" height="160" viewBox="0 0 200 290" preserveAspectRatio="none"><use href="#rig" width="200" height="290"/></svg><span><b>Ogre</b> 1.08 · arm 1.10</span></figure>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">SK_Brute</span><span class="s">member</span><div class="ib"><span class="src">RF_Humanoid</span></div></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Membership</div>
+   <div class="r stk"><div class="seg"><span class="on">Full</span><span>Partial (masked)</span><span>None</span></div></div>
+   <div class="r"><label>IK rig</label><div class="inline"><span class="link">IKR_Brute</span><span class="dl">14 slots filled</span></div></div>
+   <div class="r"><label>Retargeter</label><div class="inline"><span class="link">RT_Canon_to_Brute</span><span class="badge">edited</span></div></div>
+   <div class="r stk"><label class="dl">Delivery</label><div class="seg"><span class="on">Family default</span><span>Baked</span><span>Runtime</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Why not direct</div>
+   <div class="iss" style="grid-template-columns:62px minmax(0,1fr)"><span class="badge">info</span><span class="t">Bone names differ from SK_Canon (spine_a…c)</span></div>
+   <div class="iss" style="grid-template-columns:62px minmax(0,1fr)"><span class="badge">info</span><span class="t">Spine has 3 bones, canon 5: resampled</span></div>
+   <div class="iss" style="grid-template-columns:62px minmax(0,1fr)"><span class="badge warn">optional</span><span class="t">Fingers: 3 of 5 per hand, ring + pinky dropped</span></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Example: SK_Centaur</div>
+   <div class="iss" style="grid-template-columns:62px minmax(0,1fr)"><span class="badge bad">missing</span><span class="t">Leg.L / Leg.R: 4 leg chains, template has 2</span></div>
+   <div class="hint">Partial: upper body (Root, Spine, Head, Arms) plays the Humanoid library; legs come from Quadruped through a mask.</div>
+  </div>
+ </div></div>
+</div>
+<div class="status"><span>RF_Humanoid · 37 members · library AL_Humanoid 1,284 clips · 35 generated retargeters</span><div class="r"><span>Drop a skeleton on the table = check membership</span></div></div>
+</div>
+<div class="states" style="margin-top:12px">
+ <div><div class="lbl">1 · Same skeleton</div><div class="d">The clip plays as is. No retarget, no asset.</div></div>
+ <div><div class="lbl">2 · Compatible skeleton</div><div class="d">Same bone names and hierarchy, other lengths. Plays directly; translation per bone from the skeleton. (UE "compatible skeletons".)</div></div>
+ <div><div class="lbl">3 · Same family</div><div class="d">The rig fills the template slots. A retargeter to the canonical rig is generated; output baked or retargeted at runtime.</div></div>
+ <div><div class="lbl">4 · Other family</div><div class="d">Not shared. Needs its own library, a hand-made retargeter, or partial membership through a mask.</div></div>
+</div>
+<p class="note"><b>Hub, not mesh</b>: every member is retargeted from the canonical rig, so 37 members need 36 generated retargeters, not one per pair. <b>Compatibility</b> is one 34 px row per skeleton with a cell per template slot in words or symbols (✓, "5→3", "3 of 5", "4 legs"), never colour alone. <b>Why not</b> lists the reasons for the selected member; a creature outside the family says what is missing and offers partial membership.</p>
+<div class="call"><b>Claude's call</b> The family is its own asset holding the template, the canonical rig and the library link. Unity's Human Template and UE's mannequin presets do the same job as fixed files; making it an asset lets a project add Quadruped, Avian and so on with the same screens.</div>
+
+<!-- ============ E ============ -->
+<h2>E · Skeleton editor (animation-v2 A): Retarget section before and after</h2>
+<div class="bf">
+ <div><div class="cap">Before · accepted v2</div><div class="isl">
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Retarget<span class="cnt">humanoid</span></div>
+   <div class="r"><label class="del">Chain</label><div class="f del">LeftArm<span class="caret">▾</span></div></div>
+   <div class="r"><label class="del">Translation</label><div class="f del">Skeleton<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">Retarget pose</label><div class="inline"><span class="f" style="flex:1">T-pose · 6 bones differ</span><span class="btn sm">Edit</span></div></div>
+   <div class="r"><label class="del">Rig profile</label><div class="inline del"><span class="badge warn">2 unmapped</span><span class="dl">60 of 62 bones</span></div></div>
+   <div class="r"><label>Mirror of</label><div class="inline"><span class="link">upperarm_r</span><span class="dl">mirror table · X</span></div></div>
+  </div></div></div>
+ <div><div class="cap">After · links out</div><div class="isl">
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Retarget<span class="cnt">Humanoid</span></div>
+   <div class="r"><label>IK rig</label><div class="lk"><span class="chip lnk"><svg class="i s"><use href="#ikr"/></svg>IKR_Ranger · chain Arm.L<svg class="i s e"><use href="#ext"/></svg></span></div></div>
+   <div class="r"><label>Family</label><div class="lk"><span class="chip lnk"><svg class="i s"><use href="#fam"/></svg>Humanoid · full<svg class="i s e"><use href="#ext"/></svg></span></div></div>
+   <div class="r"><label>Retargeters</label><div class="lk"><span class="chip lnk"><svg class="i s"><use href="#rt"/></svg>3 use this skeleton ▾</span></div></div>
+   <div class="r"><label class="mod">Retarget pose</label><div class="inline"><span class="f" style="flex:1">T-pose · 6 bones differ</span><span class="btn sm">Edit</span></div></div>
+   <div class="r"><label>Mirror of</label><div class="inline"><span class="link">upperarm_r</span><span class="dl">mirror table · X</span></div></div>
+  </div></div></div>
+</div>
+<p class="note"><b>Moves out</b> (struck through): the chain picker (now in the IK rig, A), the per-bone translation mode (now per chain in the retargeter, B) and the rig profile count (now the IK rig's "bones in no chain" warning). <b>Stays</b>: the retarget pose (skeleton data, edited through the viewport pose segment as accepted) and Mirror of. A chip opens its asset with this bone's chain selected; "3 use this skeleton" opens a menu of retargeters. The viewport's IKR_Ranger chip in v2 A is unchanged.</p>
+</body></html>

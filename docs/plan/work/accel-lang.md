@@ -97,12 +97,14 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Not here**: work graphs stay an enum value (Q12.1); revisit when an EXT or KHR extension exists (only `VK_AMDX_shader_enqueue` as of 2026-11).
 - **Output**: one section per item in `accel-lang-design.md`, written when the item's consumer is next; the implementation goes into the consumer's execute chunk or a small execute chunk of its own.
 - **Done when**: never as a whole; each item is closed when its consumer runs on it.
+- **Result**: B5 written ([accel-lang-design.md section 8](../../architecture/accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)), in review. B2 written ([section 9](../../architecture/accel-lang-design.md#9-w115-b2-task-and-mesh-stages)), in review. B3 written (section 10), in review.
 
-### W11.6 Value-range analysis (Deep tier) · design · after W11.3
+### W11.6 Value-range analysis (Deep tier) · design · in review 2026-12-03 (after W11.3)
 
 - **Goal** (owner, 2026-11-16): track the possible values of every scalar and vector component through swizzles, arithmetic, loops and calls, so an index into a bounded array or buffer that can leave its range is reported with the chain that produced it. Runs only in the Deep validation tier ([design 7.4](../../architecture/accel-lang-design.md#74-validation-tiers)), cached by content hash, never on the runtime compile path.
 - **Output**: section in `accel-lang-design.md`; plan.
 - **Done when**: an out-of-range index built from a swizzled, multiplied vector component is an error when proven and a warning with the chain when possible.
+- **Result**: [Accel Lang design section 11](../../architecture/accel-lang-design.md#11-w116-value-range-analysis) written 2026-12-03, proposed, not accepted; 23 owner calls open (11.14; calls 9 and 12 have no default), PR #343 gate in 11.16. Plan pending.
 
 ### W11.7 ISA measurement loop · explore · after W11.3
 
@@ -133,7 +135,9 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Questions**: Q13.1.
 - **Owner input (2026-11-24)**: prototype unification ([materials](../../architecture/rendering-composition-exploration.md#materials-proposal)) reduces the number of variants and dispatches; it meets variant deduplication and the uber fallback here.
 
-### W13.2 Implement the cache · execute · after W13.1, W02.2, W03.4
+### W13.2 Implement the cache · execute · done 2026-12-04 (merged with render graph v2, PRs #364 and #343; branch PR #293)
+
+- **Result**: [pipeline cache design 13](../../architecture/pipeline-cache-design.md#13-as-built-w132-2026-11-30).
 
 - **Done when**: a cold scene's pipelines come from disk on the second run; first-run hitch time is a counter.
 

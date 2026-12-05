@@ -55,12 +55,13 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Output**: `systems/render-graph.md` filled from the template.
 - **Result**: [Render graph system page](../../systems/render-graph.md), first written 2026-11-16 against `a7252c7f`, re-verified on `master` `67dfe30b` (the modules conversion moved `RenderTarget` to `Engine.Graphics.Render`, `Graphics` to `Engine.Graphics.Core` and `SubPass` to `Engine.Graphics.RenderGraph`; behaviour unchanged). New section [What v2 keeps](../../systems/render-graph.md#what-v2-keeps): keep the compile/runtime split, gather-before-record phases, resource descriptions, imported targets, the command buffer and translator, the renderer registry; replace links and visitors, the semaphore chain, per-pass fence waits, pass-owned textures; delete the `rep` adapter; open for W14.1: the data-dependent node types. No engine change.
 
-### W07.1 Large-world coordinates design · design · ready
+### W07.1 Large-world coordinates design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/large-world-design.md))
 
 - **Goal**: `Engine.Math` split, `WorldPosition`, `Transform` change, `getUniverseTransform`, camera-relative scene, rebasing policy, a fixed-origin project mode for small-scale games (Q07.1), consumers list (physics, audio, navigation, picking, gizmos).
 - **Inputs**: `HierarchyComponent`, `Engine.Math.Test`, UE5 LWC docs (verified).
 - **Output**: `architecture/large-world-design.md`; plan.
 - **Questions**: Q07.1, Q07.2.
+- **Result**: [Large-world design](../../architecture/large-world-design.md): double `WorldPosition`, a 48-byte `Transform`, a double fold, a camera-relative render scene with origin-policy rebasing, a fixed-origin project mode, consumers and a W07.2 step order; the serialisation step is open as Q-017.
 
 ### W07.2 Implement double world positions · execute · after W07.1
 
@@ -74,16 +75,19 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Result**: [Render graph v2 design](../../architecture/render-graph-v2-design.md), accepted by the owner 2026-11-25 after a builder check and a review of design and plan. Owner decisions in the design and the [exploration](../../architecture/rendering-composition-exploration.md): Q14.3 to Q14.11 and Q15.4 (blocks in declarative C++, shape hysteresis, settings recompile, switches one-of with diverge zones, release delay, reorder-only optimiser, material outputs as own resource set, channel packing designed but off, dynamic rendering after a benchmark, side-by-side migration with a legacy rename). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-25-render-graph-v2.md` (22 tasks: legacy split, device-free core with next-generation fixtures, Accel storage access, device layer, migration, measurements).
 - **Owner input (2026-11-24)**: the owner's picture of the whole rendering system is recorded in [Rendering composition](../../architecture/rendering-composition-exploration.md): engine shape, effect blocks and materials feed one demand-driven graph that owns resources and gets an optimiser step. Proposed for this chunk, not confirmed: block format, [demand flow](../../architecture/rendering-composition-exploration.md#demand-flow-proposal), [resources](../../architecture/rendering-composition-exploration.md#resources-and-intermediates-proposal), [optimiser](../../architecture/rendering-composition-exploration.md#optimiser-proposal); follow-up questions Q14.3 to Q14.8 are [listed there](../../architecture/rendering-composition-exploration.md#open-questions-for-the-owner).
 
-### W14.2 Implement render graph v2 and migrate existing passes · execute · ready (W14.1 and W11.3 done)
+### W14.2 Implement render graph v2 and migrate existing passes · execute · done 2026-12-04 (merged: PRs [#364](https://github.com/Heliogrim/Heliogrim-Engine/pull/364) and [#343](https://github.com/Heliogrim/Heliogrim-Engine/pull/343))
+
+- **Result**: [system page](../../systems/render-graph.md) describes the merged system; [design 13a](../../architecture/render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) lists the rulings. Built, not wired: `Demand`, host tasks, `Unwritten` runtime actions, event-driven switches. Not delivered against #94: parallel recording proof (#302), image match (replaced by per-block checks). Open: #298 (legacy deletion), #299 to #342, #355 to #362; frame-safe resource access is #360.
 
 - **Also (from W11.2, 2026-11-16)**: delete the `rep` symbol adapter of [Accel Lang design 7.8](../../architecture/accel-lang-design.md#78-what-is-removed); resource binding moves to interface string ids.
 - **Done when**: the existing passes run as declarations; validation layer reports no synchronisation errors; transient memory drops measurably.
 - **Owner input (2026-11-24)**: the graph allocates its own resources with a stable, delayed release; the two-generation cache that already exists is unwired, see the [reality check](../../architecture/rendering-composition-exploration.md#current-code-reality-check). BRDF-IBL is the owner's example of a block that is skipped when no material uses it.
 
-### W15.0 Decide the GPU minimum spec · explore · ready
+### W15.0 Decide the GPU minimum spec · explore · in review (written 2026-12-03, waiting for owner review; [page](../../architecture/gpu-minimum-spec.md))
 
 - **Goal**: record the feature matrix for the decided minimum spec (RDNA3 and Ada Lovelace, mesh shaders and ray query required, Q12.2 and Q15.1) in #95 and on the site; no optional tiers.
 - **Questions**: Q12.2, Q15.1.
+- **Result**: [GPU minimum spec](../../architecture/gpu-minimum-spec.md): feature matrix for RDNA3 and Ada Lovelace (RTX 4070, RX 7600, lowest Ada part, lavapipe) with sources, status on `master` and #343; gap: no feature that the rulings or their dependencies require (mesh, ray query, acceleration structures, buffer device address, descriptor indexing, 64-bit atomics) is enabled on either, where "required" means named by a ruling or design, not checked at startup (`shaderInt64` and `multiDrawIndirect` are enabled only when supported, through the core 1.0 feature struct, and not checked); conflicts with the #95 text and stale Questions rows listed; unnumbered ADR draft and #95 text draft. Owner calls 1 to 9 open (call 1 may already be settled by accel-lang-design.md:145).
 
 ### W15.1 GPU-driven renderer design · design · after W14.1, W07.1, W15.0, W11.5 (B5, B8)
 

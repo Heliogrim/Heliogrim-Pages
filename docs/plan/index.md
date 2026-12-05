@@ -22,6 +22,7 @@ This section turns that brief into a plan that survives sessions and people:
 | [Topics](topics/index.md) | One page per topic: research with sources, and guidance for building it here |
 | [Research](research/index.md) | Evidence base per topic: sources with Should / Can / Revisit / Ignore verdicts |
 | [Sources](sources/index.md) | Raw research reports behind the topic pages |
+| [Legal register](legal-register.md) | Every licence, patent, format, data set and trademark risk the plan touches, with the lawyer batch for a freedom-to-operate review (a web screen, not legal advice) |
 | [Work packages](work/index.md) | Per topic: cross-reference with the explorations and designs, architecture and code design, chunks of work (explore, design, execute) with status, and the [questions](work/questions.md) for the owner in batches |
 
 ## How to read it

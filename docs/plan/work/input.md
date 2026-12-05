@@ -41,12 +41,13 @@ Placement: `Engine.Input/{RawEvent,InputAction,Modifier,Trigger,InputContext,Arb
 
 ## Work chunks
 
-### W39.1 Input v2 design · design · ready
+### W39.1 Input v2 design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/input-v2-design.md))
 
 - **Goal**: layers, actions, contexts, arbitration, assets, recording, the backend registration through `Engine.Platform`, migration of `InputService` and existing bindings.
 - **Inputs**: `Engine.Input`, `Editor.UI.Service`, Enhanced Input and SDL3 models (verified landing pages), [input exploration](../../architecture/input-exploration.md) section 7 (capability sources, source timestamps and sample batches, own key enums, thread-safe intake, Apple main thread). The SDL 3.4.x upgrade is a prerequisite task in the W39.1 plan.
 - **Output**: `architecture/input-v2-design.md`; plan.
 - **Questions**: Q39.1, Q39.2.
+- **Result**: [input v2 design](../../architecture/input-v2-design.md) #119, in review. Layers raw event, action, context, consumer; contexts a prioritised set with named constants; router as one routed UI context; SDL 3.4.22 base with capability side channels; owner calls 1 to 7 open.
 
 ### W39.2 Implement actions, contexts, arbiter and backend registration · execute · after W39.1
 

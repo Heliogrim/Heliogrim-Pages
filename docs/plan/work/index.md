@@ -52,7 +52,7 @@ Session prompt that works for any kind: *"Pick up `W<id>` from Heliogrim-Pages `
 | [Serialisation, reflection, packages](serialization-and-reflection.md) | S01, S09, S41 | W01.1 to W01.5, W09.1, W09.2, W41.1, W41.2 | W01.1 done, W01.2 in progress (PRs #227 to #231 merged, on `master`, fixtures wait on #236), W09.1 | Q01.1 to Q01.3, Q09.1, Q09.2, Q41.1, Q41.2 |
 | [Quality and process](quality-and-process.md) | S10, S26, S61 to S64 | W10.1, W10.2, W26.1 to W26.4, W61.1 to W61.3, W62.1 to W62.3, W63.1, W63.2, W64.1 to W64.3 | W63.1, W62.1, W26.1, W61.1, W64.1 (W10.1 code done, W10.3 done) | Q10.1, Q26.1, Q62.1 to Q62.3, Q63.1, Q63.2, Q64.1 |
 | [Accel Lang](accel-lang.md) | S11, S12, S13, S60 | W11.0 to W11.7, W12.1 to W12.3, W13.1, W13.2, W60.1 | W11.4 done (PR #207 merged, on `master`), W11.3 done (PR #203 merged, on `master`; W11.0 to W11.2 done) | Q11.1 to Q11.3, Q12.1, Q12.2, Q13.1, Q60.1 |
-| [Render graph, GPU-driven, large world](render-graph-gpu-driven.md) | S07, S14, S15 | W07.1, W07.2, W14.0 to W14.2, W15.0 to W15.3 | W14.2 (W14.0 done 2026-11-24, W14.1 done 2026-11-25), W07.1, W15.0 | Q07.1, Q07.2, Q14.1, Q14.2, Q15.1 to Q15.3 |
+| [Render graph, GPU-driven, large world](render-graph-gpu-driven.md) | S07, S14, S15 | W07.1, W07.2, W14.0 to W14.2, W15.0 to W15.3 | W07.1 (W14.0 to W14.2 done, W14.2 merged 2026-12-04), W15.0 | Q07.1, Q07.2, Q14.1, Q14.2, Q15.1 to Q15.3 |
 | [Materials, transparency, post](materials-post.md) | S16, S22, S23 | W16.1, W16.2, W22.1, W22.2, W23.1 to W23.3 | none | Q16.1, Q16.2, Q22.1, Q23.1, Q23.2 |
 | [Micropolygon](micropolygon.md) | S18 | W18.1 to W18.7 | none | Q18.1 to Q18.3 |
 | [Shadows and GI](shadows-gi.md) | S19, S20 | W19.1 to W19.4, W20.0 to W20.5 | W20.0 | Q19.1, Q20.1 to Q20.3 |

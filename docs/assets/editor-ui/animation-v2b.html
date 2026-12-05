@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Animation editors v2b (C, D, E, F)</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:14px;height:14px}
+/* settled parts copied from mesh-v2 / viewport-tools-v2 (in-place toggle group, axis toggle, readout, stacked row) */
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86)}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.axt{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;min-width:0}
+.axt span{height:22px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--n9)}
+.axt span.x{color:#ff9a95}.axt span.y{color:#b5e38f}.axt span.z{color:#9cc2ff}
+.axt span.on.x{background:rgba(240,86,79,.18);box-shadow:inset 0 -2px 0 var(--x)}
+.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
+.ro i{font-style:normal;color:var(--n9)}
+.r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
+.li.sel .m{color:var(--n10)}
+.cbl{display:inline-flex;align-items:center;gap:8px;color:var(--n11);white-space:nowrap}
+.hint{font-size:11.5px;color:var(--n9);padding:3px 12px 0 138px}
+.vec.two{grid-template-columns:1fr 1fr}
+.capr{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--n8)}
+.src{font-size:10.5px;color:var(--n9);border:1px solid var(--n6);border-radius:4px;padding:0 5px;white-space:nowrap;font-weight:400}
+.ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--n6),var(--frost8),var(--d7),var(--warn),var(--bad))}
+.wbar{height:6px;border-radius:3px;background:var(--n6);position:relative;overflow:hidden}.wbar i{position:absolute;left:0;top:0;bottom:0;background:var(--frost8)}
+/* timeline kit: ruler, playhead, tracks, keys, sections, curve editor, transport, zoom bar. Owner: animation (T5). v2 adds weighted keys, sync markers. */
+.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
+.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
+.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
+.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
+.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}
+.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
+.tl-h .srch{height:20px;font-size:11.5px}.tl-h .sw{width:8px;height:8px;border-radius:2px;flex:none}
+.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
+.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
+.tl-row.hov .tl-h{background:var(--n4)}
+.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
+.tl-row.sel .tl-h .tr{color:var(--n10)}
+.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
+.tl-row.mut .tl-h .nm,.tl-row.mut .tl-l{opacity:.4}
+.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
+.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
+.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
+.tl-sh{position:absolute;top:0;bottom:0;background:rgba(6,6,7,.5)}
+.tl-rm{position:absolute;top:0;bottom:0;border-left:1px solid var(--n10)}
+.tl-rm i{position:absolute;top:0;left:-1px;font:600 9.5px var(--mono);font-style:normal;color:var(--n1);background:var(--n10);padding:0 3px;border-radius:0 3px 3px 0}
+.tl-rm.o i{left:auto;right:0;border-radius:3px 0 0 3px}
+.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
+.k{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--n11);border:1px solid var(--n0);transform:rotate(45deg)}
+.k.b{transform:none;border-radius:50%}
+.k.c{transform:none;width:8px;height:8px;margin:-4px 0 0 -4px}
+.k.w:after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--n2)}
+.k.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--n8)}
+.k.h{background:var(--n12);box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.k.s{background:var(--frost);border-color:var(--f2)}
+.k.kb{outline:1px solid var(--frost);outline-offset:2px}
+.k.gh{background:transparent;border:1px dashed var(--n9)}
+.mi .k{position:static;width:auto;height:auto;margin:0;background:none;border:0;transform:none} /* menu shortcut, not a timeline key */
+.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
+.sx.s{box-shadow:inset 0 0 0 1px var(--frost),inset 3px 0 0 var(--frost)}
+.nf{position:absolute;top:3px;bottom:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--n11);padding:0 5px;border-left:2px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent);white-space:nowrap}
+.sy{position:absolute;top:3px;bottom:3px;display:flex;align-items:center;font-size:11px;color:var(--n11);padding-left:8px;border-left:2px dashed var(--d7);white-space:nowrap}
+.sy:before{content:"";position:absolute;left:-6px;top:-3px;border:5px solid transparent;border-top:6px solid var(--d7)}
+.mq{position:absolute;border:1px dashed var(--frost);background:rgba(92,200,255,.06)}
+.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
+.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
+.tl-tp .ibtn.pl{color:var(--ember)}
+.tl-tp .ibtn.rec{color:var(--bad)}
+.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}.tlw{margin:0 10px 10px;border:1px solid var(--n5);border-radius:10px;overflow:hidden;position:relative}.dl{color:var(--n9);font-size:12px;white-space:nowrap}
+.tc{font:12px var(--mono);width:78px;justify-content:flex-end}
+.tl-zb .tl-l{background:var(--n2);height:16px;border:0}
+.tl-zb i{position:absolute;top:3px;bottom:3px;background:var(--n6);border-radius:4px;border-left:3px solid var(--n8);border-right:3px solid var(--n8)}
+.ce{position:relative;height:260px;background:var(--n2)}
+.ce svg{position:absolute;inset:0;width:100%;height:100%}
+.ce .ax{position:absolute;left:6px;font:10px var(--mono);color:var(--n8)}
+/* end timeline kit */
+.vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
+.tree .li{height:24px;padding-left:calc(8px + var(--d,0)*14px)}
+.tree .li.vb .n{font-style:italic;color:var(--n10)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--n9);padding:10px 14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend .k{position:relative;top:auto;margin:0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;padding:4px 12px}
+.kv span:nth-child(odd){color:var(--n9)}.kv span:nth-child(even){color:var(--n12);font-family:var(--mono);font-size:11.5px;text-align:right}
+.iss{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px;align-items:center;height:30px;padding:0 10px;margin:0 6px;border-radius:6px}
+.iss:hover{background:var(--n4)}.iss .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .badge{text-align:center}
+.states .cell svg{display:block;margin:4px 0}
+.cell{position:absolute;top:2px;bottom:2px;border-radius:3px;background:radial-gradient(ellipse 18% 32% at 50% 55%,var(--n8) 95%,transparent),var(--n5);border:1px solid var(--n6);overflow:hidden}
+.cell.s{border-color:var(--frost);box-shadow:inset 0 0 0 1px var(--frost)}
+.tk{margin-left:auto;font:10.5px var(--mono);color:var(--n10);background:var(--n2);border-radius:3px;padding:0 4px}
+.gate{position:absolute;top:0;bottom:0;left:50%;width:800px;margin-left:-400px;box-shadow:0 0 0 2000px rgba(6,6,7,.62);outline:1px solid var(--n7);pointer-events:none}.gate i{position:absolute}.gate .lbx{left:0;right:0;height:12.8%;background:#000}.gate .sf{border:1px dashed rgba(255,255,255,.32)}
+.modal .sec{padding-bottom:10px}
+/* round 11: text toggles in an in-place group (letterbox ratio); group buttons 32 px so the label keeps 5 px padding */
+.grpb.w32 span.i{width:32px}.grpb span.i.tx{font:600 10px/1 var(--mono)}
+/* curves in tracks: effective value as fill (series colour --c), curve line grey on top */
+svg.cv{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg.cv .fl{fill:color-mix(in srgb,var(--c,var(--d2)) 18%,transparent)}
+svg.cv .ev{fill:color-mix(in srgb,var(--c,var(--d2)) 32%,transparent)}
+svg.cv .ln{fill:none;stroke:var(--n10);stroke-width:1.25;vector-effect:non-scaling-stroke}
+/* row density: dense 24 px (default), expanded 64 px per track or for all; hover and selection never resize */
+.tl-row.x{height:64px}.tl-row.x .tl-h{align-items:flex-start;padding-top:4px}
+.tl-row.x .tl-h .tr{height:16px}
+.rt{width:18px;height:16px;border-radius:4px;display:grid;place-items:center;color:var(--n8);flex:none}
+.rt.on{color:var(--frost);background:var(--frost9)}
+.sx .sxl{position:relative;background:rgba(11,11,13,.62);padding:0 4px;border-radius:3px;margin-left:-4px} /* label stays readable over the curve */
+/* round 11d: blend space (E): sample table, weights, sync lanes, later panels */
+.bsw{display:flex;align-items:center;gap:10px;min-width:0}
+.wv{width:40px;text-align:right;font:11.5px var(--mono);color:var(--n12);flex:none}
+.bsbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;min-width:0}.bsbar .dim{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.smp{display:grid;grid-template-columns:10px minmax(0,1fr) 54px 52px 56px 64px;gap:8px;align-items:center;height:30px;padding:0 12px;margin:0 6px;border-radius:6px;font-size:12px;color:var(--n11);white-space:nowrap}
+.smp>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.smp .n{color:var(--n12)}.smp .m{font-family:var(--mono);font-size:11.5px;color:var(--n10)}.smp .rr{text-align:right}
+.smp.h{height:24px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--n8)}
+.smp.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}.smp.sel .m,.smp.sel .dimmer{color:var(--n11)}
+.fp{padding:2px 0 0}.fph,.fpr{display:grid;grid-template-columns:120px minmax(0,1fr) 56px;gap:12px;align-items:center;padding:0 12px}
+.fph{height:24px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--n8)}.fph span:last-child,.fpr .rt2{text-align:right}
+.fpr{height:34px;color:var(--n11)}.fpr .nm{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}.fpr .rt2{font:11.5px var(--mono);color:var(--n10)}
+.fpr .ln{position:relative;height:24px;border-radius:4px;background:var(--n2);border:1px solid var(--n5)}
+.fpr .ln .sy{top:5px;bottom:5px;padding-left:8px}.fpr .ln .sy:before{top:-5px}
+.fpr .ln i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ember)}
+.smp.ao{grid-template-columns:36px minmax(0,1fr) 84px 68px 44px}
+.isl.later{border-style:dashed}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="st" viewBox="0 0 16 16"><path d="M4 3.5v9M12 3.5v9L6 8z"/></symbol>
+<symbol id="en" viewBox="0 0 16 16"><path d="M12 3.5v9M4 3.5v9L10 8z"/></symbol>
+<symbol id="pk" viewBox="0 0 16 16"><path d="M9 4.5L5.5 8 9 11.5M13 4.5L9.5 8 13 11.5M3 4v8"/></symbol>
+<symbol id="nk" viewBox="0 0 16 16"><path d="M7 4.5L10.5 8 7 11.5M3 4.5L6.5 8 3 11.5M13 4v8"/></symbol>
+<symbol id="loop" viewBox="0 0 16 16"><path d="M3 8.5V7a3 3 0 0 1 3-3h7l-2-2M13 7.5V9a3 3 0 0 1-3 3H3l2 2"/></symbol>
+<symbol id="rec" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="key" viewBox="0 0 16 16"><path d="M8 2.5l5.5 5.5L8 13.5 2.5 8z"/></symbol>
+<symbol id="bone" viewBox="0 0 16 16"><path d="M5.5 10.5l5-5M5 13a2 2 0 1 1-2-2 2 2 0 1 1 2.5-2.5M11 3a2 2 0 1 1 2 2 2 2 0 1 1-2.5 2.5"/></symbol>
+<symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="man" viewBox="0 0 16 16"><circle cx="8" cy="4.5" r="2.2"/><path d="M3.5 14c0-3 2-5 4.5-5s4.5 2 4.5 5"/></symbol>
+<symbol id="fit" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></symbol>
+<symbol id="mag" viewBox="0 0 16 16"><path d="M4 2.5v5a4 4 0 0 0 8 0v-5M4 5.5h2.5M9.5 5.5H12"/></symbol>
+<symbol id="srch" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="flag" viewBox="0 0 16 16"><path d="M4 14V2.5h7.5l-1.5 3 1.5 3H4"/></symbol>
+<symbol id="grid" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 8h12M8 2v12"/></symbol>
+<symbol id="ext" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11 9.5v4H2.5V5h4"/></symbol>
+<symbol id="warn" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.3v.2"/></symbol>
+<symbol id="rig" viewBox="0 0 200 290"><g stroke="rgba(255,255,255,.07)" stroke-width="20" fill="none" stroke-linecap="round"><path d="M100 150V66M82 76l-18 36-10 36M118 76l18 36 10 36M90 152l-4 54-2 52M110 152l4 54 2 52"/><circle cx="100" cy="42" r="10"/></g><g stroke="#9a9aa2" stroke-width="2" fill="none"><path d="M100 150V64M100 74l-18 2-18 36-10 36-4 16M100 74l18 2 18 36 10 36 4 16M100 150l-10 2-4 54-2 52-10 12M100 150l10 2 4 54 2 52 10 12M100 64V30"/></g><g fill="#c4c4ca"><circle cx="100" cy="150" r="3"/><circle cx="100" cy="128" r="2.5"/><circle cx="100" cy="106" r="2.5"/><circle cx="100" cy="84" r="2.5"/><circle cx="100" cy="64" r="2.5"/><circle cx="82" cy="76" r="2.5"/><circle cx="118" cy="76" r="2.5"/><circle cx="64" cy="112" r="2.5"/><circle cx="54" cy="148" r="2.5"/><circle cx="90" cy="152" r="2.5"/><circle cx="110" cy="152" r="2.5"/><circle cx="86" cy="206" r="2.5"/><circle cx="114" cy="206" r="2.5"/><circle cx="84" cy="258" r="2.5"/><circle cx="116" cy="258" r="2.5"/></g></symbol>
+<symbol id="cam" viewBox="0 0 16 16"><path d="M1.5 5h9.5v7H1.5zM11 7.5l3.5-2v6L11 9.5"/></symbol>
+<symbol id="film" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5.5 2.5v11M10.5 2.5v11M2.5 8h3M10.5 8h3"/></symbol>
+<symbol id="spk" viewBox="0 0 16 16"><path d="M2.5 6h2.5L9 3v10L5 10H2.5zM11.5 5.5a3.5 3.5 0 0 1 0 5"/></symbol>
+<symbol id="fade" viewBox="0 0 16 16"><path d="M2 13h3l6-10h3"/></symbol>
+<symbol id="onion" viewBox="0 0 16 16"><circle cx="5" cy="8" r="3.5" opacity=".45"/><circle cx="8" cy="8" r="3.5"/><circle cx="11" cy="8" r="3.5" opacity=".45"/></symbol>
+<symbol id="brush" viewBox="0 0 16 16"><path d="M13.5 2.5L7 9M5 9.5c-2 0-2.5 2-2.5 4 2 0 4-.5 4-2.5z"/></symbol>
+<symbol id="rend" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M6.5 6v4l3.5-2z"/></symbol>
+<symbol id="img" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="6" cy="6.5" r="1.3"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5"/></symbol>
+<symbol id="drw" viewBox="0 0 16 16"><rect x="2" y="2" width="8" height="6" rx="1"/><rect x="6" y="8" width="8" height="6" rx="1"/></symbol>
+<symbol id="foc" viewBox="0 0 16 16"><path d="M2 5V2h3M14 5V2h-3M2 11v3h3M14 11v3h-3"/><circle cx="8" cy="8" r="2"/></symbol>
+<symbol id="pick" viewBox="0 0 16 16"><path d="M10 2.5l3.5 3.5-2 2-3.5-3.5zM9 6L3 12v1.5h1.5l6-6"/></symbol>
+<symbol id="rx" viewBox="0 0 16 16"><path d="M2.5 2.5h11M2.5 13.5h11M8 5v6M6 7l2-2 2 2M6 9l2 2 2-2"/></symbol>
+<symbol id="lbx" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 5.5h13M1.5 10.5h13"/></symbol>
+<symbol id="tag" viewBox="0 0 16 16"><path d="M2.5 2.5h5l6 6-5 5-6-6z"/><circle cx="5.5" cy="5.5" r="1"/></symbol>
+<symbol id="kn" viewBox="0 0 120 200"><rect x="38" y="70" width="44" height="60" rx="10"/><circle cx="60" cy="48" r="22"/><rect x="74" y="78" width="40" height="16" rx="8" transform="rotate(30 74 86)"/><rect x="42" y="126" width="14" height="56" rx="6"/><rect x="64" y="126" width="14" height="56" rx="6"/></symbol>
+</svg>
+
+<h1>Animation editors · v2b (C, D, E, F)</h1>
+<p class="lead">Second page of the round 10 rework: Animator 2D (C), Sequence editor (D to D3), blend space (E) and the timeline kit (F). Skeleton and clip editors are on <a class="link" href="animation-v2.html">animation-v2.html</a>. Standard kit inputs throughout; rows never change size on hover or selection.</p>
+
+<h2>C · Animator 2D, Flipbook mode (built first)</h2>
+<div class="win"><div class="body" style="height:420px">
+ <div class="col" style="width:300px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">AN_Knight_Attack</span><span class="s">Sprite animation</span></div>
+  <div style="padding:8px"><div class="seg"><span class="on">Flipbook</span><span>Skeletal</span></div></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Frame 4<span class="cnt">of 10</span></div>
+   <div class="slotrow" style="padding:0 12px"><div class="slot"><div class="pv checker"><svg width="30" height="40" viewBox="0 0 120 200"><use href="#kn" fill="#9a9aa2"/></svg><span class="ty"><svg class="i" style="width:11px;height:11px;color:var(--d3)"><use href="#img"/></svg></span></div><div class="st"><div class="n">knight_attack_04</div><div class="sub">Sprite · atlas Knight · 96×128</div></div></div></div>
+   <div class="r" style="margin-top:8px"><label class="mod">Hold</label><span class="f num">1<span class="u">frames</span></span></div>
+   <div class="r"><label>Pivot</label><div class="vec two"><span class="f num ax"><b class="bx">X</b>0.50</span><span class="f num ax"><b class="by">Y</b>0.08</span></div></div>
+   <div class="r"><label>Event</label><div class="f">Hit_Start<span class="caret">▾</span></div></div>
+  </div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl vp checker" style="flex:1">
+  <svg class="sc" viewBox="0 0 700 360"><use href="#kn" x="250" y="60" width="150" height="250" fill="#5cc8ff" opacity=".2" transform="translate(-40 0)"/><use href="#kn" x="250" y="60" width="150" height="250" fill="#3fbf7f" opacity=".2" transform="translate(40 0)"/><use href="#kn" x="250" y="60" width="150" height="250" fill="#6b6f7a"/>
+   <path d="M325 306h-8M325 306h8M325 306v-8M325 306v8" stroke="#ececee" stroke-width="1.5"/><rect x="250" y="60" width="150" height="250" fill="none" stroke="#c4c4ca" stroke-dasharray="3 3" opacity=".5"/></svg>
+  <div class="vpo" style="left:10px;top:10px"><span class="grpb"><span class="gl">Show</span><span class="i on" title="Onion skin"><svg class="i s"><use href="#onion"/></svg></span><span class="i on" title="Pivot"><svg class="i s"><use href="#plus"/></svg></span><span class="i" title="Sprite bounds"><svg class="i s"><use href="#grid"/></svg></span></span></div>
+  <div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><i class="dot info"></i>before (frost) <i class="dot ok"></i>after (green)</span></div>
+  <div class="vpo" style="right:10px;bottom:10px"><span class="chipd">12 fps · 0.83 s · loop</span></div>
+ </div></div>
+ <div class="col" style="width:290px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Playback</span></div>
+  <div class="sec">
+   <div class="r"><label>Frame rate</label><span class="f num">12<span class="u">fps</span></span></div>
+   <div class="r stk"><label>Loop</label><div class="seg"><span>Once</span><span class="on">Loop</span><span>Ping-pong</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Onion skin</div>
+   <div class="r"><label>Step</label><div class="seg"><span class="on">Frames</span><span>Keys</span></div></div>
+   <div class="r"><label>Before / after</label><div class="vec two"><span class="f num">2</span><span class="f num">2</span></div></div>
+   <div class="r"><label>Draw</label><div class="seg"><span>Images</span><span class="on">Silhouette</span></div></div></div>
+ </div></div>
+</div>
+<div class="tl tlw" style="--mn:24">
+ <div class="tl-row"><div class="tl-h" style="color:var(--n9)">AN_Knight_Attack · 12 fps</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">4</b><b style="left:33.33%">8</b><b style="left:50%">12</b><b style="left:66.67%">16</b><b style="left:83.33%">20</b></div></div>
+ <div class="tl-row" style="height:48px"><div class="tl-h"><svg class="i s"><use href="#film"/></svg><span class="nm">Frames</span><span class="tr">10</span></div><div class="tl-l">
+  <span class="cell" style="left:0;width:8.1%"></span><span class="cell" style="left:8.33%;width:8.1%"></span><span class="cell" style="left:16.67%;width:12.3%"></span><span class="cell s" style="left:29.17%;width:4%"></span><span class="cell" style="left:33.33%;width:8.1%"></span><span class="cell" style="left:41.67%;width:16.5%"></span><span class="cell" style="left:58.33%;width:8.1%"></span><span class="cell" style="left:66.67%;width:8.1%;opacity:.5"></span></div></div>
+ <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#flag"/></svg><span class="nm">Events</span></div><div class="tl-l"><span class="nf" style="left:29.17%;--c:var(--d6)">Hit_Start</span><span class="nf" style="left:58.33%;--c:var(--d4)">Step</span></div></div>
+ <div class="tl-ov"><div class="tl-sh" style="left:75%;right:0"></div><div class="tl-sh" style="left:20.83%;width:16.67%;background:rgba(92,200,255,.05)"></div><div class="playhead" style="left:29.17%"><i>7</i></div></div>
+</div></div>
+<p class="note"><b>Flipbook</b>: each cell is a sprite whose width is its hold; drag an edge to change the hold, drag a cell to reorder, drop sprites from the browser. The frame panel uses a standard asset slot for the sprite, a vector field for the pivot and a dropdown for a frame event. Texture flipbooks and particle sub-UV previews reuse the same cell row.</p>
+
+<h2>C2 · Animator 2D, Skeletal mode (Spine model, after Flipbook)</h2>
+<div class="win"><div class="body" style="height:380px">
+ <div class="col" style="width:260px"><div class="isl tree" style="flex:1">
+  <div class="ih"><span class="t">Knight2D</span><span class="s">rig</span></div>
+  <div style="padding:8px"><div class="seg"><span>Flipbook</span><span class="on">Skeletal</span></div></div>
+  <div style="padding:0 8px 8px"><div class="seg"><span class="on">Bones</span><span>Slots</span><span>Skins</span></div></div>
+  <div class="li" style="--d:0"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg>hip</div>
+  <div class="li" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg>torso<span class="m">0.35</span></div>
+  <div class="li sel" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>arm_front<span class="m">0.80</span></div>
+  <div class="li" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>head<span class="m">—</span></div>
+  <div class="li" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>leg_front<span class="m">—</span></div>
+  <div class="dim" style="font-size:11.5px;padding:8px 14px">Value = mean weight of the selected vertices.</div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl vp checker" style="flex:1">
+  <svg class="sc" viewBox="0 0 700 300"><defs><radialGradient id="wt2"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".75"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient></defs>
+   <use href="#kn" x="270" y="30" width="140" height="240" fill="#6b6f7a"/><ellipse cx="380" cy="135" rx="44" ry="26" fill="url(#wt2)"/>
+   <path d="M352 120l52 30-3 6z" fill="rgba(92,200,255,.5)" stroke="#5cc8ff" stroke-width="1.6"/>
+   <g fill="#ececee"><circle cx="380" cy="135" r="2.5"/><circle cx="392" cy="141" r="2.5"/><circle cx="368" cy="127" r="2.5"/><circle cx="400" cy="149" r="2.5" fill="#5cc8ff"/></g>
+   <circle cx="382" cy="137" r="30" fill="none" stroke="#c4c4ca" stroke-dasharray="3 3"/></svg>
+  <div class="vpo" style="left:10px;top:10px"><span class="grpb"><span class="gl">Mode</span><span class="i" title="Pose"><svg class="i s"><use href="#bone"/></svg></span><span class="i on" title="Weights"><svg class="i s"><use href="#brush"/></svg></span><span class="i" title="Mesh"><svg class="i s"><use href="#grid"/></svg></span></span></div>
+  <div class="vpo" style="right:10px;top:10px"><span class="chipd">Skin <b style="color:var(--n12);font-weight:500">steel</b> ▾</span></div>
+ </div></div>
+ <div class="col" style="width:290px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Weights</span><span class="s">4 vertices</span></div>
+  <div class="sec"><div class="r"><label>Tool</label><div class="seg"><span class="on">Add</span><span>Sub</span><span>Smooth</span></div></div>
+   <div class="r"><label>Strength</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:80%"></div><div class="h" style="left:80%"></div></div></div><span class="f num" style="width:60px">0.80</span></div></div>
+   <div class="r"><label>Radius</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:30%"></div><div class="h" style="left:30%"></div></div></div><span class="f num" style="width:60px">30<span class="u">px</span></span></div></div>
+   <div class="r"><label>arm_front</label><span class="f num" style="color:var(--n9);font-style:italic">mixed</span></div>
+   <div class="r"><label></label><div class="inline"><span class="btn sm">Auto weights</span><span class="btn sm">Prune</span></div></div></div>
+ </div></div>
+</div>
+<div class="tl tlw" style="--mn:24">
+ <div class="tl-row"><div class="tl-h" style="color:var(--n9)">AN_Knight_Swing · 30 fps</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">4</b><b style="left:33.33%">8</b><b style="left:50%">12</b><b style="left:66.67%">16</b><b style="left:83.33%">20</b></div></div>
+ <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#drw"/></svg><span class="nm">Draw order</span><span class="tr">keyed</span></div><div class="tl-l"><i class="k c" style="left:0"></i><i class="k c s" style="left:41.67%"></i><span class="tip" style="left:43%;top:3px;font-size:10.5px">arm_front above torso</span></div></div>
+ <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#img"/></svg><span class="nm">Attachment · hand</span></div><div class="tl-l"><i class="k c" style="left:0"></i><i class="k c" style="left:58.33%"></i></div></div>
+ <div class="tl-row sel"><div class="tl-h"><svg class="i s"><use href="#bone"/></svg><span class="nm">arm_front</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k s" style="left:29.17%"></i><i class="k" style="left:41.67%"></i><i class="k" style="left:66.67%"></i></div></div>
+ <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#bone"/></svg><span class="nm">torso</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k" style="left:41.67%"></i><i class="k" style="left:66.67%"></i></div></div>
+ <div class="tl-ov"><div class="tl-sh" style="left:75%;right:0"></div><div class="playhead" style="left:29.17%"><i>7</i></div></div>
+</div></div>
+<p class="note"><b>Spine model</b>: bones; slots holding attachments (a sprite or a weighted mesh on the sprite); skins swap attachment sets (chip in the viewport, Skins segment in the tree). <b>Draw order</b> is a keyed row with constant (square) keys; the tip names the change. Weights use the standard segment, sliders and the mixed field state.</p>
+<div class="call"><b>Claude's call</b> Animator 2D stays one editor with Flipbook and Skeletal modes; Flipbook ships first, Skeletal follows the Spine model (bones, slots, weighted meshes, keyed draw order, skins). Decided; no owner question.</div>
+
+<h2>D · Sequence editor: bindings, physical camera, rack focus, takes</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Run</span><span class="tab on"><svg class="i s"><use href="#film"/></svg>SEQ_Harbor_Intro<i class="dirty"></i></span></div>
+<div class="body" style="height:520px">
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1;background:linear-gradient(#26303a,#3b3a36 58%,#1b1c1e 58%)">
+  <svg class="sc" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid slice"><use href="#rig" x="300" y="120" width="140" height="200"/><use href="#rig" x="520" y="150" width="100" height="150" opacity=".55"/>
+   <path d="M120 300L780 240" stroke="#5cc8ff" stroke-width="1" opacity=".7"/><path d="M120 300L780 240L780 250L120 312z" fill="rgba(92,200,255,.10)"/></svg>
+  <div class="gate"><i class="lbx" style="top:0"></i><i class="lbx" style="bottom:0"></i><i class="sf" style="inset:15.4% 3.5%"></i></div>
+  <div class="vpo" style="left:10px;top:12px"><span class="chipd"><svg class="i s"><use href="#cam"/></svg>CAM_Dolly_A · 35 mm · f/2.8 · S35</span><span class="chipd">sh020 · take 3</span></div>
+  <div class="vpo" style="right:10px;top:12px"><span class="grpb w32"><span class="gl">Show</span><span class="i on tx" title="Letterbox 2.39 : 1">2.39</span><span class="i on tx" title="Safe frames">SF</span><span class="i" title="Thirds"><svg class="i s"><use href="#grid"/></svg></span><span class="i on" title="Focus plane"><svg class="i s"><use href="#foc"/></svg></span></span><span class="ibtn" title="Pick focus in view"><svg class="i"><use href="#pick"/></svg></span><span class="ibtn on" title="Pilot camera"><svg class="i"><use href="#cam"/></svg></span></div>
+  <div class="vpo" style="left:10px;bottom:12px"><span class="chipd mono">00:00:05:14 · frame 164</span><span class="chipd"><i class="dot info"></i>Focus 3.20 m on Ranger</span></div>
+ </div></div>
+ <div class="col" style="width:340px"><div class="isl" style="flex:1;overflow:auto">
+  <div class="ih"><svg class="i s" style="color:var(--n10)"><use href="#cam"/></svg><span class="t">CAM_Dolly_A</span><span class="s">cine camera</span></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Binding</div>
+   <div class="r stk"><label>Mode</label><div class="seg"><span>Possessable</span><span class="on">Spawnable</span><span>Runtime</span></div></div>
+   <div class="r"><label>Spawn in</label><div class="f">Sequence lifetime<span class="caret">▾</span></div></div></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Lens and filmback</div>
+   <div class="r"><label>Filmback</label><div class="f">Super 35 · 24.89 × 18.66<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">Focal length</label><span class="f num">35<span class="u">mm</span></span></div>
+   <div class="r"><label>Aperture</label><span class="f num">2.8<span class="u">f/</span></span></div>
+   <div class="r"><label>Shutter · ISO</label><div class="vec two"><span class="f num">180<span class="u">°</span></span><span class="f num">400</span></div></div></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Focus</div>
+   <div class="r"><label>Method</label><div class="seg"><span>Off</span><span class="on">Manual</span><span>Track actor</span></div></div>
+   <div class="r"><label class="mod">Distance</label><div class="inline"><span class="f num focus" style="flex:1">3.20<span class="u">m</span></span><span class="ibtn" title="Pick in view"><svg class="i s"><use href="#pick"/></svg></span></div></div>
+   <div class="r"><label>Smoothing</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:25%"></div><div class="h" style="left:25%"></div></div></div><span class="f num" style="width:64px">0.25<span class="u">s</span></span></div></div>
+  </div>
+ </div></div>
+</div>
+<div class="tlw">
+ <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#plus"/></svg></span><span class="dl">Track</span><span class="sep"></span>
+  <span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn"><svg class="i"><use href="#pk"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#nk"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="ibtn" title="Loop"><svg class="i"><use href="#loop"/></svg></span><span class="ibtn rec" title="Auto key"><svg class="i"><use href="#rec"/></svg></span>
+  <span class="f tc num">05:14</span><span class="seg in"><span>f</span><span>s</span><span class="on">TC</span></span><span class="f" style="width:70px">1.0×<span class="caret">▾</span></span>
+  <span class="dl" style="margin-left:10px">SEQ_Harbor_Intro</span><span class="dim">›</span><span style="font-size:12px;color:var(--n12)">root</span>
+  <span class="btn sm" style="margin-left:auto">Playback settings</span><span class="btn sm pri"><svg class="i s"><use href="#rend"/></svg>Render…</span><span class="sep"></span><span class="ibtn" title="Expand all tracks (per-track toggles set single tracks)"><svg class="i"><use href="#rx"/></svg></span><span class="ibtn on"><svg class="i"><use href="#mag"/></svg></span><span class="ibtn"><svg class="i"><use href="#fit"/></svg></span></div>
+ <div class="tl" style="--mj:5;--mn:20">
+  <div class="tl-row"><div class="tl-h" style="padding-left:6px"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">00:00</b><b style="left:20%">02:12</b><b style="left:40%">05:00</b><b style="left:60%">07:12</b><b style="left:80%">10:00</b></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#cam"/></svg><span class="nm">Camera cuts</span></div><div class="tl-l"><span class="sx" style="left:0;width:24%;--c:var(--d8)">CAM_Wide</span><span class="sx" style="left:24%;width:30%;--c:var(--d8)">CAM_Dolly_A</span><span class="sx" style="left:54%;width:46%;--c:var(--d8)">CAM_Over_Shoulder</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#film"/></svg><span class="nm">Shots</span></div><div class="tl-l"><span class="sx" style="left:0;width:24%;--c:var(--d2)">sh010<span class="tk">t1</span></span><span class="sx s" style="left:24%;width:30%;--c:var(--d2)">sh020<span class="tk">t3 ▾</span></span><span class="sx" style="left:54%;width:46%;--c:var(--d2)">sh030<span class="tk">t2</span></span></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#cam"/></svg><span class="nm">CAM_Dolly_A</span><span class="tr"><span class="badge">spawn</span></span></div><div class="tl-l"></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Focus distance</span><span class="tr"><span class="f sm num" style="width:72px">3.20<span class="u">m</span></span><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="fl" d="M0 5H30C33 5 35 15 38 15H100V24H0Z"/><path class="ln" d="M0 5H30C33 5 35 15 38 15H100"/></svg><i class="k b" style="left:30%;top:5px"></i><i class="k b s" style="left:38%;top:15px"></i><span class="tip" style="left:39.5%;top:3px;font-size:10.5px">rack 8.0 → 3.2 m</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Focal length</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="fl" d="M0 9H100V24H0Z"/><path class="ln" d="M0 9H100"/></svg><i class="k b" style="left:24%;top:9px"></i></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#man"/></svg><span class="nm">Ranger</span><span class="tr"><span class="badge">possess</span></span></div><div class="tl-l"><i class="k sm" style="left:8%"></i><i class="k sm" style="left:46%"></i><i class="k sm" style="left:70%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#key"/></svg><span class="nm">Animation</span></div><div class="tl-l"><span class="sx" style="left:4%;width:32%;--c:var(--d5)">AC_Ranger_Walk</span><span class="sx" style="left:30%;width:40%;--c:var(--d5);background-image:linear-gradient(90deg,rgba(255,255,255,.12),transparent 15%)">AC_Ranger_Slash_A · 0.8×</span><svg style="position:absolute;left:30%;width:6%;top:0;height:100%" viewBox="0 0 10 24" preserveAspectRatio="none"><path d="M0 21L10 3M0 3L10 21" stroke="#ececee" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".6"/></svg></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:0"><span class="chv"></span><svg class="i s" style="color:#f7a3a6"><use href="#warn"/></svg><span class="nm" style="color:#f7a3a6">Harbor_Light_02</span><span class="tr"><span class="badge bad">missing</span></span></div><div class="tl-l"><i class="k b" style="left:50%;opacity:.5"></i><i class="k b" style="left:62%;opacity:.5"></i></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#tag"/></svg><span class="nm">Player</span><span class="tr"><span class="badge info">runtime</span></span></div><div class="tl-l"><span class="sx" style="left:60%;width:40%;--c:var(--d8)">preview: BP_Player</span></div></div>
+  <div class="tl-row x"><div class="tl-h"><svg class="i s"><use href="#spk"/></svg><span class="nm">Audio</span><span class="tr">−6 dB<span class="rt on" title="Collapse track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:2%;width:70%;--c:var(--d7);align-items:flex-start;padding-top:2px"><svg class="cv" viewBox="0 0 200 58" preserveAspectRatio="none"><path class="fl" d="M0.0 55.4C1.3 53.6 5.1 49.9 7.7 44.7C10.3 39.5 12.8 29.7 15.4 24.2C17.9 18.6 20.5 13.6 23.1 11.4C25.6 9.2 28.2 11.2 30.8 11.2C33.3 11.2 35.9 11.2 38.5 11.2C41.0 11.2 43.6 11.2 46.2 11.2C48.7 11.2 51.3 11.2 53.8 11.2C56.4 11.2 59.0 11.2 61.5 11.2C64.1 11.2 66.7 11.2 69.2 11.2C71.8 11.2 74.4 11.2 76.9 11.2C79.5 11.2 82.1 11.2 84.6 11.2C87.2 11.2 89.7 11.2 92.3 11.2C94.9 11.2 97.4 11.2 100.0 11.2C102.6 11.2 105.1 9.3 107.7 11.2C110.3 13.1 112.8 19.0 115.4 22.5C117.9 25.9 120.5 30.4 123.1 32.0C125.6 33.6 128.2 32.0 130.8 32.0C133.3 32.0 135.9 32.0 138.5 32.0C141.0 32.0 143.6 33.3 146.2 32.0C148.7 30.7 151.3 27.6 153.8 24.1C156.4 20.7 159.0 13.4 161.5 11.3C164.1 9.1 166.7 11.2 169.2 11.2C171.8 11.2 174.4 11.2 176.9 11.2C179.5 11.2 182.1 8.1 184.6 11.2C187.2 14.3 189.7 22.7 192.3 30.0C194.9 37.4 198.7 51.2 200.0 55.4V58H0Z"/><path class="ev" d="M0.0 56.3C0.8 55.5 3.3 53.2 5.0 51.6C6.7 50.1 8.3 48.8 10.0 46.9C11.7 45.0 13.3 43.3 15.0 40.1C16.7 36.9 18.3 29.4 20.0 27.9C21.7 26.4 23.3 29.9 25.0 31.0C26.7 32.1 28.3 34.4 30.0 34.6C31.7 34.8 33.3 33.0 35.0 32.3C36.7 31.6 38.3 30.1 40.0 30.3C41.7 30.6 43.3 33.8 45.0 33.9C46.7 34.0 48.3 33.2 50.0 30.9C51.7 28.6 53.3 20.7 55.0 20.2C56.7 19.8 58.3 26.0 60.0 28.2C61.7 30.4 63.3 34.6 65.0 33.7C66.7 32.7 68.3 23.8 70.0 22.6C71.7 21.4 73.3 24.4 75.0 26.4C76.7 28.4 78.3 33.5 80.0 34.5C81.7 35.5 83.3 32.7 85.0 32.2C86.7 31.7 88.3 31.1 90.0 31.4C91.7 31.6 93.3 33.4 95.0 33.7C96.7 34.1 98.3 34.9 100.0 33.5C101.7 32.1 103.3 26.2 105.0 25.3C106.7 24.4 108.3 25.5 110.0 27.9C111.7 30.3 113.3 38.1 115.0 39.7C116.7 41.4 118.3 38.1 120.0 37.7C121.7 37.4 123.3 36.4 125.0 37.5C126.7 38.7 128.3 43.4 130.0 44.4C131.7 45.4 133.3 43.7 135.0 43.3C136.7 42.9 138.3 41.7 140.0 41.9C141.7 42.0 143.3 43.8 145.0 44.2C146.7 44.6 148.3 45.6 150.0 44.3C151.7 43.0 153.3 38.9 155.0 36.4C156.7 33.9 158.3 29.6 160.0 29.3C161.7 29.0 163.3 34.9 165.0 34.5C166.7 34.0 168.3 29.3 170.0 26.7C171.7 24.1 173.3 18.0 175.0 18.8C176.7 19.6 178.3 29.1 180.0 31.3C181.7 33.5 183.3 32.0 185.0 32.0C186.7 31.9 188.3 28.0 190.0 30.8C191.7 33.7 193.3 44.7 195.0 49.0C196.7 53.3 199.2 55.4 200.0 56.7V58H0Z"/><path class="ln" d="M0.0 55.4C1.3 53.6 5.1 49.9 7.7 44.7C10.3 39.5 12.8 29.7 15.4 24.2C17.9 18.6 20.5 13.6 23.1 11.4C25.6 9.2 28.2 11.2 30.8 11.2C33.3 11.2 35.9 11.2 38.5 11.2C41.0 11.2 43.6 11.2 46.2 11.2C48.7 11.2 51.3 11.2 53.8 11.2C56.4 11.2 59.0 11.2 61.5 11.2C64.1 11.2 66.7 11.2 69.2 11.2C71.8 11.2 74.4 11.2 76.9 11.2C79.5 11.2 82.1 11.2 84.6 11.2C87.2 11.2 89.7 11.2 92.3 11.2C94.9 11.2 97.4 11.2 100.0 11.2C102.6 11.2 105.1 9.3 107.7 11.2C110.3 13.1 112.8 19.0 115.4 22.5C117.9 25.9 120.5 30.4 123.1 32.0C125.6 33.6 128.2 32.0 130.8 32.0C133.3 32.0 135.9 32.0 138.5 32.0C141.0 32.0 143.6 33.3 146.2 32.0C148.7 30.7 151.3 27.6 153.8 24.1C156.4 20.7 159.0 13.4 161.5 11.3C164.1 9.1 166.7 11.2 169.2 11.2C171.8 11.2 174.4 11.2 176.9 11.2C179.5 11.2 182.1 8.1 184.6 11.2C187.2 14.3 189.7 22.7 192.3 30.0C194.9 37.4 198.7 51.2 200.0 55.4"/></svg><span class="sxl" style="margin-left:13%">MX_Harbor_Theme</span></span><i class="k b" style="left:2%;top:57px"></i><i class="k b" style="left:10.4%;top:15px"></i><i class="k b" style="left:39.8%;top:15px"></i><i class="k b" style="left:44.7%;top:35px"></i><i class="k b" style="left:53.8%;top:35px"></i><i class="k b" style="left:58.7%;top:15px"></i><i class="k b" style="left:67.1%;top:15px"></i><i class="k b" style="left:72%;top:57px"></i></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#flag"/></svg><span class="nm">Events</span></div><div class="tl-l"><span class="nf" style="left:24%;--c:var(--d3)">OpenGate</span><span class="nf" style="left:60%;--c:var(--d3)">SpawnCrowd</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#fade"/></svg><span class="nm">Fade</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l" style="--c:var(--d8)"><svg class="cv" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="fl" d="M0 3C3 3 3 21 6 21H92C96 21 96 3 100 3V24H0Z"/><path class="ln" d="M0 3C3 3 3 21 6 21H92C96 21 96 3 100 3"/></svg></div></div>
+  <div class="tl-row tl-zb"><div class="tl-h dl">View 00:00 … 12:12</div><div class="tl-l"><i style="left:0;width:100%"></i></div></div>
+  <div class="tl-ov"><div class="tl-sh" style="left:96%;right:0"></div><div class="tl-rm o" style="left:96%"><i>OUT</i></div><div class="playhead" style="left:38%"><i>05:14</i></div></div>
+ </div>
+ <div class="pop menu-c" style="left:880px;top:106px;width:300px">
+  <div class="mi act"><span></span>Rebind to selection<span class="k">Harbor_Light_03</span></div>
+  <div class="mi"><span></span>Rebind to…<span class="k">picker</span></div>
+  <div class="mi"><span></span>Convert to spawnable<span class="k"></span></div>
+  <div class="msep"></div>
+  <div class="mi dng"><span></span>Delete binding<span class="k">Del</span></div>
+ </div>
+</div>
+</div>
+<p class="note"><b>Bindings</b>: every binding header says its mode in a badge: <i>possess</i> (a scene actor), <i>spawn</i> (the sequence owns the actor), <i>runtime</i> (gameplay supplies it by tag; the editor shows a preview actor). A binding whose actor is gone turns danger with a <i>missing</i> badge; its keys dim and its menu offers Rebind to selection, Rebind to a picked actor, or Convert to spawnable. <b>Physical camera</b>: filmback preset, focal length, aperture, shutter and ISO; focus by distance or tracked actor, smoothing, a pick-in-view button and the focus plane overlay. <b>Rack focus</b> is two keys on the Focus distance row (8.0 to 3.2 m). <b>Takes</b>: shot sections end in a take tag; the open take has a dropdown (New take duplicates the sub-sequence). <b>Section blend</b>: overlapping Animation sections cross-fade (the X marks the overlap), and a section shows its time scale (0.8×). <b>Curves and density</b>: curve rows (focus, focal length, audio volume, fade) draw a grey curve over a fill of the effective value; tracks are dense (24 px) by default, the header toggle expands one track (Audio here: waveform envelope under the volume curve) and the transport toggle expands or collapses all.</p>
+
+<h2>D2 · Sequence editor, section and playback settings</h2>
+<div class="win"><div class="body" style="height:390px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">AC_Ranger_Slash_A</span><span class="s">animation section</span></div>
+  <div class="sec">
+   <div class="r"><label class="mod">Time scale</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:40%"></div><div class="h" style="left:40%"></div></div></div><span class="f num" style="width:70px">0.80<span class="u">×</span></span></div></div>
+   <div class="r"><label>Start offset</label><span class="f num">6<span class="u">f</span></span></div>
+   <div class="r"><label>Ease in · out</label><div class="vec two"><span class="f num">12<span class="u">f</span></span><span class="f num">0<span class="u">f</span></span></div></div>
+   <div class="r"><label>Ease curve</label><div class="f">Cubic in-out<span class="caret">▾</span></div></div>
+   <div class="r"><label>Blend</label><div class="seg"><span class="on">Absolute</span><span>Additive</span><span>Override</span></div></div>
+   <div class="r"><label>Weight</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:100%"></div><div class="h" style="left:100%"></div></div></div><span class="f num" style="width:70px">1.00</span></div></div>
+   <div class="r"><label>After end</label><div class="seg"><span>Hold</span><span class="on">Restore</span><span>Loop</span></div></div>
+  </div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Playback settings</span><span class="s">SEQ_Harbor_Intro</span><div class="ib"><span class="src">Sequence</span></div></div>
+  <div class="sec">
+   <div class="r"><label>Start</label><div class="seg"><span class="on">On trigger</span><span>Auto-play</span></div></div>
+   <div class="r"><label>Loop count</label><span class="f num">0<span class="u">none</span></span></div>
+   <div class="r"><label>At the end</label><div class="seg"><span>Pause</span><span class="on">Restore state</span><span>Keep state</span></div></div>
+   <div class="r"><label class="mod">Skippable</label><span class="cbl"><span class="cb on"></span>Skip jumps to the end state</span></div>
+   <div class="r"><label>Player</label><span class="cbl"><span class="cb on"></span>Disable input</span></div>
+   <div class="r"><label></label><span class="cbl"><span class="cb on"></span>Hide HUD</span></div>
+   <div class="r"><label>Letterbox</label><div class="inline"><span class="cb"></span><span class="f num dis" style="flex:1">2.39<span class="u">: 1</span></span></div></div>
+   <div class="r"><label>On complete</label><div class="f">Event · Intro_Done<span class="caret">▾</span></div></div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Section</b>: time scale and start offset, ease in and out (also dragged on the section edges), ease curve, blend mode and weight, and what happens after the end. <b>Playback settings</b> belong to the Sequence asset (opened from the transport): start, loops, end behaviour, skippable with evaluate-to-end, player input and HUD, in-game letterbox and a completion event.</p>
+
+<h2>D3 · Render dialog</h2>
+<div class="win" style="height:560px;min-width:0;max-width:1100px"><div class="dimmed"></div>
+ <div class="modal" style="left:50%;top:24px;width:620px;margin-left:-310px">
+  <div class="mh"><div class="t">Render sequence</div><div class="s">SEQ_Harbor_Intro · 3 shots · 00:00 … 12:12</div></div>
+  <div class="sec" style="border-top:0">
+   <div class="r"><label>Preset</label><div class="f">Review · PNG 1080p<span class="caret">▾</span></div></div>
+   <div class="r"><label>Range</label><div class="seg"><span class="on">Playback</span><span>Per shot</span><span>Selection</span></div></div>
+   <div class="r"><label>Resolution</label><div class="vec two"><span class="f num">1920<span class="u">w</span></span><span class="f num">804<span class="u">h</span></span></div></div>
+   <div class="r"><label>Format</label><div class="seg"><span class="on">PNG</span><span>EXR</span><span>EXR multilayer</span></div></div>
+   <div class="r"><label>Output</label><div class="f mono"><span class="dim">Saved/Render/</span>{shot}_{take}_####</div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Quality</div>
+   <div class="r"><label>Temporal samples</label><span class="f num">8</span></div>
+   <div class="r"><label>Spatial samples</label><span class="f num">1</span></div>
+   <div class="r"><label>Warm-up</label><span class="f num">32<span class="u">frames</span></span></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Passes<span class="cnt">2 of 4</span></div>
+   <div class="r"><label></label><div class="inline" style="gap:18px"><span class="cbl"><span class="cb on"></span>Beauty</span><span class="cbl"><span class="cb on"></span>Depth</span><span class="cbl"><span class="cb"></span>Motion vectors</span><span class="cbl"><span class="cb"></span>Object id</span></div></div>
+  </div>
+  <div class="mf"><span class="l">2 160 frames · est. 6 min</span><span class="btn">Cancel</span><span class="btn pri"><svg class="i s"><use href="#rend"/></svg>Render</span></div>
+ </div>
+</div>
+<p class="note"><b>Render dialog</b> replaces v1's Render section in the properties: preset, range (playback, one job per shot, selection), resolution, PNG or EXR image sequences, output tokens, temporal and spatial samples with warm-up, and a passes checklist. Render is the one primary action.</p>
+<div class="notice grey" style="max-width:1100px;margin-top:10px">Deferred, not in v2: camera rig rail and crane, camera shake section, conditional tracks, subtitle text on audio, burn-ins, video output, render queue and command line, editorial export (EDL, OTIO), Take Recorder.</div>
+<div class="call"><b>Claude's call</b> Binding mode is a badge on the header plus a segment in the properties, not three track types, so a binding converts in place and keeps its tracks.</div>
+
+<h2>E · Blend space preview</h2>
+<div class="win" style="min-width:0;max-width:1280px">
+<div class="body">
+ <div class="col" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+  <div class="isl"><div class="ih"><span class="t">BS_Ranger_Locomotion</span><span class="s">2D · Speed × Direction</span><div class="ib"><span class="link" style="font-size:12px;display:flex;gap:4px;align-items:center">Used in state graph <svg class="i s"><use href="#ext"/></svg></span></div></div>
+   <div class="sec" style="padding-bottom:6px"><div class="r"><label>Variant</label><span class="seg fill"><span class="on">2D blend space</span><span>1D blend space</span><span>Aim offset</span></span></div></div>
+   <svg viewBox="0 0 640 310" style="width:100%;display:block"><g stroke="#232328"><path d="M50 20v250M190 20v250M330 20v250M470 20v250M610 20v250M50 20h560M50 82.5h560M50 145h560M50 207.5h560M50 270h560"/></g>
+    <g stroke="#34343a"><path d="M330 270L50 207.5M330 270L610 207.5M330 270L330 145M50 207.5L330 145M610 207.5L330 145M50 207.5L274 82.5M610 207.5L386 82.5M330 145L274 82.5M330 145L386 82.5M274 82.5L386 82.5M274 82.5L330 20M386 82.5L330 20"/></g>
+    <g font-family="Consolas,monospace" font-size="10" fill="#75757e"><text x="50" y="286" text-anchor="middle">-180</text><text x="190" y="286" text-anchor="middle">-90</text><text x="330" y="286" text-anchor="middle">0</text><text x="470" y="286" text-anchor="middle">90</text><text x="610" y="286" text-anchor="middle">180</text><text x="38" y="274" text-anchor="end">0</text><text x="38" y="211.5" text-anchor="end">150</text><text x="38" y="149" text-anchor="end">300</text><text x="38" y="86.5" text-anchor="end">450</text><text x="38" y="24" text-anchor="end">600</text><text x="50" y="304">Direction (°)</text><text x="4" y="10">Speed (cm/s)</text></g>
+    <path d="M330 145L274 82.5L330 20L386 82.5Z" fill="none" style="stroke:var(--d7)" stroke-dasharray="5 4"/><text x="362" y="42" font-size="10.5" style="fill:var(--d7)">Sync group Gait</text>
+    <path d="M330 145L274 82.5L386 82.5Z" fill="rgba(92,200,255,.08)" stroke="#5cc8ff" stroke-dasharray="3 3"/>
+    <circle cx="330" cy="170" r="5" fill="none" stroke="#9a9aa2" stroke-dasharray="2 2"/><path d="M330 150v15" stroke="#9a9aa2" stroke-dasharray="2 2"/>
+    <g fill="#c4c4ca"><circle cx="330" cy="270" r="5"/><circle cx="274" cy="82.5" r="5"/><circle cx="386" cy="82.5" r="5"/><circle cx="330" cy="20" r="5"/><path d="M330 138l7 7-7 7-7-7zM50 200.5l7 7-7 7-7-7zM610 200.5l7 7-7 7-7-7z"/></g>
+    <circle cx="333" cy="122" r="6" fill="none" stroke="#5cc8ff" stroke-width="2"/><path d="M333 112v20M323 122h20" stroke="#5cc8ff"/>
+    <g font-size="10.5" fill="#9a9aa2"><text x="338" y="266">Idle</text><text x="340" y="156">Walk_F</text><text x="266" y="78" text-anchor="end">Run_FL</text><text x="394" y="78">Run_FR</text><text x="338" y="16">Sprint</text><text x="58" y="202">Turn_L</text><text x="602" y="202" text-anchor="end">Turn_R</text><text x="340" y="174">analysed 240</text></g></svg>
+   <div class="bsbar"><span class="btn sm"><svg class="i s"><use href="#srch"/></svg>Analyse clips</span><span class="dim">Places auto samples from each clip's root-motion speed and direction. Manual samples are kept.</span></div>
+   <div class="legend" style="padding:6px 14px 10px"><span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="#c4c4ca"/></svg>auto</span><span><svg width="12" height="12"><path d="M6 0l6 6-6 6-6-6z" fill="#c4c4ca"/></svg>manual</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="#9a9aa2" stroke-dasharray="2 2"/></svg>analysed position of a manual sample</span><span><svg width="22" height="8"><path d="M0 4h22" style="stroke:var(--d7)" stroke-dasharray="5 4"/></svg>sync group</span></div>
+  </div>
+  <div class="isl"><div class="ih"><span class="t">Sync groups</span><span class="s">Gait · markers from the clip's sync-marker row (B)</span></div>
+   <div class="sec" style="padding-bottom:6px"><div class="r"><label>Group</label><span class="f">Gait<span class="caret">▾</span></span></div><div class="r"><label>Leader</label><span class="seg fill"><span class="on">Highest weight</span><span>Fixed sample</span></span></div><div class="r"><label>Marker set</label><div class="bsw"><span class="chip on">foot_L</span><span class="chip on">foot_R</span><span class="dim" style="font-size:11.5px">same set on every clip of the group</span></div></div></div>
+   <div class="fp">
+    <div class="fph"><span>Clip</span><span>Marker positions in clip time</span><span>Rate</span></div>
+    <div class="fpr"><span class="nm">Walk_F <span class="badge info">leader</span></span><div class="ln"><span class="sy" style="left:0%">L</span><span class="sy" style="left:50%">R</span><i style="left:32%"></i></div><span class="rt2">1.00×</span></div>
+    <div class="fpr"><span class="nm">Run_FL</span><div class="ln"><span class="sy" style="left:8%">L</span><span class="sy" style="left:57%">R</span><i style="left:39.4%"></i></div><span class="rt2">0.64×</span></div>
+    <div class="fpr"><span class="nm">Run_FR</span><div class="ln"><span class="sy" style="left:12%">L</span><span class="sy" style="left:62%">R</span><i style="left:44%"></i></div><span class="rt2">0.64×</span></div>
+    <div class="fpr"><span class="nm">Sprint</span><div class="ln"><span class="sy" style="left:5%">L</span><span class="sy" style="left:53%">R</span><i style="left:35.7%"></i></div><span class="rt2">0.50×</span></div>
+   </div>
+   <div class="dim" style="font-size:11.5px;padding:8px 12px 12px">Foot phase: the leader (Walk_F, 1.10 s) is at 0.32 of its cycle, 64 % of the way from foot_L to foot_R. Every follower is moved to the same 64 % of its own L to R interval (ember tick) and plays at the rate shown, so the feet land together at any blend.</div>
+  </div>
+ </div>
+ <div class="col" style="width:440px;display:flex;flex-direction:column;gap:8px">
+  <div class="isl"><div class="ih"><span class="t">Preview</span><div class="ib"><span class="badge ok">Gait matched</span></div></div>
+   <div class="sec"><div class="r"><label>Speed</label><span class="f num">355<span class="u">cm/s</span></span></div><div class="r"><label>Direction</label><span class="f num">2.0<span class="u">°</span></span></div></div>
+   <div class="sec"><div class="r"><label>Walk_F</label><div class="bsw"><div class="wbar" style="flex:1"><i style="width:63%"></i></div><span class="wv">0.63</span></div></div><div class="r"><label>Run_FR</label><div class="bsw"><div class="wbar" style="flex:1"><i style="width:21%"></i></div><span class="wv">0.21</span></div></div><div class="r"><label>Run_FL</label><div class="bsw"><div class="wbar" style="flex:1"><i style="width:16%"></i></div><span class="wv">0.16</span></div></div></div>
+   <div class="dim" style="font-size:11.5px;padding:8px 12px 12px">Drag the cross or type values; Alt drag on a sample moves it and turns it manual.</div>
+  </div>
+  <div class="isl"><div class="ih"><span class="t">Samples</span><span class="badge">7</span></div>
+   <div class="smp h"><span></span><span>Clip</span><span class="rr">Speed</span><span class="rr">Dir</span><span>Sync</span><span>Place</span></div>
+   <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Idle</span><span class="m rr">0</span><span class="m rr">0°</span><span class="dimmer">none</span><span><span class="badge">auto</span></span></div>
+   <div class="smp sel"><svg width="10" height="10"><path d="M5 0l5 5-5 5-5-5z" fill="#c4c4ca"/></svg><span class="n">Walk_F</span><span class="m rr">300</span><span class="m rr">0°</span><span>Gait</span><span><span class="badge info">manual</span></span></div>
+   <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Run_FL</span><span class="m rr">450</span><span class="m rr">-36°</span><span>Gait</span><span><span class="badge">auto</span></span></div>
+   <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Run_FR</span><span class="m rr">450</span><span class="m rr">36°</span><span>Gait</span><span><span class="badge">auto</span></span></div>
+   <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Sprint</span><span class="m rr">600</span><span class="m rr">0°</span><span>Gait</span><span><span class="badge">auto</span></span></div>
+   <div class="smp"><svg width="10" height="10"><path d="M5 0l5 5-5 5-5-5z" fill="#c4c4ca"/></svg><span class="n">Turn_L</span><span class="m rr">150</span><span class="m rr">-180°</span><span class="dimmer">none</span><span><span class="badge info">manual</span></span></div>
+   <div class="smp"><svg width="10" height="10"><path d="M5 0l5 5-5 5-5-5z" fill="#c4c4ca"/></svg><span class="n">Turn_R</span><span class="m rr">150</span><span class="m rr">180°</span><span class="dimmer">none</span><span><span class="badge info">manual</span></span></div>
+   <div style="height:8px"></div>
+  </div>
+  <div class="isl" style="flex:1"><div class="ih"><span class="t">Walk_F</span><span class="s">selected sample</span></div>
+   <div class="sec"><div class="slotrow" style="padding:6px 12px"><div class="slot sm"><div class="pv"><svg class="i"><use href="#man"/></svg></div><div class="st"><div class="n">AN_Ranger_Walk_F</div><div class="sub">Clip · 1.10 s · root 240 cm/s, 0°</div></div></div></div>
+    <div class="r"><label>Placement</label><span class="seg fill"><span>Auto</span><span class="on">Manual</span></span></div>
+    <div class="r"><label>Position</label><div class="vec two"><span class="f num ax"><b class="bx">S</b>300<span class="u">cm/s</span></span><span class="f num ax"><b class="by">D</b>0<span class="u">°</span></span></div></div>
+    <div class="r"><label>Sync group</label><span class="f">Gait<span class="caret">▾</span></span></div>
+    <div class="dim" style="font-size:11.5px;padding:6px 12px 0">Analyse measured 240 cm/s; this sample was placed by hand and is kept. Switch to Auto to take the measured position.</div></div>
+  </div>
+ </div>
+</div>
+<div class="body" style="padding-top:0">
+ <div class="isl later" style="flex:1"><div class="ih"><span class="t">Input smoothing</span><span class="badge info">Later</span></div>
+  <div class="sec"><div class="r"><label>Speed</label><div class="bsw"><div class="slider"><div class="tr"><div class="fill" style="left:0;width:40%"></div><div class="h" style="left:40%"></div></div></div><span class="f num" style="width:84px">0.20<span class="u">s</span></span></div></div><div class="r"><label>Direction</label><div class="bsw"><div class="slider"><div class="tr"><div class="fill" style="left:0;width:20%"></div><div class="h" style="left:20%"></div></div></div><span class="f num" style="width:84px">0.10<span class="u">s</span></span></div></div></div>
+  <div class="dim" style="font-size:11.5px;padding:0 12px 12px">Damping time per axis: the point follows the incoming value within this time. 0 s is off.</div>
+ </div>
+ <div class="isl later" style="flex:1"><div class="ih"><span class="t">Problem checks</span><span class="badge info">Later</span><div class="ib"><span class="btn sm">Run checks</span></div></div>
+  <div style="padding:6px 0 10px">
+   <div class="iss"><span class="badge warn">Thin</span><span class="t">Turn_L, Run_FL, Walk_F: smallest angle 13°</span><span class="link">Show</span></div>
+   <div class="iss"><span class="badge bad">Gap</span><span class="t">Top left and top right corners are in no triangle</span><span class="link">Show</span></div>
+   <div class="iss"><span class="badge warn">Slide</span><span class="t">Walk_F placed at 300 cm/s, root motion 240 cm/s</span><span class="link">Show</span></div>
+   <div class="iss"><span class="badge ok">OK</span><span class="t">No duplicate or collinear samples</span><span></span></div>
+  </div>
+ </div>
+</div>
+</div>
+<div class="note" style="margin:10px 0 6px"><b>E2 and E3</b> are the other two variants. The variant segment switches the editor; each variant keeps its own samples, preview and Analyse.</div>
+<div class="win" style="min-width:0;max-width:1280px"><div class="body">
+ <div class="isl" style="flex:1"><div class="ih"><span class="t">BS_Ranger_Speed</span><span class="s">E2 · 1D · Speed</span></div>
+  <div class="sec" style="padding-bottom:6px"><div class="r"><label>Variant</label><span class="seg fill"><span>2D blend space</span><span class="on">1D blend space</span><span>Aim offset</span></span></div></div>
+  <svg viewBox="0 0 640 130" style="width:100%;display:block"><path d="M50 70H590" stroke="#34343a" stroke-width="2"/><g stroke="#232328"><path d="M50 40v60M185 40v60M320 40v60M455 40v60M590 40v60"/></g>
+   <path d="M320 70h135" stroke="#5cc8ff" stroke-width="3"/>
+   <g fill="#c4c4ca"><circle cx="50" cy="70" r="5"/><circle cx="320" cy="70" r="5"/><circle cx="455" cy="70" r="5"/><circle cx="590" cy="70" r="5"/></g>
+   <path d="M370 54v32M362 70h16" stroke="#5cc8ff" stroke-width="2"/><circle cx="370" cy="70" r="6" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+   <g font-family="Consolas,monospace" font-size="12" fill="#75757e"><text x="50" y="116" text-anchor="middle">0</text><text x="185" y="116" text-anchor="middle">150</text><text x="320" y="116" text-anchor="middle">300</text><text x="455" y="116" text-anchor="middle">450</text><text x="590" y="116" text-anchor="middle">600</text></g>
+   <g font-size="12" fill="#9a9aa2"><text x="50" y="34" text-anchor="start">Idle</text><text x="320" y="34" text-anchor="middle">Walk_F</text><text x="455" y="34" text-anchor="middle">Run</text><text x="590" y="34" text-anchor="end">Sprint</text></g></svg>
+  <div class="bsbar"><span class="btn sm"><svg class="i s"><use href="#srch"/></svg>Analyse clips</span><span class="dim">Auto samples sit at the clip's root-motion speed.</span></div>
+  <div class="smp h"><span></span><span>Clip</span><span class="rr">Speed</span><span class="rr"></span><span>Sync</span><span>Place</span></div>
+  <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Idle</span><span class="m rr">0</span><span></span><span class="dimmer">none</span><span><span class="badge">auto</span></span></div>
+  <div class="smp"><svg width="10" height="10"><path d="M5 0l5 5-5 5-5-5z" fill="#c4c4ca"/></svg><span class="n">Walk_F</span><span class="m rr">300</span><span></span><span>Gait</span><span><span class="badge info">manual</span></span></div>
+  <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Run</span><span class="m rr">450</span><span></span><span>Gait</span><span><span class="badge">auto</span></span></div>
+  <div class="smp"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#c4c4ca"/></svg><span class="n">Sprint</span><span class="m rr">600</span><span></span><span>Gait</span><span><span class="badge">auto</span></span></div>
+  <div class="dim" style="font-size:11.5px;padding:8px 12px 12px">Preview at 355 cm/s: Walk_F 0.63, Run 0.37. Gait is matched as in E.</div>
+ </div>
+ <div class="isl" style="flex:1"><div class="ih"><span class="t">AO_Ranger_Aim</span><span class="s">E3 · Aim offset · Pitch × Yaw</span></div>
+  <div class="sec" style="padding-bottom:6px"><div class="r"><label>Variant</label><span class="seg fill"><span>2D blend space</span><span>1D blend space</span><span class="on">Aim offset</span></span></div></div>
+  <svg viewBox="0 0 640 210" style="width:100%;display:block"><g stroke="#232328"><path d="M110 20v150M320 20v150M530 20v150M110 20h420M110 95h420M110 170h420"/></g><path d="M110 20L320 20L320 95L110 95Z" fill="rgba(92,200,255,.08)" stroke="#5cc8ff" stroke-dasharray="3 3" transform="translate(0 0)"/>
+   <g fill="#c4c4ca"><circle cx="110" cy="20" r="5"/><circle cx="320" cy="20" r="5"/><circle cx="530" cy="20" r="5"/><circle cx="110" cy="95" r="5"/><circle cx="530" cy="95" r="5"/><circle cx="110" cy="170" r="5"/><circle cx="320" cy="170" r="5"/><circle cx="530" cy="170" r="5"/><path d="M320 88l7 7-7 7-7-7z"/></g>
+   <circle cx="320" cy="95" r="11" fill="none" style="stroke:var(--frost)" stroke-width="2"/><circle cx="250" cy="75" r="6" fill="none" stroke="#5cc8ff" stroke-width="2"/><path d="M250 65v20M240 75h20" stroke="#5cc8ff"/>
+   <g font-family="Consolas,monospace" font-size="12" fill="#75757e"><text x="110" y="190" text-anchor="middle">-90</text><text x="320" y="190" text-anchor="middle">0</text><text x="530" y="190" text-anchor="middle">90</text><text x="102" y="24" text-anchor="end">60</text><text x="102" y="99" text-anchor="end">0</text><text x="102" y="174" text-anchor="end">-60</text><text x="110" y="205">Yaw (°)</text><text x="4" y="10">Pitch (°)</text></g>
+   <g font-size="12" fill="#9a9aa2"><text x="118" y="38">Aim_LU</text><text x="328" y="38">Aim_CU</text><text x="522" y="38" text-anchor="end">Aim_RU</text><text x="118" y="113">Aim_LC</text><text x="328" y="113">Aim_CC</text><text x="522" y="113" text-anchor="end">Aim_RC</text><text x="118" y="164">Aim_LD</text><text x="328" y="164">Aim_CD</text><text x="522" y="164" text-anchor="end">Aim_RD</text></g></svg>
+  <div class="sec" style="padding-top:0"><div class="r"><label>Additive</label><span class="seg fill"><span class="on">Mesh space</span><span>Local space</span></span></div><div class="r"><label>Aim bone</label><span class="f">weapon_r<span class="caret">▾</span></span></div></div>
+  <div class="bsbar"><span class="btn sm"><svg class="i s"><use href="#srch"/></svg>Analyse clips</span><span class="dim">Auto samples sit at the aim bone's pitch and yaw.</span></div>
+  <div class="sec" style="padding:0 0 6px"><div class="slotrow" style="padding:6px 12px"><div class="slot sm"><div class="pv"><svg class="i"><use href="#man"/></svg></div><div class="st"><div class="n">AN_Ranger_Idle_Rifle</div><div class="sub">Base pose · frame 0 · shared by every pose</div></div></div></div></div>
+   <div class="smp ao h"><span></span><span>Pose</span><span>Pitch / yaw</span><span>Place</span><span class="rr">Frame</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L20.9 5.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_LU</span><span class="m">60° / -90°</span><span><span class="badge">auto</span></span><span class="m rr">f 4</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L23.7 2.9" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_CU</span><span class="m">60° / 0°</span><span><span class="badge">auto</span></span><span class="m rr">f 12</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L20.9 5.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_RU</span><span class="m">60° / 90°</span><span><span class="badge">auto</span></span><span class="m rr">f 20</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L22.5 10.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_LC</span><span class="m">0° / -90°</span><span><span class="badge">auto</span></span><span class="m rr">f 28</span></div>
+   <div class="smp ao sel"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L26.0 10.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_CC</span><span class="m">0° / 0°</span><span><span class="badge info">manual</span></span><span class="m rr">f 0</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L22.5 10.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_RC</span><span class="m">0° / 90°</span><span><span class="badge">auto</span></span><span class="m rr">f 36</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L20.9 15.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_LD</span><span class="m">-60° / -90°</span><span><span class="badge">auto</span></span><span class="m rr">f 44</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L23.7 17.1" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_CD</span><span class="m">-60° / 0°</span><span><span class="badge">auto</span></span><span class="m rr">f 52</span></div>
+   <div class="smp ao"><svg width="36" height="22" viewBox="0 0 36 22"><g fill="none" stroke-linecap="round"><path d="M14 8v11M14 10h12" style="stroke:var(--n6)" stroke-dasharray="2 2"/><path d="M14 8v11" style="stroke:var(--n9)"/><circle cx="14" cy="4.5" r="2.2" style="stroke:var(--n9)"/><path d="M14 10L20.9 15.0" style="stroke:var(--frost)" stroke-width="1.6"/></g></svg><span class="n">Aim_RD</span><span class="m">-60° / 90°</span><span><span class="badge">auto</span></span><span class="m rr">f 60</span></div>
+   <div style="height:8px"></div>
+  <div class="dim" style="font-size:11.5px;padding:8px 12px 12px">Poses are additive on the base pose, so there is no sync group. Preview at pitch 20°, yaw -30°: Aim_CC 0.44, Aim_LC 0.22, Aim_CU 0.22, Aim_LU 0.11. Aim_CC is the manual diamond.</div>
+ </div>
+</div></div>
+<p class="note"><b>What a blend space is</b>: a set of clips placed on a grid of one or two gameplay values (here speed and direction). At runtime the character's current values are a point on that grid; the engine finds the triangle of clips around it and blends them with the three weights shown, so a speed between walk and run plays a matching mix. The state graph (T8) feeds the values; this screen places the clips and previews any point. <b>Variants</b>: a 2D blend space (above), a 1D blend space (one value, two neighbours blend) and an aim offset (additive poses on pitch and yaw). <b>Placement</b>: Analyse measures each clip's root motion and puts auto samples at that speed and direction; a hand-placed sample turns manual and Analyse never moves it. <b>Sync</b>: clips of a sync group carry the same marker set (from screen B); the preview moves every clip to the same point between two markers, so feet land together.</p>
+<div class="notice grey" style="max-width:1100px;margin-top:10px">Later, not in the first version: per-axis input smoothing and the problem checks (thin or degenerate triangles, uncovered corners, foot sliding where root speed and the placed speed disagree).</div>
+
+<h2>F · Timeline kit (shared spec, v2)</h2>
+<div class="states" style="grid-template-columns:repeat(3,1fr)">
+ <div><div class="lbl">Rows</div><div class="d">24 px fixed in dense mode (expanded: see Row density), header 250 px (splitter), indent 14 px. Group n4; selected frost9 + 2 px bar, header secondary text n10; hover n4 header only; muted 40 %. No state changes a row's size. Row types: bone, channel, curve, notify, <b>sync marker</b>, hit window, <b>draw order</b>, attachment, frames (48 px cell row), camera cuts, shots, <b>binding</b> (possess / spawn / runtime / missing), property, audio, events, subsequence, fade.</div></div>
+ <div><div class="lbl">Keys</div><div class="d"><span style="display:inline-flex;gap:14px;align-items:center;height:16px;position:relative"><i class="k b" style="position:relative;top:auto;margin:0"></i><i class="k b w" style="position:relative;top:auto;margin:0"></i><i class="k" style="position:relative;top:auto;margin:0"></i><i class="k c" style="position:relative;top:auto;margin:0"></i></span><br>9 px. Shape = interpolation: circle cubic, <b>ring = cubic with weighted tangents</b>, diamond linear, square constant; 7 px grey summary. Selected frost; hover n12 + halo; keyboard cursor outline; drag ghost dashed.</div></div>
+ <div><div class="lbl">Tangent handles</div><div class="d"><svg width="150" height="22" viewBox="0 0 150 22"><path d="M8 11h40M98 11h44" stroke="#c4c4ca"/><circle cx="8" cy="11" r="3.5" fill="#c4c4ca"/><circle cx="48" cy="11" r="3.5" fill="#c4c4ca"/><rect x="94" y="7" width="8" height="8" fill="#c4c4ca"/><rect x="138" y="7" width="8" height="8" fill="#c4c4ca"/><circle cx="28" cy="11" r="5" fill="#5cc8ff"/><circle cx="120" cy="11" r="5.5" fill="#5cc8ff"/><circle cx="120" cy="11" r="2.5" fill="#0b3550"/></svg><br>Round ends = unweighted (angle only); square ends = weighted (angle + length). Handles on selected keys only; Shift drag = angle only.</div></div>
+ <div><div class="lbl">Sections, notifies, markers</div><div class="d">Section: lane − 6 px, radius 4, tint <code>--d2..--d8</code> 18 %; selected frost ring + bar. Overlap draws an X cross-fade; ease ramps on edges; time scale suffix (0.8×). Take tag at the right end of a shot. Notify: 2 px solid stem + label. <b>Sync marker</b>: teal dashed stem with a triangle head.</div></div>
+ <div><div class="lbl">Ruler, range, playhead</div><div class="d">Ruler 24 px, major every <code>--mj</code>, minor 6 px. Outside range darkened with IN / OUT tags. Playhead 1 px ember with an ember tag.</div></div>
+ <div><div class="lbl">Transport and curve mode</div><div class="d">38 px transport; play ember, record danger + REC; Keys menu (retime, Euler filter, simplify, bake, paste mirrored). Curve mode: tangent group Auto clamped / Auto / Flat / Linear / Stepped / Free as an in-place toggle group; key inspector with In / Out Angle and Weight.</div></div>
+ <div><div class="lbl">Row density</div><div class="d"><div class="tl" style="--hw:120px;border:1px solid var(--n5);border-radius:6px;overflow:hidden;margin:2px 0 8px">
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#spk"/></svg><span class="nm">Dense</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:0;width:100%;--c:var(--d7)"><svg class="cv" viewBox="0 0 200 18" preserveAspectRatio="none"><path class="fl" d="M0.0 16.3C1.3 15.8 5.1 14.8 7.7 13.4C10.3 12.0 12.8 9.4 15.4 7.9C17.9 6.4 20.5 5.0 23.1 4.5C25.6 3.9 28.2 4.4 30.8 4.4C33.3 4.4 35.9 4.4 38.5 4.4C41.0 4.4 43.6 4.4 46.2 4.4C48.7 4.4 51.3 4.4 53.8 4.4C56.4 4.4 59.0 4.4 61.5 4.4C64.1 4.4 66.7 4.4 69.2 4.4C71.8 4.4 74.4 4.4 76.9 4.4C79.5 4.4 82.1 4.4 84.6 4.4C87.2 4.4 89.7 4.4 92.3 4.4C94.9 4.4 97.4 4.4 100.0 4.4C102.6 4.4 105.1 3.9 107.7 4.4C110.3 4.9 112.8 6.5 115.4 7.4C117.9 8.4 120.5 9.6 123.1 10.0C125.6 10.4 128.2 10.0 130.8 10.0C133.3 10.0 135.9 10.0 138.5 10.0C141.0 10.0 143.6 10.4 146.2 10.0C148.7 9.6 151.3 8.8 153.8 7.9C156.4 7.0 159.0 5.0 161.5 4.4C164.1 3.8 166.7 4.4 169.2 4.4C171.8 4.4 174.4 4.4 176.9 4.4C179.5 4.4 182.1 3.6 184.6 4.4C187.2 5.2 189.7 7.5 192.3 9.5C194.9 11.5 198.7 15.2 200.0 16.3V18H0Z"/><path class="ln" d="M0.0 16.3C1.3 15.8 5.1 14.8 7.7 13.4C10.3 12.0 12.8 9.4 15.4 7.9C17.9 6.4 20.5 5.0 23.1 4.5C25.6 3.9 28.2 4.4 30.8 4.4C33.3 4.4 35.9 4.4 38.5 4.4C41.0 4.4 43.6 4.4 46.2 4.4C48.7 4.4 51.3 4.4 53.8 4.4C56.4 4.4 59.0 4.4 61.5 4.4C64.1 4.4 66.7 4.4 69.2 4.4C71.8 4.4 74.4 4.4 76.9 4.4C79.5 4.4 82.1 4.4 84.6 4.4C87.2 4.4 89.7 4.4 92.3 4.4C94.9 4.4 97.4 4.4 100.0 4.4C102.6 4.4 105.1 3.9 107.7 4.4C110.3 4.9 112.8 6.5 115.4 7.4C117.9 8.4 120.5 9.6 123.1 10.0C125.6 10.4 128.2 10.0 130.8 10.0C133.3 10.0 135.9 10.0 138.5 10.0C141.0 10.0 143.6 10.4 146.2 10.0C148.7 9.6 151.3 8.8 153.8 7.9C156.4 7.0 159.0 5.0 161.5 4.4C164.1 3.8 166.7 4.4 169.2 4.4C171.8 4.4 174.4 4.4 176.9 4.4C179.5 4.4 182.1 3.6 184.6 4.4C187.2 5.2 189.7 7.5 192.3 9.5C194.9 11.5 198.7 15.2 200.0 16.3"/></svg><span class="sxl">MX_Harbor_Theme</span></span></div></div>
+  <div class="tl-row x"><div class="tl-h"><svg class="i s"><use href="#spk"/></svg><span class="nm">Expanded</span><span class="tr"><span class="rt on" title="Collapse track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:0;width:100%;--c:var(--d7);align-items:flex-start;padding-top:2px"><svg class="cv" viewBox="0 0 200 58" preserveAspectRatio="none"><path class="fl" d="M0.0 55.4C1.3 53.6 5.1 49.9 7.7 44.7C10.3 39.5 12.8 29.7 15.4 24.2C17.9 18.6 20.5 13.6 23.1 11.4C25.6 9.2 28.2 11.2 30.8 11.2C33.3 11.2 35.9 11.2 38.5 11.2C41.0 11.2 43.6 11.2 46.2 11.2C48.7 11.2 51.3 11.2 53.8 11.2C56.4 11.2 59.0 11.2 61.5 11.2C64.1 11.2 66.7 11.2 69.2 11.2C71.8 11.2 74.4 11.2 76.9 11.2C79.5 11.2 82.1 11.2 84.6 11.2C87.2 11.2 89.7 11.2 92.3 11.2C94.9 11.2 97.4 11.2 100.0 11.2C102.6 11.2 105.1 9.3 107.7 11.2C110.3 13.1 112.8 19.0 115.4 22.5C117.9 25.9 120.5 30.4 123.1 32.0C125.6 33.6 128.2 32.0 130.8 32.0C133.3 32.0 135.9 32.0 138.5 32.0C141.0 32.0 143.6 33.3 146.2 32.0C148.7 30.7 151.3 27.6 153.8 24.1C156.4 20.7 159.0 13.4 161.5 11.3C164.1 9.1 166.7 11.2 169.2 11.2C171.8 11.2 174.4 11.2 176.9 11.2C179.5 11.2 182.1 8.1 184.6 11.2C187.2 14.3 189.7 22.7 192.3 30.0C194.9 37.4 198.7 51.2 200.0 55.4V58H0Z"/><path class="ev" d="M0.0 56.3C0.8 55.5 3.3 53.2 5.0 51.6C6.7 50.1 8.3 48.8 10.0 46.9C11.7 45.0 13.3 43.3 15.0 40.1C16.7 36.9 18.3 29.4 20.0 27.9C21.7 26.4 23.3 29.9 25.0 31.0C26.7 32.1 28.3 34.4 30.0 34.6C31.7 34.8 33.3 33.0 35.0 32.3C36.7 31.6 38.3 30.1 40.0 30.3C41.7 30.6 43.3 33.8 45.0 33.9C46.7 34.0 48.3 33.2 50.0 30.9C51.7 28.6 53.3 20.7 55.0 20.2C56.7 19.8 58.3 26.0 60.0 28.2C61.7 30.4 63.3 34.6 65.0 33.7C66.7 32.7 68.3 23.8 70.0 22.6C71.7 21.4 73.3 24.4 75.0 26.4C76.7 28.4 78.3 33.5 80.0 34.5C81.7 35.5 83.3 32.7 85.0 32.2C86.7 31.7 88.3 31.1 90.0 31.4C91.7 31.6 93.3 33.4 95.0 33.7C96.7 34.1 98.3 34.9 100.0 33.5C101.7 32.1 103.3 26.2 105.0 25.3C106.7 24.4 108.3 25.5 110.0 27.9C111.7 30.3 113.3 38.1 115.0 39.7C116.7 41.4 118.3 38.1 120.0 37.7C121.7 37.4 123.3 36.4 125.0 37.5C126.7 38.7 128.3 43.4 130.0 44.4C131.7 45.4 133.3 43.7 135.0 43.3C136.7 42.9 138.3 41.7 140.0 41.9C141.7 42.0 143.3 43.8 145.0 44.2C146.7 44.6 148.3 45.6 150.0 44.3C151.7 43.0 153.3 38.9 155.0 36.4C156.7 33.9 158.3 29.6 160.0 29.3C161.7 29.0 163.3 34.9 165.0 34.5C166.7 34.0 168.3 29.3 170.0 26.7C171.7 24.1 173.3 18.0 175.0 18.8C176.7 19.6 178.3 29.1 180.0 31.3C181.7 33.5 183.3 32.0 185.0 32.0C186.7 31.9 188.3 28.0 190.0 30.8C191.7 33.7 193.3 44.7 195.0 49.0C196.7 53.3 199.2 55.4 200.0 56.7V58H0Z"/><path class="ln" d="M0.0 55.4C1.3 53.6 5.1 49.9 7.7 44.7C10.3 39.5 12.8 29.7 15.4 24.2C17.9 18.6 20.5 13.6 23.1 11.4C25.6 9.2 28.2 11.2 30.8 11.2C33.3 11.2 35.9 11.2 38.5 11.2C41.0 11.2 43.6 11.2 46.2 11.2C48.7 11.2 51.3 11.2 53.8 11.2C56.4 11.2 59.0 11.2 61.5 11.2C64.1 11.2 66.7 11.2 69.2 11.2C71.8 11.2 74.4 11.2 76.9 11.2C79.5 11.2 82.1 11.2 84.6 11.2C87.2 11.2 89.7 11.2 92.3 11.2C94.9 11.2 97.4 11.2 100.0 11.2C102.6 11.2 105.1 9.3 107.7 11.2C110.3 13.1 112.8 19.0 115.4 22.5C117.9 25.9 120.5 30.4 123.1 32.0C125.6 33.6 128.2 32.0 130.8 32.0C133.3 32.0 135.9 32.0 138.5 32.0C141.0 32.0 143.6 33.3 146.2 32.0C148.7 30.7 151.3 27.6 153.8 24.1C156.4 20.7 159.0 13.4 161.5 11.3C164.1 9.1 166.7 11.2 169.2 11.2C171.8 11.2 174.4 11.2 176.9 11.2C179.5 11.2 182.1 8.1 184.6 11.2C187.2 14.3 189.7 22.7 192.3 30.0C194.9 37.4 198.7 51.2 200.0 55.4"/></svg><span class="sxl">MX_Harbor_Theme</span></span></div></div>
+ </div>Dense 24 px is the default; expanded 64 px shows the content (waveform, curve, thumbnails). Per-track toggle at the header's right end; the transport toggle expands or collapses all. Density is a mode, not a state: hover and selection never resize a row. Header content stays top-aligned at the dense position.</div></div>
+ <div><div class="lbl">Curves in tracks</div><div class="d">Every curve-bearing row (property, focus, audio volume, fade, weight) draws the curve as a smoothed grey line (n10, 1.25 px) on top and the effective value as a fill under it in the row's series colour at 18 %. Expanded audio adds the waveform envelope (min/max, decimated, scaled by volume) at 32 % inside that fill. Keys sit on the line.</div></div>
+</div>
+</body></html>

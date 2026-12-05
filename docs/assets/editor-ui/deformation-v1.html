@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Character deformation v1</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:14px;height:14px}
+/* settled parts copied from animation-v2 / viewport-tools-v2 / animation-retarget-v1 */
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86);flex:none}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.axt{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;min-width:0}
+.axt span{height:22px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--n9)}
+.axt span.x{color:#ff9a95}.axt span.y{color:#b5e38f}.axt span.z{color:#9cc2ff}
+.axt span.on.x{background:rgba(240,86,79,.18);box-shadow:inset 0 -2px 0 var(--x)}
+.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
+.ro i{font-style:normal;color:var(--n9)}
+.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
+.sp{flex:1}
+.strip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10);white-space:nowrap}
+.strip>*{flex:none}.strip .f{height:26px}.status{flex:none}.status .r{min-height:0;padding:0;display:flex;grid-template-columns:none}.strip .lab{color:var(--n9);font-size:11.5px}
+.vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
+.src{font-size:10.5px;color:var(--n9);border:1px solid var(--n6);border-radius:4px;padding:0 5px;white-space:nowrap;font-weight:400}
+.hint{font-size:11.5px;color:var(--n9);padding:3px 12px 0 138px}
+.ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--n6),var(--frost8),var(--d7),var(--warn),var(--bad))}
+.wbar{height:6px;border-radius:3px;background:var(--n6);position:relative;overflow:hidden}.wbar i{position:absolute;left:0;top:0;bottom:0;background:var(--frost8)}
+.sti{display:grid;grid-template-columns:12px 18px 16px minmax(0,1fr) auto 14px;gap:8px;align-items:center;height:36px;padding:0 10px 0 6px;margin:0 6px;border-radius:6px}
+.sti:hover{background:var(--n4)}.sti.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.sti .g{color:var(--n7);font-size:11px;letter-spacing:-2px}.sti .no{font:11px var(--mono);color:var(--n8);text-align:right}
+.sti .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--n12)}.sti .a i{font-style:normal;color:var(--n9);font-size:12px;margin-left:6px}
+.sti.sel .a i{color:var(--n10)}.sti.off .a,.sti.off svg{opacity:.45}
+.l2{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:center;height:40px;padding:0 10px;margin:0 6px;border-radius:6px}
+.l2:hover{background:var(--n4)}.l2.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.l2 .a{color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:17px}
+.l2 .b{font:11px var(--mono);color:var(--n9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:15px}
+.l2.sel .b{color:var(--n10)}
+.iss{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;height:34px;padding:0 10px;margin:0 6px;border-radius:6px}
+.iss:hover{background:var(--n4)}.iss .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .badge{text-align:center}
+/* one opaque badge style (SETTLED, graph-material-v3) */
+.badge{background:var(--n5);color:var(--n11)}
+.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
+.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+.tree .li{height:28px;padding-left:calc(8px + var(--d,0)*14px)}
+.tree .li .n{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tree .li .m{font:11px var(--mono);width:40px;text-align:right;flex:none}
+.lk{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;color:var(--n7);flex:none}.lk.on{color:var(--warn)}
+.li.sel .lk{color:var(--n9)}.li.sel .m{color:var(--n10)}
+/* numeric weight matrix: fixed 30 px rows, cells are small fields */
+.wm{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.wm th{font-weight:500;color:var(--n9);text-align:left;padding:4px 6px;border-bottom:1px solid var(--n5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:30px}
+.wm th .hd{display:flex;align-items:center;gap:4px;min-width:0}.wm th .hd span{overflow:hidden;text-overflow:ellipsis}
+.wm td{height:32px;padding:0 4px;border-bottom:1px solid var(--n4);white-space:nowrap;overflow:hidden}
+.wm td .f{height:24px;font:11.5px var(--mono);justify-content:flex-end;padding:0 6px}
+.wm td .f.lkd{color:var(--n9);background:repeating-linear-gradient(135deg,var(--n2) 0 5px,var(--n3) 5px 7px)}
+.wm tr.sel td{background:var(--frost9)}.wm tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--frost)}
+.wm tr.avg td{background:var(--n4)}
+.wm td.v{font:11.5px var(--mono);color:var(--n11);padding-left:10px}
+.chart{display:block;width:100%;background:var(--n2);border:1px solid var(--n6);border-radius:6px}
+.lg{display:flex;gap:14px;font-size:11.5px;color:var(--n9);padding:6px 2px 0;white-space:nowrap}
+.lg i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px}
+.tbar{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;gap:10px;align-items:center;height:28px;padding:0 12px;font-size:12px}
+.tbar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--n11)}.tbar .w{font:11.5px var(--mono);text-align:right;color:var(--n12)}
+.tbar.z .n,.tbar.z .w{color:var(--n8)}
+.later{border:1px dashed var(--n7);border-radius:10px;padding:12px 16px;max-width:1300px;color:var(--n9);font-size:12px;margin-top:12px}
+.later ul{margin:6px 0 0;padding-left:18px}.later li{margin:3px 0}
+.lodt td .f{height:24px;font-size:12px}.lodt td{height:38px}
+.lodt td .seg{padding:1px}.lodt td .seg>span{padding:2px 6px;font-size:11.5px}
+.cbl{display:inline-flex;align-items:center;gap:8px;color:var(--n11);white-space:nowrap}
+.bnr{position:absolute;left:50%;top:48px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(17,17,19,.92);border:1px solid var(--d5);border-radius:8px;padding:5px 6px 5px 12px;color:var(--n12);white-space:nowrap}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px;padding:4px 12px}
+.kv span:nth-child(odd){color:var(--n9)}.kv span:nth-child(even){color:var(--n12);font-family:var(--mono);font-size:11.5px;text-align:right}
+.states .cell svg{display:block;margin:4px 0}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="bone" viewBox="0 0 16 16"><path d="M5.5 10.5l5-5M5 13a2 2 0 1 1-2-2 2 2 0 1 1 2.5-2.5M11 3a2 2 0 1 1 2 2 2 2 0 1 1-2.5 2.5"/></symbol>
+<symbol id="tw" viewBox="0 0 16 16"><path d="M3 13L13 3"/><path d="M4.5 8.5l3 3M7 6l3 3M9.5 3.5l3 3"/></symbol>
+<symbol id="geo" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3zM3 5l5 3 5-3M8 8v6"/></symbol>
+<symbol id="lock" viewBox="0 0 16 16"><rect x="4" y="7" width="8" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+<symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="wt" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none" opacity=".55"/></symbol>
+<symbol id="inf" viewBox="0 0 16 16"><path d="M2.5 13.5v-3M6 13.5v-6M9.5 13.5V5M13 13.5v-10"/></symbol>
+<symbol id="mir" viewBox="0 0 16 16"><path d="M8 2v12" stroke-dasharray="2 1.6"/><path d="M6 4.5L2.5 8 6 11.5zM10 4.5L13.5 8 10 11.5z"/></symbol>
+<symbol id="warn" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.3v.2"/></symbol>
+<symbol id="ext" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11 9.5v4H2.5V5h4"/></symbol>
+<symbol id="sel" viewBox="0 0 16 16"><path d="M3 2l9 5-4 1-2 4z"/></symbol>
+<symbol id="add" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3-7 7H3.5v-3z"/><path d="M11.5 10v4M9.5 12h4"/></symbol>
+<symbol id="rep" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3-7 7H3.5v-3z"/><path d="M9 12.5h4.5"/></symbol>
+<symbol id="scl" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3-7 7H3.5v-3z"/><path d="M10 11l3.5 3.5M13.5 11.5v3h-3"/></symbol>
+<symbol id="smo" viewBox="0 0 16 16"><path d="M2 10c2-4 4 2 6-2s4 2 6-2"/><path d="M2 13.5h12" opacity=".5"/></symbol>
+<symbol id="ham" viewBox="0 0 16 16"><path d="M3 4.5h7v3.5H3zM6.5 8v6"/><path d="M10 6.2h3.5"/></symbol>
+<symbol id="fld" viewBox="0 0 16 16"><path d="M3 9l5-6 5 6a5 5 0 0 1-10 0z"/></symbol>
+<symbol id="las" viewBox="0 0 16 16"><path d="M8 3c4 0 6 1.5 6 3.5S11 10 8 10 2 8.5 2 6.5 4 3 8 3z" stroke-dasharray="2 1.6"/><path d="M5 9.5c-1 1.5 0 3 1.5 3.5"/></symbol>
+<symbol id="sym" viewBox="0 0 16 16"><path d="M8 2v12" stroke-dasharray="2 1.6"/><circle cx="4.5" cy="8" r="2.5"/><circle cx="11.5" cy="8" r="2.5"/></symbol>
+<symbol id="man" viewBox="0 0 16 16"><circle cx="8" cy="4.5" r="2.2"/><path d="M3.5 14c0-3 2-5 4.5-5s4.5 2 4.5 5"/></symbol>
+<symbol id="err" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5M8 10.8v.2"/></symbol>
+<symbol id="pose" viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.6"/><path d="M5 5.5v4l-2 4.5M5 9.5l3 4.5M5 6.5l4 1 3-3"/></symbol>
+<symbol id="scu" viewBox="0 0 16 16"><path d="M2 12c3-1 4-6 7-7s4 1 5 0"/><circle cx="9" cy="5" r="1.5"/><path d="M2 14h12" opacity=".5"/></symbol>
+<symbol id="ab" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></symbol>
+<symbol id="play" viewBox="0.5 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="skin" viewBox="0 0 16 16"><path d="M3 12l4-4 6-5M7 8l2 5"/><circle cx="7" cy="8" r="1.6"/></symbol>
+<symbol id="cor" viewBox="0 0 16 16"><path d="M2.5 12.5L7 8l6.5 3"/><path d="M7 8V3.5" stroke-dasharray="1.6 1.6"/><circle cx="7" cy="8" r="1.6"/></symbol>
+<symbol id="ml" viewBox="0 0 16 16"><circle cx="3.5" cy="4" r="1.4"/><circle cx="3.5" cy="12" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="12.5" cy="4" r="1.4"/><circle cx="12.5" cy="12" r="1.4"/><path d="M4.8 4.6l2 2.5M4.8 11.4l2-2.5M9.2 7.4l2-2.5M9.2 8.6l2 2.5"/></symbol>
+<symbol id="mph" viewBox="0 0 16 16"><path d="M2.5 11c2-6 9-6 11 0" stroke-dasharray="2 1.6"/><path d="M2.5 11c2-3 9-3 11 0"/></symbol>
+<symbol id="wrap" viewBox="0 0 16 16"><path d="M3 4h10v8H3z" stroke-dasharray="2 1.6"/><path d="M5 6h6v4H5z"/></symbol>
+<symbol id="clo" viewBox="0 0 16 16"><path d="M3 3h10l-1 10c-2-1.5-4 1.5-8 0z"/></symbol>
+<symbol id="cache" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="1.8"/><path d="M3 4v8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8V4M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"/></symbol>
+<symbol id="sweep" viewBox="0 0 16 16"><path d="M3 13A10 10 0 0 1 13 3"/><path d="M3 13L11 5"/><path d="M13 3l-1 2.6L10.4 4"/></symbol>
+<symbol id="frame" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/><circle cx="8" cy="8" r="1.8"/></symbol>
+<symbol id="lod" viewBox="0 0 16 16"><path d="M8 2.5l5.5 3-5.5 3-5.5-3z"/><path d="M2.5 8.5l5.5 3 5.5-3M2.5 11.5l5.5 3 5.5-3" opacity=".6"/></symbol>
+<symbol id="body" viewBox="0 0 200 290"><g stroke="#3d3d44" stroke-width="22" fill="none" stroke-linecap="round"><path d="M100 150V66M82 76l-18 36-10 36M118 76l18 36 10 36M90 152l-4 54-2 52M110 152l4 54 2 52"/></g><circle cx="100" cy="42" r="15" fill="#3d3d44"/><path d="M84 70h32v84H84z" fill="#3d3d44"/></symbol>
+<radialGradient id="bfill"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".34"/><stop offset=".55" stop-color="#5cc8ff" stop-opacity=".2"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="hmA" gradientUnits="userSpaceOnUse" x1="392" y1="140" x2="440" y2="300"><stop offset="0" stop-color="#115079"/><stop offset=".14" stop-color="#f2c94c"/><stop offset=".32" stop-color="#f0555a"/><stop offset=".5" stop-color="#f2c94c"/><stop offset=".62" stop-color="#2dd4bf"/><stop offset=".78" stop-color="#115079"/><stop offset="1" stop-color="#2e2e34"/></linearGradient>
+<linearGradient id="dqG" gradientUnits="userSpaceOnUse" x1="150" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#5cc8ff"/><stop offset=".36" stop-color="#5cc8ff"/><stop offset=".5" stop-color="#e2b84a"/><stop offset=".64" stop-color="#5cc8ff"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient>
+<radialGradient id="erT" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#f0555a"/><stop offset=".35" stop-color="#f2c94c"/><stop offset=".7" stop-color="#2dd4bf"/><stop offset="1" stop-color="#115079"/></radialGradient>
+<linearGradient id="cw" x1="0" x2="1"><stop offset="0" stop-color="#115079"/><stop offset=".38" stop-color="#2dd4bf"/><stop offset=".5" stop-color="#f0555a"/><stop offset=".62" stop-color="#2dd4bf"/><stop offset="1" stop-color="#115079"/></linearGradient>
+</defs></svg>
+
+<h1>Character deformation v1</h1>
+<p class="lead">Round 12. How a character's skin follows its skeleton, from first weights to shipping LODs: <b>weight painting</b> and numeric edits in the skeleton editor's weights view (A, A2), <b>pose-driven correctives</b> (B, B2), the <b>deformer stack</b> per mesh (C), the <b>ML deformer</b> trained on baked flesh simulation from the DCC (D), <b>validation</b> sweeps (E) and <b>deformation per LOD</b> (F). Weights stay on the mesh asset as settled; quality target is film and single-player heroes, with LODs that scale down to crowds.</p>
+
+<!-- ============ A ============ -->
+<h2>A · Weight paint in the skeleton editor's weights view</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#bone"/></svg>SK_Ranger</span><span class="tab"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger<i class="dirty"></i></span></div>
+<div class="body" style="height:760px">
+ <div class="col" style="width:310px"><div class="isl tree" style="flex:1">
+  <div class="ih"><span class="t">Paint target</span><span class="s">SKM_Ranger · LOD 0</span></div>
+  <div style="padding:10px 10px 4px"><div class="seg"><span class="on">Bone weights</span><span>DQ blend</span></div></div>
+  <div style="padding:4px 10px 8px"><div class="seg"><span>All</span><span class="on">Weighted</span><span>Locked</span></div></div>
+  <div class="li" style="--d:0"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">spine_03</span><span class="m">2.1k</span><span class="lk on" title="Locked: painting never changes it"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_l</span><span class="m">0.9k</span><span class="lk"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li sel" style="--d:2"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">upperarm_l</span><span class="m">1.4k</span><span class="lk"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:3"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_01_l</span><span class="m">0.6k</span><span class="lk"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:3"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_02_l</span><span class="m">0.5k</span><span class="lk"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:3"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">lowerarm_l</span><span class="m">1.1k</span><span class="lk on"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:4"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">lowerarm_twist_01_l</span><span class="m">0.4k</span><span class="lk on"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:4"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg><span class="n">hand_l</span><span class="m">0.8k</span><span class="lk"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="li" style="--d:2"><span class="chv"></span><svg class="i s" style="color:var(--d7)"><use href="#bone"/></svg><span class="n">deltoid_helper_l</span><span class="m">0.3k</span><span class="lk"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="dim" style="font-size:11.5px;padding:12px 14px 0">Selected row = active influence. Lock icon: amber = locked. Painting and normalise never touch locked bones.</div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl" style="flex:1;display:flex;flex-direction:column">
+  <div class="strip"><svg class="i"><use href="#add"/></svg><b style="color:var(--n12);font-weight:500">Add</b><span style="width:1px;height:18px;background:var(--n6)"></span>
+   <span class="lab">Size</span><div class="f num" style="width:70px">64<span class="u">px</span></div>
+   <span class="lab">Strength</span><div class="f num" style="width:58px">0.30</div>
+   <span class="ibtn on" title="Pen pressure drives strength"><svg class="i s"><use href="#scu"/></svg></span>
+   <span class="lab">Falloff</span><span class="seg in"><span class="on">Smooth</span><span>Linear</span><span>Const</span></span>
+   <span class="sp"></span><span class="ibtn">⋯</span></div>
+  <div class="vp" style="flex:1">
+   <svg class="sc" viewBox="0 0 720 600" preserveAspectRatio="xMidYMid meet">
+    <use href="#body" x="180" y="40" width="360" height="522"/>
+    <path d="M372 168l20 8 33 65 18 64" stroke="url(#hmA)" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
+    <path d="M330 176l-32 65" stroke="#115079" stroke-width="36" stroke-linecap="round" opacity=".5"/>
+    <circle cx="412" cy="210" r="46" fill="url(#bfill)"/><circle cx="412" cy="210" r="46" fill="none" stroke="#86d7ff" stroke-width="1.3" stroke-dasharray="6 5"/><circle cx="412" cy="210" r="23" fill="none" stroke="#86d7ff" stroke-width="1.5"/><path d="M404 210h16M412 202v16" stroke="#ececee"/>
+    <circle cx="308" cy="210" r="46" fill="none" stroke="#9a9aa2" stroke-width="1.2" stroke-dasharray="3 4"/><circle cx="308" cy="210" r="23" fill="none" stroke="#9a9aa2" stroke-dasharray="2 3"/>
+    <path d="M360 60V560" stroke="#f0564f" stroke-width="1" stroke-dasharray="4 6" opacity=".55"/>
+    <text x="368" y="76" fill="#ff9a95" font-size="11" font-family="Consolas,monospace">mirror X · upperarm_l ↔ upperarm_r</text>
+   </svg>
+   <div class="vtb">
+    <span class="grpb"><span class="gl">Weights</span><span class="i" title="Inspect · 1"><svg class="i"><use href="#sel"/></svg></span><span class="i on" title="Add · 2"><svg class="i"><use href="#add"/></svg></span><span class="i" title="Replace · 3"><svg class="i"><use href="#rep"/></svg></span><span class="i" title="Scale · 4"><svg class="i"><use href="#scl"/></svg></span><span class="i" title="Smooth (relax) · 5 · or hold Shift"><svg class="i"><use href="#smo"/></svg></span><span class="i" title="Hammer · 6"><svg class="i"><use href="#ham"/></svg></span><span class="i" title="Flood · 7"><svg class="i"><use href="#fld"/></svg></span></span>
+    <span class="grpb"><span class="gl">Mask</span><span class="i" title="Lasso selection mask · L"><svg class="i"><use href="#las"/></svg></span><span class="i on" title="Live mirror"><svg class="i"><use href="#sym"/></svg></span></span>
+    <span class="grpb"><span class="gl">View</span><span class="i on" title="Active bone heatmap"><svg class="i"><use href="#wt"/></svg></span><span class="i" title="Influence count"><svg class="i"><use href="#inf"/></svg></span><span class="i" title="Problems (unnormalised, over cap)"><svg class="i"><use href="#err"/></svg></span></span>
+   </div>
+   <div class="ro" style="left:calc(50% + 72px);top:250px">Add <i>· 0.30 × pen 0.71</i></div>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd" style="gap:8px">0<span class="ramp" style="width:120px"></span>1 · upperarm_l</span><span class="chipd">Pose: Bind</span></div>
+   <div class="vpo" style="right:10px;bottom:10px"><span class="chipd"><kbd>Ctrl</kbd> subtract · <kbd>Shift</kbd> smooth · <kbd>Alt</kbd> drag size / strength</span></div>
+  </div>
+  <div class="status"><span>stroke 41 dabs</span><span>1 212 verts touched</span><span>normalised into 3 unlocked bones</span><span class="r"><span>undo 12 strokes · 3.1 MB</span><span>Pen <b style="color:var(--n12)">0.71</b></span></span></div>
+ </div></div>
+ <div class="col" style="width:350px"><div class="isl" style="flex:1;overflow:hidden">
+  <div class="ih"><span class="t">Brush</span><span class="s">Weights · Add</span><div class="ib"><span class="src">Mesh asset</span><span class="ibtn">⋯</span></div></div>
+  <div class="sec">
+   <div class="r"><label>Preset</label><div class="f">Weight soft<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">Size</label><div class="inline"><div class="f num" style="flex:1">64<span class="u">px</span></div><span class="seg in"><span>World</span><span class="on">Screen</span></span></div></div>
+   <div class="r"><label>Strength</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:30%"></div><div class="h" style="left:30%"></div></div></div><div class="f num sm" style="width:56px">0.30</div></div></div>
+  </div>
+  <div class="sec" style="padding-bottom:4px"><div class="sh"><span class="chev">▸</span>Falloff<span class="cnt">Smooth · 0.50</span></div><div class="sh"><span class="chev">▸</span>Stroke<span class="cnt">15 % · stabilise 0.20</span></div><div class="sh"><span class="chev">▸</span>Stamp<span class="cnt">none</span></div><div class="sh"><span class="chev">▸</span>Pen pressure<span class="cnt">strength</span></div></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Symmetry<span class="cnt">weights tool</span></div>
+   <div class="r"><label>Mirror</label><div class="seg"><span>Off</span><span class="on">Live</span></div></div>
+   <div class="r"><label>Axis</label><div class="axt"><span class="x on">X</span><span class="y">Y</span><span class="z">Z</span></div></div>
+   <div class="r"><label>Tolerance</label><div class="f num">0.5<span class="u">mm</span></div></div>
+   <div class="r"><label>Bone pairs</label><div class="inline"><span class="link" style="white-space:nowrap">Mirror table</span><span class="badge ok" style="margin-left:auto">58 pairs</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Normalise and mask</div>
+   <div class="r"><label>Auto-normalise</label><span class="cbl"><span class="cb on"></span>On every dab</span></div>
+   <div class="r"><label>Normalise into</label><div class="seg"><span class="on">Unlocked</span><span>Neighbours</span></div></div>
+   <div class="r"><label>Mask</label><div class="seg"><span>Off</span><span class="on">Selection</span><span>Painted</span></div></div>
+   <div class="r"><label>Max influences</label><div class="inline"><div class="f num" style="width:64px">4</div><span class="dim" style="font-size:11.5px">LOD 0 cap, see F</span></div></div>
+  </div>
+ </div></div>
+</div>
+</div>
+<p class="note"><b>Paint mode</b> is the weights view of the skeleton editor (animation-v2 A2) with tools switched on: the in-place group Weights (Inspect, Add, Replace, Scale, Smooth, Hammer, Flood, number keys 1 to 7), Mask (lasso, live mirror) and View. <b>Tool options strip</b> and <b>Brush</b> panel are the shared brush panel (viewport-tools-v2 E); the weights tool adds its own sections below Stamp: Symmetry and Normalise and mask. The <b>live mirror</b> cursor (grey dashed) paints the partner bone from the mirror table at the same time. <b>Paint target</b> switches between bone weights and the <b>DQ blend</b> layer (C) with the same brushes. Each stroke is one undo step on SKM_Ranger, whose tab shows the dirty dot.</p>
+<div class="call"><b>Claude's call</b> Paint lives in the skeleton editor's weights view, as settled (weights on the mesh, shown and edited from the skeleton editor too). The mesh editor gets the same tool. A2's "Later: weight paint" note is replaced by this screen, not by a second editor.</div>
+<div class="call"><b>Claude's call</b> Locks are per bone (row toggle) and per vertex (A2 table). Auto-normalise is on by default and only pushes weight into unlocked bones, so a fixed hand stays fixed while the shoulder is painted. Hammer (flatten outliers to their neighbours' average) sits beside Smooth because spiky single vertices are the usual import fault.</div>
+
+<!-- ============ A2 ============ -->
+<h2>A2 · Numeric weights per vertex, mirror and transfer</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#bone"/></svg>SK_Ranger</span><span class="tab"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger<i class="dirty"></i></span></div>
+<div class="body" style="height:720px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Vertex weights</span><span class="s">8 selected vertices · elbow_l</span><div class="ib"><span class="src">Mesh asset</span></div></div>
+  <div class="tb" style="padding:8px 10px;gap:8px">
+   <span class="seg in"><span class="on">Set</span><span>Add</span><span>Scale</span></span><div class="f num" style="width:80px">0.500</div><span class="btn sm">Apply to column</span>
+   <span class="sep"></span><span class="btn sm">Normalise rows</span><span class="btn sm">Prune &lt; 0.01</span><span class="btn sm">Copy</span><span class="btn sm">Paste</span>
+  </div>
+  <div style="padding:0 10px"><table class="wm">
+   <colgroup><col style="width:96px"><col><col><col><col><col style="width:96px"></colgroup>
+   <tr><th>Vertex</th><th><div class="hd"><span>upperarm_l</span></div></th><th><div class="hd"><span>lowerarm_l</span><svg class="i s" style="color:var(--warn)"><use href="#lock"/></svg></div></th><th><div class="hd"><span>upperarm_twist_02_l</span></div></th><th><div class="hd"><span>lowerarm_twist_01_l</span><svg class="i s" style="color:var(--warn)"><use href="#lock"/></svg></div></th><th>Sum</th></tr>
+   <tr class="avg"><td class="v">Average</td><td><div class="f">0.412</div></td><td><div class="f lkd">mixed</div></td><td><div class="f">0.118</div></td><td><div class="f lkd">mixed</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr><td class="v">18 402</td><td><div class="f">0.540</div></td><td><div class="f lkd">0.300</div></td><td><div class="f">0.160</div></td><td><div class="f lkd">0.000</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr class="sel"><td class="v">18 422</td><td><div class="f focus">0.45<span class="cur"></span></div></td><td><div class="f lkd">0.380</div></td><td><div class="f">0.120</div></td><td><div class="f lkd">0.050</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr><td class="v">18 423</td><td><div class="f">0.410</div></td><td><div class="f lkd">0.420</div></td><td><div class="f">0.110</div></td><td><div class="f lkd">0.060</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr><td class="v">18 431</td><td><div class="f">0.380</div></td><td><div class="f lkd">0.460</div></td><td><div class="f">0.100</div></td><td><div class="f lkd">0.060</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr><td class="v">18 432</td><td><div class="f bad">0.520</div></td><td><div class="f lkd">0.440</div></td><td><div class="f">0.080</div></td><td><div class="f lkd">0.000</div></td><td class="v"><span class="badge warn">1.040 · sum</span></td></tr>
+   <tr><td class="v">18 440</td><td><div class="f">0.330</div></td><td><div class="f lkd">0.490</div></td><td><div class="f">0.110</div></td><td><div class="f lkd">0.070</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr><td class="v">18 441</td><td><div class="f">0.300</div></td><td><div class="f lkd">0.510</div></td><td><div class="f">0.120</div></td><td><div class="f lkd">0.070</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+   <tr><td class="v">18 450</td><td><div class="f">0.370</div></td><td><div class="f lkd">0.470</div></td><td><div class="f">0.140</div></td><td><div class="f lkd">0.020</div></td><td class="v" style="color:#8fe0b6">1.000</td></tr>
+  </table></div>
+  <div class="dim" style="font-size:11.5px;padding:10px 14px">Typing a value rebalances the row into unlocked columns on commit (Enter). Hatched cells are locked bones; their header shows the lock. Columns = bones with weight in the selection, most weight first. Vertex 18 432 was edited with Auto-normalise off and shows its sum in words.</div>
+ </div></div>
+ <div class="col" style="width:420px">
+  <div class="isl">
+   <div class="ih"><svg class="i s"><use href="#mir"/></svg><span class="t">Mirror weights</span><span class="s">one-shot</span></div>
+   <div class="sec">
+    <div class="r"><label>Direction</label><div class="seg"><span class="on">Left → right</span><span>Right → left</span></div></div>
+    <div class="r"><label>Axis</label><div class="axt"><span class="x on">X</span><span class="y">Y</span><span class="z">Z</span></div></div>
+    <div class="r"><label>Scope</label><div class="seg"><span>All</span><span class="on">Selected bones</span><span>Selection</span></div></div>
+    <div class="r"><label>Match</label><div class="inline"><span class="dim" style="font-size:12px;white-space:nowrap">3 412 matched</span><span class="badge warn" style="margin-left:auto">6 unmatched</span><span class="btn sm">Select</span></div></div>
+    <div class="r"><label></label><div class="inline"><span class="btn" style="margin-left:auto">Mirror weights</span></div></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Transfer weights</span><span class="s">into SKM_Ranger</span></div>
+   <div class="sec">
+    <div class="r stk" style="display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px"><div class="slot"><div class="pv" style="width:40px;height:40px"><svg class="i" style="color:var(--frost)"><use href="#geo"/></svg></div><div class="st"><div class="n">SKM_Ranger_Body_Sculpt</div><div class="sub">source · same skeleton · LOD 0 · 212k verts</div></div></div></div>
+    <div class="r"><label>Into</label><div class="seg"><span>LOD 0</span><span class="on">LOD 1–3</span><span>Selection</span></div></div>
+    <div class="r"><label>Method</label><div class="seg"><span class="on">Nearest surface</span><span>UV</span><span>Normal ray</span></div></div>
+    <div class="r"><label>Max distance</label><div class="f num">2.0<span class="u">cm</span></div></div>
+    <div class="r"><label>Preview</label><div class="inline"><span class="tog on"></span><span class="dim" style="font-size:12px">Δ heatmap in viewport</span></div></div>
+   </div>
+   <div class="kv"><span>Vertices changed</span><span>14 880</span><span>Largest change</span><span>0.42 · v 2 118</span><span>Beyond max distance</span><span>212 · kept</span></div>
+   <div class="notice warn" style="margin:8px 12px 0"><svg class="i s"><use href="#warn"/></svg>212 vertices beyond 2.0 cm keep their own weights. Select them to paint by hand.</div>
+   <div style="display:flex;gap:8px;justify-content:flex-end;padding:12px"><span class="btn">Select far vertices</span><span class="btn pri">Apply transfer</span></div>
+  </div>
+ </div>
+</div>
+</div>
+<p class="note"><b>Vertex weights</b> is a dock under or beside the viewport for the current vertex selection: one fixed 32 px row per vertex plus an Average row (mixed values read "mixed"); cells are the standard small field, the batch bar applies Set / Add / Scale to the focused column. <b>Mirror</b> is the one-shot version of live mirror; unmatched vertices are listed, never guessed. <b>Transfer</b> pulls weights from another skinned mesh on the same skeleton (sculpt mesh, older version, LOD 0 into LOD 1 to 3) with a preview heatmap of the change before Apply; one undo step.</p>
+<div class="call"><b>Claude's call</b> LOD weights are transferred from LOD 0 by default (Into: LOD 1–3), not painted per LOD; F shows which LODs are generated that way and lets one LOD be hand-edited instead.</div>
+
+<!-- ============ B ============ -->
+<h2>B · Corrective editor: driver pose to shape, RBF solver, live weights</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#cor"/></svg>CR_Ranger_Arms</span><span class="tab"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger</span><span class="chip" style="margin-left:6px">skeleton SK_Ranger · shapes on SKM_Ranger</span></div>
+<div class="body" style="height:780px">
+ <div class="col" style="width:300px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Poses</span><span class="s">14 · arms</span><div class="ib"><span class="ibtn" title="Add pose from current viewport pose"><svg class="i"><use href="#plus"/></svg></span></div></div>
+  <div style="padding:8px 10px"><div class="seg"><span class="on">All</span><span>Swing</span><span>Twist</span><span>Empty</span></div></div>
+  <div class="l2"><svg class="i s"><use href="#pose"/></svg><div style="min-width:0"><div class="a">Rest</div><div class="b">all drivers · neutral</div></div><span class="badge">base</span></div>
+  <div class="l2 sel"><svg class="i s"><use href="#pose"/></svg><div style="min-width:0"><div class="a">Elbow_L_135</div><div class="b">lowerarm_l · swing 135°</div></div><span class="badge ok">sculpted</span></div>
+  <div class="l2"><svg class="i s"><use href="#pose"/></svg><div style="min-width:0"><div class="a">Elbow_L_90</div><div class="b">lowerarm_l · swing 90°</div></div><span class="badge ok">sculpted</span></div>
+  <div class="l2"><svg class="i s"><use href="#pose"/></svg><div style="min-width:0"><div class="a">Shoulder_L_Up_90</div><div class="b">upperarm_l · swing 90°</div></div><span class="badge ok">sculpted</span></div>
+  <div class="l2"><svg class="i s"><use href="#pose"/></svg><div style="min-width:0"><div class="a">Shoulder_L_Fwd_90</div><div class="b">upperarm_l · swing 90°</div></div><span class="badge ok">sculpted</span></div>
+  <div class="l2"><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><div style="min-width:0"><div class="a">Wrist_L_Twist_+90</div><div class="b">hand_l · twist +90°</div></div><span class="badge warn">empty</span></div>
+  <div class="l2"><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><div style="min-width:0"><div class="a">Wrist_L_Twist_−90</div><div class="b">hand_l · twist −90°</div></div><span class="badge ok">sculpted</span></div>
+  <div class="l2"><svg class="i s"><use href="#pose"/></svg><div style="min-width:0"><div class="a">Elbow_R_135</div><div class="b">lowerarm_r · mirrored</div></div><span class="badge info">mirror</span></div>
+  <div class="dim" style="font-size:11.5px;padding:10px 14px">Right-side poses are generated from the mirror table and listed with "mirror" until edited by hand.</div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl vp" style="flex:1">
+   <svg class="sc" viewBox="0 0 700 440" preserveAspectRatio="xMidYMid meet">
+    <path d="M120 170h120v170H120z" fill="#3d3d44" rx="20"/>
+    <path d="M210 190L420 250" stroke="#3d3d44" stroke-width="58" stroke-linecap="round"/>
+    <path d="M420 250L300 150" stroke="#3d3d44" stroke-width="48" stroke-linecap="round"/>
+    <path d="M405 222c22 6 40 18 46 40c-12 18-30 22-52 18" fill="none" stroke="#9a9aa2" stroke-width="1.3" stroke-dasharray="4 4"/>
+    <path d="M378 232c18-2 34 6 40 18c-8 10-22 10-34 4" fill="#a78bfa" opacity=".5"/>
+    <path d="M300 150l-24-20" stroke="#3d3d44" stroke-width="30" stroke-linecap="round"/>
+    <g stroke="#9a9aa2" stroke-width="2" fill="none"><path d="M210 190L420 250L300 150"/></g>
+    <g fill="#c4c4ca"><circle cx="210" cy="190" r="4"/><circle cx="420" cy="250" r="4"/><circle cx="300" cy="150" r="4"/></g>
+    <path d="M420 250m-40 -12a42 42 0 0 0 10 -24" fill="none" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="436" y="212" fill="#86d7ff" font-size="11" font-family="Consolas,monospace">swing 128°</text>
+    <text x="470" y="292" fill="#9a9aa2" font-size="11" font-family="Inter,sans-serif">dashed = linear skin alone</text>
+   </svg>
+   <div class="vtb">
+    <span class="grpb"><span class="gl">Corrective</span><span class="i on" title="Pose · drive the rig"><svg class="i"><use href="#pose"/></svg></span><span class="i" title="Sculpt in pose · S"><svg class="i"><use href="#scu"/></svg></span><span class="i" title="Compare with and without correctives"><svg class="i"><use href="#ab"/></svg></span></span>
+    <span class="seg in" style="background:rgba(17,17,19,.86)"><span class="on">Solver</span><span>This pose</span><span>Off</span></span>
+    <span class="sp"></span><span class="chipd">drag lowerarm_l</span>
+   </div>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><span class="dot" style="background:var(--d5)"></span>corrective delta · Elbow_L_135 × 0.82</span></div>
+  </div>
+  <div class="isl" style="height:250px;flex:none">
+   <div class="ih"><span class="t">Solver</span><span class="s">weights at the current pose</span><div class="ib"><span class="ibtn" title="Auto-scrub lowerarm_l through its range"><svg class="i s"><use href="#play"/></svg></span></div></div>
+   <div style="display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;padding:8px 12px 0 0">
+    <div>
+     <svg class="chart" viewBox="0 0 400 150" height="150" preserveAspectRatio="none" style="margin-left:12px;width:calc(100% - 12px)">
+      <path d="M0 37H400M0 75H400M0 112H400" stroke="#232328"/>
+      <path d="M0 140C80 140 140 30 240 22S320 120 400 140" fill="none" stroke="#a78bfa" stroke-width="1.6" opacity=".55"/>
+      <path d="M140 140C220 140 300 60 340 30S390 18 400 16" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+      <path d="M0 22C60 24 120 120 200 140H400" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <path d="M341 0V150" stroke="#86d7ff" stroke-dasharray="3 3"/>
+      <text x="6" y="146" fill="#75757e" font-size="10" font-family="Consolas,monospace">0°</text><text x="372" y="146" fill="#75757e" font-size="10" font-family="Consolas,monospace">150°</text><text x="6" y="12" fill="#75757e" font-size="10" font-family="Consolas,monospace">x = lowerarm_l swing</text><text x="300" y="12" fill="#86d7ff" font-size="10" font-family="Consolas,monospace">now 128°</text>
+     </svg>
+     <div class="lg" style="padding-left:12px"><span><i style="background:#94a3b8"></i>Rest</span><span><i style="background:#a78bfa"></i>Elbow_L_90</span><span><i style="background:#5cc8ff"></i>Elbow_L_135</span></div>
+    </div>
+    <div>
+     <div class="tbar"><span class="n">Elbow_L_135</span><div class="wbar"><i style="width:82%"></i></div><span class="w">0.82</span></div>
+     <div class="tbar"><span class="n">Elbow_L_90</span><div class="wbar"><i style="width:18%;background:var(--d5)"></i></div><span class="w">0.18</span></div>
+     <div class="tbar z"><span class="n">Shoulder_L_Up_90</span><div class="wbar"></div><span class="w">0.00</span></div>
+     <div class="tbar z"><span class="n">Wrist_L_Twist_−90</span><div class="wbar"></div><span class="w">0.00</span></div>
+     <div class="dim" style="font-size:11.5px;padding:6px 12px">Active 2 of 14 · cap 8 per character (LOD 0)</div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:370px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Elbow_L_135</span><span class="s">pose</span></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Driver</div>
+   <div class="r"><label>Driver bone</label><div class="f">lowerarm_l<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">Reads</label><div class="seg"><span>Full</span><span class="on">Swing</span><span>Twist</span></div></div>
+   <div class="r"><label>Twist axis</label><div class="axt"><span class="x on">X</span><span class="y">Y</span><span class="z">Z</span></div></div>
+   <div class="r"><label>Rotation</label><div class="vec"><div class="f ax"><b class="bx">X</b>0.0</div><div class="f ax"><b class="by">Y</b>0.0</div><div class="f ax"><b class="bz">Z</b>135.0</div></div></div>
+   <div class="r"><label></label><div class="inline"><span class="btn sm">Set from viewport</span><span class="btn sm">Go to pose</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Solver (RBF)<span class="cnt">shared by the set</span></div>
+   <div class="r"><label>Kernel</label><div class="seg"><span class="on">Gaussian</span><span>Linear</span><span>Cubic</span></div></div>
+   <div class="r"><label>Distance</label><div class="seg"><span class="on">Swing angle</span><span>Quaternion</span></div></div>
+   <div class="r"><label class="mod">Radius</label><div class="f num">40.0<span class="u">°</span></div></div>
+   <div class="r"><label>Normalise</label><span class="cbl"><span class="cb on"></span>Weights sum to 1</span></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Shape</div>
+   <div class="r"><label>Output</label><div class="seg"><span class="on">Corrective shape</span><span>Curve only</span></div></div>
+   <div class="kv"><span>Vertices moved</span><span>1 204</span><span>Largest offset</span><span>1.8 cm</span><span>Stored as</span><span>sparse morph</span></div>
+   <div style="display:flex;gap:8px;padding:10px 12px 0"><span class="btn pri"><svg class="i s"><use href="#scu"/></svg>Sculpt in pose</span><span class="btn">Mirror to R</span></div>
+  </div>
+ </div></div>
+</div>
+</div>
+<p class="note"><b>Corrective set</b> (<code>CR_…</code>) is bound to the skeleton like the IK rig; its shapes are stored as sparse morphs on the mesh. <b>Poses</b> are 40 px rows (name, driver and reading, state in words). The viewport drives the rig by dragging bones; the <b>Solver</b> island shows the RBF activation curves over the driver angle, the current angle as a dashed line, and the live weight per target as bars (rows stay 28 px; zero rows dim). <b>Reads</b>: Full, Swing (twist ignored, the usual elbow and shoulder case) or Twist (wrist and forearm). The play button auto-scrubs the driver through its range.</p>
+<div class="call"><b>Claude's call</b> One corrective set per skeleton region with one shared RBF solver (plain pose-space deformation: hand-placed poses, no automatic pose reduction); the radius can be overridden per pose later if needed. Correctives output sparse morphs so the runtime has one path for correctives, authored morphs and ML morphs (C).</div>
+
+<h2>B2 · Sculpt in pose: pose, sculpt, commit</h2>
+<div class="states">
+ <div class="cell"><div class="lbl">1 · Pose</div><svg viewBox="0 0 280 120" height="120"><path d="M30 60L150 90L90 30" stroke="#3d3d44" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 60L150 90L90 30" stroke="#9a9aa2" stroke-width="1.5" fill="none"/><text x="160" y="60" fill="#86d7ff" font-size="11" font-family="Consolas,monospace">135° (pose)</text></svg><div class="d">Go to pose snaps the rig exactly to the stored driver value, so the shape is sculpted where the solver weight is 1.</div></div>
+ <div class="cell"><div class="lbl">2 · Sculpt</div><svg viewBox="0 0 280 120" height="120"><path d="M30 60L150 90L90 30" stroke="#3d3d44" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 74c14 2 24 10 26 22" fill="none" stroke="#a78bfa" stroke-width="10" opacity=".6"/><circle cx="140" cy="82" r="22" fill="none" stroke="#86d7ff" stroke-dasharray="4 4"/><text x="172" y="40" fill="#c4c4ca" font-size="11" font-family="Inter,sans-serif">sculpt brushes</text></svg><div class="d">The mesh sculpt tools (mesh-v2 C) run on the posed mesh; a violet banner names the pose with Commit and Discard. Other poses are frozen.</div></div>
+ <div class="cell"><div class="lbl">3 · Commit</div><svg viewBox="0 0 280 120" height="120"><path d="M30 60L150 90L90 30" stroke="#3d3d44" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 74c14 2 24 10 26 22" fill="none" stroke="#a78bfa" stroke-width="6" opacity=".45"/><text x="160" y="60" fill="#8fe0b6" font-size="11" font-family="Inter,sans-serif">✓ sculpted</text></svg><div class="d">The delta is moved back into bind space through the current skinning and saved as the pose's shape. One undo step; the row reads "sculpted".</div></div>
+ <div class="cell"><div class="lbl">Not at pose</div><svg viewBox="0 0 280 120" height="120"><path d="M30 60L150 90L120 26" stroke="#3d3d44" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 90L90 30" stroke="#9a9aa2" stroke-width="1.2" stroke-dasharray="4 4"/><text x="150" y="40" fill="#f5dc8e" font-size="11" font-family="Inter,sans-serif">⚠ solver 0.82</text></svg><div class="d">Sculpting away from the stored pose warns in words: the solver gives 0.82 here, so the sculpt is scaled by 1 / 0.82 or the pose is updated, user's choice.</div></div>
+</div>
+
+<!-- ============ C ============ -->
+<h2>C · Deformer stack per mesh: skinning mode, DQ blend, twist and helper drivers</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger</span><span class="chip" style="margin-left:6px">Deformation</span></div>
+<div class="body" style="height:700px">
+ <div class="col" style="width:400px"><div class="isl" style="flex:1;overflow:visible">
+  <div class="ih"><span class="t">Deformer stack</span><span class="s">runs top to bottom</span><div class="ib"><span class="ibtn on" title="Add stage"><svg class="i"><use href="#plus"/></svg></span></div></div>
+  <div style="padding:6px 0">
+   <div class="sti sel"><span class="g"></span><span class="no">1</span><svg class="i s"><use href="#skin"/></svg><span class="a">Skin<i>blended LBS / DQS</i></span><span class="badge">LOD 0–3</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">2</span><svg class="i s"><use href="#cor"/></svg><span class="a">Correctives<i>CR_Ranger_Arms</i></span><span class="badge">LOD 0–1</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">3</span><svg class="i s"><use href="#ml"/></svg><span class="a">ML deformer<i>MLD_Ranger_Torso</i></span><span class="badge">LOD 0</span><span class="cb on"></span></div>
+   <div class="sti"><span class="g">⋮⋮</span><span class="no">4</span><svg class="i s"><use href="#mph"/></svg><span class="a">Morph targets<i>12 authored</i></span><span class="badge">LOD 0–2</span><span class="cb on"></span></div>
+   <div class="sti off"><span class="g">⋮⋮</span><span class="no">5</span><svg class="i s"><use href="#wrap"/></svg><span class="a">Surface bind<i>coat to body proxy</i></span><span class="badge">off</span><span class="cb"></span></div>
+  </div>
+  <div class="pop menu-c" style="left:150px;top:232px;width:240px">
+   <div class="grp" style="padding-top:4px">Add stage</div>
+   <div class="mi"><svg class="i s"><use href="#cor"/></svg>Correctives (pose driven)<span class="k"></span></div>
+   <div class="mi"><svg class="i s"><use href="#ml"/></svg>ML deformer<span class="k"></span></div>
+   <div class="mi"><svg class="i s"><use href="#mph"/></svg>Morph targets<span class="k"></span></div>
+   <div class="mi act"><svg class="i s"><use href="#wrap"/></svg>Surface bind (wrap)<span class="k"></span></div>
+   <div class="mi"><svg class="i s"><use href="#clo"/></svg>Cloth proxy binding<span class="k"></span></div>
+   <div class="msep"></div>
+   <div class="mi"><svg class="i s"><use href="#cache"/></svg>Baked cache from DCC<span class="k">import</span></div>
+   <div class="mi" style="color:var(--n8)"><svg class="i s"><use href="#plus"/></svg>Custom kernel<span class="badge">later</span></div>
+  </div>
+  <div class="dim" style="font-size:11.5px;padding:250px 14px 0">Skin is always first and cannot move. Each stage shows the LODs it runs on in words; the lamp turns it off for preview without removing it. All stages end as offsets on one GPU skinning pass.</div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
+  <svg class="sc" viewBox="0 0 700 560" preserveAspectRatio="xMidYMid meet">
+   <path d="M150 300L380 300L520 180" stroke="url(#dqG)" stroke-width="64" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+   <path d="M150 300L380 300L520 180" stroke="#131417" stroke-width="1.5" fill="none" opacity=".6"/>
+   <g fill="#ececee"><circle cx="150" cy="300" r="4"/><circle cx="380" cy="300" r="4"/><circle cx="520" cy="180" r="4"/></g>
+   <text x="356" y="360" fill="#e2b84a" font-size="11" font-family="Consolas,monospace">elbow · DQ 0.9</text>
+   <text x="200" y="360" fill="#86d7ff" font-size="11" font-family="Consolas,monospace">upper arm · DQ 0.0</text>
+  </svg>
+  <div class="vtb"><span class="grpb"><span class="gl">View</span><span class="i" title="Shaded"><svg class="i"><use href="#man"/></svg></span><span class="i on" title="DQ blend map"><svg class="i"><use href="#wt"/></svg></span><span class="i" title="Stage contribution"><svg class="i"><use href="#lod"/></svg></span></span><span class="sp"></span><span class="chipd">Pose: Elbow_L_90 (from CR_Ranger_Arms)</span></div>
+  <div class="vpo" style="left:10px;bottom:10px"><span class="chipd" style="gap:8px">linear 0<span style="width:110px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--d2),var(--d3))"></span>1 dual quaternion</span></div>
+ </div></div>
+ <div class="col" style="width:400px"><div class="isl" style="flex:1">
+  <div class="ih"><svg class="i s"><use href="#skin"/></svg><span class="t">Skin</span><span class="s">stage 1</span></div>
+  <div class="sec">
+   <div class="r"><label class="mod">Mode</label><div class="seg"><span>Linear</span><span>Dual quat</span><span class="on">Blended</span></div></div>
+   <div class="r"><label>DQ blend map</label><div class="inline"><span class="dim" style="font-size:12px">painted · 0 = linear</span><span class="btn sm" style="margin-left:auto">Paint in A</span></div></div>
+   <div class="r"><label>Unpainted</label><div class="f num">0.00</div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Twist and helper drivers<span class="cnt"><span class="src">Skeleton</span></span></div>
+   <table class="tbl" style="margin:0 6px;width:calc(100% - 12px)"><tr><th style="width:44%">Bone</th><th>Driver</th><th style="width:62px">Reads</th><th style="width:44px;text-align:right">Ratio</th></tr>
+    <tr><td class="mono">upperarm_twist_01_l</td><td class="mono">upperarm_l</td><td>twist</td><td class="mono" style="text-align:right">0.33</td></tr>
+    <tr><td class="mono">upperarm_twist_02_l</td><td class="mono">upperarm_l</td><td>twist</td><td class="mono" style="text-align:right">0.66</td></tr>
+    <tr class="sel"><td class="mono">lowerarm_twist_01_l</td><td class="mono">hand_l · end</td><td>twist</td><td class="mono" style="text-align:right">0.50</td></tr>
+    <tr><td class="mono">deltoid_helper_l</td><td class="mono">upperarm_l</td><td>swing</td><td class="mono" style="text-align:right">RBF</td></tr>
+   </table>
+   <div class="dim" style="font-size:11.5px;padding:8px 14px 0">"end" = twist taken from the child (forearm from the wrist). Partial twist flips past 180°: the skeleton warns at that limit.</div>
+   <div style="padding:8px 12px 0"><span class="btn sm"><svg class="i s"><use href="#ext"/></svg>Edit on SK_Ranger</span></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Cost<span class="cnt">LOD 0 · est.</span></div>
+   <div class="kv"><span>Influences</span><span>4 per vertex</span><span>GPU, this stage</span><span>0.04 ms</span></div>
+  </div>
+ </div></div>
+</div>
+</div>
+<p class="note"><b>Stack</b> uses the settled ordered-stack component (36 px rows, grip, number, lamp). Stages: Skin, Correctives, ML deformer, Morph targets, Surface bind and Cloth proxy binding; the add menu also holds the <b>import point for baked flesh simulation</b> from the DCC (muscle and tissue passes): it plays a cache on cinematic shots or feeds ML training in D. <b>Skin</b>: Linear, Dual quat or Blended (plain DQS and a per-vertex blend only); Blended reads the painted DQ blend map (0 = linear, 1 = dual quaternion) from A's paint target. <b>Twist and helper drivers</b> are read here and edited on the skeleton.</p>
+<div class="call"><b>Claude's call</b> A fixed ordered stack, not a deformer node graph: research shows the needed order is linear (skin, shapes, wrap, cloth), and one GPU path is wanted instead of two. Custom kernels are listed as "later" in the add menu.</div>
+<div class="call"><b>Claude's call</b> Twist and helper drivers stay authored on the skeleton (settled: twist bones set on their driver bone); the stack only reads them, so all meshes on SK_Ranger share them.</div>
+
+<!-- ============ D ============ -->
+<h2>D · ML deformer: training data, train, error view</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#ml"/></svg>MLD_Ranger_Torso</span><span class="tab"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger</span></div>
+<div class="body" style="height:720px">
+ <div class="col" style="width:340px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Training data</span><span class="s">4 800 frames</span></div>
+  <div class="sec">
+   <div class="slotrow" style="padding:0 12px"><div style="color:var(--n10);font-size:12px;margin:4px 0">Poses (range of motion)</div><div class="slot"><div class="pv" style="width:40px;height:40px"><svg class="i" style="color:var(--d5)"><use href="#pose"/></svg></div><div class="st"><div class="n">PS_Ranger_ROM</div><div class="sub">pose set · 4 800 frames · shared</div></div></div></div>
+   <div class="slotrow" style="padding:10px 12px 0"><div style="color:var(--n10);font-size:12px;margin:0 0 4px">Target shapes (ground truth)</div><div class="slot"><div class="pv" style="width:40px;height:40px"><svg class="i" style="color:var(--d3)"><use href="#cache"/></svg></div><div class="st"><div class="n">FC_Ranger_Flesh</div><div class="sub">baked cache · muscle + tissue · own data</div></div><span class="badge info">DCC</span></div></div>
+   <div class="r" style="margin-top:8px"><label>Frames matched</label><div class="inline"><span class="mono">4 800 / 4 800</span><span class="badge ok" style="margin-left:auto">ok</span></div></div>
+   <div class="r"><label>Validation</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:15%"></div><div class="h" style="left:15%"></div></div></div><div class="f num sm" style="width:56px">15<span class="u">%</span></div></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Pose coverage<span class="cnt">per joint</span></div>
+   <div class="tbar"><span class="n">spine_01–03</span><div class="wbar"><i style="width:92%"></i></div><span class="w">92 %</span></div>
+   <div class="tbar"><span class="n">clavicle_l / r</span><div class="wbar"><i style="width:81%"></i></div><span class="w">81 %</span></div>
+   <div class="tbar"><span class="n">upperarm_l / r</span><div class="wbar"><i style="width:77%"></i></div><span class="w">77 %</span></div>
+   <div class="tbar"><span class="n">thigh_l / r</span><div class="wbar"><i style="width:48%;background:var(--warn)"></i></div><span class="w">48 %</span></div>
+   <div class="notice warn" style="margin:8px 12px 0"><svg class="i s"><use href="#warn"/></svg>Thigh range thin below 50 %: hip flexion over 90° is not in the set.</div>
+  </div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl" style="flex:none">
+   <div class="ih"><span class="t">Model</span><span class="s">neural morph</span><div class="ib"><span class="badge info">training · epoch 412 / 800</span></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 8px;padding:6px 0">
+    <div class="r"><label>Mode</label><div class="seg"><span class="on">Local</span><span>Global</span></div></div>
+    <div class="r"><label>Morphs out</label><div class="f num">64</div></div>
+    <div class="r"><label>Hidden layers</label><div class="f num">2 × 256</div></div>
+    <div class="r"><label>Inputs</label><div class="f">31 bones · rotations<span class="caret">▾</span></div></div>
+    <div class="r"><label class="mod">Licence</label><div class="f">Own (studio)<span class="caret">▾</span></div></div>
+    <div class="r"><label>Clearance</label><div class="inline"><span class="badge ok">cleared</span><span class="dim" style="font-size:12px">required to deploy</span></div></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="ih"><span class="t">Training</span><span class="s">loss, log scale</span><div class="ib" style="gap:8px"><span class="btn sm">Stop</span><span class="btn sm pri">Train</span></div></div>
+   <div style="padding:10px 12px">
+    <svg class="chart" viewBox="0 0 600 200" height="200" preserveAspectRatio="none">
+     <path d="M0 50H600M0 100H600M0 150H600M150 0V200M300 0V200M450 0V200" stroke="#232328"/>
+     <path d="M0 20C60 90 120 120 200 136S300 150 310 152" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+     <path d="M0 28C60 96 120 126 200 140S300 152 310 154" fill="none" stroke="#e2b84a" stroke-width="1.6"/>
+     <path d="M310 0V200" stroke="#86d7ff" stroke-dasharray="3 3"/>
+     <text x="8" y="194" fill="#75757e" font-size="10" font-family="Consolas,monospace">0</text><text x="560" y="194" fill="#75757e" font-size="10" font-family="Consolas,monospace">800</text>
+    </svg>
+    <div class="lg"><span><i style="background:#5cc8ff"></i>train 0.31 mm</span><span><i style="background:#e2b84a"></i>validation 0.38 mm</span><span>epoch 412 · 3 min 40 s left</span></div>
+    <div class="prog live" style="margin-top:10px"><i style="width:52%"></i></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Deploy</div>
+    <div class="kv"><span>Output</span><span>64 morphs on SKM_Ranger</span><span>Size</span><span>2.1 MB (quantised)</span><span>Runtime est.</span><span>0.09 ms GPU · LOD 0</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:340px"><div class="isl vp" style="flex:1">
+  <svg class="sc" viewBox="0 0 380 600" preserveAspectRatio="xMidYMid meet">
+   <use href="#body" x="40" y="50" width="300" height="435"/>
+   <path d="M150 155h80v126h-80z" fill="url(#erT)" opacity=".9"/>
+   <path d="M138 168l-22 50M242 168l22 50" stroke="#115079" stroke-width="30" stroke-linecap="round" opacity=".7"/>
+  </svg>
+  <div class="vtb" style="flex-direction:column;align-items:stretch"><span class="seg" style="background:rgba(17,17,19,.86)"><span class="on">ML vs cache</span><span>Skin vs cache</span><span>ML delta</span></span></div>
+  <div class="vpo" style="left:10px;bottom:46px"><span class="chipd" style="gap:8px">0<span class="ramp" style="width:110px"></span>4 mm</span></div>
+  <div class="vpo" style="left:10px;bottom:10px;right:10px"><span class="chipd">Frame 3 912 · worst · 3.6 mm at belly</span><span class="ibtn" title="Next worst frame" style="background:rgba(11,11,13,.78)">⇥</span></div>
+ </div></div>
+</div>
+</div>
+<p class="note"><b>Training data</b> pairs a shared pose set with a baked ground-truth cache from the DCC (muscle and tissue simulation, or a scan sequence); <b>pose coverage</b> shows per joint how much of the range the set visits, with thin ranges named. <b>Model</b>: a neural morph model (outputs morph targets; runs on the same morph path as correctives). <b>Training</b> draws train and validation loss as smoothed curves; <b>error view</b> heatmaps the distance to the cache in mm and jumps through the worst frames. Deploy writes the morph set onto the mesh.</p>
+<div class="call"><b>Claude's call</b> Muscle and flesh simulation stays in the DCC. The engine's binding point is the baked cache: as training data here, or played directly by the "Baked cache from DCC" stage in C for cinematics. No muscle authoring UI in the editor.</div>
+<div class="call"><b>Claude's call</b> Only the neural morph model is offered; the nearest-neighbour model is skipped (deprecated by its main vendor). Methods and training data must be our own or permissively licensed; the model asset carries a licence field. Training runs as a background job with a toast at the end, never a modal.</div>
+
+<!-- ============ E ============ -->
+<h2>E · Validation: sweeps, volume loss, candy-wrapper, weight sanity</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger</span><span class="chip" style="margin-left:6px">Deformation · Validate</span></div>
+<div class="body" style="height:700px">
+ <div class="col" style="width:340px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Sweeps</span><span class="s">PS_Ranger_ROM limits</span><div class="ib"><span class="btn sm pri">Run all</span></div></div>
+  <div style="padding:6px 0">
+   <div class="l2"><svg class="i s"><use href="#sweep"/></svg><div style="min-width:0"><div class="a">Elbow L bend</div><div class="b">lowerarm_l · 0–150° · volume 0.97</div></div><span class="badge ok">pass</span></div>
+   <div class="l2"><svg class="i s"><use href="#sweep"/></svg><div style="min-width:0"><div class="a">Shoulder L raise</div><div class="b">upperarm_l · 0–170° · volume 0.89</div></div><span class="badge warn">low</span></div>
+   <div class="l2 sel"><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><div style="min-width:0"><div class="a">Forearm L twist</div><div class="b">hand_l · ±90° · pinch 31 %</div></div><span class="badge bad">fail</span></div>
+   <div class="l2"><svg class="i s"><use href="#sweep"/></svg><div style="min-width:0"><div class="a">Hip L flex</div><div class="b">thigh_l · 0–120° · volume 0.93</div></div><span class="badge ok">pass</span></div>
+   <div class="l2"><svg class="i s"><use href="#sweep"/></svg><div style="min-width:0"><div class="a">Knee L bend</div><div class="b">calf_l · 0–150° · volume 0.95</div></div><span class="badge ok">pass</span></div>
+   <div class="l2"><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><div style="min-width:0"><div class="a">Neck twist</div><div class="b">neck_01 · ±70° · pinch 8 %</div></div><span class="badge ok">pass</span></div>
+   <div class="l2"><svg class="i s"><use href="#sweep"/></svg><div style="min-width:0"><div class="a">Wrist L bend</div><div class="b">hand_l · ±80° · not run</div></div><span class="badge">queued</span></div>
+  </div>
+  <div class="sec"><div class="r"><label>Pass when</label><div class="f num">volume ≥ 0.90</div></div><div class="r"><label>Pinch limit</label><div class="f num">20<span class="u">%</span></div></div></div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl vp" style="flex:1">
+   <svg class="sc" viewBox="0 0 640 300" preserveAspectRatio="xMidYMid meet">
+    <path d="M80 110C220 104 260 132 320 136S440 104 560 110V190C440 196 380 164 320 164S220 196 80 190z" fill="none" stroke="#9a9aa2" stroke-dasharray="4 4"/>
+    <path d="M80 110C220 104 280 140 320 144S440 104 560 110V190C440 196 360 156 320 156S220 196 80 190z" fill="url(#cw)" opacity=".85"/>
+    <text x="250" y="230" fill="#f7a3a6" font-size="11" font-family="Consolas,monospace">pinch 31 % at +90° · radius 12.0 → 8.3 mm</text>
+    <text x="90" y="96" fill="#9a9aa2" font-size="11" font-family="Inter,sans-serif">dashed = rest volume</text>
+   </svg>
+   <div class="vtb"><span class="seg in" style="background:rgba(17,17,19,.86)"><span class="on">Volume loss</span><span>Pinch</span><span>Stretch</span></span><span class="sp"></span><span class="chipd">Worst pose · hand_l twist +90°</span></div>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd" style="gap:8px">kept<span class="ramp" style="width:110px"></span>lost</span></div>
+  </div>
+  <div class="isl" style="flex:none">
+   <div class="ih"><span class="t">Forearm L twist</span><span class="s">cross-section volume over the sweep</span></div>
+   <div style="padding:10px 12px">
+    <svg class="chart" viewBox="0 0 600 140" height="140" preserveAspectRatio="none">
+     <path d="M0 35H600M0 70H600M0 105H600M300 0V140" stroke="#232328"/>
+     <path d="M0 46H600" stroke="#f2c94c" stroke-dasharray="5 4" opacity=".8"/>
+     <path d="M0 110C100 60 200 22 300 20S500 60 600 110" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+     <path d="M0 96C100 52 200 22 300 20S500 52 600 96" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+     <circle cx="600" cy="96" r="4" fill="#f0555a"/>
+    </svg>
+    <div class="lg"><span><i style="background:#5cc8ff"></i>current stack</span><span><i style="background:#94a3b8"></i>linear skin alone</span><span><i style="background:#f2c94c"></i>pass line 0.90</span><span>x = −90° … +90°</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:400px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Weight sanity</span><span class="s">SKM_Ranger · LOD 0</span></div>
+  <div style="padding:6px 0">
+   <div class="iss"><span class="badge bad">error</span><span class="t">312 unweighted vertices</span><span class="btn sm"><svg class="i s"><use href="#frame"/></svg>Frame</span></div>
+   <div class="iss"><span class="badge warn">warn</span><span class="t">48 vertices over 4 influences</span><span class="btn sm">Enforce</span></div>
+   <div class="iss"><span class="badge warn">warn</span><span class="t">22 vertices not mirror-equal</span><span class="btn sm"><svg class="i s"><use href="#frame"/></svg>Frame</span></div>
+   <div class="iss"><span class="badge warn">warn</span><span class="t">1 vertex sum 1.040 (18 432)</span><span class="btn sm">Normalise</span></div>
+   <div class="iss"><span class="badge warn">warn</span><span class="t">1 corrective pose empty</span><span class="btn sm">Open</span></div>
+   <div class="iss"><span class="badge ok">ok</span><span class="t">Twist chains below 180°</span><span></span></div>
+   <div class="iss"><span class="badge ok">ok</span><span class="t">LOD 1–3 weights match LOD 0</span><span></span></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Forearm fix suggestions</div>
+   <div class="iss"><span class="badge info">try</span><span class="t">Raise DQ blend at forearm to 1.0</span><span class="btn sm">Paint</span></div>
+   <div class="iss"><span class="badge info">try</span><span class="t">Fill Wrist_L_Twist_+90 corrective</span><span class="btn sm">Open</span></div>
+  </div>
+ </div></div>
+</div>
+</div>
+<p class="note"><b>Sweeps</b> drive each joint through its range from the shared pose set and the joint limits, measure cross-section volume and pinch (candy-wrapper) per frame, and name the worst pose; each row is one sweep with its result in words. The <b>viewport</b> shows the worst pose with a loss heatmap and the rest outline; the <b>chart</b> compares the current stack against linear skin alone with the pass line. <b>Weight sanity</b> uses the A2 issue rows; Frame selects and frames the vertices in the viewport, and every fix is one undo step.</p>
+<div class="call"><b>Claude's call</b> Validation is a view of the mesh's deformation tool, not its own asset; sweep thresholds are per mesh with project defaults. Results also feed the asset's status tag, so a failing sweep reads "check failed" on the tile.</div>
+
+<!-- ============ F ============ -->
+<h2>F · Deformation per LOD</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#geo"/></svg>SKM_Ranger</span><span class="chip" style="margin-left:6px">Deformation · LODs</span></div>
+<div class="body">
+ <div class="isl" style="flex:1">
+  <div class="ih"><svg class="i s"><use href="#lod"/></svg><span class="t">Deformation per LOD</span><span class="s">what runs at each level</span><div class="ib"><span class="src">Mesh asset</span></div></div>
+  <div style="padding:8px 12px 4px"><table class="tbl lodt">
+   <colgroup><col style="width:120px"><col style="width:84px"><col style="width:90px"><col style="width:110px"><col style="width:250px"><col style="width:100px"><col style="width:90px"><col style="width:96px"><col style="width:120px"><col></colgroup>
+   <tr><th>LOD</th><th>Screen ≥</th><th>Vertices</th><th>Max influences</th><th>Skinning</th><th>Correctives</th><th>ML</th><th>Morphs</th><th>Weights</th><th>GPU est.</th></tr>
+   <tr><td>LOD 0 · hero</td><td class="mono">0.60</td><td class="mono">18.6k</td><td><div class="f num">8</div></td><td><div class="seg"><span>Linear</span><span>DQ</span><span class="on">Blended</span></div></td><td><span class="cbl"><span class="cb on"></span>14</span></td><td><span class="cbl"><span class="cb on"></span>64</span></td><td class="mono">12</td><td>painted</td><td class="mono">0.21 ms</td></tr>
+   <tr class="sel"><td>LOD 1</td><td class="mono">0.30</td><td class="mono">7.2k</td><td><div class="f num focus">4<span class="cur"></span></div></td><td><div class="seg"><span>Linear</span><span>DQ</span><span class="on">Blended</span></div></td><td><span class="cbl"><span class="cb on"></span>6</span></td><td><span class="cbl"><span class="cb"></span>off</span></td><td class="mono">12</td><td>from LOD 0</td><td class="mono">0.06 ms</td></tr>
+   <tr><td>LOD 2</td><td class="mono">0.12</td><td class="mono">2.4k</td><td><div class="f num">2</div></td><td><div class="seg"><span class="on">Linear</span><span>DQ</span><span>Blended</span></div></td><td><span class="cbl"><span class="cb"></span>off</span></td><td><span class="cbl"><span class="cb"></span>off</span></td><td class="mono">4</td><td>from LOD 0</td><td class="mono">0.01 ms</td></tr>
+   <tr><td>LOD 3 · crowd</td><td class="mono">0.04</td><td class="mono">0.7k</td><td><div class="f num">1</div></td><td><div class="seg"><span class="on">Linear</span><span>DQ</span><span>Blended</span></div></td><td><span class="cbl"><span class="cb"></span>off</span></td><td><span class="cbl"><span class="cb"></span>off</span></td><td class="mono">0</td><td><span class="badge warn">hand-edited</span></td><td class="mono">&lt; 0.01 ms</td></tr>
+  </table></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 12px 14px">
+   <div class="notice grey">Correctives keep the strongest N by solver activity over PS_Ranger_ROM: LOD 1 keeps 6 of 14 (elbows, shoulders). Weights "from LOD 0" re-transfer on save (A2); "hand-edited" keeps its own and is flagged in E.</div>
+   <div class="notice info">Budget for 200 visible characters: 3 at LOD 0, 20 at LOD 1, rest at LOD 2–3 = about 1.9 ms GPU. Measured on optimised builds only.</div>
+  </div>
+ </div>
+</div>
+</div>
+<p class="note"><b>One table, one row per LOD</b> (38 px fixed rows): influence cap, skinning mode, which stages run (lamp plus count in words), morph count, where the weights come from and a cost estimate. It extends the mesh LOD section (mesh-v2 A) for skeletal meshes; the stack in C shows the same LOD ranges per stage. Max influences reduce by pruning the smallest weights and renormalising.</p>
+<div class="call"><b>Claude's call</b> Correctives and ML drop by LOD, not by distance or character count; the per-character budget then follows from LOD screen sizes, which one table makes visible. A crowd-wide override (all characters capped at LOD 1 features) is left to the scalability settings.</div>
+
+<div class="later"><span class="badge">Later</span> Nice-to-have, not drawn:
+<ul>
+<li>Auto-bind seed weights (heat or biharmonic), then paint; learned auto-skinning stays research.</li>
+<li>Centre-of-rotation skinning as a fourth Skin mode.</li>
+<li>Custom deformer kernels as a node graph (graph kit), when the fixed stack is not enough.</li>
+<li>Contact deformation (belly, thigh squash): use correctives for now.</li>
+</ul></div>
+</body></html>

@@ -1,418 +1,188 @@
 # Render Graph
 
-**Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`67dfe30b`](https://github.com/Heliogrim/Heliogrim-Engine/tree/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23), `master`, 2026-11-24 (first written against `a7252c7f`, 2026-11-16; the C++ modules conversion in between moved files but did not change behaviour).
-**Modules** (see the [module map](../architecture/modules.md)): `Engine.Graphics.RenderGraph` (nodes, builder, symbols, runtime passes, the `SubPass` base class), `Engine.Graphics.RenderGraph.Compile` (compile graph to runtime graph), with `Engine.Graphics.Render` (renderer, render pass, render target), `Engine.Graphics.Core` (`Graphics`, the renderer registry), `Engine.Graphics.Render.Command` (recorded commands), `Engine.Graphics.Render.Subpass` (the pass implementations), `Engine.Graphics.Render.Predefined` (shared symbols and effects) and `Engine.Graphics.Render.Graph.Scene` (scene walker). The Vulkan side of command translation lives in `Engine.Driver.Vulkan`.
-**Related**: [Accel compiler integration](accel/compiler.md) (how a pass gets its pipeline), [GPU test harness](gpu-test-harness.md) (records commands without a graph), [Render graph v2 topic](../plan/topics/render-graph-gpu-driven.md) and [work packages](../plan/work/render-graph-gpu-driven.md) (W14.0 is this page), issue [#94](https://github.com/Heliogrim/Heliogrim-Engine/issues/94).
-
-All code links below point at the verified commit.
+**Status**: <span class="hg-status accepted">implemented</span> (v2 on `master`)
+**Verified against**: engine commit [`03dfae6c3`](https://github.com/Heliogrim/Heliogrim-Engine/commit/03dfae6c3), `master`, 2026-12-04, after render graph v2 merged (PRs #364 and #343; split because GitHub's rebase-merge refuses more than 100 commits).
+**Modules** (see the [module map](../architecture/modules.md)): `Engine.Graphics.RenderGraph` (vocabulary, block builder, compile, compiled graph; no device), `Engine.Graphics.RenderGraph.Device` (executor, frame state, persistent store, pass context), `Engine.Graphics.RenderGraph.Renderer` (`GraphRenderer`, `GraphFrameDriver`, `CachedPipelineSource`), `Engine.Graphics.Render.Passes` (blocks, shapes, scene view source, Reflow fragment), `Engine.Graphics.Render.Command` (recorded commands), `Engine.Driver.Vulkan` (translation, descriptor and upload arenas, `VkTimeline`), `Engine.Accel.*` (interfaces, pipelines, cache).
+**Related**: [render graph v2 design](../architecture/render-graph-v2-design.md) (rulings and reasons), [pipeline cache design](../architecture/pipeline-cache-design.md), [Accel compiler integration](accel/compiler.md), [GPU test harness](gpu-test-harness.md), [work packages](../plan/work/render-graph-gpu-driven.md) (W14.0 to W14.2), issue [#94](https://github.com/Heliogrim/Heliogrim-Engine/issues/94). Frame-safe resource access is [#360](https://github.com/Heliogrim/Heliogrim-Engine/issues/360).
 
 ## Purpose
 
-The render graph decides which subpasses run in a frame, in which order, and how they find the textures and buffers they share. A renderer is described once as a **compile graph**. Each in-flight frame gets its own **runtime graph** compiled from it, with its own subpass objects. Every frame the runtime graph is walked three times: iterate (gather work), resolve (compile pipelines), execute (record and submit).
+The render graph owns the frame. Engine developers declare a fixed **shape** (named slots) and **effect blocks** that fill it. The graph derives order, barriers, layouts and transient memory from what the passes declare, records the passes on scheduler tasks and submits them with one timeline semaphore per frame.
 
-Resources are shared by name, not by edges. A subpass looks up a **symbol** such as `scene::color` in a **symbol context** and gets a `SymbolizedResource` that holds a type-erased pointer and a list of semaphores.
+A pass declares what it reads and writes, mostly by naming the entries of its shader's interface. It never writes a barrier, a layout transition or an allocation, and it does not know which pass ran before it.
 
-What it does not do today: derive barriers, alias memory, cull unused passes, reorder passes, run passes in parallel or on other queues, or check that a pass's inputs are produced by an earlier pass. The graph is a fixed linear list built in C++; every pass records, submits and waits for its own command buffer. See [Limits](#limits-and-known-issues).
+What it does not do yet: async compute (queue hints are recorded only), demand-driven shapes (the feature set is fixed per renderer), event-driven switches (every switch takes branch 0), host tasks (declared, ignored at runtime), parallel recording proven on a realistic worker count, and more than one frame slot per target. See [Limits](#limits-and-known-issues).
 
 ## Where it sits
 
 ```hg-diagram
 flowchart LR
-    TICK["RenderTickStage<br/>(Engine.Graphics.Schedule)"]
-    RT["RenderTarget<br/>(Engine.Graphics.Render)"]
-    REN["Renderer<br/>(Engine.Graphics.Render)"]
-    CG["CompileGraph"]
-    RGC["RenderGraphCompiler<br/>(RenderGraph.Compile)"]
-    RP["RenderPass<br/>RuntimeGraph + SymbolContext"]
-    SP["SubPass implementations<br/>(Render.Subpass, Reflow.Render)"]
-    SCN["SceneView / RenderSceneSystem<br/>(Engine.Graphics.Scene)"]
-    ACC["EffectCompiler<br/>(Engine.Accel.Compile)"]
+    TICK["RenderTickStage"]
+    RT["RenderTarget<br/>(Render)"]
+    DRV["GraphFrameDriver<br/>(RenderGraph.Renderer)"]
+    GR["GraphRenderer<br/>compile cache, frame"]
+    CMP["GraphCompiler<br/>(RenderGraph)"]
+    EX["Executor<br/>(RenderGraph.Device)"]
+    SRC["SceneViewSource, UiInputs<br/>(Render.Passes)"]
+    PC["CachedPipelineSource<br/>PipelineCache (Accel.Storage)"]
     CMD["RenderCommandBuffer<br/>(Render.Command)"]
-    VK["VkRCmdTranslator, VkNativeBatch<br/>(Engine.Driver.Vulkan)"]
-    TICK --> RT
-    RT -->|"allocate, update"| REN
-    REN --> CG
-    CG --> RGC --> RP
-    RT -->|"scene::view, scene::color"| RP
-    RP -->|"iterate, resolve, execute"| SP
-    SCN --> SP
-    SP -->|"resolve"| ACC
-    SP -->|"execute"| CMD --> VK
+    VK["VkRCmdTranslator, arenas,<br/>VkTimeline (Driver.Vulkan)"]
+    TICK --> RT --> DRV --> GR
+    SRC -->|"imports, host data"| DRV
+    GR -->|"declare, compile"| CMP
+    GR -->|"frame"| EX
+    PC -->|"pipelines"| EX
+    EX -->|"record"| CMD --> VK
 ```
 
-The scheduler's render tick drives every `RenderTarget`. A target owns one `RenderPass` per in-flight frame, each created by a `Renderer` from its compile graph. The target binds the scene view and the output texture into the pass as symbols. Subpasses read the render-side scene mirror through the scene view, compile their effects through Accel, and record commands that the Vulkan driver layer translates and submits.
+The render tick drives every `RenderTarget`. A target that has a graph driver hands its frame to `GraphFrameDriver`, which fills the imports (swapchain image, scene inputs) and calls `GraphRenderer::frame`. The renderer compiles when the graph key changed, resolves pipelines through the pipeline cache and runs the executor. Pass bodies record into a `RenderCommandBuffer`; the Vulkan translator turns the list into commands.
 
 ## How it works
 
-### Two graph types, one node model
+### Declare
 
-[`CompileGraph`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/CompileGraph.hpp) and [`RuntimeGraph`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/RuntimeGraph.hpp) have the same shape: a begin `AnchorNode` and an end `AnchorNode`. A new graph is the minimal graph `begin -> end`. The compile graph also holds a set of **expected provisions**: the symbols the graph promises to produce (today always `scene::color`).
+A shape is a list of slots, for example the scene shape `depth, lighting, post, present` and the editor shape `ui, present`. A block is a C++ class derived from `EffectBlock`. Its `declare(BlockBuilder)` registers features it provides or requires, resources, passes and slot contributions. Nothing records commands in `declare`.
 
-Nodes form a linked structure. Forward links are owning (`smr<Node>`), backward links are non-owning (`nmpt<const Node>`). Every node carries an `Auxiliary`, a set of components (`AnchorComponent`, `BarrierComponent`, `ProviderComponent`) that only carry names and provision sets.
+- **Resources.** `resource(name, desc, lifetime)` and `import(name, desc, identity)`. Lifetimes: imported, transient, persistent, history. Images and buffers carry full descriptions; an import's description is fixed at compile.
+- **Passes.** `pass(name)` with `.effect(...)`, `.reads(view)`, `.writes(view)`, `.bind(id, handle)` to rename, `.provides(id)` for ids the body fills, `.in(slot)`, `.before(slot)`, `.after(slot)`, `.runs(policy)` (`eEveryFrame`, `eOnceUntilInvalidated`, `eOnChange(import)`), `.views(mask)` or `.views(ViewRange{maxViews})` for multiview, `.raster(state)`, `.queueHint(...)`.
+- **Same name, one resource.** A second declaration of a name returns the existing handle if the descriptions match. Lifetime, `Unwritten` policy, resting state and clear presence must agree (RG0021). Blocks are declared in shape slot order, so the write versions of `sceneColor` run depth, sky, material, end. A use placed against that order is RG0022.
+- **Control flow.** `repeat(n, ...)` unrolls at compile; `switch` picks exactly one branch per frame; `diverge` runs all branches in an unordered zone.
+- **Registry.** `BlockRegistry` holds the blocks of one renderer. The feature set decides which blocks join.
 
-| Node | Links | Role |
-|------|-------|------|
-| `AnchorNode` | one next, one prev | begin and end of a graph |
-| `BarrierNode` | one next, one prev | a named marker; does nothing at runtime |
-| `SLNode` | one next, one prev | base of single-link runtime nodes |
-| `SubPassNode<T>` | via `SLNode` | owns one `SubPass` of type `T` and forwards iterate, resolve, execute to it |
-| `ProviderNode` | one next, one prev | holds a `ProviderComponent`; no runtime work |
-| `DivergeNode` | many next, one prev | fan-out; visits every child |
-| `ConvergeNode`, `BinNode` | one next, many prev | fan-in |
-| `SelectorNode` | many next with a bit mask each, one prev | masked fan-out (see [Limits](#limits-and-known-issues)) |
-| `CompileSubPassNode` | one next, one prev | compile-time placeholder; holds a builder function that creates a `SubPassNode<T>` |
-| `CompileBinNode` | none | compiles to a `BinNode` |
+Scene blocks as built: `DepthBlock` (in `depth`), `SkyBlock` (before `lighting`), `DirectionalShadowBlock` (before `lighting`), `BrdfIblBlock` (LUT, prefilter, irradiance; persistent), `ForwardMaterialBlock` (in `lighting`), `EndBlock` (present). The editor shape holds `ReflowFragment`, which draws the UI.
 
-A runtime node implements three methods from [`RuntimeNode`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Node/RuntimeNode.hpp): `iterate`, `resolve`, `execute`, each returning an `IterationResult` flag set. A compile node implements `compile(CompilePassContext) -> uptr<RuntimeNode>`. Only `SubPassNode<T>` does real work; every other runtime node returns `eNone` from all three.
+### Compile
 
-Traversal is a double-dispatch visitor. `Node::accept(visitor)` calls `visitor(*this)` with the concrete type; [`Visitor`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Visitor/Visitor.hpp) forwards every typed overload to `operator()(cref<Node>)` unless a subclass overrides it. `traverse` visits the successors, `rtraverse` the predecessors.
+`GraphCompiler` turns a `Declaration` and a feature set into an immutable `CompiledGraph`. A failed compile keeps the previous graph. Steps, in `Compile/`:
 
-### Building a compile graph
+1. **Expand** the shape and the enabled blocks in slot order (`Expand.cpp`).
+2. **Bind** each pass: read the effect's `InterfaceDesc`, match entries to resources by id, record the resolved binds on the pass, run the Accel contract check (`Bind.cpp`).
+3. **Validate** (`Validate.cpp`): reads have writers, no unordered writers, descriptions fit, first use of a transient fully initialises it.
+4. **Prune** passes whose outputs reach no slot sink, export or import.
+5. **Order** by resource edges, ties by slot rank, then declaration order (`Order.cpp`).
+6. **Optimise** (`Optimise.cpp`): reorder inside the dependency freedom to cut barriers and attachment switches; never returns a costlier order than its input.
+7. **Lifetimes**, **switch ranges** and joins, **zones**, **load/store** derivation, **barriers** (synchronization2, one `vkCmdPipelineBarrier2` per barrier set).
 
-There is no declarative builder. A renderer subclass writes its graph in C++ with [`Builder::insertNode`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Builder/Builder.cpp), which splices a node between two existing nodes `from` and `to`. This is the editor's graph, from [`EditorRenderer.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Editor.Render/Renderer/EditorRenderer.cpp), with the other passes cut where marked:
+The alias plan is not part of the compile. `FrameState` builds it per target extent, so a resize needs no recompile. Diagnostics are `RG0001` to `RG0022` (listed in the [design](../architecture/render-graph-v2-design.md#11-diagnostics)).
 
-```cpp
-auto graph = make_uptr<graph::CompileGraph>();
-graph->addExpectedProvision(graph::Provision { makeSceneColorSymbol() });
+`CompileCache` maps a `GraphKey` (shape, sorted feature set, settings hash) to a compiled graph. A frame compares one key (0.1 to 0.2 µs). The key compares hashes only and the cache never evicts (#307).
 
-const nmpt<graph::Node> begin = graph->begin().get();
-const nmpt<graph::Node> end = graph->end().get();
+### Execute
 
-nmpt<graph::Node> cursor = begin;
+`GraphRenderer::frame` (per target):
 
-auto beforeBarrier = make_smr<graph::BarrierNode>();
-auto beginPass = make_smr<graph::CompileSubPassNode>();
-auto uiPass = make_smr<graph::CompileSubPassNode>();
-// ... endPass, afterBarrier
+1. Compare the graph key. A changed key starts a background compile; the old graph keeps rendering until the new one is ready.
+2. Resolve pipelines once per frame through `PipelineSource`. A pass whose pipeline is not ready is skipped, never compiled on the render tick.
+3. Resolve imports: each imported resource gets its device resource and a content identity. The executor checks every import against its declared description (format, extent, mips, layers, cube flag, usage) and throws on a mismatch.
+4. `Executor::execute` runs on a fiber. Every active pass is recorded as its own scheduler task into its own primary command buffer, from pools kept per (slot, worker). Before-barriers and the pre-filled binds are emitted first, then the body.
+5. Submission is in compiled order on the graphics queue with `vkQueueSubmit2`, under a queue lock. The frame signals one timeline value. There is no CPU fence wait per pass.
+6. The next frame of that target first `retire`s the slot: it waits for the timeline value, resets pools and the descriptor and upload arenas, and frees deferred resources.
 
-uiPass->setSubPassBuilder(
-	[](cref<graph::CompilePassContext> ctx_) -> uptr<graph::SubPassNodeBase> {
-		auto node = ctx_.getGraphNodeAllocator()
-			->allocate<graph::SubPassNode<engine::reflow::render::ReflowPass>>();
-		return node;
-	}
-);
-// ... builders for beginPass and endPass
+`SwitchState` selects the branch of each named switch. An unknown name is ignored; a branch index out of range falls back to branch 0 with a debug assert. A skipped pass (run policy, switch, missing pipeline) keeps its barriers (#316). `GraphCounters { compiles, pipelineCreations, allocations }` back the tests that a switch toggle causes no compile, no pipeline creation and no allocation.
 
-nmpt<graph::Node> nextCursor = beforeBarrier.get();
-graph = graph::Builder::insertNode(std::move(graph), cursor, end, std::move(beforeBarrier));
+**Timeline.** `VkTimeline` completes `Waitable`s for frame-slot reuse. A wait first reads the semaphore counter and returns at once if the value is reached. Only otherwise the fiber parks on the value's `Signal`, which one completer thread sets. The model is `VkTimeline.tla` beside the source. As built, each `GraphRenderer` owns one timeline and one completer thread (#306).
 
-cursor = std::exchange(nextCursor, beginPass.get());
-graph = graph::Builder::insertNode(std::move(graph), cursor, end, std::move(beginPass));
+**Resources.**
 
-cursor = std::exchange(nextCursor, uiPass.get());
-graph = graph::Builder::insertNode(std::move(graph), cursor, end, std::move(uiPass));
-// ... endPass, afterBarrier the same way
-```
+| Lifetime | Owner | Scope |
+|---|---|---|
+| Imported | outside the graph | bound per frame; the graph adds barriers, never allocates |
+| Transient | `FrameState`, aliased by lifetime | per target, per frame slot |
+| Persistent | `PersistentStore` | per device, per target, or per trigger identity (`eOnChange` outputs; unused entries are freed after a delay) |
+| History | `PersistentStore` | per target, ring of two |
 
-`insertNode` runs a [`BuilderVisitor`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Builder/BuilderVisitor.cpp) from the graph's begin. It finds `from` by address and `to` as a direct successor, then calls `LinkNodes` twice: `from -> node` and `node -> to`. `LinkNodes` uses a backward-link visitor on the successor and a forward-link visitor on the predecessor, so each node type sets its own `prev`/`next` fields. Each insert walks the graph from the start; building is quadratic in the node count, which does not matter at a dozen nodes.
+Persistent entries have no lock of their own (#324). Cached results age per frame across all targets, so with two windows they are evicted early (#303).
 
-Pitfalls:
+### Binding model
 
-- `to` must be the **current** successor of `from`. The renderers always pass `end` and move the cursor to the node they just inserted, which keeps the list linear.
-- `Builder::eraseNode` calls `todo_panic()`. Nodes cannot be removed.
-- The subpass builder is a `std::function` called once per runtime graph. Capture nothing that is frame-specific.
+A pass body records only through `cmd::RenderCommandBuffer`, with graph handles and no Vulkan handles. `PassContext` offers `valid(handle)`, `commands()`, `pipeline()`, `frame()` and a record-time pipeline request for `views(ViewRange)`.
 
-### Compiling to a runtime graph
+- **Pre-fill.** `bind()` keeps what it resolves. The executor emits one `bindImage` or `bindBuffer` per resolved read or write after the before-barriers. The body binds only what it provides (`.provides(id)`), such as a view matrix, a sampler or a material view. A misspelt provided id is a compile diagnostic (RG0016).
+- **Commands.** `bindImage(id, view)`, `bindBuffer`, `bindSampler(id, SamplerDesc)`, `bindUniformData(id, bytes)` (copied into the command arena, 4 KiB cap), `pushConstants`, `bindPipeline`, `bindMaterialImage` (external view, `eTexture` entries only, until W16.1), `copy`, `blit`, `scissor`, `beginRendering` with a `viewMask`.
+- **Translation.** The command set is closed (`CommandSet` in `RenderCommand.hpp`); each command carries a `kind` tag and the translator dispatches by a switch inside its own translation unit. There is one virtual `record` call per pass. A translation failure is an exception on the executor's failure path, not a terminate.
+- **Descriptors.** `VkDescriptorArena` (per slot and worker, no update-after-bind flag, reset on `retire`) allocates sets. `VkUploadArena` backs `bindUniformData`. `VkDescriptorWriter` writes raw handles. Sets are committed at draw or dispatch only when the bindings are dirty. A missing binding throws with the symbol name.
+- **Samplers.** `graphics::Device` owns a sampler cache keyed by `SamplerDesc`. Bodies pass descriptions, never create samplers.
+- **Views.** `VkGraphResolver` (implemented by the executor over `FrameState`) maps a `ResourceView` to a Vulkan view. A 6-layer view of one cube mip is an `e2DArray` view; a sampled cube view of a mip subset is not available (`shortcut:`).
 
-[`RenderGraphCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph.Compile/RenderGraphCompiler.cpp) takes a `CompileRequest { graph, targetSymbols }`:
+`lambda` stays in the command set for the older translator path. v2 bodies must not use it (review rule).
 
-1. Return `nullptr` if `targetSymbols` is empty.
-2. For every target symbol, look for an expected provision with the same scope and name. If one is missing, call `hg::breakpoint()` and return `nullptr`.
-3. Create an empty `RuntimeGraph` and run a [`CompileVisitor`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph.Compile/CompileVisitor.cpp) **backwards** from the compile graph's end anchor.
+### Pipelines
 
-The visitor visits each node, inserts its runtime counterpart directly after the runtime graph's begin anchor, then follows `rtraverse` to the predecessor. Walking backwards while always inserting at the front yields the forward order. Plain runtime nodes are re-created as fresh, empty nodes of the same type (names in barrier components are lost). A `CompileNode` is compiled with a new `CompilePassContext`, and its result is inserted. A `SubPassNodeBase` in a compile graph hits `assert(false)`: subpasses must be wrapped in a `CompileSubPassNode`.
+`CachedPipelineSource` adapts `PipelineCache` (`Engine.Accel.Storage`) to the graph: one pipeline per (effect, specialisation, rendering spec). The rendering spec (attachment formats, view mask, samples) comes from the pass declaration. Missing pipelines compile in the background and the pass is skipped until ready. The cache is per user (`%LOCALAPPDATA%`), saved when the frame driver is torn down. Details and operation: [pipeline cache design, section 13](../architecture/pipeline-cache-design.md#13-as-built-w132-2026-11-30).
 
-The compiled runtime graph for the editor looks like this:
+Operating notes:
 
-```hg-diagram
-flowchart LR
-    B["Anchor (runtime begin)"] --> A1["Anchor (copy of compile begin)"] --> X1["Barrier"] --> P1["SubPassNode&lt;DummyProvider&gt;"] --> P2["SubPassNode&lt;ReflowPass&gt;"] --> P3["SubPassNode&lt;TmpEndPass&gt;"] --> X2["Barrier"] --> A2["Anchor (copy of compile end)"] --> E["Anchor (runtime end)"]
-```
-
-`CompilePassContext` gives the builder a [`GraphNodeAllocator`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Memory/GraphNodeAllocator.hpp). It placement-constructs the node in memory from a `std::pmr` resource and hands it out as a plain `uptr`, which frees it with `delete`. This only works because the resource is a proxy for `new_delete_resource()`. `getSceneView()` returns null.
-
-[`Renderer::makeDefaultRuntimeGraph`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render/Renderer.cpp) passes every expected provision as a target, so step 2 always succeeds for a graph that declares one. A compile graph with **no** expected provision compiles to `nullptr`, and the `RenderPass` gets a null graph that crashes on the first update.
-
-### Symbols and the symbol context
-
-A [`Symbol`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Symbol/Symbol.hpp) is flags, a scope (`eGlobal`, `eMaterial`, `eLocal`, `eEffectInternal`, `eUserDefined` plus a layer string), a name and a `Description`. `Engine.Graphics.Render.Predefined` makes the shared ones, each as a function-local static:
-
-```cpp
-smr<const graph::Symbol> engine::render::makeSceneColorSymbol() {
-    static auto obj = make_smr<graph::Symbol>(
-        graph::SymbolFlagBits::eUndefined,
-        graph::SymbolScope {
-            .type = graph::SymbolScopeType::eGlobal,
-            .layer = ""
-        },
-        "scene::color",
-        makeColorBufferDescription()
-    );
-    return obj;
-}
-```
-
-| Function | Name | Description |
-|----------|------|-------------|
-| `makeSceneColorSymbol` | `scene::color` | 2D texture, `B8G8R8A8Unorm`, one layer |
-| `makeSceneDepthSymbol` | `scene::depth` | 2D texture, `D32Sfloat`, one layer |
-| `makeSceneViewSymbol` | `scene::view` | `SceneViewDescription` |
-| `makeBrdfLutSymbol`, `makeBrdfPrefilterSymbol`, `makeBrdfIrradianceSymbol`, `makeDirectionalShadowSymbol` | image-based lighting and shadow inputs | texture descriptions |
-| `makeSkyboxTextureSymbol`, `makeSceneCameraSymbol`, `makeSceneStencilSymbol`, `makeDeferredNormalSymbol`, `makeDeferredPositionSymbol` | defined, not used by any running pass | |
-
-A [`TextureDescription`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Relation/TextureDescription.hpp) holds type, format, layer count and an active-mip mask, each with a matching mode (`eIgnored`, `eCovariant`, `eInvariant`). `isValidObject` checks only the `eInvariant` values.
-
-The [`SymbolContext`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Symbol/SymbolContext.cpp) maps symbols to [`SymbolizedResource`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.RenderGraph/Symbol/SymbolizedResource.hpp)s:
-
-```cpp
-class SymbolizedResource {
-public:
-	bool owned : 1/* Whether the resource is NOT owned by the context */ = false;
-	bool transient : 1/* Currently unused */ = false;
-
-	smr<const Symbol> symbol = nullptr;
-	void* data = nullptr;
-
-	// Warning: Temporary -> May be offloaded into a transition chaining layer
-	Vector<void*> barriers;
-	// ...
-};
-```
-
-| Call | Effect |
-|------|--------|
-| `exportSymbol(symbol)` | allocate a context-owned resource with `data == nullptr`; asserts the symbol is new |
-| `exposeSymbol(symbol, resource)` | register a resource the caller owns (`owned == true` by convention) |
-| `getExportSymbol(symbol)`, `getImportSymbol(symbol)` | the same lookup: this context, then parents |
-| `eraseExportSymbol` | delete a context-owned resource; fails unless `data == nullptr` |
-| `eraseExposedSymbol(symbol)` | unregister an externally owned resource |
-| `registerExposeSymbol`, `registerExportSymbol`, `registerImportSymbol` | the first records the observer in a list nobody reads; the other two return `false` and do nothing |
-
-On a resource, `create<T>`, `load<T>`, `store<T>` and `destroy<T>` heap-allocate, cast, assign and delete `data` as a `T`. The type is not stored; `load<T>` with the wrong `T` is undefined behaviour. The optional second template argument checks that the symbol's description has that dynamic type.
-
-Pitfalls:
-
-- **Symbols are keyed by pointer.** The context's map compares `smr::get()`. A second `Symbol` object with the same name is a different key. Always use the `make*Symbol()` functions; never build a symbol inline for lookup. Only `RenderGraphCompiler` compares by scope and name.
-- **One flat context per render pass.** `RenderPassState` holds one root `SymbolContext`; every subpass sees the same one. `SubPassNode` passes it on with `static_cast<cref<ScopedSymbolContext>>`, but no `ScopedSymbolContext` object is ever created, and `_parent` is never set.
-- **Destruction asserts.** The context destructor asserts `data == nullptr` for every context-owned resource. Unbind what you bound before the pass dies.
-- **Inverted value check, latent.** `create` and `store` with a validation type return failure when `isValidObject` returns **true**. It never fires today because `HasValueValidation` is false for the `smr<...>` types every caller uses; it will fire as soon as someone stores a raw pointer type.
-
-### The renderer and its render passes
-
-[`Renderer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render/Renderer.hpp) owns the compile graph. `Renderer::allocate()` compiles a fresh runtime graph and wraps it in a [`RenderPass`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render/RenderPass.cpp) with a local cache and allocator. `RenderPass` holds the runtime graph, a `RenderPassState` (scene view, bound targets, the symbol context), and a fence slot.
-
-Two renderers exist, both registered by name in `Graphics` (`Engine.Graphics.Core`):
-
-| Name | Class | Registered in | Used by | Graph |
-|------|-------|---------------|---------|-------|
-| `Test-Renderer` | [`TestRenderer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render/__Test__Renderer.cpp) | `Graphics::setup` | the editor scene viewport | see [the engine's graph](#the-graph-the-engine-runs) |
-| `Editor-Renderer` | [`EditorRenderer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Editor.Render/Renderer/EditorRenderer.cpp) | `editor::boot::initRender` | the editor main window | `DummyProvider`, `ReflowPass`, `TmpEndPass(ePresentSrcKHR)` |
-
-A target binds its inputs as symbols. `RenderPass::changeSceneView` exports `scene::view` and stores the `smr<const SceneView>`. `RenderPass::bindTarget` checks the texture against the symbol's `TextureDescription`, refuses to rebind an already bound symbol (logs `Tried to bind target ... while implicit rebinding is not allowed.`), exports the symbol and stores the texture as `smr<TextureLikeObject>`. `unbindTarget` reverses it; call it before binding a new swapchain image.
-
-### Per-frame lifecycle
-
-```hg-diagram
-sequenceDiagram
-    participant Tick as RenderTickStage
-    participant RT as RenderTarget
-    participant R as Renderer
-    participant RP as RenderPass
-    participant SP as SubPass (each, in order)
-    participant VK as VkNativeBatch
-    Tick->>RT: next()
-    RT->>RT: wait fence, acquire swapchain image
-    RT->>RP: changeSceneView / unbind + bindTarget(scene::color)
-    Tick->>RT: update()
-    RT->>RP: addTargetWaitSignal(scene::color, image ready)
-    RT->>R: update(pass)
-    R->>SP: IterationPass: iterate(symbols)
-    R->>SP: ResolvePass: resolve()
-    R->>RP: reallocate (no-op)
-    RT->>RP: operator()()
-    RP->>SP: ExecutionPass: execute(symbols)
-    SP->>VK: translate, commitAndDispose (submit + wait)
-    Tick->>RT: finish()
-    RT->>RT: present, waiting on scene::color barriers
-```
-
-[`RenderTickStage::invokeRenderTarget`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Schedule/RenderTickStage.cpp) runs `next()`, `update()` and `finish()` on each target selected by the `RenderSceneManager`. [`RenderTarget`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render/RenderTarget.cpp) keeps one or two render passes (two when "on the flight" is set) and alternates between them.
-
-`Renderer::updateIncremental` runs two visitors, then `RenderPass::operator()` runs the third:
-
-```cpp
-graph::IterationPass iterationPass { symbolContext };
-auto iteration = iterationPass.visitor();
-pass_->_graph->update(iteration);
-
-graph::ResolvePass resolvePass { symbolContext };
-auto resolve = resolvePass.visitor();
-pass_->_graph->update(resolve);
-```
-
-All three visitors share one pattern: `operator()(cref<Node>)` pushes the node into a queue, and the outermost call drains it. Each step calls the node's phase method, then `traverse` to enqueue the successors. The walk is breadth-first from the begin anchor with no visited set. The returned `IterationResult` is ignored.
-
-What the subpasses do in each phase, by convention:
-
-| Phase | Typical work |
-|-------|--------------|
-| `iterate(symbols)` | build the `AccelerationEffect` and `GraphicsPass` once; read `scene::view` and collect models from the render scene |
-| `resolve()` | compile the pipeline once, while `_compiled.flag == eUnknown` (see [compiler integration](accel/compiler.md#step-2-compile-the-effect)) |
-| `execute(symbols)` | look up textures, rebuild the framebuffer if the target changed, record a `RenderCommandBuffer`, translate, submit |
-
-### Synchronisation: the semaphore chain
-
-There is no barrier derivation. Passes chain binary semaphores through `SymbolizedResource::barriers` on the resource they write. From [`PostProcessPass::execute`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render.Subpass/Impl/PostProcessPass.cpp):
-
-```cpp
-batch->_tmpWaits.append_range(
-	reinterpret_cast<Vector<VkSemaphore>&>(sceneColorRes->barriers)
-);
-for (auto i = batch->_tmpWaitFlags.size(); i < batch->_tmpWaits.size(); ++i) {
-	batch->_tmpWaitFlags.emplace_back(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
-}
-batch->_tmpSignals.push_back(_tmpSignal);
-
-sceneColorRes->barriers.clear();
-sceneColorRes->barriers.emplace_back(_tmpSignal.operator VkSemaphore());
-```
-
-The target seeds `scene::color` with the swapchain's image-available semaphore. Each pass waits on what is there, signals its own semaphore and leaves only that one. `RenderTarget::finish` presents while waiting on whatever is left. Image layout transitions are written by hand inside `lambda` commands (`DummyProvider` moves `scene::color` from `eUndefined` to `eColorAttachmentOptimal`; `TmpEndPass` moves it to its target layout).
-
-`VkNativeBatch::commit` also creates a fence, submits, and **waits for the fence** before returning (marked `Warning: Dummy`). Every pass therefore runs CPU-synchronously, so the semaphore chain mostly documents intent.
-
-### Commands and translation to Vulkan
-
-A subpass records into a [`RenderCommandBuffer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render.Command/RenderCommandBuffer.cpp): a singly linked list of `RenderCommand` objects placed in `std::pmr::monotonic_buffer_resource` pages by `RenderCommandAllocator`. Each command calls back into a [`RenderCommandTranslator`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render.Command/RenderCommandTranslator.hpp) with its own type (double dispatch again). The only translator is [`VkRCmdTranslator`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Driver.Vulkan/VkRCmdTranslator.cpp); it records into one `AccelCommandBuffer` from the graphics queue's pool and collects bindings in a scoped resource table.
-
-| Recording call | Vulkan effect |
-|----------------|---------------|
-| `begin()`, `end()` | begin and end the command buffer |
-| `beginAccelPass({ pass, framebuffer })`, `endAccelPass()` | `vkCmdBeginRenderPass`, `vkCmdEndRenderPass` |
-| `beginSubPass()`, `endSubPass()` | nothing |
-| `nextSubPass()` | `vkCmdNextSubpass` (inline) |
-| `bindGraphicsPipeline(p)` | bind pipeline; makes it the active pipeline of the resource table |
-| `bindComputePipeline(p)` | records, but translation asserts the pipeline is a `VkGraphicsPipeline` |
-| `bindTexture`, `bindTextureSampler`, `bindStorage`, `bindUniform` (by `SymbolId`) | stored in the resource table, written at the next draw |
-| `bindIndexBuffer`, `bindVertexBuffer` | `vkCmdBindIndexBuffer`, `vkCmdBindVertexBuffers` (binding 0) |
-| `drawMesh`, `drawMeshIdx`, `drawStaticMesh(Idx)` | commit descriptor sets if dirty for the active layout; draw with counts **times 3** (triangles assumed) |
-| `drawDispatch(instances, firstInstance, vertices, firstVertex)` | always commit descriptor sets; draw with the raw counts |
-| `lambda(fn)` | call `fn(AccelCommandBuffer&)` directly: the escape hatch for barriers, copies, push constants |
-| `bindStaticMesh`, `bindSkeletalMesh`, `drawSkeletalMesh`, `bind(ResourceTable)`, `attach` | no-ops on the Vulkan side |
-
-Resource ids are the shader's binding ids as `lang::SymbolId`. A pass walks the compiled pipeline's binding layout and binds by id, for example `"color-tex-0"` in `PostProcessPass`. Which id lands in which set and binding is decided by the [Accel layout pass](accel/ir.md), not by the graph.
-
-The translator returns a `NativeBatch`. Passes cast it to `VkNativeBatch`, add the wait and signal semaphores, and call `commitAndDispose()`.
-
-### The scene mirror
-
-Subpasses reach the render-side scene through the `scene::view` symbol:
-
-```cpp
-auto sceneViewRes = symCtx_.getImportSymbol(makeSceneViewSymbol());
-auto sceneView = sceneViewRes->load<smr<const graphics::scene::SceneView>>();
-
-const auto sys = sceneView->getRenderSceneSystem();
-sys->getRegistry().forEach<graphics::scene::StaticGeometryModel>(/* ... */);
-```
-
-`MatTestPass` batches `StaticGeometryModel`s by material effect this way and binds the scene resource pool's instance, light and shadow buffers. `TmpDirectionalShadowPass` picks up the `DirectionalLightModel`.
-
-[`SceneWalker`](https://github.com/Heliogrim/Heliogrim-Engine/blob/67dfe30b2e02e0be1a36cff2f1b9f29d7c72ce23/src/Engine.Graphics.Render.Graph.Scene/SceneWalker.cpp) in `Engine.Graphics.Render.Graph.Scene` was meant to do this with walk filters (`FrustumCullingFilter`) and hook filters (`ModelTypeFilter`). It is not used: its traversal calls are commented out, `FrustumCullingFilter::operator()` always returns `false`, and the only caller is a commented-out block in `DepthPrePass::iterate`. There is no culling.
-
-### The graph the engine runs
-
-`TestRenderer::makeCompileGraph` builds the scene graph. Passes marked "off" are created but their insert lines are commented out.
-
-| # | Pass | Reads | Writes | Notes |
-|---|------|-------|--------|-------|
-| 1 | `TmpBrdfLutPass` | | `BrdfLut` (exposed) | 512x512 `R16G16Sfloat`; renders once, later frames only re-expose the texture |
-| 2 | `TmpBrdfPrefPass` | `scene::view` | `BrdfPrefilter` (exposed) | |
-| 3 | `TmpBrdfIrradPass` | `scene::view` | `BrdfIrradiance` (exposed) | |
-| 4 | `DummyProvider` | `scene::color` | `scene::depth` (exposed) | creates the depth texture at the colour extent; transitions colour to attachment layout |
-| 5 | `DepthPrePass` | `scene::depth` | `scene::depth` | begins its render pass and binds the pipeline; the draw is commented out |
-| 6 | `SkyBoxPass` | `scene::view`, `scene::depth` | `scene::color` | |
-| 7 | `TmpDirectionalShadowPass` | `scene::view` | `DirectionalShadow` (exposed) | 2048x2048 `D32Sfloat` array, one layer per cascade |
-| 8 | `MatTestPass` | `scene::view`, `scene::depth`, BRDF and shadow symbols | `scene::color` | forward material pass over static geometry |
-| 9 | `TmpEndPass(eShaderReadOnlyOptimal)` | `scene::color` | `scene::color` | final layout so the UI can sample the viewport |
-| off | `TriTestPass`, `PostProcessPass`, `Visualize`, `ReflowPass` | | | |
-
-A barrier node sits before pass 1 and after pass 9. Order in the table is execution order; nothing else enforces that a reader comes after its writer.
+- The first run after a toolchain or format version bump recompiles everything once.
+- Entries unused for N runs or D days are dropped on save; there is no size cap (T1a).
+- A crash loses the session's new pipelines because the save point is teardown only (#308).
+- The shader assets live in the assets repo. The tests that read `assets/shader/shared/math.asl` need its saturate fix from there (#313).
+
+### Render commands
+
+`RenderCommandBuffer` is the owner's backend-agnostic recording layer. Commands name graph handles, so a recorded list stays valid across alias, remap and replace. The Vulkan side is `VkRCmdTranslator` in `Engine.Driver.Vulkan`. The older translator path (`VkScopedResourceTable`, `NativeBatch`, `VkBindingWriter`) stays; the GPU tests still record through it. Its virtuals are still `noexcept`, so a failure there terminates (#311).
+
+### Shapes and renderers
+
+| Name | Factory | Shape | Used by |
+|---|---|---|---|
+| `Editor-Renderer` | `makeEditorRendererSpec` | editor: `ui`, `present` | the editor main window (UI through `ReflowFragment`) |
+| `Editor-Viewport-Renderer` | `makeSceneViewRendererSpec` | scene: `depth`, `lighting`, `post`, `present` | the editor scene viewport |
+
+`Editor.Boot` registers the v2 renderers through `makeGraphRenderers` in `RenderInit.cpp`, above `Engine.Graphics.Core`, because `Core` cannot link the renderer bundle without a module cycle through `Engine.Accel.Pipeline`. A non-editor runtime boot must call it too (none exists yet). `Scene-Renderer` exists only in the GPU tests.
+
+The scene source is `SceneViewSource`, which fills the imports and host data from the render scene each frame. The sun's cascades are written into a persistent pool slot in place (see #360, "Known case"). All targets share one source state (#318); a scene view without a render scene system or pool fails frame validation (#319).
+
+### Frame sync with the swapchain
+
+The graph does not see the swapchain. `GraphFrameDriver::frame` adds the target's binary semaphores to the frame's submit (wait on image acquired, signal render finished). A renderer that samples another renderer's image waits on that viewport's image semaphore. Order between renderers is carried by these semaphores, not checked at compile. `UiInputs` appends the semaphores on every fill (#340), and linear RGBA16F colour is blitted to the swapchain without tone mapping (#341).
 
 ## Configuration
 
-There is none beyond code. The renderer name is chosen by whoever creates the target: `Viewport::setViewportTarget("Test-Renderer", ...)` in the editor scene panel, `WindowManager::requestWindow(..., "Editor-Renderer", ...)` in `EditorInit`. The number of render passes per target (one or two) comes from the target's on-the-flight setting.
+There is none beyond code. The renderer name is chosen by whoever creates the target: `Viewport::setViewportTarget("Editor-Viewport-Renderer", ...)` in the scene panel, `WindowManager::requestWindow(..., "Editor-Renderer", ...)` in `EditorInit`. The feature set is fixed per renderer spec (`features`). Switch branches come from the `SwitchState` the frame driver passes (empty today).
 
 ## Debugging
 
 | Symptom | Where to look |
-|---------|---------------|
-| Debugger stops in `RenderGraphCompiler::operator()` | a target symbol is not an expected provision of the compile graph |
-| Crash in `Renderer::update` on a new renderer | the compile graph has no expected provision, so the runtime graph is null |
-| `assert(_compiled.pipeline)` in a pass's `execute` | the effect failed to compile in `resolve`; the reason is logged by the Accel compiler. The flag is now `eFailed` and the pass never retries |
-| `Tried to bind target ... while implicit rebinding is not allowed.` | `bindTarget` without `unbindTarget` first |
-| Null dereference after `getImportSymbol` | the producing pass runs later, or never exposes the symbol; exposed symbols only exist after the producer's first `execute` |
-| `Tried to erase resource as export symbol, while subject is externaly owned.` or `invalid data state` | `eraseExportSymbol` on an exposed resource, or before `destroy<T>()` |
-| Wrong image or validation layer layout errors | check the hand-written barriers in each pass's `lambda`; the graph tracks no layouts |
+|---|---|
+| Compile fails, previous graph keeps rendering | the `RG` diagnostics are logged with both locations; codes in the design |
+| A pass draws nothing | pipeline not ready (skipped), the pass pruned (no sink reaches it), or it sits behind a switch branch other than 0 |
+| `VK_ERROR_DEVICE_LOST` in a pass | a missing binding now throws with the symbol name; run with validation and synchronization validation |
+| Throw "import does not match its declared description" | the owner of the import changed its shape without a recompile; bump the settings hash |
+| Frame stalls once per frame | expected: the next frame of a target retires the previous one (one frame slot, #306) |
+| Shadows lag a moving camera | sun cascades are rewritten in place while a frame may still sample them (#360) |
 
-`DebugVisitor` (`Engine.Graphics.RenderGraph/Debug`) logs every node with its address. Nothing calls it except `test_graph_process` in the bundle's `test.cpp`, which is itself never called. To use it, construct one and pass it to `graph->update(visitor)`. No Vulkan debug labels are emitted, so in RenderDoc each pass shows up as its own submit.
+Tests: `Heliogrim-Engine.Graphics.RenderGraph.Test` (compile, no device), `Heliogrim-Engine.Graphics.Gpu.Test` (executor, renderer, IBL, scene and editor shapes, with validation and synchronization validation), the Accel suites. Measurements are in the [design, section 9.4](../architecture/render-graph-v2-design.md#94-as-built-measured-2026-11-29); take them on optimised builds only.
 
 ## Limits and known issues
 
-- **Linear and fixed.** The two renderers build a straight list. `Builder::eraseNode` panics. Pass order is the only dependency mechanism.
-- **Selector visits nothing.** `SelectorNode::traverse` tests each child's mask against a local empty mask, so no child is ever visited.
-- **Fan-in runs twice.** The phase visitors keep no visited set. Behind a `DivergeNode`, a `ConvergeNode` and everything after it run once per incoming branch.
-- **Declarations are dead.** `SubPass::setup` calls `declareOutputs`, `declareTransforms` and `declareInputs`, but the graph never calls `setup` (`//_subpass.setup();` in `SubPassNode`). `TmpDirectionalShadowPass` calls its own `setup` lazily from `iterate`. The registrations would be inert anyway (`registerImportSymbol` and `registerExportSymbol` return `false`), so the [Accel pass contract](accel/compiler.md#limits) has nothing to read.
-- **No resource management.** No transient resources, no aliasing, no barrier or layout tracking. Each pass creates its textures, framebuffers and semaphores itself. `RenderPass::alloc`, `realloc` and `free` are stubs that return `true`. `RuntimeGraph::aggregateProvisions` and `aggregateRequirements` return empty lists. `InjectGraphRegistry` is an empty class.
-- **One submit and one CPU wait per pass.** `VkNativeBatch::commit` waits on a fence after every submit. A frame with nine passes stalls the CPU nine times.
-- **Graphics queue only.** No compute pipelines, no async compute, no second queue.
-- **Per-pass-instance pipelines.** Each runtime graph owns new subpass objects, so a target with two in-flight passes builds every effect and pipeline twice.
-- **`destroy()` assumes `execute()` ran.** Several passes dereference their framebuffer, sampler or texture in `destroy()` without a null check; destroying a pass that never executed can crash.
-- **Downcast.** `SubPassNode` treats the root `SymbolContext` as a `ScopedSymbolContext`. It works because the derived class adds no members, but it is undefined behaviour.
+Open issues, grouped. Delivery against #94: parallel recording was not shown, the image match against the hand-wired path was replaced by per-block checks, and demand-driven shapes and event-driven switches are built but not wired.
 
-The planned replacement (declared passes, derived barriers, aliasing, async compute) is S14, tracked in [#94](https://github.com/Heliogrim/Heliogrim-Engine/issues/94) and the [render graph v2 work packages](../plan/work/render-graph-gpu-driven.md).
-
-## What v2 keeps
-
-Input for the v2 design (W14.1), not decisions. "Keep" means the idea survives; the code may still be rewritten.
-
-| Today | v2 | Why |
-|-------|----|-----|
-| Compile graph built once per renderer, a runtime graph per in-flight frame | **Keep** the split: `GraphBuilder::compile(hash)` yields a cached `CompiledGraph`, frame state stays per frame | It already separates what is shape from what is frame data; v2 adds the cache and stops building every pipeline once per frame slot |
-| Phases `iterate`, `resolve`, `execute` | **Keep** gather and record as separate steps; `resolve` (pipeline compile) moves behind the Accel variant cache (W13) | Gathering scene data before recording is what lets recording run in parallel on fibers |
-| Named symbols with a `Description` (`TextureDescription` matching modes) | **Keep** the descriptions as resource declarations and checks; **replace** pointer keys and hand-written lookups with inputs and outputs read from `InterfaceDesc` | Pointer keys are the main pitfall today; the interface already names every binding |
-| Predefined `scene::*` symbols, `RenderTarget::bindTarget` | **Keep** as imported (external) resources: swapchain image, scene view, persistent textures | These are the graph's real inputs and outputs |
-| `RenderCommandBuffer` and the translator double dispatch | **Keep** as the recording layer; add compute and indirect dispatch (W12.2); barriers come from the graph instead of `lambda` | The GPU harness already records through it without a graph |
-| `Renderer` registry by name, editor and game renderers | **Keep** the names; the graphs become composition fragments (W14.1 goal) | Editor and game share most passes |
-| Pass bodies (BRDF, shadow, sky, `MatTestPass`, end pass, UI) | **Migrate** to declarations (issue #94 list) | The rendering work itself is sound; only the wiring changes |
-| Linked nodes, `Builder::insertNode`, link visitors | **Replace** with a pass list and topological compile | Linear only, quadratic insert, no removal |
-| `Diverge`, `Converge`, `Selector`, `Bin` nodes | **Open** for W14.1: issue #94 keeps them for data-dependent paths, but `Selector` visits nothing and fan-in runs twice today | Decide whether pass culling and enable flags cover the same need |
-| Semaphore chain in `SymbolizedResource::barriers`, layouts by hand | **Replace** with derived synchronization2 barriers and timeline semaphores into waitables | Deriving them is the core of #94 |
-| One submit plus a fence wait per pass (`VkNativeBatch`) | **Replace** with one primary command buffer per pass, recorded on fibers, submitted in order (Q14.2) | Nine CPU stalls per frame today |
-| `rep` `SymbolId` binding adapter | **Delete** in W14.2; binding by interface string ids ([Accel Lang design 7.8](../architecture/accel-lang-design.md#78-what-is-removed)) | Marked as a shortcut since W11.3 |
-| Textures, framebuffers and semaphores owned by each pass | **Replace** with transient resources aliased by lifetime | No aliasing today |
-| Unused `SceneWalker` and `FrustumCullingFilter` | **Drop**; culling moves to the GPU (W15) | Never ran |
-| Dead `declare*` and `register*Symbol` calls, `InjectGraphRegistry`, `RenderPass::alloc` stubs, empty `aggregate*` | **Drop** | Inert today |
+- **Linking.** `Editor.Main` links the four graph libraries (#342).
+- **Not wired.** `Demand` and pre-warm (#305), host tasks and `Unwritten` actions (#304), switches that always take branch 0 (#304), queue hints (recorded only).
+- **Frame and device.** One frame slot per target and one timeline per renderer (#306); queue lock on the graphics queue (#257); `~GraphRenderer` hangs if the scheduler drops tasks (#310) and waits idle without queue locks (#321); a throwing prologue blocks `retire` under the queue lock (#323); completer stops on any `SystemError` (#322); `VkTimeline` needs a memory-order review and stress test (#312, #325); a frame that throws after submit re-submits binary semaphores (#328); `CommandPools::reset` waits without a deadline (#334); a throwing compile is retried every frame (#336); the submit result of the `NativeBatch` path is only asserted (#337).
+- **Compile.** `GraphKey` compares hashes and has no generation, retry or eviction (#307); RG12 runs before prune (#329); resolve-access, buffer granularity, GENERAL cross-check and switch walks are shortcuts (#330); a pass that reads and writes depth gets GENERAL layout (#300); vertex stride is fixed per type (#299); transient first use waits on `ALL_COMMANDS` instead of the previous occupant (#326); skipped passes keep barriers (#316); `Demand::observe` rebuilds a set per frame (#331); the descriptor flush and frame containers allocate (#327).
+- **Scheduler.** Fan-out tasks inherit `eInteractive` and the reserve floor leaves one worker (#301); parallel recording on a realistic worker count is unproven (#302).
+- **Targets and scene.** Cached results age across all targets (#303); `SceneViewSource` state is shared (#318); a scene view without a pool fails validation (#319); a reused target key can destroy a new target's state (#320); the first material only, material binds are `eTexture`-only (#314); a material without a texture binds view 0 (#338); no default sun (#339); blit copies one layer (#335); import identity is a handle counter, not a content serial (#315).
+- **Resources and safety.** Frame-safe resource access (snapshot at frame start, retire queue, copy-on-write writers) is [#360](https://github.com/Heliogrim/Heliogrim-Engine/issues/360); rulings A, B and C are accepted. `UniqueResource::acquire` takes an exclusive lock for reads, so a frame must not hold a guard across frames; no GPU data is freed yet.
+- **Pipeline cache.** Save on level unload (#308); dead SPIR-V kept, serialise under a spin lock, per-hop copy (#332); `bad_alloc` leaks modules and an unsupported sample count becomes 1x (#333); SPIR-V layout check (#288); sleep-based negatives (#291); teardown and seed hardening (#292).
+- **Shader.** The BRDF LUT loses samples at low roughness; the saturate fix is in the assets repo (#313).
+- **Tests.** Deferred graph tests (shadow pruning, UI semaphore wait, hardening) are #309.
+- **Documentation.** A block guide and bench how-to are #317.
 
 ## Changing it
 
-### Add a subpass
+### Add a block
 
-1. Create `Impl/MyPass.{hpp,cpp}` in `Engine.Graphics.Render.Subpass` (a new file needs a CMake reconfigure). Derive from `SubPass` (declared in `Engine.Graphics.RenderGraph`), or from `MeshSubPass` for geometry.
-2. Implement the three phases. Follow `PostProcessPass` as the smallest full example:
-   - `iterate`: build the effect once with `makeIrIntermediate` and the pass with `VkAccelerationPassFactory::buildGraphicsPass`.
-   - `resolve`: compile once while `_compiled.flag == EffectCompileResultFlag::eUnknown`.
-   - `execute`: look up resources with the `make*Symbol()` functions, rebuild the framebuffer when the bound texture changed, record, translate with `VkRCmdTranslator`, chain the semaphore of the resource you write, `commitAndDispose()`.
-3. If the pass produces a resource others read, keep a `SymbolizedResource` member, set `symbol` and `owned = true`, `create<T>` it on first use and `store<T>` later, then `eraseExposedSymbol` and `exposeSymbol` it each frame (see `TmpBrdfLutPass` or `DummyProvider`). A new shared symbol goes into `Engine.Graphics.Render.Predefined/Symbols` as a function-local static.
-4. Release everything in `destroy()`. `SubPassNode`'s destructor calls it. Null-check members that `execute` creates.
-5. Insert the pass into a renderer's `makeCompileGraph` with a `CompileSubPassNode` whose builder allocates `SubPassNode<MyPass>`. Place it after every pass whose output it reads.
+1. Create `MyBlock.{hpp,cpp}` and a pass body in `Engine.Graphics.Render.Passes` (a new file needs a CMake reconfigure). Derive from `EffectBlock`.
+2. In `declare`, add the resources, then the pass: `.effect(...)`, reads and writes, `.in(slot)` or `.before(slot)`. Use the shared names (`sceneColor`, `sceneDepth`) from `SceneInputs`; do not redeclare them with another description.
+3. Provide what the shader names but the graph cannot know (`.provides("view-matrix")`). Record through the `PassContext` commands only.
+4. Register the block in the renderer spec's `blocks` callback and add its feature to `features`.
+5. Test it: a device-free compile test in `RenderGraph.Test`, a GPU test in `Graphics.Gpu.Test`.
 
-### Add a node type or a phase
+### Add a feature to the compile
 
-A new node type needs: the class (`Node/Runtime` or `Node/Compile`), a forward declaration in `__fwd.hpp`, a `Visitor` overload, and handling in `BuilderVisitor`, `BLinkVisitor`, `FLinkVisitor`, `CompileVisitor` and `DebugVisitor`. Missing overloads fall back to `operator()(cref<Node>)`, which in the link visitors means the link is silently not set.
+A compile step is a file in `Engine.Graphics.RenderGraph/Compile/`. Add its diagnostic code to `Declare/Declaration.hpp` and regenerate `diagnostic-codes.json` (the export test counts the table).
 
 ### Tests
 
-`Heliogrim-Engine.Graphics.RenderGraph.Test` (`Graph.cpp`) covers only the minimal graphs: default begin-to-end links, forward and reverse visits, provision and requirement de-duplication, and the anchor component. The builder, the compiler, the symbol context and every subpass are untested. The [GPU test harness](gpu-test-harness.md) records `RenderCommandBuffer`s through `VkRCmdTranslator` without a graph, which makes it the place for a pass-level test. Rendering is otherwise checked only by running the editor.
+See [Debugging](#debugging). The GPU harness is the place for pass-level tests.

@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Facial and hand animation v1</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:14px;height:14px}
+/* settled parts copied from mesh-v2 / viewport-tools-v2 (in-place toggle group, axis toggle, readout, stacked row) */
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86)}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
+.li.sel .m{color:var(--n10)}
+.cbl{display:inline-flex;align-items:center;gap:8px;color:var(--n11);white-space:nowrap}
+.hint{font-size:11.5px;color:var(--n9);padding:3px 12px 0 138px}
+.vec.two{grid-template-columns:1fr 1fr}
+.ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--n6),var(--frost8),var(--d7),var(--warn),var(--bad))}
+.wbar{height:6px;border-radius:3px;background:var(--n6);position:relative;overflow:hidden}.wbar i{position:absolute;left:0;top:0;bottom:0;background:var(--frost8)}
+/* timeline kit: ruler, playhead, tracks, keys, sections, curve editor, transport, zoom bar. Owner: animation (T5). v2 adds weighted keys, sync markers. */
+.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
+.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
+.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
+.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
+.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}
+.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
+.tl-h .srch{flex:1;min-width:0}.tl-row.fh{height:44px}.tl-row.fh .tl-h{padding:0 8px}
+.seg>span:has(>svg:only-child){display:grid;place-items:center}
+.mi .k{position:static;width:auto;height:auto;margin:0;background:none;border:0;transform:none;color:var(--n9);font-size:11.5px}
+.slotrow{padding:0 12px}.slotlbl{color:var(--n10);font-size:12px;margin:2px 0 4px;display:flex;gap:6px}.slotlbl span{color:var(--n8)}
+.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
+.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
+.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
+.tl-row.sel .tl-h .tr{color:var(--n10)}
+.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
+.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
+.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
+.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
+.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
+.k{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--n11);border:1px solid var(--n0);transform:rotate(45deg)}
+.k.b{transform:none;border-radius:50%}
+.k.w:after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--n2)}
+.k.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--n8)}
+.k.s{background:var(--frost);border-color:var(--f2)}
+.k.gh{background:transparent;border:1px dashed var(--n9)}
+.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
+.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
+.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
+.tl-tp .ibtn.pl{color:var(--ember)}
+.tl-tp .ibtn.rec{color:var(--bad)}
+.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}.tlw{margin:0 10px 10px;border:1px solid var(--n5);border-radius:10px;overflow:hidden;position:relative}.dl{color:var(--n9);font-size:12px;white-space:nowrap}
+.tc{font:12px var(--mono);width:78px;justify-content:flex-end}
+.ce{position:relative;height:260px;background:var(--n2)}
+.ce svg{position:absolute;inset:0;width:100%;height:100%}
+.ce .ax{position:absolute;left:6px;font:10px var(--mono);color:var(--n8)}
+/* end timeline kit */
+.vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
+.tree .li{height:24px;padding-left:calc(8px + var(--d,0)*14px)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--n9);padding:10px 14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;padding:4px 12px}
+.kv span:nth-child(odd){color:var(--n9)}.kv span:nth-child(even){color:var(--n12);font-family:var(--mono);font-size:11.5px;text-align:right}
+/* facial-v1: opaque badges (settled graph-material-v3 style), Later islands, standard asset tile (mesh-v2) */
+.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
+.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+.isl.later{border-style:dashed}
+.tiles{display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px}
+.tile{width:128px;height:146px;border-radius:8px;padding:6px;background:var(--n4);border:1px solid var(--n6);position:relative}
+.tile .pv{width:114px;height:96px}
+.tile .n{color:var(--n12);font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sub{color:var(--n9);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.sel{background:var(--frost9);border-color:var(--frost8);box-shadow:inset 0 0 0 2px var(--frost)}.tile.sel .sub{color:var(--n10)}
+.tile .pv svg{width:80px;height:96px}
+.tree .li .n{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.li.sel .m,.tk.sel .sub,.ly.sel .dl{color:var(--n10)}
+.drv{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;height:30px;padding:0 12px}
+.drv .badge{text-align:center}.drv .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11.5px var(--mono);color:var(--n11)}.drv .v{font:11.5px var(--mono);color:var(--n10);white-space:nowrap}
+.tk{display:flex;align-items:center;gap:8px;height:50px;padding:0 10px;margin:0 6px;border-radius:6px}
+.tk:hover{background:var(--n4)}.tk.sel,.ly.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
+.ly{display:grid;grid-template-columns:14px minmax(0,1fr) 60px 26px;gap:8px;align-items:center;height:34px;padding:0 8px 0 10px;margin:0 6px;border-radius:6px}
+.ly .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--n11)}.ly.sel .nm{color:var(--n12)}
+.fr{display:grid;grid-template-columns:58px minmax(0,1fr) 52px minmax(0,1fr) 52px;gap:6px;align-items:center;height:32px;padding:0 12px}
+.fr .slider{min-width:0}.fr>span:first-child{color:var(--n10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr.hd{height:20px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--n8)}
+.fr.sub>span:first-child{padding-left:12px;color:var(--n9)}
+.stp{display:flex;gap:6px;padding:10px 12px}
+.stp span{flex:1;min-width:0;height:30px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--n9);white-space:nowrap;overflow:hidden}
+.stp b{width:18px;height:18px;border-radius:50%;background:var(--n6);display:grid;place-items:center;font-size:10.5px;color:var(--n11);flex:none;font-weight:500}
+.stp .done b{background:#16392a;color:#8fe0b6}.stp .on{border-color:var(--frost8);color:var(--n12)}.stp .on b{background:var(--frost8);color:var(--f2)}
+.ft{border-radius:6px;background:var(--n2);border:1px solid var(--n6);height:96px;position:relative;overflow:hidden}
+.ft svg{position:absolute;left:50%;top:6px;width:64px;height:76px;margin-left:-32px}
+.ft .l{position:absolute;left:6px;bottom:4px;right:6px;font-size:11px;color:var(--n11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft.sel{border-color:var(--frost);box-shadow:inset 0 0 0 1px var(--frost)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px}
+.legend .k{position:relative;top:auto;margin:0}
+.tl-row.x{height:44px}.tl-l svg.cv{position:absolute;left:0;top:3px;width:100%;height:calc(100% - 6px)}
+.cv .fl{opacity:.2}.cv .ln{fill:none;stroke:#9a9aa2;stroke-width:1.25;vector-effect:non-scaling-stroke}
+.st2{display:inline-grid;place-items:center;width:20px;height:18px;border-radius:4px;font:600 10px var(--mono);color:var(--n9);background:var(--n2);border:1px solid var(--n6);flex:none}
+.st2.on{background:var(--frost9);color:var(--frost);border-color:var(--frost8)}
+.bb{display:grid;grid-template-columns:118px minmax(0,1fr) 118px;gap:8px;align-items:center;height:30px;padding:0 12px;font-size:12px;color:var(--n10)}
+.bb .wbar{height:8px;border-radius:4px}.bb .v{font:11.5px var(--mono);text-align:right;color:var(--n11);white-space:nowrap}
+.wbar i.w{background:var(--warn)}.wbar b{position:absolute;top:0;bottom:0;width:2px;background:var(--n11)}
+.tbl td.n,.tbl th.n{text-align:right;font-family:var(--mono);font-size:11.5px}
+.tbl td .badge{display:inline-block}
+.fb{flex:1;min-height:0;padding:6px 10px}.fb svg{display:block;width:100%;height:100%}
+.isl.vp{display:block}
+.btnrow{display:flex;gap:8px;padding:8px 12px;justify-content:flex-end}
+.later-list{columns:2;column-gap:28px;padding:10px 16px 14px;margin:0;font-size:12px;color:var(--n10)}
+.later-list li{margin:0 0 6px;break-inside:avoid}.later-list b{color:var(--n11);font-weight:500}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="play" viewBox="0.5 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="st" viewBox="0 0 16 16"><path d="M4 3.5v9M12 3.5v9L6 8z"/></symbol>
+<symbol id="en" viewBox="0 0 16 16"><path d="M12 3.5v9M4 3.5v9L10 8z"/></symbol>
+<symbol id="key" viewBox="0 0 16 16"><path d="M8 2.5l5.5 5.5L8 13.5 2.5 8z"/></symbol>
+<symbol id="bone" viewBox="0 0 16 16"><path d="M5.5 10.5l5-5M5 13a2 2 0 1 1-2-2 2 2 0 1 1 2.5-2.5M11 3a2 2 0 1 1 2 2 2 2 0 1 1-2.5 2.5"/></symbol>
+<symbol id="sock" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3"/><circle cx="8" cy="8" r="2.5"/></symbol>
+<symbol id="eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+<symbol id="lock" viewBox="0 0 16 16"><rect x="4" y="7" width="8" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+<symbol id="curve" viewBox="0 0 16 16"><path d="M2 13c5 0 4-10 12-10"/><circle cx="2" cy="13" r="1"/><circle cx="14" cy="3" r="1"/></symbol>
+<symbol id="dope" viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12"/></symbol>
+<symbol id="fit" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></symbol>
+<symbol id="srch" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="lay" viewBox="0 0 16 16"><path d="M8 2.5l6 3-6 3-6-3zM2 10.5l6 3 6-3"/></symbol>
+<symbol id="geo" viewBox="0 0 16 16"><path d="M3 5l5-3 5 3v6l-5 3-5-3zM3 5l5 3 5-3M8 8v6"/></symbol>
+<symbol id="ikr" viewBox="0 0 16 16"><path d="M3 13l4-5 3 2 3-7"/><circle cx="13" cy="3" r="1.6"/><circle cx="3" cy="13" r="1.2"/></symbol>
+<symbol id="mir" viewBox="0 0 16 16"><path d="M8 2v12" stroke-dasharray="2 1.6"/><path d="M6 4.5L2.5 8 6 11.5zM10 4.5L13.5 8 10 11.5z"/></symbol>
+<symbol id="face" viewBox="0 0 16 16"><path d="M8 1.8c3.2 0 4.8 2.4 4.8 5.6S10.8 14.2 8 14.2 3.2 10.6 3.2 7.4 4.8 1.8 8 1.8z"/><path d="M5.9 7h.2M9.9 7h.2M6.2 10.2c1.2.8 2.4.8 3.6 0"/></symbol>
+<symbol id="hand" viewBox="0 0 16 16"><path d="M5 14v-4L3 7.5M5 10V3.5a1 1 0 0 1 2 0V8M7 8V2.5a1 1 0 0 1 2 0V8M9 8V3.5a1 1 0 0 1 2 0v5M11 8.5v-3a1 1 0 0 1 2 0V10c0 2.5-1.8 4-4 4H5"/></symbol>
+<symbol id="wave" viewBox="0 0 16 16"><path d="M1.5 8h2l1.5-4 2 8 2-10 2 9 1.5-3h2"/></symbol>
+<symbol id="cam" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="9" height="7" rx="1.5"/><path d="M10.5 7l4-2v6l-4-2"/></symbol>
+<symbol id="ctl" viewBox="0 0 16 16"><path d="M4 2.5v11M12 2.5v11"/><circle cx="4" cy="6" r="1.8"/><circle cx="12" cy="10" r="1.8"/></symbol>
+<symbol id="map" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M4.5 6c2-1 5-1 7 0M4.5 9c2-1 5-1 7 0"/></symbol>
+<symbol id="shp" viewBox="0 0 16 16"><path d="M2.5 10c2-5 9-5 11 0"/><path d="M2.5 10c2-2.5 9-2.5 11 0" stroke-dasharray="1.5 1.5"/></symbol>
+<symbol id="tgt" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/></symbol>
+<symbol id="head" viewBox="0 0 200 240"><g fill="none" stroke="#55555d" stroke-width="1.4" stroke-linecap="round"><path d="M100 14C150 14 172 52 170 104C168 160 140 214 100 226C60 214 32 160 30 104C28 52 50 14 100 14Z" fill="#1f2024"/><path d="M31 98Q17 104 23 128Q27 138 36 134M169 98Q183 104 177 128Q173 138 164 134"/><path d="M56 104Q72 93 88 104Q72 113 56 104ZM112 104Q128 93 144 104Q128 113 112 104Z" fill="#111113"/><circle cx="72" cy="104" r="5" fill="#3d3d44"/><circle cx="128" cy="104" r="5" fill="#3d3d44"/><path d="M52 88Q70 76 90 85M110 85Q130 76 148 88"/><path d="M96 112L90 146Q100 154 110 146L104 112"/><path d="M74 180Q100 170 126 180Q100 196 74 180Z" fill="#2e2e34"/><path d="M74 180Q100 184 126 180"/></g></symbol>
+</svg>
+
+<h1>Facial and hand animation · v1</h1>
+<p class="lead">Editors for film-grade faces and hands that also scale to many characters: face rig asset (A to A3), face board with on-face controls and pose library (B), eyes (B2), performance capture (C to C3), audio to face and lip sync (C4), facial curve cleanup (D) and hands (E). Timeline, curve and transport parts are the timeline kit of <a class="link" href="animation-v2b.html">animation-v2b</a> F; inputs are the standard kit inputs of properties-v3. Rows never change size on hover or selection. Content is illustrative.</p>
+<div class="call"><b>Contract</b> Clips, takes, audio layers and poses store <b>control</b> curves only, never joint, shape or wrinkle values. The face rig maps controls to deformers, so a rig can swap deformers, add correctives or drop LODs without invalidating animation.</div>
+
+<h2>A · Face rig asset: controls, deformers, wrinkle maps</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab"><svg class="i s"><use href="#bone"/></svg>SK_Ranger</span><span class="tab on"><svg class="i s"><use href="#face"/></svg>FR_Ranger_Head<i class="dirty"></i></span></div>
+<div class="body" style="height:640px">
+ <div class="col" style="width:310px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Rig</span><span class="s">hybrid · 8 LODs</span></div>
+  <div style="padding:8px 10px 6px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter controls and deformers</span></div></div>
+  <div class="tree">
+   <div class="li"><i class="chv">▾</i><svg class="i s"><use href="#ctl"/></svg><span class="n">Controls</span><span class="m">184</span></div>
+   <div class="li" style="--d:1"><i class="chv">▾</i><span class="n">Brows</span><span class="m">12</span></div>
+   <div class="li sel" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_raiseIn</span><span class="m">1D</span></div>
+   <div class="li" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_raiseOut</span><span class="m">1D</span></div>
+   <div class="li" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_down</span><span class="m">1D</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Eyes and lids</span><span class="m">18</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Cheeks and nose</span><span class="m">14</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Mouth and lips</span><span class="m">46</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Jaw</span><span class="m">6</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n dim">Tongue sub-rig</span><span class="m">none</span></div>
+   <div class="li"><i class="chv">▾</i><svg class="i s"><use href="#geo"/></svg><span class="n">Deformers</span><span class="m">658</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">Joints</span><span class="m">142</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#shp"/></svg><span class="n">Blendshapes</span><span class="m">412</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#shp"/></svg><span class="n">Correctives</span><span class="m">96</span></div>
+   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#map"/></svg><span class="n">Wrinkle maps</span><span class="m">8 regions</span></div>
+   <div class="li"><i class="chv">▾</i><svg class="i s"><use href="#lay"/></svg><span class="n">Behavior</span><span class="m">3</span></div>
+   <div class="li" style="--d:1"><span class="chv"></span><span class="n">Joint drivers</span><span class="m">table</span></div>
+   <div class="li" style="--d:1"><span class="chv"></span><span class="n">Combination and PSD</span><span class="m">96</span></div>
+   <div class="li" style="--d:1"><span class="chv"></span><span class="n">Wrinkle map weights</span><span class="m">24</span></div>
+  </div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
+  <svg class="sc" viewBox="0 0 640 600"><g transform="translate(170 40) scale(1.5)"><use href="#head" width="200" height="240"/>
+   <g fill="none" stroke-width="1"><path d="M112 66Q128 60 146 66M110 58Q128 51 148 58M112 50Q128 44 144 50" stroke="#5cc8ff" opacity=".7"/><path d="M56 66Q72 61 88 66M54 58Q72 53 90 58" stroke="#5cc8ff" opacity=".25"/></g>
+   <path d="M110 85Q130 76 148 88" stroke="#5cc8ff" stroke-width="2.2" fill="none"/><circle cx="114" cy="83" r="3.5" fill="#5cc8ff"/>
+   <circle cx="114" cy="83" r="1.6" fill="#ff6a1f" transform="translate(0 4)"/></g>
+   <path d="M341 160V128" stroke="#ff6a1f" stroke-width="1.5"/><path d="M341 124l-4 7h8z" fill="#ff6a1f"/>
+   <text x="480" y="122" fill="#c4c4ca" font-size="11" font-family="Consolas,monospace">FACIAL_L_BrowInner · ty +1.2 cm</text>
+   <text x="480" y="86" fill="#86d7ff" font-size="11" font-family="Consolas,monospace">forehead_L · 0.80</text></svg>
+  <div class="vpo" style="left:10px;top:10px"><span class="grpb"><span class="gl">Show</span><span class="i" title="Joints"><svg class="i s"><use href="#bone"/></svg></span><span class="i on" title="Shapes"><svg class="i s"><use href="#shp"/></svg></span><span class="i on" title="Wrinkle maps"><svg class="i s"><use href="#map"/></svg></span><span class="i" title="Controls on face"><svg class="i s"><use href="#ctl"/></svg></span></span></div>
+  <div class="vpo" style="right:10px;top:10px"><span class="chipd">LOD 0 · 142 joints · 412 shapes</span></div>
+  <div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><i class="dot info"></i>Test value 0.80 on CTRL_L_brow_raiseIn</span><span class="chipd">Wrinkle preview · forehead_L</span></div>
+ </div></div>
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Control</span><span class="s">CTRL_L_brow_raiseIn</span></div>
+  <div class="sec">
+   <div class="r"><label>Group</label><div class="f">Brows<span class="caret">▾</span></div></div>
+   <div class="r"><label>Kind</label><div class="seg"><span class="on">1D</span><span>2D pad</span><span>Switch</span></div></div>
+   <div class="r"><label>Range</label><div class="vec two"><span class="f num">0.00</span><span class="f num">1.00</span></div></div>
+   <div class="r"><label>Default</label><span class="f num">0.00</span></div>
+   <div class="r"><label>Mirror of</label><div class="f">CTRL_R_brow_raiseIn<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">52-shape slot</label><div class="f">#01 inner brow up · split L/R<span class="caret">▾</span></div></div>
+   <div class="r"><label>Test value</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:80%"></div><div class="h" style="left:80%"></div></div></div><span class="f num" style="width:58px">0.80</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Drives<span class="cnt">4 deformers</span></div>
+   <div class="drv"><span class="badge">joint</span><span class="t">FACIAL_L_BrowInner</span><span class="v">ty 1.2 cm</span></div>
+   <div class="drv"><span class="badge info">shape</span><span class="t">brow_raiseIn_L</span><span class="v">× 1.00</span></div>
+   <div class="drv"><span class="badge info">map</span><span class="t">forehead_L · wrinkle</span><span class="v">× 0.80</span></div>
+   <div class="drv"><span class="badge">corr</span><span class="t">browRaiseIn_x_squint_L</span><span class="v">combo</span></div>
+   <div class="hint" style="padding-left:12px">Joint and shape both run: joints carry the motion, shapes add flesh detail at LOD 0 and 1.</div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Asset blocks</div>
+   <div class="kv"><span>Definition (names, LOD lists)</span><span>0.4 MB · always</span><span>Behavior (drivers, correctives)</span><span>1.1 MB · always</span><span>Geometry (weights, deltas)</span><span>38.6 MB · on demand</span></div>
+  </div>
+ </div></div>
+</div>
+<div class="status"><span>FR_Ranger_Head · bound to SK_Ranger</span><span>Mesh LODs 8 = rig LODs 8</span><div class="r"><span>Unsaved: control ranges</span></div></div>
+</div>
+<p class="note"><b>One asset, two halves.</b> The tree lists <b>Controls</b> (the animation contract: name, range, default, mirror pair, 52-shape slot) and <b>Deformers</b> (joints, blendshapes, correctives, wrinkle maps) with the <b>Behavior</b> tables that connect them. Selecting a control lists what it drives; Test value poses the head without keying. The viewport shows joints, shapes and wrinkle maps separately; the wrinkle preview tints the map region that the control weights (forehead_L here). The asset is split into blocks so the runtime can load Definition and Behavior without the heavy Geometry block.</p>
+<div class="call"><b>Claude's call</b> Hybrid rig as the only rig kind: an all-joint face (games at scale) is the same asset with zero shapes, a film face adds shapes and correctives. One editor, one runtime path, budgets decide the mix per LOD.</div>
+
+<h2>A2 · Shape library and corrective shapes</h2>
+<div class="win"><div class="body" style="height:440px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Shapes</span><span class="s">412 shapes · 96 correctives</span><div class="ib"><span class="btn sm">Import 52-shape table</span><span class="btn sm">Export alias table</span></div></div>
+  <div class="tb" style="padding:6px 10px"><div class="srch" style="width:260px"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter shapes</span></div><span class="chip on">All</span><span class="chip">Action units<span class="c">236</span></span><span class="chip">Combination<span class="c">80</span></span><span class="chip">Corrective<span class="c">96</span></span><span class="chip">Unmapped<span class="c">3</span></span></div>
+  <div class="notice warn" style="margin:2px 12px 8px">52-shape mobile set: 49 slots mapped, 3 without a shape (cheek puff, tongue out, upper lip roll). Capture and audio solves skip them.</div>
+  <table class="tbl"><colgroup><col><col style="width:110px"><col style="width:170px"><col style="width:200px"><col style="width:76px"><col style="width:84px"></colgroup>
+   <tr><th>Shape</th><th>Kind</th><th>52-shape slot</th><th>Driven by</th><th>LODs</th><th class="n">Delta</th></tr>
+   <tr><td>brow_raiseIn_L</td><td>AU 1</td><td>#01 inner brow up L</td><td>CTRL_L_brow_raiseIn</td><td>0 to 1</td><td class="n">96 KB</td></tr>
+   <tr><td>brow_lower_L</td><td>AU 4</td><td>#03 brow down L</td><td>CTRL_L_brow_down</td><td>0 to 1</td><td class="n">104 KB</td></tr>
+   <tr><td>lid_tighten_L</td><td>AU 7</td><td>#12 eye squint L</td><td>CTRL_L_eye_squint</td><td>0 to 1</td><td class="n">61 KB</td></tr>
+   <tr class="sel"><td>browRaiseIn_x_squint_L</td><td>Combination</td><td class="dim">none</td><td>2 controls · product</td><td>0</td><td class="n">48 KB</td></tr>
+   <tr><td>lip_cornerPull_L</td><td>AU 12</td><td>#38 smile L</td><td>CTRL_L_mouth_corner (X)</td><td>0 to 2</td><td class="n">132 KB</td></tr>
+   <tr><td>smile_x_jawOpen_L</td><td>Corrective</td><td class="dim">none</td><td>PSD · jaw + corner</td><td>0</td><td class="n">88 KB</td></tr>
+   <tr><td>jawOpen_flesh</td><td>Corrective</td><td>#25 jaw open (joint)</td><td>CTRL_C_jaw (Y)</td><td>0 to 2</td><td class="n">154 KB</td></tr>
+   <tr><td style="color:#f5dc8e">cheek_puff</td><td>AU 34</td><td>#07 cheek puff</td><td><span class="badge warn">no shape</span></td><td class="dim">none</td><td class="n dim">0 KB</td></tr>
+  </table>
+ </div></div>
+ <div class="col" style="width:400px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Corrective</span><span class="s">browRaiseIn_x_squint_L</span></div>
+  <div class="sec">
+   <div class="r"><label>Type</label><div class="seg"><span class="on">Combination</span><span>Pose space</span><span>RBF</span></div></div>
+   <div class="r"><label>Blend</label><div class="f">Product (a × b)<span class="caret">▾</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Drivers<span class="cnt">2 controls</span></div>
+   <div class="drv"><span class="badge">a</span><span class="t">CTRL_L_brow_raiseIn</span><span class="v">0.80</span></div>
+   <div class="drv"><span class="badge">b</span><span class="t">CTRL_L_eye_squint</span><span class="v">0.60</span></div>
+   <div class="r" style="margin-top:4px"><label>Result</label><span class="f num dis">0.48</span></div>
+   <div class="r"><label>Falloff</label><div class="f">Smoothstep<span class="caret">▾</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Test</div>
+   <div class="btnrow" style="justify-content:flex-start"><span class="btn pri">Pose to test</span><span class="btn">Show delta only</span></div>
+   <div class="hint" style="padding-left:12px">Pose to test sets a and b to 1, then steps through 0.25 increments in the viewport.</div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Shape library</b>: every shape has a kind (action unit, combination, corrective), its slot in the 52-shape mobile set when one exists, its driver and the LODs it lives in. The coverage notice lists slots of that set without a shape, because capture and audio solves land on that set. <b>Correctives</b>: Combination (product or min of driver controls), Pose space (PSD, by a joint's rotation) or RBF (by several values); Pose to test drives the corrective through its range in the viewport.</p>
+
+<h2>A3 · LODs and budget</h2>
+<div class="win"><div class="body" style="height:330px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">LOD matrix</span><span class="s">what each LOD keeps</span></div>
+  <table class="tbl"><colgroup><col style="width:70px"><col class="n"><col><col><col><col><col style="width:110px"><col style="width:220px"></colgroup>
+   <tr><th>LOD</th><th class="n">Joints</th><th class="n">Shapes</th><th class="n">Correctives</th><th class="n">Wrinkle maps</th><th class="n">Delta memory</th><th>Screen size</th><th>State</th></tr>
+   <tr><td>0</td><td class="n">142</td><td class="n">412</td><td class="n">96</td><td class="n">8</td><td class="n">38.6 MB</td><td>≥ 0.35</td><td><span class="badge ok">ok</span></td></tr>
+   <tr><td>1</td><td class="n">142</td><td class="n">120</td><td class="n">24</td><td class="n">8</td><td class="n">9.8 MB</td><td>≥ 0.20</td><td><span class="badge ok">ok</span></td></tr>
+   <tr class="sel"><td>2</td><td class="n">112</td><td class="n">12</td><td class="n">0</td><td class="n">4</td><td class="n">1.1 MB</td><td>≥ 0.10</td><td><span class="badge warn">12 LOD 0 shapes</span></td></tr>
+   <tr><td>3</td><td class="n">88</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">0</td><td>≥ 0.06</td><td><span class="badge ok">ok</span></td></tr>
+   <tr><td>4 to 7</td><td class="n">48 to 8</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>&lt; 0.06</td><td><span class="badge ok">ok</span></td></tr>
+  </table>
+  <div class="notice warn" style="margin:10px 12px 0">LOD 2 keeps 12 shapes marked LOD 0 only (lip roll set). Move them to LOD 0 to 1, or bake their motion into the jaw and lip joints.</div>
+ </div></div>
+ <div class="col" style="width:420px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Budget</span><span class="s">per target platform</span></div>
+  <div class="sec"><div class="r"><label>Target</label><div class="seg"><span class="on">PC high</span><span>Console</span><span>Crowd</span></div></div></div>
+  <div class="sec">
+   <div class="bb"><span>Delta memory</span><div class="wbar"><i style="width:80%"></i><b style="left:92%"></b></div><span class="v">38.6 / 42 MB</span></div>
+   <div class="bb"><span>Active shapes L0</span><div class="wbar"><i style="width:82%"></i><b style="left:90%"></b></div><span class="v">412 / 450</span></div>
+   <div class="bb"><span>Joints L0</span><div class="wbar"><i style="width:89%"></i><b style="left:100%;margin-left:-2px"></b></div><span class="v">142 / 160</span></div>
+   <div class="bb"><span>Shapes at L2</span><div class="wbar"><i class="w" style="width:100%"></i></div><span class="v" style="color:#f5dc8e">12 / 0</span></div>
+   <div class="hint" style="padding-left:12px">The bar's tick marks the target's limit. Values are stored in the rig asset and update while LODs are edited.</div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>LOD matrix</b>: per LOD the kept joints, shapes, correctives and wrinkle maps, the shape-delta memory and the switch size; rig LOD count must match the mesh LOD count. <b>Budget</b> compares against the target (PC high, console, crowd) and flags shapes marked LOD 0 only that leak into lower LODs.</p>
+<div class="call"><b>Claude's call</b> LOD membership is edited in this matrix (and per item in the tree's context menu), not as separate per-LOD rig assets: the researched rigs keep one rig with per-LOD index lists, and one asset keeps controls identical across LODs.</div>
+
+<h2>B · Face board, on-face controls and pose library</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab"><svg class="i s"><use href="#face"/></svg>FR_Ranger_Head</span><span class="tab on"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Line042<i class="dirty"></i></span></div>
+<div class="body" style="height:660px">
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
+  <svg class="sc" viewBox="0 0 520 620"><g transform="translate(70 50) scale(1.9)"><use href="#head" width="200" height="240"/>
+   <g fill="#111113" stroke="#5cc8ff" stroke-width=".9"><path d="M52 88Q70 76 90 85M110 85Q130 76 148 88" fill="none" opacity=".6"/><circle cx="58" cy="84" r="2.6"/><circle cx="70" cy="79" r="2.6"/><circle cx="86" cy="83" r="2.6"/><circle cx="114" cy="83" r="2.6"/><circle cx="130" cy="79" r="2.6"/><circle cx="142" cy="84" r="2.6"/>
+   <circle cx="72" cy="97" r="2.4"/><circle cx="128" cy="97" r="2.4"/><circle cx="72" cy="111" r="2.4"/><circle cx="128" cy="111" r="2.4"/><circle cx="60" cy="140" r="2.6"/><circle cx="140" cy="140" r="2.6"/>
+   <circle cx="100" cy="173" r="2.4"/><circle cx="100" cy="190" r="2.4"/><circle cx="74" cy="180" r="2.6"/><path d="M100 212l4 4-4 4-4-4z"/></g>
+   <circle cx="126" cy="180" r="5" fill="none" stroke="#5cc8ff" stroke-width="1.2"/><circle cx="126" cy="180" r="2.8" fill="#5cc8ff"/>
+   <path d="M114 164Q140 160 150 182Q140 204 114 196" fill="rgba(92,200,255,.08)" stroke="#5cc8ff" stroke-dasharray="3 2" stroke-width=".8"/></g></svg>
+  <div class="vpo" style="left:10px;top:10px"><span class="grpb"><span class="gl">Pick</span><span class="i on" title="Controls on the face"><svg class="i s"><use href="#ctl"/></svg></span><span class="i" title="Region"><svg class="i s"><use href="#face"/></svg></span><span class="i on" title="Mirror"><svg class="i s"><use href="#mir"/></svg></span></span></div>
+  <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Click a region selects its controls · Ctrl adds · drag moves the control</span></div>
+  <div class="vpo" style="right:10px;top:10px"><span class="chipd">Frame 118 · 24 fps</span></div>
+ </div></div>
+ <div class="col" style="width:440px"><div class="isl" style="flex:1;display:flex;flex-direction:column">
+  <div class="ih"><span class="t">Face board</span><span class="s">184 controls</span><div class="ib"><span class="btn sm">Key selected</span><span class="btn sm">Key group</span><span class="ibtn on" title="Mirror"><svg class="i s"><use href="#mir"/></svg></span></div></div>
+  <div class="fb"><svg viewBox="0 0 400 500"><g fill="#111113" stroke="#3d3d44"><rect x="30" y="24" width="120" height="56" rx="6"/><rect x="250" y="24" width="120" height="56" rx="6"/><rect x="192" y="24" width="16" height="56" rx="5"/>
+   <rect x="30" y="112" width="96" height="70" rx="6"/><rect x="136" y="112" width="14" height="70" rx="5"/><rect x="170" y="112" width="60" height="70" rx="6"/><rect x="250" y="112" width="14" height="70" rx="5"/><rect x="274" y="112" width="96" height="70" rx="6"/>
+   <rect x="40" y="214" width="90" height="50" rx="6"/><rect x="165" y="214" width="70" height="50" rx="6"/><rect x="270" y="214" width="90" height="50" rx="6"/>
+   <rect x="24" y="296" width="100" height="90" rx="6"/><rect x="140" y="296" width="120" height="90" rx="6"/><rect x="276" y="296" width="100" height="90" rx="6" stroke="#5cc8ff" stroke-width="1.5"/>
+   <rect x="30" y="430" width="90" height="14" rx="5"/><rect x="140" y="416" width="120" height="56" rx="6"/><rect x="280" y="430" width="90" height="14" rx="5"/></g>
+   <g stroke="#2e2e34"><path d="M90 24v56M30 52h120M310 24v56M250 52h120M78 112v70M30 147h96M322 112v70M274 147h96M200 112v70M170 147h60M200 296v90M140 341h120M326 296v90M276 341h100M74 296v90M24 341h100M200 416v56M140 444h120"/></g>
+   <g fill="#ececee"><circle cx="72" cy="44" r="6"/><circle cx="318" cy="36" r="6"/><circle cx="200" cy="60" r="6"/><circle cx="82" cy="150" r="6"/><circle cx="143" cy="126" r="6"/><circle cx="194" cy="144" r="6"/><circle cx="257" cy="126" r="6"/><circle cx="318" cy="150" r="6"/><circle cx="85" cy="232" r="6"/><circle cx="200" cy="240" r="6"/><circle cx="315" cy="232" r="6"/><circle cx="62" cy="326" r="6"/><circle cx="200" cy="350" r="6"/><circle cx="66" cy="437" r="6"/><circle cx="200" cy="462" r="6"/><circle cx="324" cy="437" r="6"/></g>
+   <circle cx="346" cy="322" r="7" fill="#5cc8ff" stroke="#daf3ff"/><path d="M326 341L346 322" stroke="#5cc8ff" stroke-dasharray="3 2"/>
+   <g font-size="11" fill="#9a9aa2" font-family="Inter,system-ui,sans-serif" text-anchor="middle"><text x="90" y="98">Brow R</text><text x="200" y="98">Mid</text><text x="310" y="98">Brow L</text><text x="78" y="200">Eye R</text><text x="143" y="200">Lid</text><text x="200" y="200">Aim</text><text x="257" y="200">Lid</text><text x="322" y="200">Eye L</text><text x="85" y="282">Cheek R</text><text x="200" y="282">Nose</text><text x="315" y="282">Cheek L</text><text x="74" y="404">Corner R</text><text x="200" y="404">Mouth</text><text x="326" y="404" fill="#86d7ff">Corner L</text><text x="75" y="490">Lip roll R</text><text x="200" y="490">Jaw</text><text x="325" y="490">Lip roll L</text></g>
+   <g fill="#c4c4ca"><path d="M354 400l4 4-4 4-4-4z"/><path d="M222 486l4 4-4 4-4-4z"/></g></svg></div>
+  <div class="r" style="padding-bottom:10px"><label class="mod">Corner L</label><div class="vec two"><span class="f num ax"><b class="bx">X</b>0.42</span><span class="f num ax"><b class="by">Y</b>0.18</span></div></div>
+ </div></div>
+ <div class="col" style="width:330px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Poses</span><span class="s">PL_Face_Core · 64</span></div>
+  <div style="padding:8px 12px 0"><div class="seg"><span class="on">Expressions</span><span>Visemes</span><span>Emotions</span></div></div>
+  <div class="tiles">
+   <div class="tile sel"><div class="pv"><svg><use href="#head"/></svg></div><div class="n">Smile_soft</div><div class="sub">Lower face</div></div>
+   <div class="tile"><div class="pv"><svg><use href="#head"/></svg></div><div class="n">Doubt</div><div class="sub">Upper face</div></div>
+   <div class="tile"><div class="pv"><svg><use href="#head"/></svg></div><div class="n">Grief_held</div><div class="sub">Full face</div></div>
+   <div class="tile"><div class="pv"><svg><use href="#head"/></svg></div><div class="n">Sneer_L</div><div class="sub">Mouth</div></div>
+  </div>
+  <div class="sec">
+   <div class="r stk"><label>Region</label><div class="seg"><span>Full</span><span>Upper</span><span class="on">Lower</span><span>Mouth</span></div></div>
+   <div class="r"><label class="mod">Weight</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:60%"></div><div class="h" style="left:60%"></div></div></div><span class="f num" style="width:58px">0.60</span></div></div>
+   <div class="r"><label>Apply as</label><div class="seg"><span class="on">Layer</span><span>Keys</span></div></div>
+   <div class="btnrow"><span class="btn">Save pose…</span><span class="btn pri">Apply</span></div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Face board</b>: 2D pads and 1D sliders laid out like the face (character right on the viewer's left); the selected control is frost, a small diamond under a label means a key on this frame. <b>On-face controls</b>: the same controls drawn on the head; clicking a region selects its controls (dashed outline), dragging moves the control, and Mirror writes the L/R partner by the rig's mirror pairs. <b>Pose library</b>: expressions, visemes and emotions as standard tiles; a pose applies by region at a weight, as a layer (default, keeps the underlying curves) or as keys.</p>
+<div class="call"><b>Claude's call</b> Board and on-face controls show the same selection and edit the same control curves; the board is the complete set, the face shows the controls of the current region. Keying belongs to the board header and the timeline (D), not to the viewport.</div>
+
+<h2>B2 · Eyes: gaze target, saccades, lid follow, blinks</h2>
+<div class="win"><div class="body" style="height:360px">
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
+  <svg class="sc" viewBox="0 0 760 340"><g fill="none" stroke="#55555d" stroke-width="1.6"><path d="M300 190Q380 120 460 190Q380 236 300 190Z" fill="#1b1b1f"/><path d="M520 190Q600 120 680 190Q600 236 520 190Z" fill="#1b1b1f"/><circle cx="366" cy="176" r="24" fill="#2e2e34"/><circle cx="586" cy="176" r="24" fill="#2e2e34"/><circle cx="366" cy="176" r="9" fill="#060607"/><circle cx="586" cy="176" r="9" fill="#060607"/></g>
+   <path d="M300 182Q380 134 460 182M520 182Q600 134 680 182" stroke="#2dd4bf" stroke-width="2.2" fill="none"/>
+   <g stroke="#5cc8ff" stroke-dasharray="5 4" stroke-width="1.2"><path d="M366 176L92 82M586 176L92 82"/></g>
+   <g stroke="#5cc8ff" fill="none" stroke-width="1.4"><circle cx="92" cy="82" r="12"/><path d="M92 62v8M92 94v8M72 82h8M104 82h8"/></g>
+   <text x="112" y="62" fill="#c4c4ca" font-size="11" font-family="Consolas,monospace">Mira · head</text>
+   <text x="472" y="128" fill="#2dd4bf" font-size="11" font-family="Consolas,monospace">lid follow 0.70 · 30 ms</text></svg>
+  <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Gaze 21° left · 9° up</span><span class="chipd">Vergence 1.8 m</span></div>
+ </div></div>
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Eyes</span><span class="s">procedural layer</span></div>
+  <div class="sec">
+   <div class="r"><label class="mod">Saccades</label><span class="cbl"><span class="cb on"></span>Above 2.5° gaze change</span></div>
+   <div class="r"><label>Jitter</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:15%"></div><div class="h" style="left:15%"></div></div></div><span class="f num" style="width:58px">0.15</span></div></div>
+   <div class="r"><label class="mod">Lid follow</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:70%"></div><div class="h" style="left:70%"></div></div></div><span class="f num" style="width:58px">0.70</span></div></div>
+   <div class="r"><label>Lid delay</label><span class="f num">30<span class="u">ms</span></span></div>
+   <div class="r"><label>Blink rate</label><span class="f num">17<span class="u">per min</span></span></div>
+   <div class="r"><label>Blink on shift</label><span class="f num">0.40<span class="u">probability</span></span></div>
+  </div>
+ </div></div>
+</div>
+<div class="tlw">
+ <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="f tc num">118</span><span class="dl" style="margin-left:10px">24 fps · 6.25 s</span><span class="btn sm" style="margin-left:auto">Bake eyes to keys</span></div>
+ <div class="tl">
+  <div class="tl-row fh"><div class="tl-h"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">25</b><b style="left:33.33%">50</b><b style="left:50%">75</b><b style="left:66.67%">100</b><b style="left:83.33%">125</b></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#eye"/></svg><span class="nm">Eyes</span><span class="tr">procedural on</span></div><div class="tl-l"></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#tgt"/></svg><span class="nm">Gaze target</span></div><div class="tl-l"><span class="sx" style="left:0;width:38%;--c:var(--d2)">Mira · head</span><span class="sx" style="left:38%;width:30%;--c:var(--d3)">Door_A</span><span class="sx" style="left:68%;width:32%;--c:var(--d2)">Mira · eyes</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Saccades</span><span class="tr">generated</span></div><div class="tl-l"><i class="k gh sm" style="left:6%"></i><i class="k gh sm" style="left:14%"></i><i class="k gh sm" style="left:39%"></i><i class="k gh sm" style="left:44%"></i><i class="k gh sm" style="left:69%"></i><i class="k gh sm" style="left:81%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Blinks</span><span class="tr">generated + 1 key</span></div><div class="tl-l"><i class="k gh sm" style="left:22%"></i><i class="k gh sm" style="left:40%"></i><i class="k b" style="left:60%"></i><i class="k gh sm" style="left:88%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Lid follow</span><span class="tr">from gaze pitch</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 18" preserveAspectRatio="none"><path class="fl" fill="#2dd4bf" d="M0 10C10 10 20 8 38 8S50 13 68 13 90 9 100 9V18H0Z"/><path class="ln" d="M0 10C10 10 20 8 38 8S50 13 68 13 90 9 100 9"/></svg></div></div>
+  <div class="tl-ov"><div class="playhead" style="left:62.9%"><i>118</i></div></div>
+ </div>
+</div>
+<div class="legend"><span><i class="k gh sm"></i>generated by the eye layer (not a key)</span><span><i class="k b"></i>key (wins over the generated value)</span></div>
+</div>
+<p class="note"><b>Gaze target</b> is a track of target sections (actor and socket, or a scene point); the eyes converge on it with vergence. The <b>eye layer</b> adds saccades above a threshold, pink-noise jitter, lid follow (lids track vertical eye rotation with a short delay) and blinks with a rate and an extra chance on each gaze shift. Generated events show as dashed ghosts; a key on the same channel wins. Bake writes the layer to keys for hand edits.</p>
+
+<h2>C · Capture: take asset and solve</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#cam"/></svg>TK_S04_T03</span><span class="tab"><svg class="i s"><use href="#ctl"/></svg>MAP_Alba_to_Ranger</span></div>
+<div class="body" style="height:730px">
+ <div class="col" style="width:300px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Takes</span><span class="s">Session S04 · 12</span></div>
+  <div style="padding:8px 10px 6px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter takes</span></div></div>
+  <div class="tk"><div class="st"><div class="n">S04_T01</div><div class="sub">Alba · video, depth, audio</div></div><span class="badge ok">solved</span></div>
+  <div class="tk"><div class="st"><div class="n">S04_T02</div><div class="sub">Alba · video, audio</div></div><span class="badge ok">solved</span></div>
+  <div class="tk sel"><div class="st"><div class="n">S04_T03</div><div class="sub">Alba · video, depth, audio</div></div><span class="badge warn">outdated</span></div>
+  <div class="tk"><div class="st"><div class="n">S04_T04</div><div class="sub">Jon · 52-shape CSV</div></div><span class="badge bad">no calibration</span></div>
+  <div class="tk"><div class="st"><div class="n">S04_T05</div><div class="sub">Jon · video, audio</div></div><span class="badge">queued</span></div>
+  <div class="tk"><div class="st"><div class="n">S04_ROM_Alba</div><div class="sub">Alba · range of motion</div></div><span class="badge info">calibration</span></div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div style="display:flex;gap:8px;flex:1;min-height:0">
+   <div class="isl vp" style="flex:1;background:radial-gradient(ellipse at 50% 45%,#3a3a40,#151518 70%)"><svg class="sc" viewBox="0 0 300 330"><g transform="translate(55 40) scale(.95)" opacity=".8"><use href="#head" width="200" height="240"/><g fill="#2dd4bf"><circle cx="58" cy="84" r="2"/><circle cx="86" cy="83" r="2"/><circle cx="114" cy="83" r="2"/><circle cx="142" cy="84" r="2"/><circle cx="60" cy="104" r="2"/><circle cx="140" cy="104" r="2"/><circle cx="100" cy="150" r="2"/><circle cx="76" cy="180" r="2"/><circle cx="124" cy="180" r="2"/><circle cx="100" cy="172" r="2"/><circle cx="100" cy="190" r="2"/><circle cx="100" cy="222" r="2"/></g></g></svg>
+    <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#cam"/></svg>Reference · front camera</span></div></div>
+   <div class="isl vp" style="flex:1"><svg class="sc" viewBox="0 0 300 330"><g transform="translate(55 40) scale(.95)"><use href="#head" width="200" height="240"/></g></svg>
+    <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#face"/></svg>Solved on FR_Ranger_Head</span></div></div>
+  </div>
+  <div class="tlw" style="margin:0;flex:none">
+   <div class="tl" style="--hw:200px">
+    <div class="tl-row fh" style="height:30px"><div class="tl-h dl">Layers of AC_S04_T03</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">60</b><b style="left:33.33%">120</b><b style="left:50%">180</b><b style="left:66.67%">240</b><b style="left:83.33%">300</b></div></div>
+    <div class="tl-row x"><div class="tl-h"><svg class="i s"><use href="#lock"/></svg><span class="nm">Solve</span><span class="tr">solver 2.1</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="fl" fill="#5cc8ff" d="M0 30C6 28 9 14 14 16S22 30 28 26 36 8 44 10 52 28 60 24 70 12 78 16 90 30 100 26V38H0Z"/><path class="ln" d="M0 30C6 28 9 14 14 16S22 30 28 26 36 8 44 10 52 28 60 24 70 12 78 16 90 30 100 26"/></svg></div></div>
+    <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#key"/></svg><span class="nm">Edits</span><span class="tr">additive</span></div><div class="tl-l"><span class="sx" style="left:20%;width:18%;--c:var(--d1)">brow fix</span><span class="sx" style="left:62%;width:14%;--c:var(--d1)">jaw</span></div></div>
+    <div class="tl-row x"><div class="tl-h"><svg class="i s"><use href="#wave"/></svg><span class="nm">Audio</span><span class="tr">take audio</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path fill="#2dd4bf" opacity=".32" d="M0 19C4 19 6 8 10 9S16 28 20 27 26 5 32 7 38 30 44 29 50 12 54 13 58 19 62 19 68 6 74 8 80 30 86 28 92 16 96 18 98 19 100 19C98 19 96 20 92 22 86 10 80 8 74 30 68 32 62 19 58 19 54 25 50 26 44 9 38 8 32 31 26 33 20 11 16 10 10 29 6 30 4 19 0 19Z"/></svg></div></div>
+    <div class="tl-ov" style="left:200px"><div class="playhead" style="left:44%"><i>132</i></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:360px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Take</span><span class="s">TK_S04_T03</span></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Sources<span class="cnt">3 of 4</span></div>
+   <div class="r"><label>Video</label><div class="f">S04_T03_front.mov<span class="u">60 fps</span></div></div>
+   <div class="r"><label>Depth</label><div class="f">S04_T03_depth.exr<span class="u">seq</span></div></div>
+   <div class="r"><label>Audio</label><div class="f">S04_T03.wav<span class="u">48 kHz</span></div></div>
+   <div class="r"><label>Shape CSV</label><div class="f dis">none<span class="caret">▾</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Solve</div>
+   <div class="slotrow"><div class="slotlbl">Calibration <span>actor</span></div><div class="slot"><div class="pv"><svg class="i" style="width:24px;height:24px;color:var(--n10)"><use href="#face"/></svg></div><div class="st"><div class="n">CAL_Alba</div><div class="sub">Actor calibration · 14 frames</div></div></div></div>
+   <div class="slotrow" style="margin-top:8px"><div class="slotlbl">Mapping <span>actor to character</span></div><div class="slot"><div class="pv"><svg class="i" style="width:24px;height:24px;color:var(--n10)"><use href="#ctl"/></svg></div><div class="st"><div class="n">MAP_Alba_to_Ranger</div><div class="sub">Mapping · 184 controls</div></div></div></div>
+   <div class="r" style="margin-top:8px"><label>Quality</label><div class="seg"><span>Preview</span><span class="on">Final</span></div></div>
+   <div class="notice warn" style="margin:8px 12px 0">Solved with 2.1; solver 2.3 is installed. Reprocess replaces the Solve layer only; Edits stay.</div>
+   <div class="btnrow"><span class="btn">Compare versions</span><span class="btn pri">Reprocess</span></div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Take asset</b>: source references (video, depth, audio or a 52-shape CSV from a phone), the actor calibration, the mapping to the character, solve settings and the solver version. The solve writes a <b>Solve layer</b> on the clip; hand edits go to an <b>Edits</b> layer above it, so a reprocess with a new solver or calibration never loses them. Take states read in words: solved, outdated, queued, no calibration.</p>
+
+<h2>C2 · Actor calibration</h2>
+<div class="win"><div class="body" style="height:520px">
+ <div class="col" style="width:320px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Frames</span><span class="s">from S04_ROM_Alba</span></div>
+  <div class="fgrid">
+   <div class="ft"><svg><use href="#head"/></svg><span class="l">Neutral · f 12</span></div>
+   <div class="ft"><svg><use href="#head"/></svg><span class="l">Brows up · f 240</span></div>
+   <div class="ft sel"><svg><use href="#head"/></svg><span class="l">Jaw open · f 488</span></div>
+   <div class="ft"><svg><use href="#head"/></svg><span class="l">Smile wide · f 612</span></div>
+   <div class="ft"><svg><use href="#head"/></svg><span class="l">Teeth · f 702</span></div>
+   <div class="ft"><svg><use href="#head"/></svg><span class="l">Lips pucker · f 815</span></div>
+  </div>
+  <div class="btnrow" style="justify-content:flex-start"><span class="btn sm">Add frame at playhead</span></div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl" style="flex:none"><div class="stp"><span class="done"><b>✓</b>Footage</span><span class="done"><b>✓</b>Frames</span><span class="on"><b>3</b>Fit review</span><span><b>4</b>Accept</span></div></div>
+  <div class="isl vp" style="flex:1"><svg class="sc" viewBox="0 0 480 400"><g transform="translate(130 40) scale(1.3)"><use href="#head" width="200" height="240"/><g opacity=".5"><ellipse cx="100" cy="182" rx="34" ry="18" fill="#f0555a"/><ellipse cx="72" cy="86" rx="22" ry="8" fill="#3fbf7f"/><ellipse cx="128" cy="86" rx="22" ry="8" fill="#3fbf7f"/><ellipse cx="100" cy="218" rx="20" ry="8" fill="#f2c94c"/></g></g></svg>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Fit error on frame Jaw open</span><span class="chipd" style="width:200px"><span class="ramp" style="flex:1"></span>0 to 3 mm</span></div></div>
+ </div>
+ <div class="col" style="width:340px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Fit</span><span class="s">least squares per region</span></div>
+  <table class="tbl"><colgroup><col><col style="width:90px"><col style="width:96px"></colgroup>
+   <tr><th>Region</th><th class="n">Error</th><th>State</th></tr>
+   <tr><td>Brows</td><td class="n">0.6 mm</td><td><span class="badge ok">ok</span></td></tr>
+   <tr><td>Eyes and lids</td><td class="n">0.4 mm</td><td><span class="badge ok">ok</span></td></tr>
+   <tr><td>Cheeks and nose</td><td class="n">0.8 mm</td><td><span class="badge ok">ok</span></td></tr>
+   <tr class="sel"><td>Mouth and lips</td><td class="n">2.1 mm</td><td><span class="badge warn">review</span></td></tr>
+   <tr><td>Jaw</td><td class="n">1.2 mm</td><td><span class="badge ok">ok</span></td></tr>
+  </table>
+  <div class="sec" style="margin-top:8px"><div class="r"><label>Refit with</label><div class="f">+ Lips pucker frame<span class="caret">▾</span></div></div>
+   <div class="btnrow"><span class="btn">Refit region</span><span class="btn pri">Accept</span></div>
+   <div class="hint" style="padding-left:12px">Accept writes CAL_Alba: the actor's neutral, per-region fit and the frames used. Takes using it turn outdated.</div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Calibration per actor</b>, from a range-of-motion take: pick neutral and range frames, fit the actor's face per region by least squares, review the error per region on the frame, refit with more frames, accept. The result is a reusable asset; every take of that actor refers to it.</p>
+
+<h2>C3 · Mapping asset: actor to character</h2>
+<div class="win"><div class="body" style="height:410px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Control mapping</span><span class="s">MAP_Alba_to_Ranger · 184 controls</span><div class="ib"><span class="btn sm">Fit from ROM (least squares)</span><span class="btn sm">Map by name</span></div></div>
+  <table class="tbl"><colgroup><col><col><col style="width:72px"><col style="width:72px"><col style="width:110px"><col style="width:110px"><col style="width:96px"></colgroup>
+   <tr><th>Solver control</th><th>Character control</th><th class="n">Gain</th><th class="n">Offset</th><th class="n">Clamp</th><th>Response</th><th>Source</th></tr>
+   <tr><td>brow_raiseIn_L</td><td>CTRL_L_brow_raiseIn</td><td class="n">1.15</td><td class="n">0.00</td><td class="n">0 … 1</td><td><svg width="90" height="16"><path d="M2 14L88 2" stroke="#9a9aa2" fill="none"/></svg></td><td>fit</td></tr>
+   <tr class="sel"><td>mouth_corner_L</td><td>CTRL_L_mouth_corner (X)</td><td class="n">0.90</td><td class="n">0.04</td><td class="n">0 … 0.95</td><td><svg width="90" height="16"><path d="M2 14C30 14 50 4 88 3" stroke="#5cc8ff" fill="none"/></svg></td><td>curve</td></tr>
+   <tr><td>jaw_open</td><td>CTRL_C_jaw (Y)</td><td class="n">1.00</td><td class="n">0.00</td><td class="n">0 … 1</td><td><svg width="90" height="16"><path d="M2 14L88 2" stroke="#9a9aa2" fill="none"/></svg></td><td>name</td></tr>
+   <tr><td>lid_close_L</td><td>CTRL_L_eye_blink</td><td class="n">1.08</td><td class="n">−0.02</td><td class="n">0 … 1</td><td><svg width="90" height="16"><path d="M2 14L88 2" stroke="#9a9aa2" fill="none"/></svg></td><td>fit</td></tr>
+   <tr><td>cheek_puff</td><td class="dim">not mapped</td><td class="n dim">·</td><td class="n dim">·</td><td class="n dim">·</td><td></td><td><span class="badge warn">unmapped</span></td></tr>
+   <tr><td class="dim">none</td><td>CTRL_L_nostril_flare</td><td class="n dim">·</td><td class="n dim">·</td><td class="n dim">·</td><td></td><td><span class="badge">hand only</span></td></tr>
+  </table>
+ </div></div>
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Row</span><span class="s">mouth_corner_L</span></div>
+  <div class="sec">
+   <div class="r"><label class="mod">Gain</label><span class="f num">0.90</span></div>
+   <div class="r"><label class="mod">Offset</label><span class="f num">0.04</span></div>
+   <div class="r"><label class="mod">Clamp</label><div class="vec two"><span class="f num">0.00</span><span class="f num">0.95</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Response curve<span class="cnt">input → output</span></div>
+   <div class="ce" style="height:150px;margin:4px 12px 0;border:1px solid var(--n6);border-radius:6px"><svg viewBox="0 0 300 150" preserveAspectRatio="none"><path d="M0 75H300M150 0V150" stroke="#2e2e34"/><path d="M0 146L300 4" stroke="#3d3d44" stroke-dasharray="4 3"/><path d="M0 140C90 140 150 30 300 18" fill="none" stroke="#5cc8ff" stroke-width="1.6"/><rect x="146" y="58" width="8" height="8" fill="#9a9aa2"/></svg></div>
+   <div class="hint" style="padding-left:12px">Dashed = identity. ROM check: smile wide 0.92 → 0.86 on the character.</div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Mapping asset</b> per actor and character: each solver control maps to a character control with gain, offset, clamp and an optional response curve. "Fit from ROM" sets gain and offset by least squares from the calibration frames; "Map by name" pairs equal names. Unmapped solver controls and character controls with no source are listed, never hidden; custom rigs need only a new mapping, not a new solver.</p>
+<div class="call"><b>Claude's call</b> Mapping is a plain per-control curve plus a least-squares fit, nothing learned or semantic (licence screen). It is explainable per row and cheap to fix by hand.</div>
+
+<h2>C4 · Audio to face and lip sync</h2>
+<div class="win"><div class="body" style="height:560px">
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Generate</span><span class="s">into AC_Ranger_Line042</span></div>
+  <div class="sec">
+   <div class="slotrow"><div class="slotlbl">Dialogue</div><div class="slot"><div class="pv"><svg class="i" style="width:24px;height:24px;color:var(--d7)"><use href="#wave"/></svg></div><div class="st"><div class="n">VO_Ranger_042</div><div class="sub">Sound · 6.2 s · English</div></div></div></div>
+   <div class="r stk" style="margin-top:6px"><label>Method</label><div class="seg"><span class="on">Audio model (plugin)</span><span>Viseme rules</span></div></div>
+   <div class="r"><label>Plugin</label><div class="f">Audio2Face-3D 2.3<span class="caret">▾</span></div></div>
+   <div class="notice grey" style="margin:4px 12px 0">Optional plugin, not part of the engine. SDK: MIT. Model: NVIDIA Open Model License. <span class="link">Read terms</span></div>
+   <div class="r stk" style="margin-top:6px"><label>Process mask</label><div class="seg"><span>Full face</span><span class="on">Mouth and jaw</span><span>Mouth</span></div></div>
+   <div class="r"><label>Also</label><span class="cbl"><span class="cb"></span>Head motion</span></div>
+   <div class="r"><label></label><span class="cbl"><span class="cb on"></span>Blinks</span></div>
+   <div class="r"><label class="mod">Mood</label><div class="f">Tense<span class="caret">▾</span></div></div>
+   <div class="r"><label>Intensity</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:40%"></div><div class="h" style="left:40%"></div></div></div><span class="f num" style="width:58px">0.40</span></div></div>
+   <div class="btnrow"><span class="btn pri">Generate layer</span></div>
+  </div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="tlw" style="margin:0;flex:1">
+  <div class="tl-tp"><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="f tc num">64</span><span class="dl" style="margin-left:10px">Layer · Audio VO_042 · mask mouth and jaw · mood tense 0.40</span></div>
+  <div class="tl" style="--hw:200px">
+   <div class="tl-row fh" style="height:30px"><div class="tl-h dl">Tracks</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">25</b><b style="left:33.33%">50</b><b style="left:50%">75</b><b style="left:66.67%">100</b><b style="left:83.33%">125</b></div></div>
+   <div class="tl-row x" style="height:64px"><div class="tl-h"><svg class="i s"><use href="#wave"/></svg><span class="nm">VO_Ranger_042</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 58" preserveAspectRatio="none"><path fill="#2dd4bf" opacity=".32" d="M0 29C3 29 5 12 9 13S14 44 18 43 24 8 30 10 35 46 41 45 46 18 50 19 54 29 58 29 62 6 68 8 74 48 80 46 86 22 90 24 95 29 100 29C95 29 90 34 86 36 80 12 74 10 68 50 62 52 58 29 54 29 50 40 46 41 41 13 35 12 30 48 24 50 18 15 14 14 9 45 5 46 3 29 0 29Z"/></svg></div></div>
+   <div class="tl-row"><div class="tl-h"><span class="nm">Visemes</span><span class="tr"><span class="badge">rules · off</span></span></div><div class="tl-l" style="opacity:.5"><span class="sx" style="left:6%;width:8%;--c:var(--d8)">M</span><span class="sx" style="left:14%;width:14%;--c:var(--d8)">AA</span><span class="sx" style="left:28%;width:10%;--c:var(--d8)">E</span><span class="sx" style="left:38%;width:16%;--c:var(--d8)">O</span><span class="sx" style="left:54%;width:9%;--c:var(--d8)">F</span><span class="sx" style="left:63%;width:15%;--c:var(--d8)">AA</span><span class="sx" style="left:78%;width:12%;--c:var(--d8)">sil</span></div></div>
+   <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Generated</span><span class="tr">34 controls</span></div><div class="tl-l"></div></div>
+   <div class="tl-row x"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d1)"></span><span class="nm">CTRL_C_jaw (Y)</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="fl" fill="#ff6a1f" d="M0 36C6 36 9 34 14 12S22 30 28 22 34 28 40 14 48 34 54 32 60 12 68 10 74 30 80 36 90 36 100 36V38H0Z"/><path class="ln" d="M0 36C6 36 9 34 14 12S22 30 28 22 34 28 40 14 48 34 54 32 60 12 68 10 74 30 80 36 90 36 100 36"/></svg></div></div>
+   <div class="tl-row x"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d5)"></span><span class="nm">CTRL_C_lips_funnel</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="fl" fill="#a78bfa" d="M0 36C20 36 30 36 38 30S46 8 50 10 56 34 62 36 100 36 100 36V38H0Z"/><path class="ln" d="M0 36C20 36 30 36 38 30S46 8 50 10 56 34 62 36 100 36 100 36"/></svg></div></div>
+   <div class="tl-row"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d8)"></span><span class="nm">CTRL_L_eye_blink</span></div><div class="tl-l"><i class="k b" style="left:24%"></i><i class="k b" style="left:27%"></i><i class="k b" style="left:71%"></i><i class="k b" style="left:74%"></i></div></div>
+   <div class="tl-ov" style="left:200px"><div class="playhead" style="left:34%"><i>64</i></div></div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Audio to face</b> writes a curve layer in the same format as a capture Solve layer: control curves, a process mask (full face, mouth and jaw, mouth) and mood metadata. The audio model is an <b>optional plugin</b> with its licence terms shown at the point of use. <b>Viseme rules</b> are the built-in fallback for languages without a model and for low-end targets: phoneme timing to viseme poses from the pose library, same layer output. The viseme row shows what the rules would produce, dimmed while the model is the method.</p>
+
+<h2>D · Facial curves: many channels, layers, cleanup</h2>
+<div class="win"><div class="body" style="height:600px">
+ <div class="col" style="width:290px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Channels</span><span class="s">184 controls</span></div>
+  <div style="padding:8px 10px 4px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">corner</span></div></div>
+  <div style="padding:2px 10px 6px;display:flex;gap:4px"><span class="chip">All</span><span class="chip">Upper</span><span class="chip on">Lower</span><span class="chip">Eyes</span><span class="chip">Changed</span></div>
+  <div class="tree">
+   <div class="li"><i class="chv">▾</i><span class="n">Mouth and lips</span><span class="m"><span class="st2 on">S</span> <span class="st2">M</span></span></div>
+   <div class="li sel" style="--d:1"><span class="chv"></span><span class="sw" style="width:8px;height:8px;border-radius:2px;background:var(--d2);flex:none"></span><span class="n">CTRL_L_mouth_corner X</span></div>
+   <div class="li" style="--d:1"><span class="chv"></span><span class="sw" style="width:8px;height:8px;border-radius:2px;background:var(--d3);flex:none"></span><span class="n">CTRL_L_mouth_corner Y</span></div>
+   <div class="li" style="--d:1"><span class="chv"></span><span class="n dim">CTRL_R_mouth_corner X</span></div>
+   <div class="li" style="--d:1"><span class="chv"></span><span class="n dim">CTRL_R_mouth_corner Y</span></div>
+   <div class="li"><i class="chv">▸</i><span class="n">Jaw</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
+   <div class="li"><i class="chv">▸</i><span class="n">Cheeks and nose</span><span class="m"><span class="st2">S</span> <span class="st2 on">M</span></span></div>
+   <div class="li"><i class="chv">▸</i><span class="n">Brows</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
+   <div class="li"><i class="chv">▸</i><span class="n">Eyes and lids</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
+  </div>
+  <div class="grp">Layers</div>
+  <div class="ly"><span class="cb on"></span><span class="nm">Solve · S04_T03</span><span class="f sm num">1.00</span><span class="ibtn"><svg class="i s"><use href="#lock"/></svg></span></div>
+  <div class="ly"><span class="cb"></span><span class="nm">Audio · VO_042</span><span class="f sm num">1.00</span><span class="ibtn"><svg class="i s"><use href="#eye"/></svg></span></div>
+  <div class="ly"><span class="cb on"></span><span class="nm">Pose · Smile_soft</span><span class="f sm num">0.60</span><span class="ibtn"><svg class="i s"><use href="#eye"/></svg></span></div>
+  <div class="ly sel"><span class="cb on"></span><span class="nm">Edits</span><span class="f sm num">1.00</span><span class="ibtn"><svg class="i s"><use href="#eye"/></svg></span></div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="tlw" style="margin:0;flex:1">
+  <div class="tl-tp"><span class="seg in"><span><svg class="i s"><use href="#dope"/></svg></span><span class="on"><svg class="i s"><use href="#curve"/></svg></span></span><span class="sep"></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="f tc num">140</span><span class="dl" style="margin-left:10px">Showing layer: Solve (read-only)</span><span class="btn sm" style="margin-left:auto">Keys ▾</span><span class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span></div>
+  <div class="tl-ru" style="height:22px;margin-left:0"><b style="left:0">0</b><b style="left:16.67%">60</b><b style="left:33.33%">120</b><b style="left:50%">180</b><b style="left:66.67%">240</b><b style="left:83.33%">300</b></div>
+  <div class="ce" style="height:auto;flex:1;position:relative;min-height:420px"><svg viewBox="0 0 900 420" preserveAspectRatio="none"><path d="M0 210H900" stroke="#2e2e34"/>
+   <path d="M0 300L12 296 20 304 30 290 38 296 48 270 56 280 66 250 74 262 84 228 94 240 102 206 112 214 122 186 130 196 140 170 150 180 160 158 170 166 180 150 190 160 200 146 212 156 222 150 232 162 244 158 256 176 266 170 278 196 288 190 300 218 312 212 324 240 334 236 346 258 358 254 370 272 380 268 392 280 404 278 416 288 430 282 444 270 456 276 470 252 482 258 494 230 506 236 520 206 532 214 546 186 558 194 572 172 584 180 598 166 612 172 626 164 640 172 654 170 668 182 682 180 696 198 710 194 724 216 738 212 752 238 766 232 780 256 794 252 808 270 822 266 836 280 850 278 864 288 878 284 900 290" fill="none" stroke="#75757e" stroke-width="1" vector-effect="non-scaling-stroke"/>
+   <path d="M0 300C60 296 100 230 160 162S240 150 290 196 380 280 430 282 500 230 560 186 640 160 690 186 760 250 820 270 880 288 900 290" fill="none" stroke="#5cc8ff" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+   <path d="M0 120C80 118 120 100 200 98S320 128 400 132 520 96 600 96 760 122 900 124" fill="none" stroke="#e2b84a" stroke-width="1.6" vector-effect="non-scaling-stroke" opacity=".8"/>
+   <g fill="#9a9aa2"><rect x="-3" y="296" width="7" height="7"/><rect x="157" y="158" width="7" height="7"/><rect x="427" y="278" width="7" height="7"/><rect x="687" y="182" width="7" height="7"/><rect x="896" y="286" width="7" height="7"/></g></svg>
+   <span class="ax" style="top:4px">1</span><span class="ax" style="top:404px">0</span>
+   <div class="tl-ov" style="left:0"><div class="playhead" style="left:46.7%"><i>140</i></div></div>
+   <div class="tip" style="left:56%;top:316px">Max error 0.018 at f 212 · keys 300 → 5</div>
+  </div>
+  <div class="legend" style="border-top:1px solid var(--n5)"><span><svg width="22" height="8"><path d="M0 4L4 1 8 6 12 2 16 5 22 3" stroke="#75757e" fill="none"/></svg>original (solve)</span><span><svg width="22" height="8"><path d="M0 6C8 6 12 1 22 2" stroke="#5cc8ff" fill="none" stroke-width="1.6"/></svg>after cleanup, preview</span></div>
+ </div></div>
+ <div class="col" style="width:350px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Clean up</span><span class="s">selection · 2 channels</span></div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Filter</div>
+   <div class="r"><label>Type</label><div class="f">Low-pass · Butterworth<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">Cutoff</label><span class="f num">6.0<span class="u">Hz</span></span></div>
+   <div class="r"><label>Applies to</label><div class="seg"><span class="on">Selection</span><span>Group</span><span>Layer</span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Key reduction<span class="cnt">tolerance per group</span></div>
+   <div class="r"><label>Mouth and lips</label><span class="f num">0.020</span></div>
+   <div class="r"><label>Eyes and lids</label><span class="f num">0.005</span></div>
+   <div class="r"><label>Brows</label><span class="f num">0.010</span></div>
+   <div class="kv" style="margin-top:6px"><span>Keys, whole clip</span><span>55 200 → 4 310</span><span>Max error</span><span style="color:#f5dc8e">0.018 · mouth corner L</span></div>
+  </div>
+  <div class="sec"><div class="r"><label>Write to</label><div class="seg"><span class="on">New layer</span><span>Replace</span></div></div>
+   <div class="btnrow"><span class="btn">Preview</span><span class="btn pri">Bake</span></div>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Channels</b> are grouped by face region with search, region chips and per-group solo (S) and mute (M), because a face clip has hundreds of control curves. <b>Layers</b>: Solve (locked), Audio, Pose and Edits stack with a weight each; the curve view shows one layer at a time. <b>Clean up</b>: low-pass filter with a cutoff, key reduction with a tolerance per region group, a ghost preview against the original and the max error, then Bake to a new layer (default) or replace, one undo step. The curve editor and Keys menu are the clip editor's (animation-v2 B2).</p>
+<div class="call"><b>Claude's call</b> Cleanup bakes into a new layer by default, so the raw solve stays one click away; "Replace" exists for final passes on memory-bound projects.</div>
+
+<h2>E · Hands: pose library, fingers, fingertip IK, prop contact</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab on"><svg class="i s"><use href="#hand"/></svg>AC_Ranger_DrawSword<i class="dirty"></i></span><span class="tab"><svg class="i s"><use href="#geo"/></svg>SM_Sword_Hilt</span></div>
+<div class="body" style="height:700px">
+ <div class="col" style="width:300px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Hand poses</span><span class="s">PL_Hands · 28</span></div>
+  <div style="padding:8px 12px 0"><div class="seg"><span>Left</span><span class="on">Right</span><span>Both</span></div></div>
+  <div class="tiles">
+   <div class="tile"><div class="pv"><svg class="i" style="width:40px;height:40px;color:var(--n10)"><use href="#hand"/></svg></div><div class="n">Relaxed</div><div class="sub">15 controls</div></div>
+   <div class="tile"><div class="pv"><svg class="i" style="width:40px;height:40px;color:var(--n10)"><use href="#hand"/></svg></div><div class="n">Fist</div><div class="sub">15 controls</div></div>
+   <div class="tile"><div class="pv"><svg class="i" style="width:40px;height:40px;color:var(--n10)"><use href="#hand"/></svg></div><div class="n">Point</div><div class="sub">15 controls</div></div>
+   <div class="tile sel"><div class="pv"><svg class="i" style="width:40px;height:40px;color:var(--n10)"><use href="#hand"/></svg></div><div class="n">Grip_Sword_1H</div><div class="sub">Prop grip</div></div>
+  </div>
+  <div class="sec"><div class="r"><label class="mod">Weight</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:100%"></div><div class="h" style="left:calc(100% - 6px)"></div></div></div><span class="f num" style="width:58px">1.00</span></div></div>
+   <div class="btnrow"><span class="btn">Mirror to left</span><span class="btn pri">Apply</span></div></div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl vp" style="flex:1"><svg class="sc" viewBox="0 0 560 420">
+   <rect x="300" y="10" width="40" height="400" rx="8" fill="#2e2e34" stroke="#3d3d44"/><rect x="230" y="60" width="180" height="20" rx="5" fill="#3d3d44"/>
+   <path d="M150 140C130 200 130 300 190 340L300 336 302 130Z" fill="#3a3b41"/>
+   <g fill="none" stroke="#4b4c53" stroke-width="24" stroke-linecap="round"><path d="M296 150C340 140 362 156 358 176C354 194 336 196 322 190"/><path d="M296 200C342 192 364 206 360 226C356 244 338 246 324 240"/><path d="M296 250C340 244 362 256 358 274C354 290 338 292 326 288"/><path d="M296 296C334 292 352 302 348 318C344 332 332 334 322 330"/><path d="M180 150C210 120 280 108 330 122"/></g>
+   <g fill="#5cc8ff"><circle cx="322" cy="190" r="5"/><circle cx="324" cy="240" r="5"/><circle cx="326" cy="288" r="5"/><circle cx="342" cy="122" r="5"/></g>
+   <circle cx="322" cy="330" r="7" fill="none" stroke="#f2c94c" stroke-width="2"/><circle cx="322" cy="330" r="3" fill="#f2c94c"/>
+   <g stroke="#5cc8ff" fill="none"><path d="M342 122l-6-6m6 6l6-6m-6 6v-14"/></g>
+   <text x="356" y="112" fill="#c4c4ca" font-size="11" font-family="Consolas,monospace">thumb IK · on surface</text>
+   <text x="342" y="352" fill="#f5dc8e" font-size="11" font-family="Consolas,monospace">pinky · 2.4 mm gap</text></svg>
+   <div class="vpo" style="left:10px;top:10px"><span class="grpb"><span class="gl">Show</span><span class="i on" title="Contacts"><svg class="i s"><use href="#tgt"/></svg></span><span class="i on" title="Fingertip IK targets"><svg class="i s"><use href="#ikr"/></svg></span><span class="i" title="Sockets"><svg class="i s"><use href="#sock"/></svg></span></span></div>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><i class="dot info"></i>Contact</span><span class="chipd"><i class="dot warn"></i>Gap above 1 mm</span></div></div>
+  <div class="isl" style="flex:none">
+   <div class="ih"><span class="t">Prop contact</span><span class="s">SM_Sword_Hilt</span><div class="ib"><span class="btn sm">Close until contact</span><span class="btn sm">Save as prop grip…</span></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:8px 0 10px">
+    <div><div class="grp" style="padding-top:2px">Grips on the prop</div><div class="li sel"><span class="n">Grip_Sword_1H</span><span class="m">socket grip_main</span></div><div class="li"><span class="n">Grip_Sword_2H_lower</span><span class="m">socket grip_low</span></div></div>
+    <div><div class="grp" style="padding-top:2px">Contacts</div><div class="kv"><span>Thumb, index, middle, ring</span><span style="color:#8fe0b6">touching</span><span>Pinky</span><span style="color:#f5dc8e">2.4 mm gap</span></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="col" style="width:380px"><div class="isl" style="flex:1">
+  <div class="ih"><span class="t">Fingers</span><span class="s">right hand</span><div class="ib"><span class="ibtn" title="Mirror"><svg class="i s"><use href="#mir"/></svg></span></div></div>
+  <div class="sec">
+   <div class="fr hd"><span></span><span>Curl</span><span></span><span>Spread</span><span></span></div>
+   <div class="fr"><span>Thumb</span><div class="slider"><div class="tr"><div class="fill" style="width:55%"></div><div class="h" style="left:55%"></div></div></div><span class="f sm num">0.55</span><div class="slider"><div class="tr"><div class="fill" style="width:30%"></div><div class="h" style="left:30%"></div></div></div><span class="f sm num">0.30</span></div>
+   <div class="fr"><span>Index</span><div class="slider"><div class="tr"><div class="fill" style="width:72%"></div><div class="h" style="left:72%"></div></div></div><span class="f sm num">0.72</span><div class="slider"><div class="tr"><div class="fill" style="width:10%"></div><div class="h" style="left:10%"></div></div></div><span class="f sm num">0.10</span></div>
+   <div class="fr sub"><span>Base</span><span class="f sm num">54°</span><span></span><span class="f sm num">2°</span><span></span></div>
+   <div class="fr sub"><span>Middle</span><span class="f sm num">68°</span><span></span><span class="dim" style="font-size:11.5px">joint</span><span></span></div>
+   <div class="fr sub"><span>Tip</span><span class="f sm num">41°</span><span></span><span class="dim" style="font-size:11.5px">values</span><span></span></div>
+   <div class="fr"><span>Middle</span><div class="slider"><div class="tr"><div class="fill" style="width:78%"></div><div class="h" style="left:78%"></div></div></div><span class="f sm num">0.78</span><div class="slider"><div class="tr"><div class="fill" style="width:0"></div><div class="h" style="left:0"></div></div></div><span class="f sm num">0.00</span></div>
+   <div class="fr"><span>Ring</span><div class="slider"><div class="tr"><div class="fill" style="width:80%"></div><div class="h" style="left:80%"></div></div></div><span class="f sm num">0.80</span><div class="slider"><div class="tr"><div class="fill" style="width:8%"></div><div class="h" style="left:8%"></div></div></div><span class="f sm num">0.08</span></div>
+   <div class="fr"><span>Pinky</span><div class="slider"><div class="tr"><div class="fill" style="width:74%"></div><div class="h" style="left:74%"></div></div></div><span class="f sm num">0.74</span><div class="slider"><div class="tr"><div class="fill" style="width:20%"></div><div class="h" style="left:20%"></div></div></div><span class="f sm num">0.20</span></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Fingertip IK<span class="cnt">5 goals</span></div>
+   <table class="tbl"><colgroup><col style="width:70px"><col style="width:44px"><col><col style="width:64px"></colgroup>
+    <tr><th>Finger</th><th>IK</th><th>Target</th><th class="n">Blend</th></tr>
+    <tr><td>Thumb</td><td><span class="cb on"></span></td><td>Prop surface</td><td class="n">1.00</td></tr>
+    <tr><td>Index</td><td><span class="cb on"></span></td><td>Prop surface</td><td class="n">1.00</td></tr>
+    <tr><td>Middle</td><td><span class="cb on"></span></td><td>Prop surface</td><td class="n">1.00</td></tr>
+    <tr><td>Ring</td><td><span class="cb on"></span></td><td>Prop surface</td><td class="n">0.80</td></tr>
+    <tr><td>Pinky</td><td><span class="cb"></span></td><td class="dim">off · curl only</td><td class="n dim">·</td></tr>
+   </table>
+  </div>
+ </div></div>
+</div></div>
+<p class="note"><b>Hand poses</b> are the same pose library asset as face poses, masked to the 15 finger controls (curl and spread per finger, per-joint values under each finger). <b>Fingertip IK</b> pins a tip to the prop surface with a blend; the curl sliders still drive the rest of the finger. <b>Prop contact</b>: the prop asset carries named grips with sockets; "Close until contact" curls each finger until its tip touches, and gaps above 1 mm are flagged. A grip edited here can be saved back to the prop.</p>
+<div class="call"><b>Claude's call</b> Grips belong to the prop (socket + hand pose), so every character holding the sword starts from the same grip and only the retargeted hand differs; character-specific fixes go into the clip as a layer.</div>
+
+<h2>Later</h2>
+<div class="isl later" style="max-width:1300px"><div class="ih"><span class="t">Not in the first version</span><span class="badge info">Later</span></div>
+ <ul class="later-list">
+  <li><b>Learned corrective layer</b>: an optional behavior block in the rig asset, off by default.</li>
+  <li><b>Live capture stream</b>: one live source plugin previewing on the face, recording to a take.</li>
+  <li><b>Head-mounted camera calibration</b> for stereo or depth rigs; first version takes pre-solved CSV, video and depth.</li>
+  <li><b>Real-time audio to face</b>: runtime only; the editor previews it.</li>
+  <li><b>Tongue sub-rig</b>: optional control group and shapes; the jaw is in v1.</li>
+  <li><b>Eye meniscus and wetness</b>: hand-authored mesh and material driven by lid controls; no automatic generator.</li>
+  <li><b>Muscle-curve controls</b>: the abstract control layer leaves room; not planned.</li>
+  <li><b>Contact region library</b> on props (common grip regions); first version uses sockets.</li>
+ </ul>
+</div>
+</body></html>

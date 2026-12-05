@@ -42,11 +42,12 @@ Placement: `Engine.Config/{ProcessRole,Capabilities}`, `Heliogrim.Roles/`, `Engi
 
 ## Work chunks
 
-### W58.1 Roles and capabilities design · design · ready
+### W58.1 Roles and capabilities design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/process-roles-design.md), plan `docs/superpowers/plans/2026-12-03-process-roles.md`)
 
 - **Goal**: role selection, capability flags, role compositions, null device, server and worker loops, orchestration contract, the `Engine.Core.Game` layer fix, Linux target plan.
 - **Output**: `architecture/process-roles-design.md`; plan.
 - **Questions**: Q58.1, Q58.2 (both decided, see Decisions).
+- **Result**: [process roles design](../../architecture/process-roles-design.md) #138, in review. Role from `--role` > project config > entry default, fixed before instantiate; capabilities set once at start; compositions filled in `Heliogrim.Roles`, `RoleComposition` in `Engine.Core.Game`; headless roles skip the graphics module (no NullDevice in W58.2); server loop = composite pipeline minus render and input, paced by a core `StepPacer`; orchestration adapter with exec probes on status files (no new dependency); Linux CI job right after W58.2 merges, non-blocking until the scheduler and IO dispatcher fixes. Owner calls 1 to 21 open; findings F1 to F13 (incl. `Heliogrim.Main` does not build, no game executable on master).
 
 ### W58.2 Implement roles, capabilities, null device and server loop · execute · after W58.1
 

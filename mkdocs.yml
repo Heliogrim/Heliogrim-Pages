@@ -43,6 +43,7 @@ theme:
 
 extra_javascript:
   - javascripts/diagrams.js
+  - javascripts/swatches.js
 
 extra_css:
   - stylesheets/heliogrim.css
@@ -97,12 +98,20 @@ nav:
           - Scheduler lanes and priority: architecture/lane-policy-design.md
           - Scheduler lanes, owner review: architecture/lane-policy-review.md
           - GPU test harness: architecture/gpu-test-harness-design.md
+          - Shader performance adapter: architecture/shader-perf-adapter-design.md
           - Storage: architecture/storage-design.md
+          - Texture storage: architecture/texture-storage-design.md
           - Accel Lang: architecture/accel-lang-design.md
           - Variant and pipeline cache: architecture/pipeline-cache-design.md
           - Render graph v2: architecture/render-graph-v2-design.md
           - Diagnostics: architecture/diagnostics-design.md
+          - Coding standard: architecture/coding-standard-design.md
           - Serialisation: architecture/serialization-design.md
+          - Large-world coordinates: architecture/large-world-design.md
+          - World partition: architecture/world-partition-design.md
+          - Process roles: architecture/process-roles-design.md
+          - Post processing: architecture/post-processing-design.md
+          - Input v2: architecture/input-v2-design.md
           - Reflow and uikit runtime: architecture/uikit-design.md
           - Editor UI screens: architecture/editor-ui-design.md
           - Module layout: architecture/module-layout-design.md
@@ -122,8 +131,11 @@ nav:
           - Engine loop: architecture/engine-loop-exploration.md
           - Engine stop teardown: architecture/engine-stop-teardown-exploration.md
           - Fiber scheduler iteration: architecture/fiber-scheduler-exploration.md
+          - Frame pacing: architecture/frame-pacing-exploration.md
+          - GPU minimum spec: architecture/gpu-minimum-spec.md
           - Input backends: architecture/input-exploration.md
           - Navmesh library fit: architecture/navigation-exploration.md
+          - Crash handling: architecture/crash-handling-exploration.md
           - Observability and profiling: architecture/observability-exploration.md
           - Pointer sets: architecture/pointer-sets-exploration.md
           - Rendering composition: architecture/rendering-composition-exploration.md
@@ -151,6 +163,7 @@ nav:
       - Systems to build: plan/systems.md
       - Roadmap: plan/roadmap.md
       - Progress board: plan/progress.md
+      - Legal register: plan/legal-register.md
       - Topics:
           - plan/topics/index.md
           - Quality and process: plan/topics/quality-and-process.md
@@ -269,6 +282,7 @@ nav:
           - Affine threads: systems/scheduler/affine-threads.md
           - Task graph: systems/scheduler/task-graph.md
           - Reference measurements: systems/scheduler/benchmarks.md
+          - Focus worker priority: systems/scheduler/focus-worker-priority.md
       - Storage: systems/storage.md
       - Package commits: systems/package-commits.md
       - Diagnostics: systems/diagnostics.md

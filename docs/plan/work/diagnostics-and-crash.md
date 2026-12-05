@@ -73,7 +73,7 @@ Placement: `Engine.Diagnostics/{Code,Location,Diagnostic,Sink}.hpp`, `Engine.Obs
 
 - **Done when**: storage and importer failure paths return diagnostics (no silent `return {}`), the editor shows one import diagnostic with a fix button.
 
-### W04.1 Span API, fiber context and ring buffer contract · design · after W02.1 (context location)
+### W04.1 Span API, fiber context and ring buffer contract · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/observability-design.md), plan `docs/superpowers/plans/2026-12-03-observability.md`)
 
 - **Goal**: span API without macros, inactive gate, ring buffer and overflow policy, trace file format, tiers.
 - **Inputs**: exploration sections 2 to 4; `FiberContext` from W02.1; a micro-benchmark of the gate on this machine (part of the chunk).
@@ -89,11 +89,12 @@ Placement: `Engine.Diagnostics/{Code,Location,Diagnostic,Sink}.hpp`, `Engine.Obs
 - **Goal**: metric selection and cost; exporter behind a flag.
 - **Questions**: Q04.4.
 
-### W06.1 Crash handler prototype · explore · ready
+### W06.1 Crash handler prototype · explore · in review (exploration written 2026-12-03, waiting for owner review)
 
 - **Goal**: prototype the in-house handler (Q06.1): a second process, pipe handshake, `MiniDumpWriteDump`, local dump database, symbol store layout; measure handler size and dump time; prototype the fiber stack registration with `MiniDumpWriteDump` from a second process.
 - **Output**: `architecture/crash-handling-exploration.md` with the prototype's result and a recommendation.
 - **Questions**: Q06.1, Q06.2.
+- **Result**: [crash handling exploration](../../architecture/crash-handling-exploration.md). Prototype on local branch `spike/crash-handler` (`888ba6370`): a second process dumps a crash on a fiber with all parked fiber stacks included and symbolises from a local SymSrv store; handler 653 KB, start-up about 21 ms, dump 50 to 80 ms. Open for W06.2: fiber stack commit size, crash id symbolisation, overflow margin.
 
 ### W06.2 Crash handling design and implementation plan · design · after W06.1, W04.1 (log ring)
 

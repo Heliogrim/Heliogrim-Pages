@@ -57,11 +57,12 @@ Placement: `Engine.Graphics.Material/{MaterialModel,ParameterBlock,Requirements}
 
 - **Done when**: glass, smoke and water render without sorting artefacts under camera motion.
 
-### W23.1 Post chain design · design · after W14.1
+### W23.1 Post chain design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](../../architecture/post-processing-design.md), plan `docs/superpowers/plans/2026-12-03-post-chain.md`)
 
 - **Goal**: fragments, exposure, LUT grading, output transform by swapchain capability, upscaler seam (FSR first), HDR swapchain on Windows.
 - **Output**: `architecture/post-processing-design.md`; plan.
 - **Questions**: Q23.1, Q23.2.
+- **Result**: [post-processing design](../../architecture/post-processing-design.md) #103, in review. Post chain as render graph v2 blocks after the scene: Temporal (TAA, upscaler seam with FSR only per Q23.2), exposure, bloom, tone map with log-space LUT grade before the operator, output transform chosen by swapchain colour space; AgX game default and PBR Neutral for asset verification per Q23.1, ACES as an option; motion vectors from the forward pass; HDR query through SDL3, scRGB then HDR10; W23.2 plan in the engine checkout, W23.3 outlined. Owner calls 1 to 39 open.
 
 ### W23.2 Implement post chain v1 (exposure, bloom, TAA, tone map, grade, output) · execute · after W23.1, W14.2
 
