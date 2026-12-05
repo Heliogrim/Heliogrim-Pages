@@ -3,6 +3,15 @@
 **Systems**: S37 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../../sources/research-simulation.md) section 5 (Recast README verified; the rest unverified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Navmesh library fit](navigation-exploration.md) | <span class="hg-status closed">closed</span> 2026-11-09 | Result: vendor recastnavigation, [ADR-0010](../../decisions/adr/0010-navmesh-recastnavigation.md); detail-mesh patch halves tile builds with byte-identical output |
 
 ## Target
 

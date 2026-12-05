@@ -3,6 +3,7 @@
 **Systems**: S49, S50, S51 · **Track** D · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../../sources/research-simulation.md) section 4 (Unreal Interchange landing page verified) and [tooling](../../sources/research-tooling.md) sections 5 and 7 (Unreal plugin descriptor and Git LFS specification verified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
 
 ## Target
 

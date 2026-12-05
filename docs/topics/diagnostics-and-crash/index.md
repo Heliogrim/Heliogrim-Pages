@@ -4,6 +4,17 @@
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../../sources/research-tooling.md) section 6 (Crashpad and MiniDumpWriteDump pages verified) and [editor and quality](../../sources/research-editor-quality.md) section 8 (unverified). The [observability exploration](observability-exploration.md) holds the span design discussion.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Diagnostics](diagnostics-design.md) | <span class="hg-status design">design</span> accepted 2026-11-14 | One pointer-sized, deep-copied `Diagnostic` with registered codes, four location kinds, text-edit fixes, renderer and LSP shape; `Result<T, Diagnostic>` at boundaries only, measured free on the success path; migration order ASL (done in W05.2), storage, importers, serialisation, editor |
+| [Observability and profiling](observability-exploration.md) | <span class="hg-status exploration">exploration</span> | Fiber-aware spans, ring buffers, tiered builds |
+| [Crash Handling](crash-handling-exploration.md) | <span class="hg-status exploration">exploration</span> written 2026-12-03, waiting for owner review | |
+| [Observability: Spans, Trace Rings and Trace File](observability-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance (work chunk [W04.1](work.md), issue [#86](https://github.com/Heliogrim/Heliogrim-Engine/issues/86)) | |
+
 ## Target
 
 - **Diagnostics with fix information**: one `Diagnostic` type used by the ASL compiler, importers, storage, serialisation, networking and the editor. A diagnostic has a stable code, severity, a primary location (source span, asset path, actor path or packet offset), labelled secondary locations, notes, and zero or more suggested fixes with an applicability level. The editor renders diagnostics with a fix button where the fix is machine-applicable. Codes have explanation pages on this site.

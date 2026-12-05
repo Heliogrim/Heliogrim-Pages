@@ -3,6 +3,18 @@
 **Systems**: S03, S08, S17, S40 · **Track** A, B, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../../sources/research-runtime.md) sections 2 and 3 (DirectStorage Xbox doc and UE5 large-world docs verified; the rest unverified). The [storage exploration](storage-exploration.md) records the Windows backend gap.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Storage](storage-design.md) | <span class="hg-status design">design</span> draft 2026-11-09 | Resolved-stack reuse (per-stage cache, invalidation after commit) and the async path: IOCP `IoSystem` with DirectStorage-shaped batches, fibers park per read, windowed archive residency |
+| [Storage engine](storage-exploration.md) | <span class="hg-status exploration">exploration</span> | Async I/O, batching, Windows backend |
+| [Texture Storage and Sub-Region Reads](texture-storage-design.md) | <span class="hg-status design">design</span> W03.7, written 2026-12-03, waiting for owner acceptance | |
+| [World Partition](world-partition-design.md) | <span class="hg-status design">design</span> Proposal, draft 2026-12-03, waiting for owner acceptance | |
 
 ## Target
 

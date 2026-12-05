@@ -3,6 +3,16 @@
 **Systems**: S39 · **Track** C · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../../sources/research-simulation.md) section 6 (Unreal Enhanced Input, SDL3 events and the Unity Input System landing pages verified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Input backends](input-exploration.md) | <span class="hg-status closed">closed</span> 2026-11-09 | Result: SDL3 base, native capability side channels, [ADR-0011](../../decisions/adr/0011-input-backend-sdl3-base.md) |
+| [Input v2](input-v2-design.md) | <span class="hg-status design">design</span> W39.1, written 2026-12-03, waiting for owner acceptance | |
 
 ## Target
 

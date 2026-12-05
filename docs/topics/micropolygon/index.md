@@ -3,6 +3,7 @@
 **Systems**: S18 (and #82 for the scratchpad borrows) · **Track** B · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../../sources/research-rendering.md) section 2 (existence of DGF, Kuth et al., Mlakar et al. seen on search results; details unverified). The [micropoly system page](../../systems/micropoly-renderer/index.md) is a placeholder.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
 
 ## Target
 

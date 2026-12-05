@@ -4,6 +4,19 @@
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../../sources/research-editor-quality.md) section 8 (all claims there are unverified; see its caveat).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Engine module access](engine-module-access-design.md) | <span class="hg-status closed">closed</span> implemented 2026-11-24 (PR #248) | Replaces the `Engine` service-locator getters and their cross-module forward declarations with per-module atomic slots (`Graphics::get()`, `engine::module<T>()`) published by the `Modules` registry; prerequisite for phase-2 named modules |
+| [CI Design](ci-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance | |
+| [Coding Standard Design](coding-standard-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance | |
+| [C++ Modules](cxx-modules-design.md) | <span class="hg-status closed">closed</span> implemented | |
+| [GPU test harness design](gpu-test-harness-design.md) | <span class="hg-status design">design</span>  | |
+| [Shader performance adapter design](shader-perf-adapter-design.md) | <span class="hg-status design">design</span>  | |
+
 ## Target
 
 "Enterprise or military grade" is a measurable state, not a tone. For Heliogrim it means:

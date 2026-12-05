@@ -3,6 +3,16 @@
 **Systems**: S47, S48 · **Track** D · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../../sources/research-tooling.md) section 3 (Live++ documentation verified) and [UI, editor, tooling, quality](../../sources/research-editor-quality.md) section 4 (unverified). The [native codegen exploration](scripting-native-codegen-exploration.md) and the [scripting runtime exploration](scripting-runtime-exploration.md) hold the earlier discussion.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Scripting by native codegen](scripting-native-codegen-exploration.md) | <span class="hg-status exploration">exploration</span> | Graph IR to C++ |
+| [Scripting runtime](scripting-runtime-exploration.md) | <span class="hg-status exploration">exploration</span> | Embedded C# and fiber awaiters |
 
 ## Target
 

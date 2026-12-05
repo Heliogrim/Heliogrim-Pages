@@ -3,6 +3,15 @@
 **Systems**: S16, S22, S23 · **Track** B · **Milestone** M2 to M3
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../../sources/research-rendering.md) sections 6 to 8 (Khronos PBR Neutral verified; the rest unverified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Post-processing chain design](post-processing-design.md) | <span class="hg-status design">design</span>  | |
 
 ## Target
 

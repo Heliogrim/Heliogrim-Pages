@@ -3,6 +3,16 @@
 **Systems**: S38 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. The research for this topic was done in November 2026 and lives in the [audio and DSP exploration](audio-dsp-exploration.md) with its [sources](../../sources/audio-research-middleware.md); the [audio runtime design](audio-runtime-design.md) is drafted and not yet approved. This page places it in the plan.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Audio runtime](audio-runtime-design.md) | <span class="hg-status design">design</span> draft | Sound runtime; follows the audio exploration |
+| [Audio and DSP](audio-dsp-exploration.md) | <span class="hg-status exploration">exploration</span> | Middleware, DAW ingestion, live and baked processing |
 
 ## Target
 

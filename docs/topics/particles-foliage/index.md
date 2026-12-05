@@ -3,6 +3,7 @@
 **Systems**: S24, S25 · **Track** B · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Research from [world](../../sources/research-world.md) sections 5 and 6 (all unverified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
 
 ## Target
 

@@ -3,6 +3,15 @@
 **Systems**: S53, S58 · **Track** D, E · **Milestone** M2, M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../../sources/research-tooling.md) section 4 (Godot export docs verified) and [runtime](../../sources/research-runtime.md) section 5 (Agones docs verified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Process Roles](process-roles-design.md) | <span class="hg-status design">design</span> Proposal, draft 2026-12-03, revised after the builder check and after verification round 2 the same day, waiting for owner acceptance | |
 
 ## Target
 

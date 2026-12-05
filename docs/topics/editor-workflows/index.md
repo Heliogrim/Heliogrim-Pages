@@ -3,6 +3,7 @@
 **Systems**: S44, S45, S46, S54 (issues #23, #45, #46, #47, #50) · **Track** D · **Milestone** M2 to M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../../sources/research-editor-quality.md) sections 3, 5 and 6 (all unverified) and the 2026-10-29 session notes on picking.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
 
 ## Target
 

@@ -3,6 +3,15 @@
 **Systems**: S55, S56, S57, S59 · **Track** E · **Milestone** M3, M5, M6
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../../sources/research-runtime.md) sections 3, 4 and 6 (RFC 9000 abstract, Fiedler's snapshot compression and floating-point determinism articles, UE5 large-world docs verified; MMO architecture claims are the weakest evidence in the whole plan).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Agent and player sync](agent-sync-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-09 | Tiered prediction, scheduled actions, cost per player (W56.0 desk study) |
 
 ## Target
 

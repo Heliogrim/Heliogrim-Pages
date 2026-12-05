@@ -193,3 +193,4 @@ systems/package-commits.md: systems/package-commits/index.md
 systems/reactors.md: systems/reactors/index.md
 systems/render-graph.md: systems/render-graph/index.md
 systems/storage.md: systems/storage/index.md
+systems/scheduler/focus-worker-priority.md: topics/concurrency-fibers/focus-worker-priority-design.md

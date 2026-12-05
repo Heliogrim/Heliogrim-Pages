@@ -4,6 +4,23 @@
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../../sources/research-runtime.md) section 1 (EEVDF kernel docs and DirectStorage completion model verified; Gyrling, Chase-Lev and P1364 unverified). The [fiber scheduler exploration](fiber-scheduler-exploration.md) records the current scheduler's gaps and the coroutine bridge options.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Scheduler waitables](scheduler-waitable-design.md) | <span class="hg-status design">design</span> draft 2026-11-08 | Parking, events, join counter, fiber mutexes; follows the fiber scheduler exploration |
+| [Promise and future](promise-future-design.md) | <span class="hg-status design">design</span> draft 2026-11-08 | Move-only promise and future over the scheduler event, task-scheduled chaining, Send constraint |
+| [Affine threads](affine-thread-design.md) | <span class="hg-status design">design</span> draft 2026-11-09 | One owned-thread seam for the platform pump and IO: inbox, OS waker, `post` returning a future, modal-safe drain |
+| [Task graph](task-graph-design.md) | <span class="hg-status design">design</span> draft 2026-11-11, reviewed 2026-11-12 | Declared stages `{ name, reads, writes, lane, after, before }`, a checked builder (cycles, conflicts), a counting runner with a TLA+ model, lanes stamped on the task; every frame stage with its sets |
+| [Fiber scheduler iteration](fiber-scheduler-exploration.md) | <span class="hg-status exploration">exploration</span> | Waiting, wake lists, task dependencies |
+| [Scheduler Lanes and Priority](lane-policy-design.md) | <span class="hg-status design">design</span> accepted by the owner on 2026-11-18 as the starting point to iterate on (work chunk [W02.14](work.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84)) | |
+| [Scheduler Lanes and Priority](lane-policy-exploration.md) | <span class="hg-status exploration">exploration</span>  | |
+| [Scheduler Lanes and Priority (Owner Review)](lane-policy-review.md) | <span class="hg-status closed">closed</span> 2026-11-19 | |
+| [Worker Policy](worker-policy-design.md) | <span class="hg-status design">design</span> draft 2026-11-13 (work chunk [W02.8](work.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84)) | |
+| [Focus-Dependent Worker Priority](focus-worker-priority-design.md) | <span class="hg-status design">design</span> proposal, draft 2026-12-03, waiting for owner acceptance (work chunk W02.19, issue [#235](https://github.com/Heliogrim/Heliogrim-Engine/issues/235)) | Workers raised to above normal while any engine window has focus, normal otherwise, never High |
+
 ## Target
 
 Game loop and engine systems run as tasks with declared dependencies on a fiber scheduler. Blocking work lives on dedicated threads (storage IO, platform message pump, network sockets, audio device callback, GPU fence waits) and completes into the scheduler through waitables. No fiber ever blocks a worker. A deterministic mode produces identical results regardless of worker count.

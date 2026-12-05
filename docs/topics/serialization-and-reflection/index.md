@@ -3,6 +3,17 @@
 **Systems**: S01, S09, S41 · **Track** A, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../../sources/research-tooling.md) section 7 (Git LFS spec verified) and the [serializer evolution exploration](serialization-evolution-exploration.md).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Serialisation](serialization-design.md) | <span class="hg-status design">design</span> draft 2026-11-20 (rev 3) | Structured path: bounded reader, validate then hydrate, first-error latch, all-or-nothing loads; schema revision derived from registered migrations (`@rev` only when > 0); unknown data refuses save; bounded package open plus verified CRC. Layout path: one check per stream, constant `memcpy` copy plan, UB-free contract, benchmark against `memcpy`; `SER`/`STO` codes |
+| [Serializer evolution and VCS](serialization-evolution-exploration.md) | <span class="hg-status exploration">exploration</span> | Schema versioning, Git-friendly text form |
+| [Reflection v2](reflection-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance | |
 
 ## Target
 

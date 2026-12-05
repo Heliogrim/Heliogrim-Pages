@@ -33,3 +33,7 @@ One page per topic: the target, what the engine has today (with the check date),
 | [Networking, replication, MMO mesh, replay](networking-mmo/index.md) | S55 to S57, S59 | E |
 
 Every page follows the same shape: Target, Current state, Research summary, Guidance, Done when, Open decisions.
+
+Each topic is a folder: `index.md` (the shape above, after a Pages table), `research.md` (evidence with verdicts), `work.md` (work packages), and its explorations, designs and reviews.
+
+Opened 2026-12-05, without research or work pages yet: [Actors and scene](actors-and-scene/index.md) (S65), [Engine loop and frame](engine-loop/index.md) (S66), [Editor UI design](editor-ui/index.md) (S67).

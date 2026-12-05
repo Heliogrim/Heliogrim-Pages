@@ -3,6 +3,18 @@
 **Systems**: S07, S14, S15 · **Track** B · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../../sources/research-rendering.md) sections 1 and 3 (unverified) and [runtime](../../sources/research-runtime.md) section 3 (UE5 large-world docs verified).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Render graph v2](render-graph-v2-design.md) | <span class="hg-status design">design</span> accepted 2026-11-25 | Effect blocks in declarative C++, demand-driven graph with shape hysteresis, views and write versions, derived barriers, memory aliasing, one-of switches and diverge zones, fiber recording; next-generation carry (W14.1) |
+| [Rendering composition](rendering-composition-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-24 | The owner's picture of the rendering system: engine shape, effect blocks, materials, demand-driven graph, graph-owned resources, optimiser; per work package (W14.1, W16.1 and others) |
+| [GPU Minimum Spec (Feature Matrix)](gpu-minimum-spec.md) | <span class="hg-status exploration">exploration</span> written 2026-12-03, waiting for owner review | |
+| [Large-World Coordinates](large-world-design.md) | <span class="hg-status design">design</span> draft 2026-12-03, waiting for owner acceptance | |
 
 ## Target
 

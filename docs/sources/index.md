@@ -18,6 +18,21 @@ Raw reports written by research agents on 2026-11-07 for the battle plan, follow
 | [Editor shell prior art](research-editor-shell.md) | Layout persistence, monitor fallback, where asset editors open, named layouts, docking, modality, notifications in Unreal, Unity, Godot, Blender, Houdini, Substance, JetBrains, Dear ImGui | Added 2026-11-24 for W43.5. Search-summary only (`[S]`); modality, focus and Visual Studio thin |
 | [SIGGRAPH 2026 papers](research-siggraph-2026.md) | 40 owner-supplied papers (TOG 45(4) and Conference Papers '26): rendering, geometry, rigid and multibody, cloth and animation, fluids and terrain | Added 2026-11-22. Full text read per paper (no supplements); citation and licence per entry, six papers are CC BY-NC-ND |
 
+## Reports behind single explorations
+
+Written for one exploration or design, before the battle-plan reports; they were in `architecture/sources/` until 2026-12-05. Each report states its own verification labels.
+
+| Report | Covers | Used by |
+|--------|--------|---------|
+| [Game Audio Middleware Feature Inventory: FMOD, Wwise, Steam Audio](audio-research-middleware.md) | FMOD, Wwise, Steam Audio feature inventory (2026-11-03) | [audio-dsp-exploration.md](../topics/audio/audio-dsp-exploration.md) |
+| [Game audio optimisation landscape — research for Heliogrim audio engine](audio-research-optimisation.md) | Game audio optimisation landscape (2026-11-03) | [audio-dsp-exploration.md](../topics/audio/audio-dsp-exploration.md) |
+| [Audio research: creative tools and open-source libraries](audio-research-tools-libs.md) | Audio creative tools and open-source libraries (2026-11-03) | [audio-dsp-exploration.md](../topics/audio/audio-dsp-exploration.md) |
+| [Audio and DSP design review (raw, Gemini)](audio-dsp-gemini-review.md) | Raw external design review, unreviewed provenance | [audio-dsp-exploration.md](../topics/audio/audio-dsp-exploration.md) |
+| [Bounding volumes and spatial queries (raw, Gemini)](bounding-volumes-gemini-review.md) | Raw external design review, unreviewed provenance | [bounding-volumes.md](../topics/actors-and-scene/bounding-volumes.md) |
+| [Cross-object mutation semantics in parallel engines (desk research, 2026-11-18)](actor-mutation-research.md) | Cross-object mutation semantics in parallel engines (2026-11-18) | [actor-system.md](../topics/actors-and-scene/actor-system.md) |
+| [Iterating same-type components in sealed archetype clusters: desk research](archetype-iteration-research.md) | Iterating same-type components in sealed archetype clusters (2026-11-18) | [actor-system.md](../topics/actors-and-scene/actor-system.md) |
+| [Reactors: related work, genre matrix and scale estimate (exploration notes, 2026-11-28)](reactor-exploration-notes.md) | Reactors: related work, genre matrix, scale estimate (2026-11-28) | [reactor-design.md](../topics/actors-and-scene/reactor-design.md) |
+
 ## What is still open
 
 Technique descriptions and performance numbers inside paper bodies were not read in most cases (abstract-level verification only). Items that still need a hand check before they back a decision:

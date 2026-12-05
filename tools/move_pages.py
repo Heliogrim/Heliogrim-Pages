@@ -70,6 +70,8 @@ def rewrite(text, old_page, new_page, pmap):
 def main(argv):
     dry = "--dry" in argv
     pmap = load_map()
+    # Entries already applied (old gone, new present) are kept for old-link lookup and skipped here.
+    pmap = {k: v for k, v in pmap.items() if not (not (DOCS / k).exists() and (DOCS / v).exists())}
     bad = [k for k in pmap if not (DOCS / k).exists()]
     if bad:
         sys.exit(f"path map names pages that do not exist: {bad}")

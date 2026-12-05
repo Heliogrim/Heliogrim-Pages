@@ -98,7 +98,6 @@ nav:
           - Affine threads: systems/scheduler/affine-threads.md
           - Task graph: systems/scheduler/task-graph.md
           - Reference measurements: systems/scheduler/benchmarks.md
-          - Focus worker priority: systems/scheduler/focus-worker-priority.md
       - Storage: systems/storage/index.md
       - Package commits: systems/package-commits/index.md
       - Diagnostics: systems/diagnostics/index.md
@@ -140,17 +139,20 @@ nav:
           - Scheduler lanes and priority (exploration): topics/concurrency-fibers/lane-policy-exploration.md
           - Affine threads (design): topics/concurrency-fibers/affine-thread-design.md
           - Scheduler lanes and priority (design): topics/concurrency-fibers/lane-policy-design.md
+          - Focus worker priority (design): topics/concurrency-fibers/focus-worker-priority-design.md
           - Promise and future (design): topics/concurrency-fibers/promise-future-design.md
           - Scheduler waitables (design): topics/concurrency-fibers/scheduler-waitable-design.md
           - Task graph (design): topics/concurrency-fibers/task-graph-design.md
           - Worker policy (design): topics/concurrency-fibers/worker-policy-design.md
           - Scheduler lanes, owner review: topics/concurrency-fibers/lane-policy-review.md
       - Engine loop and frame:
+          - topics/engine-loop/index.md
           - Engine loop (exploration): topics/engine-loop/engine-loop-exploration.md
           - Engine stop teardown (exploration): topics/engine-loop/engine-stop-teardown-exploration.md
           - Frame pacing (exploration): topics/engine-loop/frame-pacing-exploration.md
           - Frame safety (design): topics/engine-loop/frame-safety-design.md
       - Actors and scene:
+          - topics/actors-and-scene/index.md
           - ACS pool and storage (W02.20) (exploration): topics/actors-and-scene/acs-storage-exploration.md
           - Actor system (exploration): topics/actors-and-scene/actor-system.md
           - Bounding volumes (exploration): topics/actors-and-scene/bounding-volumes.md
@@ -252,6 +254,7 @@ nav:
           - "Uikit: editor widget review (exploration)": topics/vector-ui-uikit/uikit-exploration.md
           - Reflow and uikit runtime (design): topics/vector-ui-uikit/uikit-design.md
       - Editor UI design:
+          - topics/editor-ui/index.md
           - Editor tool screens (exploration): topics/editor-ui/editor-tools-exploration.md
           - Editor UI and UX (exploration): topics/editor-ui/editor-ui-exploration.md
           - Editor UI screens (design): topics/editor-ui/editor-ui-design.md
@@ -296,7 +299,8 @@ nav:
       - Timeline: plan/timeline.md
       - Legal register: plan/legal-register.md
   - Decisions:
-      - decisions/adr/README.md
+      - decisions/index.md
+      - ADR process: decisions/adr/README.md
       - Questions for the owner: decisions/questions.md
       - "0001: pointer sets": decisions/adr/0001-pointer-sets.md
       - "0002: trace profiler": decisions/adr/0002-trace-profiler.md
@@ -340,6 +344,7 @@ nav:
       - Module map: architecture/modules.md
       - Module layout: architecture/module-layout-design.md
       - Code documentation: architecture/code-documentation.md
+  - Site map: map.md
   - Glossary: glossary.md
   - Guides:
       - guides/index.md

@@ -3,6 +3,16 @@
 **Systems**: S42, S43 (issues #11 to #17, #26, #27 to #36, #41, #10, #22, #39, #43, #44, #74) · **Track** D · **Milestone** M3
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../../sources/research-editor-quality.md) sections 1 and 2 (all unverified). The owner's requirements for the canvas are recorded in the 2026-10-29 session notes (tiled compute, animation goals, failure criteria).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Work**: [work packages and owner decisions](work.md).
+
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Reflow and uikit runtime](uikit-design.md) | <span class="hg-status design">design</span> accepted 2026-11-16 | W43.1: phases and phase-typed attributes, flat named slots, style cascade, polled-by-default bindings with pipes, cell-based contexts, virtualisation by extent, motion and layout transitions, tunnel and bubble events, world panels |
+| [Uikit: editor widget review](uikit-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-20 | W43.0: editor input widgets move to `Engine.Reflow.Uikit` almost as-is; `InputAsset` and `InputBindingProvider` stay editor; bench changes for #209 sorted |
 
 ## Target
 

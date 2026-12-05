@@ -1,7 +1,7 @@
 # Focus-Dependent Worker Priority (Design)
 
-**Status**: <span class="hg-status design">design</span> Proposal, draft 2026-12-03, fix round 1 applied 2026-12-03, waiting for owner acceptance. Work chunk W02.19 in [concurrency and fibers](../../topics/concurrency-fibers/work.md), issue [#235](https://github.com/Heliogrim/Heliogrim-Engine/issues/235), evidence [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224) and [reference measurements](benchmarks.md). Code read on `master` `54e630cc8` (`git show master:<path>`); every file:line below is from that commit.
-**Related**: [worker policy design](../../topics/concurrency-fibers/worker-policy-design.md) (W02.8), [fibers and workers](fibers-and-workers.md), [affine threads](affine-threads.md).
+**Status**: <span class="hg-status design">design</span> Proposal, draft 2026-12-03, fix round 1 applied 2026-12-03, waiting for owner acceptance. Work chunk W02.19 in [concurrency and fibers](work.md), issue [#235](https://github.com/Heliogrim/Heliogrim-Engine/issues/235), evidence [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224) and [reference measurements](../../systems/scheduler/benchmarks.md). Code read on `master` `54e630cc8` (`git show master:<path>`); every file:line below is from that commit.
+**Related**: [worker policy design](worker-policy-design.md) (W02.8), [fibers and workers](../../systems/scheduler/fibers-and-workers.md), [affine threads](../../systems/scheduler/affine-threads.md).
 
 Markers: **Ruling** = quoted owner decision. **Verified** = checked in code or a primary source. **Proposal** = this page, open to correction. **Owner call** = numbered in section 9 with its options and their cost; the default is a recommendation, not a decision. **Unverified** = listed in section 11. This page recommends; it decides nothing.
 
@@ -10,7 +10,7 @@ Rulings and goals this design rests on (verbatim):
 - Chunk goal (not a ruling; owner text in the chunk, 2026-11-24): "Workers run above normal while the process has focus and normal otherwise; never High."
 - Q02.9 (2026-11-12): "Worker policy, all five parts: park idle workers; count from cores against the hot non-worker threads; no IO workers, IO stays on the affine IO thread; OS priority for latency-critical affine threads instead of reserved cores; count from `Engine.Config`. Chunk W02.8."
 - Q02.7 (2026-11-12): "Lift the one-worker override: auto worker count by default, `USE_WORKER_COUNT` to force. Done in W02.5."
-- Q02.8 (2026-11-13): "Ageing is removed, not re-timed: three lanes by deadline, inheritance, wait boost, Frame-first allocation with caps under contention and a time floor; background falls behind under overload. [Lane policy exploration](../../topics/concurrency-fibers/lane-policy-exploration.md) (W02.13), implemented by W02.14." Nothing here changes lanes, ageing or the wait boost.
+- Q02.8 (2026-11-13): "Ageing is removed, not re-timed: three lanes by deadline, inheritance, wait boost, Frame-first allocation with caps under contention and a time floor; background falls behind under overload. [Lane policy exploration](lane-policy-exploration.md) (W02.13), implemented by W02.14." Nothing here changes lanes, ageing or the wait boost.
 
 ## 1. Today's facts (verified on master)
 
@@ -134,7 +134,7 @@ Owner call 9 covers both. Either way the POSIX `set_priority` gets an `eAboveNor
 - Build: `Heliogrim-Performance.Test` in an optimised build, `RelWithDebInfo` or `Profile` (`cmake/BuildType.cmake`; `Profile` uses the `RelWithDebInfo` flags), quiet host, the owner's machine (issue "Done when"); never Debug. Laptop: on AC power (section 12).
 - Matrix: `LaneFloodBenchmark.DISABLED_Flood`, `HG_BENCH_WORKERS` 3 and 20, idle and flood (cooperating, as in the #224 A/B), focused-equivalent (`HG_BENCH_WORKER_PRIORITY` = fixed above normal) against unfocused (= fixed normal), alternating per run, 4 runs per cell, 8,000 frames per cell, so each cell is comparable with the #224 table.
 - What the knob measures: "above normal against normal" in a console process. It never measures real focus or the foreground boost (the console process does not own the foreground window, section 2). The "focused" column is a stand-in.
-- Report: frames over 30 ms and max per cell, next to the #224 High reference ("At High priority class, none of 32,000 frames went over 30 ms"), in [reference measurements](benchmarks.md). If focused cells still show spikes: owner call 27.
+- Report: frames over 30 ms and max per cell, next to the #224 High reference ("At High priority class, none of 32,000 frames went over 30 ms"), in [reference measurements](../../systems/scheduler/benchmarks.md). If focused cells still show spikes: owner call 27.
 - Focus without touching the real window: the benchmark is headless, so the focused state comes from the config seam (owner call 10); no test injects input or moves focus.
 - "No measurable cost to other processes" (owner call 11): 11a read back the base priority of every worker of an unfocused editor (must equal normal, today's value) plus idle CPU of that editor against an editor built from today's master; 11b a co-runner A/B: a fixed CPU-bound program timed beside an unfocused editor, with and without the change, 5 alternating runs. Both use an optimised editor build (`RelWithDebInfo` or `Profile`) for the change and for the master baseline. The owner moves focus by hand; no tool or injected input moves it.
 
