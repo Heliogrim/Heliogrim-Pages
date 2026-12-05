@@ -6,9 +6,9 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stro
 svg.i.s{width:14px;height:14px}
 /* settled parts copied from mesh-v2 / viewport-tools-v2 (in-place toggle group, axis toggle, readout, stacked row) */
 .grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86)}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
-.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+
+.grpb span.i{width:28px;height:24px;padding:0;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+
 .r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
 .li.sel .m{color:var(--n10)}
 .cbl{display:inline-flex;align-items:center;gap:8px;color:var(--n11);white-space:nowrap}
@@ -17,41 +17,15 @@ svg.i.s{width:14px;height:14px}
 .ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--n6),var(--frost8),var(--d7),var(--warn),var(--bad))}
 .wbar{height:6px;border-radius:3px;background:var(--n6);position:relative;overflow:hidden}.wbar i{position:absolute;left:0;top:0;bottom:0;background:var(--frost8)}
 /* timeline kit: ruler, playhead, tracks, keys, sections, curve editor, transport, zoom bar. Owner: animation (T5). v2 adds weighted keys, sync markers. */
-.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
-.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
-.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
-.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
-.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}
-.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
-.tl-h .srch{flex:1;min-width:0}.tl-row.fh{height:44px}.tl-row.fh .tl-h{padding:0 8px}
+
+.tl-h .srch{flex:1;min-width:0;height:28px;font-size:12px}.tl-row.fh{height:44px}.tl-row.fh .tl-h{padding:0 8px}
 .seg>span:has(>svg:only-child){display:grid;place-items:center}
 .mi .k{position:static;width:auto;height:auto;margin:0;background:none;border:0;transform:none;color:var(--n9);font-size:11.5px}
 .slotrow{padding:0 12px}.slotlbl{color:var(--n10);font-size:12px;margin:2px 0 4px;display:flex;gap:6px}.slotlbl span{color:var(--n8)}
-.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
-.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
-.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
-.tl-row.sel .tl-h .tr{color:var(--n10)}
-.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
-.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
-.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
-.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
-.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
-.k{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--n11);border:1px solid var(--n0);transform:rotate(45deg)}
-.k.b{transform:none;border-radius:50%}
-.k.w:after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--n2)}
-.k.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--n8)}
-.k.s{background:var(--frost);border-color:var(--f2)}
-.k.gh{background:transparent;border:1px dashed var(--n9)}
-.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
-.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
-.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
-.tl-tp .ibtn.pl{color:var(--ember)}
-.tl-tp .ibtn.rec{color:var(--bad)}
-.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}.tlw{margin:0 10px 10px;border:1px solid var(--n5);border-radius:10px;overflow:hidden;position:relative}.dl{color:var(--n9);font-size:12px;white-space:nowrap}
-.tc{font:12px var(--mono);width:78px;justify-content:flex-end}
-.ce{position:relative;height:260px;background:var(--n2)}
-.ce svg{position:absolute;inset:0;width:100%;height:100%}
-.ce .ax{position:absolute;left:6px;font:10px var(--mono);color:var(--n8)}
+
+.dl{color:var(--n9);font-size:12px;white-space:nowrap}
+.tl-time{font:12px var(--mono);width:78px;justify-content:flex-end}
+
 /* end timeline kit */
 .vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
 .tree .li{height:24px;padding-left:calc(8px + var(--d,0)*14px)}
@@ -60,8 +34,7 @@ svg.i.s{width:14px;height:14px}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;padding:4px 12px}
 .kv span:nth-child(odd){color:var(--n9)}.kv span:nth-child(even){color:var(--n12);font-family:var(--mono);font-size:11.5px;text-align:right}
 /* facial-v1: opaque badges (settled graph-material-v3 style), Later islands, standard asset tile (mesh-v2) */
-.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
-.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+
 .isl.later{border-style:dashed}
 .tiles{display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px}
 .tile{width:128px;height:146px;border-radius:8px;padding:6px;background:var(--n4);border:1px solid var(--n6);position:relative}
@@ -91,8 +64,8 @@ svg.i.s{width:14px;height:14px}
 .ft .l{position:absolute;left:6px;bottom:4px;right:6px;font-size:11px;color:var(--n11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ft.sel{border-color:var(--frost);box-shadow:inset 0 0 0 1px var(--frost)}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px}
-.legend .k{position:relative;top:auto;margin:0}
-.tl-row.x{height:44px}.tl-l svg.cv{position:absolute;left:0;top:3px;width:100%;height:calc(100% - 6px)}
+.legend .tl-key{position:relative;top:auto;margin:0}
+.tl-row.x{height:44px}.tl-row.x .tl-h{align-items:center;padding-top:0}.tl-row.x .tl-h .tr{height:auto}.tl-l svg.cv{position:absolute;left:0;top:3px;width:100%;height:calc(100% - 6px)}
 .cv .fl{opacity:.2}.cv .ln{fill:none;stroke:#9a9aa2;stroke-width:1.25;vector-effect:non-scaling-stroke}
 .st2{display:inline-grid;place-items:center;width:20px;height:18px;border-radius:4px;font:600 10px var(--mono);color:var(--n9);background:var(--n2);border:1px solid var(--n6);flex:none}
 .st2.on{background:var(--frost9);color:var(--frost);border-color:var(--frost8)}
@@ -147,25 +120,25 @@ svg.i.s{width:14px;height:14px}
   <div class="ih"><span class="t">Rig</span><span class="s">hybrid · 8 LODs</span></div>
   <div style="padding:8px 10px 6px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter controls and deformers</span></div></div>
   <div class="tree">
-   <div class="li"><i class="chv">▾</i><svg class="i s"><use href="#ctl"/></svg><span class="n">Controls</span><span class="m">184</span></div>
-   <div class="li" style="--d:1"><i class="chv">▾</i><span class="n">Brows</span><span class="m">12</span></div>
-   <div class="li sel" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_raiseIn</span><span class="m">1D</span></div>
-   <div class="li" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_raiseOut</span><span class="m">1D</span></div>
-   <div class="li" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_down</span><span class="m">1D</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Eyes and lids</span><span class="m">18</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Cheeks and nose</span><span class="m">14</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Mouth and lips</span><span class="m">46</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n">Jaw</span><span class="m">6</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><span class="n dim">Tongue sub-rig</span><span class="m">none</span></div>
-   <div class="li"><i class="chv">▾</i><svg class="i s"><use href="#geo"/></svg><span class="n">Deformers</span><span class="m">658</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">Joints</span><span class="m">142</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#shp"/></svg><span class="n">Blendshapes</span><span class="m">412</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#shp"/></svg><span class="n">Correctives</span><span class="m">96</span></div>
-   <div class="li" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#map"/></svg><span class="n">Wrinkle maps</span><span class="m">8 regions</span></div>
-   <div class="li"><i class="chv">▾</i><svg class="i s"><use href="#lay"/></svg><span class="n">Behavior</span><span class="m">3</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><span class="n">Joint drivers</span><span class="m">table</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><span class="n">Combination and PSD</span><span class="m">96</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><span class="n">Wrinkle map weights</span><span class="m">24</span></div>
+   <div class="li"><i class="tl-chv">▾</i><svg class="i s"><use href="#ctl"/></svg><span class="n">Controls</span><span class="m">184</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▾</i><span class="n">Brows</span><span class="m">12</span></div>
+   <div class="li sel" style="--d:2"><span class="tl-chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_raiseIn</span><span class="m">1D</span></div>
+   <div class="li" style="--d:2"><span class="tl-chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_raiseOut</span><span class="m">1D</span></div>
+   <div class="li" style="--d:2"><span class="tl-chv"></span><svg class="i s"><use href="#ctl"/></svg><span class="n">CTRL_L_brow_down</span><span class="m">1D</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><span class="n">Eyes and lids</span><span class="m">18</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><span class="n">Cheeks and nose</span><span class="m">14</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><span class="n">Mouth and lips</span><span class="m">46</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><span class="n">Jaw</span><span class="m">6</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><span class="n dim">Tongue sub-rig</span><span class="m">none</span></div>
+   <div class="li"><i class="tl-chv">▾</i><svg class="i s"><use href="#geo"/></svg><span class="n">Deformers</span><span class="m">658</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">Joints</span><span class="m">142</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#shp"/></svg><span class="n">Blendshapes</span><span class="m">412</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#shp"/></svg><span class="n">Correctives</span><span class="m">96</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#map"/></svg><span class="n">Wrinkle maps</span><span class="m">8 regions</span></div>
+   <div class="li"><i class="tl-chv">▾</i><svg class="i s"><use href="#lay"/></svg><span class="n">Behavior</span><span class="m">3</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><span class="n">Joint drivers</span><span class="m">table</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><span class="n">Combination and PSD</span><span class="m">96</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><span class="n">Wrinkle map weights</span><span class="m">24</span></div>
   </div>
  </div></div>
  <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
@@ -348,18 +321,18 @@ svg.i.s{width:14px;height:14px}
  </div></div>
 </div>
 <div class="tlw">
- <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="f tc num">118</span><span class="dl" style="margin-left:10px">24 fps · 6.25 s</span><span class="btn sm" style="margin-left:auto">Bake eyes to keys</span></div>
- <div class="tl">
+ <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="f tl-time num">118</span><span class="dl" style="margin-left:10px">24 fps · 6.25 s</span><span class="btn sm" style="margin-left:auto">Bake eyes to keys</span></div>
+ <div class="tl-box">
   <div class="tl-row fh"><div class="tl-h"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">25</b><b style="left:33.33%">50</b><b style="left:50%">75</b><b style="left:66.67%">100</b><b style="left:83.33%">125</b></div></div>
-  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#eye"/></svg><span class="nm">Eyes</span><span class="tr">procedural on</span></div><div class="tl-l"></div></div>
-  <div class="tl-row sel"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#tgt"/></svg><span class="nm">Gaze target</span></div><div class="tl-l"><span class="sx" style="left:0;width:38%;--c:var(--d2)">Mira · head</span><span class="sx" style="left:38%;width:30%;--c:var(--d3)">Door_A</span><span class="sx" style="left:68%;width:32%;--c:var(--d2)">Mira · eyes</span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Saccades</span><span class="tr">generated</span></div><div class="tl-l"><i class="k gh sm" style="left:6%"></i><i class="k gh sm" style="left:14%"></i><i class="k gh sm" style="left:39%"></i><i class="k gh sm" style="left:44%"></i><i class="k gh sm" style="left:69%"></i><i class="k gh sm" style="left:81%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Blinks</span><span class="tr">generated + 1 key</span></div><div class="tl-l"><i class="k gh sm" style="left:22%"></i><i class="k gh sm" style="left:40%"></i><i class="k b" style="left:60%"></i><i class="k gh sm" style="left:88%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">Lid follow</span><span class="tr">from gaze pitch</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 18" preserveAspectRatio="none"><path class="fl" fill="#2dd4bf" d="M0 10C10 10 20 8 38 8S50 13 68 13 90 9 100 9V18H0Z"/><path class="ln" d="M0 10C10 10 20 8 38 8S50 13 68 13 90 9 100 9"/></svg></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><svg class="i s"><use href="#eye"/></svg><span class="nm">Eyes</span><span class="tr">procedural on</span></div><div class="tl-l"></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#tgt"/></svg><span class="nm">Gaze target</span></div><div class="tl-l"><span class="sx" style="left:0;width:38%;--c:var(--d2)">Mira · head</span><span class="sx" style="left:38%;width:30%;--c:var(--d3)">Door_A</span><span class="sx" style="left:68%;width:32%;--c:var(--d2)">Mira · eyes</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">Saccades</span><span class="tr">generated</span></div><div class="tl-l"><i class="tl-key gen sm" style="left:6%"></i><i class="tl-key gen sm" style="left:14%"></i><i class="tl-key gen sm" style="left:39%"></i><i class="tl-key gen sm" style="left:44%"></i><i class="tl-key gen sm" style="left:69%"></i><i class="tl-key gen sm" style="left:81%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">Blinks</span><span class="tr">generated + 1 key</span></div><div class="tl-l"><i class="tl-key gen sm" style="left:22%"></i><i class="tl-key gen sm" style="left:40%"></i><i class="tl-key b" style="left:60%"></i><i class="tl-key gen sm" style="left:88%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">Lid follow</span><span class="tr">from gaze pitch</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 18" preserveAspectRatio="none"><path class="fl" fill="#2dd4bf" d="M0 10C10 10 20 8 38 8S50 13 68 13 90 9 100 9V18H0Z"/><path class="ln" d="M0 10C10 10 20 8 38 8S50 13 68 13 90 9 100 9"/></svg></div></div>
   <div class="tl-ov"><div class="playhead" style="left:62.9%"><i>118</i></div></div>
  </div>
 </div>
-<div class="legend"><span><i class="k gh sm"></i>generated by the eye layer (not a key)</span><span><i class="k b"></i>key (wins over the generated value)</span></div>
+<div class="legend"><span><i class="tl-key gen sm"></i>generated by the eye layer (not a key)</span><span><i class="tl-key b"></i>key (wins over the generated value)</span></div>
 </div>
 <p class="note"><b>Gaze target</b> is a track of target sections (actor and socket, or a scene point); the eyes converge on it with vergence. The <b>eye layer</b> adds saccades above a threshold, pink-noise jitter, lid follow (lids track vertical eye rotation with a short delay) and blinks with a rate and an extra chance on each gaze shift. Generated events show as dashed ghosts; a key on the same channel wins. Bake writes the layer to keys for hand edits.</p>
 
@@ -385,7 +358,7 @@ svg.i.s{width:14px;height:14px}
     <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#face"/></svg>Solved on FR_Ranger_Head</span></div></div>
   </div>
   <div class="tlw" style="margin:0;flex:none">
-   <div class="tl" style="--hw:200px">
+   <div class="tl-box" style="--hw:200px">
     <div class="tl-row fh" style="height:30px"><div class="tl-h dl">Layers of AC_S04_T03</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">60</b><b style="left:33.33%">120</b><b style="left:50%">180</b><b style="left:66.67%">240</b><b style="left:83.33%">300</b></div></div>
     <div class="tl-row x"><div class="tl-h"><svg class="i s"><use href="#lock"/></svg><span class="nm">Solve</span><span class="tr">solver 2.1</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="fl" fill="#5cc8ff" d="M0 30C6 28 9 14 14 16S22 30 28 26 36 8 44 10 52 28 60 24 70 12 78 16 90 30 100 26V38H0Z"/><path class="ln" d="M0 30C6 28 9 14 14 16S22 30 28 26 36 8 44 10 52 28 60 24 70 12 78 16 90 30 100 26"/></svg></div></div>
     <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#key"/></svg><span class="nm">Edits</span><span class="tr">additive</span></div><div class="tl-l"><span class="sx" style="left:20%;width:18%;--c:var(--d1)">brow fix</span><span class="sx" style="left:62%;width:14%;--c:var(--d1)">jaw</span></div></div>
@@ -498,15 +471,15 @@ svg.i.s{width:14px;height:14px}
   </div>
  </div></div>
  <div class="col" style="flex:1"><div class="tlw" style="margin:0;flex:1">
-  <div class="tl-tp"><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="f tc num">64</span><span class="dl" style="margin-left:10px">Layer · Audio VO_042 · mask mouth and jaw · mood tense 0.40</span></div>
-  <div class="tl" style="--hw:200px">
+  <div class="tl-tp"><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="f tl-time num">64</span><span class="dl" style="margin-left:10px">Layer · Audio VO_042 · mask mouth and jaw · mood tense 0.40</span></div>
+  <div class="tl-box" style="--hw:200px">
    <div class="tl-row fh" style="height:30px"><div class="tl-h dl">Tracks</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">25</b><b style="left:33.33%">50</b><b style="left:50%">75</b><b style="left:66.67%">100</b><b style="left:83.33%">125</b></div></div>
    <div class="tl-row x" style="height:64px"><div class="tl-h"><svg class="i s"><use href="#wave"/></svg><span class="nm">VO_Ranger_042</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 58" preserveAspectRatio="none"><path fill="#2dd4bf" opacity=".32" d="M0 29C3 29 5 12 9 13S14 44 18 43 24 8 30 10 35 46 41 45 46 18 50 19 54 29 58 29 62 6 68 8 74 48 80 46 86 22 90 24 95 29 100 29C95 29 90 34 86 36 80 12 74 10 68 50 62 52 58 29 54 29 50 40 46 41 41 13 35 12 30 48 24 50 18 15 14 14 9 45 5 46 3 29 0 29Z"/></svg></div></div>
    <div class="tl-row"><div class="tl-h"><span class="nm">Visemes</span><span class="tr"><span class="badge">rules · off</span></span></div><div class="tl-l" style="opacity:.5"><span class="sx" style="left:6%;width:8%;--c:var(--d8)">M</span><span class="sx" style="left:14%;width:14%;--c:var(--d8)">AA</span><span class="sx" style="left:28%;width:10%;--c:var(--d8)">E</span><span class="sx" style="left:38%;width:16%;--c:var(--d8)">O</span><span class="sx" style="left:54%;width:9%;--c:var(--d8)">F</span><span class="sx" style="left:63%;width:15%;--c:var(--d8)">AA</span><span class="sx" style="left:78%;width:12%;--c:var(--d8)">sil</span></div></div>
-   <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Generated</span><span class="tr">34 controls</span></div><div class="tl-l"></div></div>
+   <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><span class="nm">Generated</span><span class="tr">34 controls</span></div><div class="tl-l"></div></div>
    <div class="tl-row x"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d1)"></span><span class="nm">CTRL_C_jaw (Y)</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="fl" fill="#ff6a1f" d="M0 36C6 36 9 34 14 12S22 30 28 22 34 28 40 14 48 34 54 32 60 12 68 10 74 30 80 36 90 36 100 36V38H0Z"/><path class="ln" d="M0 36C6 36 9 34 14 12S22 30 28 22 34 28 40 14 48 34 54 32 60 12 68 10 74 30 80 36 90 36 100 36"/></svg></div></div>
    <div class="tl-row x"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d5)"></span><span class="nm">CTRL_C_lips_funnel</span></div><div class="tl-l"><svg class="cv" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="fl" fill="#a78bfa" d="M0 36C20 36 30 36 38 30S46 8 50 10 56 34 62 36 100 36 100 36V38H0Z"/><path class="ln" d="M0 36C20 36 30 36 38 30S46 8 50 10 56 34 62 36 100 36 100 36"/></svg></div></div>
-   <div class="tl-row"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d8)"></span><span class="nm">CTRL_L_eye_blink</span></div><div class="tl-l"><i class="k b" style="left:24%"></i><i class="k b" style="left:27%"></i><i class="k b" style="left:71%"></i><i class="k b" style="left:74%"></i></div></div>
+   <div class="tl-row"><div class="tl-h" style="--d:1"><span class="sw" style="background:var(--d8)"></span><span class="nm">CTRL_L_eye_blink</span></div><div class="tl-l"><i class="tl-key b" style="left:24%"></i><i class="tl-key b" style="left:27%"></i><i class="tl-key b" style="left:71%"></i><i class="tl-key b" style="left:74%"></i></div></div>
    <div class="tl-ov" style="left:200px"><div class="playhead" style="left:34%"><i>64</i></div></div>
   </div>
  </div></div>
@@ -520,15 +493,15 @@ svg.i.s{width:14px;height:14px}
   <div style="padding:8px 10px 4px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">corner</span></div></div>
   <div style="padding:2px 10px 6px;display:flex;gap:4px"><span class="chip">All</span><span class="chip">Upper</span><span class="chip on">Lower</span><span class="chip">Eyes</span><span class="chip">Changed</span></div>
   <div class="tree">
-   <div class="li"><i class="chv">▾</i><span class="n">Mouth and lips</span><span class="m"><span class="st2 on">S</span> <span class="st2">M</span></span></div>
-   <div class="li sel" style="--d:1"><span class="chv"></span><span class="sw" style="width:8px;height:8px;border-radius:2px;background:var(--d2);flex:none"></span><span class="n">CTRL_L_mouth_corner X</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><span class="sw" style="width:8px;height:8px;border-radius:2px;background:var(--d3);flex:none"></span><span class="n">CTRL_L_mouth_corner Y</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><span class="n dim">CTRL_R_mouth_corner X</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><span class="n dim">CTRL_R_mouth_corner Y</span></div>
-   <div class="li"><i class="chv">▸</i><span class="n">Jaw</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
-   <div class="li"><i class="chv">▸</i><span class="n">Cheeks and nose</span><span class="m"><span class="st2">S</span> <span class="st2 on">M</span></span></div>
-   <div class="li"><i class="chv">▸</i><span class="n">Brows</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
-   <div class="li"><i class="chv">▸</i><span class="n">Eyes and lids</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
+   <div class="li"><i class="tl-chv">▾</i><span class="n">Mouth and lips</span><span class="m"><span class="st2 on">S</span> <span class="st2">M</span></span></div>
+   <div class="li sel" style="--d:1"><span class="tl-chv"></span><span class="sw" style="width:8px;height:8px;border-radius:2px;background:var(--d2);flex:none"></span><span class="n">CTRL_L_mouth_corner X</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><span class="sw" style="width:8px;height:8px;border-radius:2px;background:var(--d3);flex:none"></span><span class="n">CTRL_L_mouth_corner Y</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><span class="n dim">CTRL_R_mouth_corner X</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><span class="n dim">CTRL_R_mouth_corner Y</span></div>
+   <div class="li"><i class="tl-chv">▸</i><span class="n">Jaw</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
+   <div class="li"><i class="tl-chv">▸</i><span class="n">Cheeks and nose</span><span class="m"><span class="st2">S</span> <span class="st2 on">M</span></span></div>
+   <div class="li"><i class="tl-chv">▸</i><span class="n">Brows</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
+   <div class="li"><i class="tl-chv">▸</i><span class="n">Eyes and lids</span><span class="m"><span class="st2">S</span> <span class="st2">M</span></span></div>
   </div>
   <div class="grp">Layers</div>
   <div class="ly"><span class="cb on"></span><span class="nm">Solve · S04_T03</span><span class="f sm num">1.00</span><span class="ibtn"><svg class="i s"><use href="#lock"/></svg></span></div>
@@ -537,7 +510,7 @@ svg.i.s{width:14px;height:14px}
   <div class="ly sel"><span class="cb on"></span><span class="nm">Edits</span><span class="f sm num">1.00</span><span class="ibtn"><svg class="i s"><use href="#eye"/></svg></span></div>
  </div></div>
  <div class="col" style="flex:1"><div class="tlw" style="margin:0;flex:1">
-  <div class="tl-tp"><span class="seg in"><span><svg class="i s"><use href="#dope"/></svg></span><span class="on"><svg class="i s"><use href="#curve"/></svg></span></span><span class="sep"></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="f tc num">140</span><span class="dl" style="margin-left:10px">Showing layer: Solve (read-only)</span><span class="btn sm" style="margin-left:auto">Keys ▾</span><span class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span></div>
+  <div class="tl-tp"><span class="seg in"><span><svg class="i s"><use href="#dope"/></svg></span><span class="on"><svg class="i s"><use href="#curve"/></svg></span></span><span class="sep"></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="f tl-time num">140</span><span class="dl" style="margin-left:10px">Showing layer: Solve (read-only)</span><span class="btn sm" style="margin-left:auto">Keys ▾</span><span class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span></div>
   <div class="tl-ru" style="height:22px;margin-left:0"><b style="left:0">0</b><b style="left:16.67%">60</b><b style="left:33.33%">120</b><b style="left:50%">180</b><b style="left:66.67%">240</b><b style="left:83.33%">300</b></div>
   <div class="ce" style="height:auto;flex:1;position:relative;min-height:420px"><svg viewBox="0 0 900 420" preserveAspectRatio="none"><path d="M0 210H900" stroke="#2e2e34"/>
    <path d="M0 300L12 296 20 304 30 290 38 296 48 270 56 280 66 250 74 262 84 228 94 240 102 206 112 214 122 186 130 196 140 170 150 180 160 158 170 166 180 150 190 160 200 146 212 156 222 150 232 162 244 158 256 176 266 170 278 196 288 190 300 218 312 212 324 240 334 236 346 258 358 254 370 272 380 268 392 280 404 278 416 288 430 282 444 270 456 276 470 252 482 258 494 230 506 236 520 206 532 214 546 186 558 194 572 172 584 180 598 166 612 172 626 164 640 172 654 170 668 182 682 180 696 198 710 194 724 216 738 212 752 238 766 232 780 256 794 252 808 270 822 266 836 280 850 278 864 288 878 284 900 290" fill="none" stroke="#75757e" stroke-width="1" vector-effect="non-scaling-stroke"/>
@@ -546,7 +519,7 @@ svg.i.s{width:14px;height:14px}
    <g fill="#9a9aa2"><rect x="-3" y="296" width="7" height="7"/><rect x="157" y="158" width="7" height="7"/><rect x="427" y="278" width="7" height="7"/><rect x="687" y="182" width="7" height="7"/><rect x="896" y="286" width="7" height="7"/></g></svg>
    <span class="ax" style="top:4px">1</span><span class="ax" style="top:404px">0</span>
    <div class="tl-ov" style="left:0"><div class="playhead" style="left:46.7%"><i>140</i></div></div>
-   <div class="tip" style="left:56%;top:316px">Max error 0.018 at f 212 · keys 300 → 5</div>
+   <div class="tl-tip" style="left:56%;top:316px">Max error 0.018 at f 212 · keys 300 → 5</div>
   </div>
   <div class="legend" style="border-top:1px solid var(--n5)"><span><svg width="22" height="8"><path d="M0 4L4 1 8 6 12 2 16 5 22 3" stroke="#75757e" fill="none"/></svg>original (solve)</span><span><svg width="22" height="8"><path d="M0 6C8 6 12 1 22 2" stroke="#5cc8ff" fill="none" stroke-width="1.6"/></svg>after cleanup, preview</span></div>
  </div></div>

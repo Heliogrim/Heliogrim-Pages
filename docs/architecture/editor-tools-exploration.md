@@ -115,23 +115,11 @@ Owner: ops.
 
 ### 2.6 Kit merge list
 
-*Claude's call*, to do after owner review. Today each mockup copies its kit block into its own `<style>`. These move into `editor-kit.css`:
+Merged into `editor-kit.css` on 2026-12-05: graph, timeline (waveform and curve tracks), viewport and brush, ops and data kits; severity icon v3; toast and toast ring; `.grpb`; the standard asset tile; provenance, occupancy and heat gutter; content tier badges (`.tier.cin`, `.hero`, `.std`, `.bg`); opaque badges. [kit-preview.html](../assets/editor-ui/kit-preview.html) shows all 105 modules one by one in the order of this section.
 
-- Graph kit: `.gc .gn .gh .gp .gpv .gmsg .gbx .pi` (with `.x .a .m .w .on .ok .no`), pin type colours, `.gw .gk .gf .gdv .gbp .gmm .gbc .gst`; logic parts `.bd .bsv .eo .bst .cc .pill .bb`.
-- Timeline kit: `.tl-row .tl-h .tl-l .tl-ru .tl-ov .tl-sh .tl-rm .tl-tp .tl-zb .mq .tip .sx .bl .nf .ce .cell`, the key, and the trace track.
-- Viewport and brush: readout, snap split, grouped icon toolbar, tool options strip, brush cursor, falloff well, stamp grid, stats island, axis toggle group, option card, op island.
-- Ops and data: log row, level chip, details strip, new-rows pill, toast kinds, history row, phase card, footer slot, check list, VCS badge, stage band `.stg`, module card, `.meter .grad .mini .heat .bnd .inh .ovr`, compare wipe, diff table.
+Class clashes resolved by renaming the kit parts: pin types `.pt-*`, graph parts `.g-*` / `.gpi` / `.gfr`, timeline `.tl-box` / `.tl-key` / `.tl-time` and `.tl-*`, readout `.readout`, asset tile `.at-*`, log `.log` / `.log-r` / `.log-h` / `.log-src`, severity `.sev`, toast `.toast-more` / `.toast-ring`, module card `.mc-h` / `.mc-b`, provenance `.prov`. The latest version of each mockup uses the kit names; older versions keep small local overrides for their old look.
 
-Class-name clashes to resolve on merge:
-
-| Class | Clash | Proposed rename |
-|-------|-------|-----------------|
-| `.tc` | graph pin type colour (vec4) vs timeline time field | pin types become one family: `.pt-bool .pt-int .pt-float .pt-vec .pt-col .pt-tex .pt-hnd .pt-str .pt-exec`; time field `.tl-time` |
-| `.tb` | kit toolbar vs graph bool pin (worked around as `.tbo`) | kit keeps `.tb`; `.tbo` goes away with the `pt-` family |
-| `.k` | kit menu shortcut `.mi .k` vs timeline key | timeline key `.tl-key` (modifiers unchanged); `.mini` uses it too |
-| `.mh` | kit modal header vs particle module card header (worked around as `.mhd`) | module card parts `.mc-h` and `.mc-b`; kit keeps `.mh` |
-| `.r` | kit form row `.r` vs kit `.status .r` (right group) | status group `.status .end`; `.r` stays the form row |
-| `.ro` | drag readout chip (viewport, mesh, texture) vs output-side pin `.pi.ro` (graph, particles, PCG, logic) | readout `.readout`; output pin `.pi.out` |
+Left out: per-flavour graph category colours, the brush cursor and falloff well (inline SVG), and page-specific rules.
 
 ## 3. Graph and material
 

@@ -45,7 +45,7 @@ See the [system page](../systems/render-graph.md) and the [reality check](render
 - `VkNativeBatch::commit` waits on a fence after every submit.
 - Accel already exports `InterfaceDesc` per entry point (W11.3) and `StageContract { provides, requires_ }` for pass-side declarations (W11.4), with the diagnostics `ASL0075 contract-class-mismatch` and `ASL0076 contract-type-mismatch`.
 
-What v2 keeps is listed on the system page under [What v2 keeps](../systems/render-graph.md#what-v2-keeps); this design follows that table, with one change: the control nodes stay (section 7).
+What v2 keeps is listed in [appendix A](#appendix-a-what-v2-keeps-from-the-v1-system-page); this design follows that table, with one change: the control nodes stay (section 7).
 
 ## 3. Vocabulary
 
@@ -427,3 +427,26 @@ synchronization2 and timeline semaphores must be enabled on the device; the inst
 
 - **Q14.10 Dynamic rendering: Decided, conditional.** W14.2 moves to dynamic rendering if a measurement shows the same or better performance than render pass objects. Dynamic rendering drops the render pass and framebuffer objects (the graph's derived load/store ops, clear values and layouts go straight into `vkCmdBeginRendering`; pipelines are built against attachment formats only) and loses subpasses. On the immediate-mode desktop GPUs of the minimum spec (Q12.2) subpasses bring no gain; tile-based GPUs would need `VK_KHR_dynamic_rendering_local_read` (core in Vulkan 1.4). Pipeline compilation and permutation handling stay ours either way (W13). Measurement (revised 2026-11-25): a GPU harness benchmark records the same passes (the scene's material and post passes) once with dynamic rendering and once with render pass and framebuffer objects, optimised build, CPU record and submit time plus GPU time. The legacy graph is not a fair baseline because of its per-pass fence waits. v2 ships with dynamic rendering only; if the benchmark shows it slower beyond noise, the owner decides before the editor switches over. Measured 2026-11-29 (9.4): +0.80 µs (+0.64 %) on the GPU, within the round-to-round spread; ruled within noise, dynamic rendering kept (Task 16 gate). The render-pass variant exists only in the harness.
 - **Q14.11 Migration: Decided, side by side with a legacy rename.** First one mechanical commit moves the current graph to `Engine.Graphics.RenderGraph.Legacy` and a `legacy` namespace (likewise the old `Render.Subpass` passes and the clashing `Renderer`, `RenderPass` types), no behaviour change. v2 then takes the final names in `Engine.Graphics.RenderGraph` without version suffixes. The editor switches to v2 at the end, then the legacy bundles are deleted after golden images are captured (per-block checks replace a harness comparison, OQ1).
+
+## Appendix A. What v2 keeps (from the v1 system page)
+
+Input for the v2 design (W14.1), not decisions. "Keep" means the idea survives; the code may still be rewritten. Moved here from the render graph system page on 2026-12-05, when that page was rewritten for v2; the v1 page is in git at `59f404f`.
+
+| Today | v2 | Why |
+|-------|----|-----|
+| Compile graph built once per renderer, a runtime graph per in-flight frame | **Keep** the split: `GraphBuilder::compile(hash)` yields a cached `CompiledGraph`, frame state stays per frame | It already separates what is shape from what is frame data; v2 adds the cache and stops building every pipeline once per frame slot |
+| Phases `iterate`, `resolve`, `execute` | **Keep** gather and record as separate steps; `resolve` (pipeline compile) moves behind the Accel variant cache (W13) | Gathering scene data before recording is what lets recording run in parallel on fibers |
+| Named symbols with a `Description` (`TextureDescription` matching modes) | **Keep** the descriptions as resource declarations and checks; **replace** pointer keys and hand-written lookups with inputs and outputs read from `InterfaceDesc` | Pointer keys are the main pitfall today; the interface already names every binding |
+| Predefined `scene::*` symbols, `RenderTarget::bindTarget` | **Keep** as imported (external) resources: swapchain image, scene view, persistent textures | These are the graph's real inputs and outputs |
+| `RenderCommandBuffer` and the translator double dispatch | **Keep** as the recording layer; add compute and indirect dispatch (W12.2); barriers come from the graph instead of `lambda` | The GPU harness already records through it without a graph |
+| `Renderer` registry by name, editor and game renderers | **Keep** the names; the graphs become composition fragments (W14.1 goal) | Editor and game share most passes |
+| Pass bodies (BRDF, shadow, sky, `MatTestPass`, end pass, UI) | **Migrate** to declarations (issue #94 list) | The rendering work itself is sound; only the wiring changes |
+| Linked nodes, `Builder::insertNode`, link visitors | **Replace** with a pass list and topological compile | Linear only, quadratic insert, no removal |
+| `Diverge`, `Converge`, `Selector`, `Bin` nodes | **Open** for W14.1: issue #94 keeps them for data-dependent paths, but `Selector` visits nothing and fan-in runs twice today | Decide whether pass culling and enable flags cover the same need |
+| Semaphore chain in `SymbolizedResource::barriers`, layouts by hand | **Replace** with derived synchronization2 barriers and timeline semaphores into waitables | Deriving them is the core of #94 |
+| One submit plus a fence wait per pass (`VkNativeBatch`) | **Replace** with one primary command buffer per pass, recorded on fibers, submitted in order (Q14.2) | Nine CPU stalls per frame today |
+| `rep` `SymbolId` binding adapter | **Delete** in W14.2; binding by interface string ids ([Accel Lang design 7.8](accel-lang-design.md#78-what-is-removed)) | Marked as a shortcut since W11.3 |
+| Textures, framebuffers and semaphores owned by each pass | **Replace** with transient resources aliased by lifetime | No aliasing today |
+| Unused `SceneWalker` and `FrustumCullingFilter` | **Drop**; culling moves to the GPU (W15) | Never ran |
+| Dead `declare*` and `register*Symbol` calls, `InjectGraphRegistry`, `RenderPass::alloc` stubs, empty `aggregate*` | **Drop** | Inert today |
+

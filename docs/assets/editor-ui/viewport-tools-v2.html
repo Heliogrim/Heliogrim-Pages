@@ -4,31 +4,17 @@
 <link rel="stylesheet" href="editor-kit.css">
 <style>
 .vp svg{display:block}
-.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
-.vtb .tbg,.vtb .grpb{background:rgba(17,17,19,.86)}
-.sp{flex:1}
-.snap{display:inline-flex;align-items:center;height:28px;border-radius:7px;border:1px solid var(--n6);background:rgba(17,17,19,.86);overflow:hidden}
-.snap>span{display:flex;align-items:center;gap:5px;height:100%;padding:0 7px;color:var(--n10);white-space:nowrap}
-.snap>span+span{border-left:1px solid var(--n6);font:11.5px var(--mono)}
-.snap.on>span:first-child{background:var(--frost9);color:var(--frost)}.snap.on>span+span{color:var(--n12)}
-.snap.held{box-shadow:0 0 0 1px var(--frost) inset;border-style:dashed}
-.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
-.ro i{font-style:normal;color:var(--n9)}
+
 .cell svg{background:radial-gradient(ellipse at 50% 70%,#25282e,#131417 80%);border-radius:8px;display:block;width:100%}
 /* in-place tool toggles, as accepted in texture-v2 */
-.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:var(--n2);flex:none}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
-.grpb span.i{min-width:28px;height:24px;padding:0 6px;border-radius:5px;display:flex;gap:5px;align-items:center;justify-content:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+
 /* v2: snap split buttons as equal-width in-place toggles; settled axis toggle + vector field; layer rows */
-.grpb span.i.sn{width:88px;padding:0;gap:0;justify-content:flex-start}
-.sn svg{margin:0 7px;flex:none}.sn .v{border-left:1px solid var(--n6);padding:0 7px;font:11.5px var(--mono);line-height:16px;color:var(--n9);overflow:hidden}
-.sn.on .v{border-color:var(--frost8);color:var(--n12)}
-.grpb span.i.held{outline:1px dashed var(--frost);outline-offset:-1px}
-.vec{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+
+.vp-sn svg{margin:0 7px;flex:none}.vp-sn .v{border-left:1px solid var(--n6);padding:0 7px;font:11.5px var(--mono);line-height:16px;color:var(--n9);overflow:hidden}
+.vp-sn.on .v{border-color:var(--frost8);color:var(--n12)}
+
 .ax{padding-left:0;overflow:hidden}
-.ax b{width:18px;align-self:stretch;display:grid;place-items:center;font-size:10.5px;font-weight:600;border-radius:5px 0 0 5px;margin-right:2px}
-.bx{background:rgba(240,86,79,.18);color:#ff9a95}.by{background:rgba(124,194,79,.18);color:#b5e38f}.bz{background:rgba(74,143,240,.2);color:#9cc2ff}
+
 .axt{display:flex;gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px}
 .axt span{flex:1;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--n9)}
 .axt span.x{background:rgba(240,86,79,.2);color:#ff9a95;box-shadow:inset 0 -2px 0 var(--x)}.axt span.y{background:rgba(124,194,79,.2);color:#b5e38f;box-shadow:inset 0 -2px 0 var(--y)}.axt span.z{background:rgba(74,143,240,.22);color:#9cc2ff;box-shadow:inset 0 -2px 0 var(--z)}
@@ -41,15 +27,7 @@
 .lr .t{width:22px;height:22px;display:grid;place-items:center;color:var(--n9);flex:none;border-radius:5px}.lr .t.off{color:var(--n7)}.lr .t.lk{color:var(--n11)}
 .lr .wr{color:var(--frost)}
 .lst{padding:4px 0}
-.strip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10)}
-.strip .f{height:26px}
-.strip .lab{color:var(--n9);font-size:11.5px}
-.mini{width:22px;height:22px;border-radius:4px;flex:none}
-.stamp{width:54px;height:54px;border-radius:6px;border:1px solid var(--n6)}
-.stamp.sel{box-shadow:0 0 0 2px var(--frost)}
-.sg{display:grid;grid-template-columns:repeat(6,54px);gap:6px;padding:4px 12px}
-.ttp{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--n12);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.ttp kbd{margin-left:6px}
+
 .spec td{white-space:normal;height:auto;padding:4px 8px;max-width:none}
 .tbl .seg{height:22px;padding:1px}.tbl .seg>span{padding:1px 6px;font-size:11px}
 </style></head><body>
@@ -120,8 +98,8 @@
     <circle cx="790" cy="351.4" r="4" fill="#ececee" stroke="#131417" stroke-width="1.5"/>
    </svg>
    <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg width="14" height="14"><use href="#i-mov"/></svg>Move · 1 object</span><span class="chipd dim">Esc or right-click cancels</span></div>
-   <div class="ro" style="left:822px;top:300px">X <b>+2.50 m</b> <i>· step 0.25 m · World</i></div>
-   <div class="ro" style="left:822px;top:326px;color:var(--n10)">→ (12.50, 0.00, −4.00)</div>
+   <div class="readout" style="left:822px;top:300px">X <b>+2.50 m</b> <i>· step 0.25 m · World</i></div>
+   <div class="readout" style="left:822px;top:326px;color:var(--n10)">→ (12.50, 0.00, −4.00)</div>
    <div class="vpo" style="right:10px;bottom:10px"><span class="chipd">Grid 0.25 m</span><span class="chipd">Pivot: Median</span><span class="chipd">Space: World</span></div>
   </div>
  </div></div>
@@ -290,9 +268,9 @@
   <span class="grpb"><span class="gl">Tool</span><span class="i" title="Select (Q)"><svg width="16" height="16"><use href="#i-sel"/></svg></span><span class="i on" title="Move (W)"><svg width="16" height="16"><use href="#i-mov"/></svg></span><span class="i" title="Rotate (E)"><svg width="16" height="16"><use href="#i-rot"/></svg></span><span class="i" title="Scale (R)"><svg width="16" height="16"><use href="#i-scl"/></svg></span><span class="i" title="Universal (T)"><svg width="16" height="16"><use href="#i-uni"/></svg></span></span>
   <span class="seg in" style="flex:none;background:rgba(17,17,19,.88)"><span class="on">World</span><span>Local</span><span>Parent</span></span>
   <span class="f" style="width:140px;flex:none;background:rgba(17,17,19,.88)">Pivot: Median<span class="caret">▾</span></span>
-  <span class="grpb"><span class="gl">Snap</span><span class="i sn on" title="Grid snap · value opens the step list"><svg width="14" height="14"><use href="#i-grid"/></svg><span class="v">0.25 m</span></span><span class="i sn on held" title="Angle snap · held by Ctrl"><svg width="14" height="14"><use href="#i-ang"/></svg><span class="v">15°</span></span><span class="i sn" title="Scale step"><svg width="14" height="14"><use href="#i-sstep"/></svg><span class="v">×0.1</span></span><span class="i sn" title="Surface snap · Shift while dragging"><svg width="14" height="14"><use href="#i-surf"/></svg><span class="v">align</span></span><span class="i sn" title="Vertex snap · hold V"><svg width="14" height="14"><use href="#i-vtx"/></svg><span class="v">hold V</span></span></span>
+  <span class="grpb"><span class="gl">Snap</span><span class="i vp-sn on" title="Grid snap · value opens the step list"><svg width="14" height="14"><use href="#i-grid"/></svg><span class="v">0.25 m</span></span><span class="i vp-sn on held" title="Angle snap · held by Ctrl"><svg width="14" height="14"><use href="#i-ang"/></svg><span class="v">15°</span></span><span class="i vp-sn" title="Scale step"><svg width="14" height="14"><use href="#i-sstep"/></svg><span class="v">×0.1</span></span><span class="i vp-sn" title="Surface snap · Shift while dragging"><svg width="14" height="14"><use href="#i-surf"/></svg><span class="v">align</span></span><span class="i vp-sn" title="Vertex snap · hold V"><svg width="14" height="14"><use href="#i-vtx"/></svg><span class="v">hold V</span></span></span>
   <span class="sp"></span>
-  <span class="grpb"><span class="gl">View</span><span class="i sn" title="Camera speed · wheel while flying"><svg width="14" height="14"><use href="#i-cam"/></svg><span class="v">speed 4</span></span><span class="i sn" title="View mode"><svg width="14" height="14"><use href="#i-sun"/></svg><span class="v">Lit ▾</span></span><span class="i sn on" title="Show flags (open)"><svg width="14" height="14"><use href="#i-flt"/></svg><span class="v">Show ▾</span></span></span>
+  <span class="grpb"><span class="gl">View</span><span class="i vp-sn" title="Camera speed · wheel while flying"><svg width="14" height="14"><use href="#i-cam"/></svg><span class="v">speed 4</span></span><span class="i vp-sn" title="View mode"><svg width="14" height="14"><use href="#i-sun"/></svg><span class="v">Lit ▾</span></span><span class="i vp-sn on" title="Show flags (open)"><svg width="14" height="14"><use href="#i-flt"/></svg><span class="v">Show ▾</span></span></span>
  </div>
  <div class="ttp" style="left:640px;top:50px">Angle snap · held by Ctrl (inverts while held) <kbd>Ctrl</kbd></div>
  <div class="pop menu-c" style="right:12px;top:50px;width:300px">
@@ -345,7 +323,7 @@
     <span class="ibtn on" title="Pressure drives strength"><svg width="14" height="14"><use href="#i-pen"/></svg></span>
     <span class="lab">Falloff</span><span class="seg in"><span class="on">Smooth</span><span>Linear</span><span>Sphere</span><span>Tip</span><span>Custom</span></span><div class="f num" style="width:54px">0.50</div>
     <span class="lab">Spacing</span><div class="f num" style="width:62px">15<span class="u">%</span></div>
-    <span class="lab">Stamp</span><span class="mini" style="background:radial-gradient(circle,#ddd,#444 55%,#111 70%)"></span><div class="f num" style="width:54px">0<span class="u">°</span></div>
+    <span class="lab">Stamp</span><span class="vp-mini" style="background:radial-gradient(circle,#ddd,#444 55%,#111 70%)"></span><div class="f num" style="width:54px">0<span class="u">°</span></div>
     <span class="sp"></span><span class="ibtn">⋯</span></div>
    <div class="vp" style="height:430px">
     <svg width="100%" height="430" viewBox="0 0 980 430" preserveAspectRatio="xMidYMid slice">
@@ -364,7 +342,7 @@
      <span class="sp"></span><span class="chipd">Editing Terrain_Main · <kbd>Esc</kbd> leaves</span>
     </div>
     <div class="ttp" style="left:92px;top:44px">Smooth <kbd>2</kbd> · or hold Shift with any Shape tool</div>
-    <div class="ro" style="left:660px;top:250px">Raise <i>· 24 m · 0.35 × pen 0.62</i></div>
+    <div class="readout" style="left:660px;top:250px">Raise <i>· 24 m · 0.35 × pen 0.62</i></div>
    </div>
    <div class="status"><span>6 tiles touched</span><span>stroke 38 dabs</span><span>undo 14.2 MB of 256 MB</span><span class="r"><span>Pen <b style="color:var(--n12)">0.62</b></span><span>height 112.4 m at cursor</span></span></div>
   </div>
@@ -396,10 +374,10 @@
 <div class="states" style="margin-top:12px;grid-template-columns:1fr 1fr 2fr">
  <div><div class="lbl">Surface: layer list</div>
   <div class="isl"><div class="ih"><span class="t">Layers</span><div class="ib"><span class="ibtn on" title="Weight preview on"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div></div>
-   <div class="li"><span class="mini" style="background:#6d7a4a"></span>Grass<span class="m">41 %</span></div>
-   <div class="li sel"><span class="mini" style="background:#7a6a55"></span>Dirt path<span class="m">22 %</span></div>
-   <div class="li"><span class="mini" style="background:#8a8a88"></span>Rock<span class="m">30 %</span></div>
-   <div class="li"><span class="mini" style="background:#c9c3b2"></span>Sand<span class="m">7 %</span></div></div>
+   <div class="li"><span class="vp-mini" style="background:#6d7a4a"></span>Grass<span class="m">41 %</span></div>
+   <div class="li sel"><span class="vp-mini" style="background:#7a6a55"></span>Dirt path<span class="m">22 %</span></div>
+   <div class="li"><span class="vp-mini" style="background:#8a8a88"></span>Rock<span class="m">30 %</span></div>
+   <div class="li"><span class="vp-mini" style="background:#c9c3b2"></span>Sand<span class="m">7 %</span></div></div>
   <div class="d">Right column = share under the brush. Weight preview tints the terrain with the selected layer's weight (0 to 1, grey to frost).</div></div>
  <div><div class="lbl">Populate: hand-off</div>
   <div class="isl"><div class="li"><svg width="16" height="16"><use href="#i-pop"/></svg>Foliage brush<svg width="14" height="14" style="margin-left:auto;color:var(--n8)"><use href="#i-ext"/></svg></div><div class="li"><svg width="16" height="16"><use href="#i-pop"/></svg>Place asset<svg width="14" height="14" style="margin-left:auto;color:var(--n8)"><use href="#i-ext"/></svg></div></div>
@@ -474,7 +452,7 @@
    <div class="r"><label>Stabilise</label><div class="f num">0.20</div></div>
   </div>
   <div class="sec"><div class="sh"><span class="chev">▾</span>Stamp</div>
-   <div class="sg"><div class="stamp" style="background:radial-gradient(circle,#eee,#111 70%)"></div><div class="stamp sel" style="background:radial-gradient(circle at 40% 45%,#ddd,#555 30%,#222 45%,#000 70%)"></div><div class="stamp" style="background:repeating-radial-gradient(circle,#ccc 0 4px,#222 5px 9px)"></div><div class="stamp" style="background:conic-gradient(#ddd,#222,#ddd,#222,#ddd)"></div><div class="stamp" style="background:linear-gradient(90deg,#000,#ddd,#000)"></div><div class="stamp checker" title="None"></div></div>
+   <div class="stamps"><div class="stamp" style="background:radial-gradient(circle,#eee,#111 70%)"></div><div class="stamp sel" style="background:radial-gradient(circle at 40% 45%,#ddd,#555 30%,#222 45%,#000 70%)"></div><div class="stamp" style="background:repeating-radial-gradient(circle,#ccc 0 4px,#222 5px 9px)"></div><div class="stamp" style="background:conic-gradient(#ddd,#222,#ddd,#222,#ddd)"></div><div class="stamp" style="background:linear-gradient(90deg,#000,#ddd,#000)"></div><div class="stamp checker" title="None"></div></div>
    <div class="r"><label>Rotation</label><div class="inline"><div class="f num" style="flex:1">0<span class="u">°</span></div><span class="seg in"><span class="on">Fixed</span><span>Follow stroke</span><span>Random</span></span></div></div>
   </div>
   <div class="sec"><div class="sh"><span class="chev">▾</span>Pen pressure</div>

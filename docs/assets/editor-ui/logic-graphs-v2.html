@@ -5,65 +5,22 @@
 <style>
 svg{flex:none}
 /* graph kit (copied from graph-material-v1.html) */
-.gc{position:relative;overflow:hidden;background-color:var(--n2);background-image:linear-gradient(var(--n4) 1px,transparent 1px),linear-gradient(90deg,var(--n4) 1px,transparent 1px),linear-gradient(var(--n3) 1px,transparent 1px),linear-gradient(90deg,var(--n3) 1px,transparent 1px);background-size:128px 128px,128px 128px,16px 16px,16px 16px}
-.gw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gw path{fill:none;stroke:var(--t);stroke-width:2;opacity:.9}
-.gw .x{stroke-width:3}.gw .s{stroke-width:3;opacity:1;filter:drop-shadow(0 0 3px rgba(92,200,255,.55))}
-.gw .dim{opacity:.28}.gw .bad{stroke:var(--bad);stroke-dasharray:5 4}.gw .drag{stroke-dasharray:1 0;opacity:.75}
-.gw .run{stroke-dasharray:6 6;animation:flow .6s linear infinite}@keyframes flow{to{stroke-dashoffset:-12}}
-.tx{--t:var(--n12)}.tbo{--t:var(--d6)}.ti{--t:var(--d7)}.tf{--t:var(--d4)}.tv{--t:var(--d3)}.tc{--t:var(--d5)}.tt{--t:var(--d8)}.th{--t:var(--d2)}.ts{--t:var(--n10)}
-.gn{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:11.5px;color:var(--n11);padding-bottom:6px}
-.gn.hov{border-color:var(--n8)}
-.gn.sel{border-color:var(--frost);box-shadow:0 0 0 1px var(--frost),0 6px 16px rgba(0,0,0,.45)}
-.gn.bad{border-color:var(--bad)}
-.gn.wrn{border-color:rgba(242,201,76,.6)}
-.gn.pz{box-shadow:0 0 0 2px var(--warn),0 6px 16px rgba(0,0,0,.45)}
-.gh{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--n12);font-weight:500;font-size:12px;border-radius:7px 7px 0 0;position:relative;white-space:nowrap;background:linear-gradient(var(--c),var(--c)) top/100% 3px no-repeat,color-mix(in srgb,var(--c) 16%,var(--n5))}
-.gh>svg{color:var(--c)}
-.gh+.gp{margin-top:4px}
-.gp{position:relative;height:22px;display:flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap}
-.gv{margin-left:auto;height:18px;line-height:16px;padding:0 5px;background:var(--n2);border:1px solid var(--n6);border-radius:4px;font:11px var(--mono);color:var(--n12);display:inline-flex;gap:4px;align-items:center}
-.gbx{position:absolute;top:-10px;right:8px;z-index:2}
-.gbp{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px rgba(240,85,90,.3)}
-.gmm{position:absolute;right:10px;bottom:10px;width:180px;height:108px;background:rgba(11,11,13,.85);border:1px solid var(--n6);border-radius:8px;overflow:hidden}
-.gmm i{position:absolute;background:var(--c,var(--n7));border-radius:2px;opacity:.8}
-.gmm .vw{position:absolute;border:1px solid var(--frost);background:rgba(92,200,255,.06);border-radius:3px}
-.gbc{display:flex;align-items:center;gap:6px}.gbc .p{color:var(--n9)}.gbc .sep{color:var(--n8)}
+
+@keyframes flow{to{stroke-dashoffset:-12}}
+
+.gh{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--n12);font-weight:500;font-size:12px;border-radius:7px 7px 0 0;position:relative;white-space:nowrap;background:linear-gradient(var(--c),var(--c)) top/100% 3px no-repeat,color-mix(in srgb,var(--c) 16%,var(--n5));border-bottom:0}
+
+.gbx{position:absolute;top:-10px;right:8px;z-index:2;box-shadow:none}
+
 /* logic graphs: categories */
 .c-root{--c:var(--n11)}.c-comp{--c:var(--n10)}.c-task{--c:var(--d7)}.c-dec{--c:var(--d5)}.c-svc{--c:var(--d8)}.c-sub{--c:var(--d2)}.c-any{--c:var(--d6)}
 .gh .ty2{margin-left:auto;font-weight:400;font-size:10.5px;color:var(--n9)}
 /* BT: attached decorator and service rows */
-.bd,.bsv{height:22px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:11px;white-space:nowrap;position:relative;background:var(--n5);border-bottom:1px solid var(--n6)}
-.bd{box-shadow:inset 3px 0 0 var(--d5)}.bsv{box-shadow:inset 3px 0 0 var(--d8);border:0;background:var(--n4);color:var(--n10)}
-.bd:first-child{border-radius:7px 7px 0 0}.bd+.gh{border-radius:0}
-.bd .v,.bsv .v{margin-left:auto;font:10.5px var(--mono);color:var(--n9)}
-.bd.sel{box-shadow:inset 3px 0 0 var(--d5),inset 0 0 0 1px var(--frost);background:var(--frost9);color:var(--n12)}
-.bd.bad{box-shadow:inset 3px 0 0 var(--bad);color:#f7a3a6}
-.eo{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--n6);border:1px solid var(--n8);font:600 10px/16px var(--mono);text-align:center;color:var(--n12);z-index:2}
-.bst{position:absolute;left:0;bottom:-24px;height:18px;padding:0 6px;border-radius:9px;font-size:10.5px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap;background:var(--n3);border:1px solid var(--n6);color:var(--n11)}
-.bst.ok{color:#8fe0b6}.bst.bad{color:#f7a3a6}.bst.run{color:var(--f3);border-color:var(--frost8)}
-.gn.ab{outline:1px dashed var(--n9);outline-offset:4px}
-.gn.off{opacity:.55}
-.gw .e{--t:var(--n8)}.gw .ea{--t:var(--n12);stroke-width:2.5;opacity:1}
+
 /* SM */
-.sn{border-radius:10px}.sn .gh{border-radius:9px 9px 0 0}
-.sn.smx{box-shadow:0 0 0 3px var(--n4),0 0 0 4px var(--n7),0 6px 16px rgba(0,0,0,.45)}
-.sn.act{box-shadow:0 0 0 2px var(--n12),0 6px 16px rgba(0,0,0,.45)}
-.pill{position:absolute;height:26px;padding:0 10px;border-radius:13px;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;color:var(--n12);background:color-mix(in srgb,var(--c) 18%,var(--n5));border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
-.cc{position:absolute;height:20px;padding:0 6px;border-radius:5px;background:var(--n4);border:1px solid var(--n7);font:10.5px var(--mono);color:var(--n11);display:inline-flex;gap:4px;align-items:center;white-space:nowrap;z-index:2}
-.cc.sel{border-color:var(--frost);box-shadow:0 0 0 1px var(--frost);background:var(--frost9);color:var(--n12)}
-.cc .pb{width:34px;height:4px;border-radius:2px;background:var(--n6);position:relative;overflow:hidden}.cc .pb i{position:absolute;inset:0 38% 0 0;background:var(--f6)}
+
 /* blackboard rows (D spec) */
-.bb{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;height:26px;padding:0 8px;margin:0 6px;border-radius:6px;white-space:nowrap;overflow:hidden}
-.bb:hover,.bb.hov{background:var(--n4)}
-.bb.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
-.bb .nm{overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}.bb .nm i{font-style:normal;color:var(--n8);font-size:11px}
-.bb .vl{font:11px var(--mono);color:var(--n12);display:flex;gap:6px;align-items:center}
-.bb.un{color:var(--n9)}.bb.un .vl{color:var(--n8)}
-.bb.miss{color:#f7a3a6;box-shadow:inset 0 0 0 1px rgba(240,85,90,.35)}
-.bbg{width:10px;height:10px;border-radius:50%;border:2px solid var(--t);justify-self:center}
-.bbg.a{border-radius:2px}.bbg.m{border-radius:1px;transform:rotate(45deg) scale(.86)}
-.chg{width:5px;height:5px;border-radius:50%;background:var(--frost)}
+
 /* debug timeline */
 .tlr{display:grid;grid-template-columns:96px 1fr;align-items:center;height:24px;font-size:11px;color:var(--n9)}
 .tlr>div{position:relative;height:18px}
@@ -73,6 +30,7 @@ svg{flex:none}
 .cmp th,.cmp td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--n5);vertical-align:top}
 .cmp th{color:var(--n9);font-weight:500}.cmp td:first-child{color:var(--n9);width:150px}
 .mini{position:relative;height:150px}
+.gp>.link{flex:none}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="i-find" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/></g></symbol>
@@ -114,15 +72,15 @@ svg{flex:none}
    <div style="padding:0 12px 8px;font-size:11px;color:var(--n8)">6 actors run BT_Guard. Selecting one in the viewport or the hierarchy picks it.</div>
    <div class="ih" style="border-top:1px solid var(--n5)"><span class="t">Blackboard</span><span class="s">BB_Guard · tick 1907</span></div>
    <div class="grp">Inherited · BB_Humanoid</div>
-   <div class="bb th"><i class="bbg"></i><span class="nm">SelfActor</span><span class="vl">Guard_07</span></div>
+   <div class="g-bb pt-hnd"><i class="g-bbg"></i><span class="nm">SelfActor</span><span class="vl">Guard_07</span></div>
    <div class="grp">Own</div>
-   <div class="bb th sel"><i class="bbg"></i><span class="nm">TargetActor</span><span class="vl"><i class="chg" title="Changed 3.2 s ago"></i>Player_02</span></div>
-   <div class="bb tf"><i class="bbg"></i><span class="nm">TargetDistance</span><span class="vl"><i class="chg" title="Changed this tick"></i>214.6 cm</span></div>
-   <div class="bb tbo"><i class="bbg"></i><span class="nm">HasLineOfSight</span><span class="vl">true</span></div>
-   <div class="bb tv un"><i class="bbg"></i><span class="nm">NoiseLocation</span><span class="vl">unset</span></div>
-   <div class="bb ti"><i class="bbg"></i><span class="nm">AmmoLeft</span><span class="vl">12</span></div>
-   <div class="bb ts un"><i class="bbg"></i><span class="nm">PatrolRoute<i>unused</i></span><span class="vl">—</span></div>
-   <div class="bb miss"><svg width="14" height="14"><use href="#i-err"/></svg><span class="nm">AlertLevel<i style="color:#f7a3a6">missing</i></span><span class="link" style="font-size:11.5px">Create</span></div>
+   <div class="g-bb pt-hnd sel"><i class="g-bbg"></i><span class="nm">TargetActor</span><span class="vl"><i class="g-chg" title="Changed 3.2 s ago"></i>Player_02</span></div>
+   <div class="g-bb pt-float"><i class="g-bbg"></i><span class="nm">TargetDistance</span><span class="vl"><i class="g-chg" title="Changed this tick"></i>214.6 cm</span></div>
+   <div class="g-bb pt-bool"><i class="g-bbg"></i><span class="nm">HasLineOfSight</span><span class="vl">true</span></div>
+   <div class="g-bb pt-vec un"><i class="g-bbg"></i><span class="nm">NoiseLocation</span><span class="vl">unset</span></div>
+   <div class="g-bb pt-int"><i class="g-bbg"></i><span class="nm">AmmoLeft</span><span class="vl">12</span></div>
+   <div class="g-bb pt-str un"><i class="g-bbg"></i><span class="nm">PatrolRoute<i>unused</i></span><span class="vl">—</span></div>
+   <div class="g-bb miss"><svg width="14" height="14"><use href="#i-err"/></svg><span class="nm">AlertLevel<i style="color:#f7a3a6">missing</i></span><span class="link" style="font-size:11.5px">Create</span></div>
    <div class="ih" style="border-top:1px solid var(--n5);margin-top:6px"><span class="t">Problems</span><span class="s">1 error · 1 warning</span></div>
    <div class="li" style="font-size:12px"><svg width="14" height="14" style="color:var(--bad)"><use href="#i-err"/></svg>Key AlertLevel not in BB_Guard<span class="m">7</span></div>
    <div class="li" style="font-size:12px"><svg width="14" height="14" style="color:var(--warn)"><use href="#i-warn"/></svg>Idle emote never runs<span class="m">12</span></div>
@@ -142,24 +100,24 @@ svg{flex:none}
 
    <div class="gn c-root" style="left:339px;top:24px;width:144px"><div class="gh"><svg width="14" height="14"><use href="#i-root"/></svg>Root</div><div class="gp">BB_Guard</div></div>
 
-   <div class="gn c-comp" style="left:323px;top:112px;width:176px"><i class="eo">1</i><div class="gh"><svg width="14" height="14"><use href="#i-sel"/></svg>Combat or patrol<span class="ty2">Selector</span></div><div class="bsv c-svc"><svg width="12" height="12"><use href="#i-svc"/></svg>Update perception<span class="v">0.25 s</span></div></div>
+   <div class="gn c-comp" style="left:323px;top:112px;width:176px"><i class="eo">1</i><div class="gh"><svg width="14" height="14"><use href="#i-sel"/></svg>Combat or patrol<span class="ty2">Selector</span></div><div class="g-bsv c-svc"><svg width="12" height="12"><use href="#i-svc"/></svg>Update perception<span class="v">0.25 s</span></div></div>
 
    <div class="gn c-comp ab" style="left:32px;top:212px;width:176px;padding-bottom:0"><i class="eo">2</i>
-    <div class="bd sel"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetActor is set<span class="v">✓ true</span></div>
-    <div class="bd"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetDistance &lt; 1500<span class="v">✓</span></div>
+    <div class="g-bd sel"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetActor is set<span class="v">✓ true</span></div>
+    <div class="g-bd"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetDistance &lt; 1500<span class="v">✓</span></div>
     <div class="gh"><svg width="14" height="14"><use href="#i-seq"/></svg>Engage<span class="ty2">Sequence</span></div>
-    <div class="bsv"><svg width="12" height="12"><use href="#i-svc"/></svg>Face TargetActor<span class="v">tick</span></div>
+    <div class="g-bsv"><svg width="12" height="12"><use href="#i-svc"/></svg>Face TargetActor<span class="v">tick</span></div>
     <span class="bst run" style="left:auto;right:0;bottom:-24px"><svg width="11" height="11"><use href="#i-run"/></svg>Running 3.2 s</span></div>
 
    <div class="gn c-comp bad ab" style="left:242px;top:212px;width:176px"><i class="eo">7</i>
-    <div class="bd bad"><svg width="12" height="12"><use href="#i-err"/></svg>AlertLevel ≥ 2<span class="v">no key</span></div>
-    <div class="bd"><svg width="12" height="12"><use href="#i-dec"/></svg>NoiseLocation is set<span class="v">✕ false</span></div>
+    <div class="g-bd bad"><svg width="12" height="12"><use href="#i-err"/></svg>AlertLevel ≥ 2<span class="v">no key</span></div>
+    <div class="g-bd"><svg width="12" height="12"><use href="#i-dec"/></svg>NoiseLocation is set<span class="v">✕ false</span></div>
     <div class="gh"><svg width="14" height="14"><use href="#i-seq"/></svg>Investigate<span class="ty2">Sequence</span></div>
     <div class="gp" style="color:var(--n9)">▸ 3 children, collapsed<span class="gv" style="font-size:10px">8–10</span></div>
     <span class="bst"><span class="dim">—</span>Not run</span></div>
 
    <div class="gn c-sub ab" style="left:452px;top:212px;width:176px"><i class="eo">11</i>
-    <div class="bd"><svg width="12" height="12"><use href="#i-dec"/></svg>Loop<span class="v">forever</span></div>
+    <div class="g-bd"><svg width="12" height="12"><use href="#i-dec"/></svg>Loop<span class="v">forever</span></div>
     <div class="gh"><svg width="14" height="14"><use href="#i-sub"/></svg>BT_Patrol<span class="ty2">Subtree</span></div>
     <div class="gp" style="color:var(--n9)">Open <kbd>Enter</kbd></div>
     <span class="bst"><svg width="11" height="11"><use href="#i-err"/></svg>Aborted 3.2 s ago</span></div>
@@ -171,7 +129,7 @@ svg{flex:none}
     <span class="bst ok"><svg width="11" height="11"><use href="#i-ok"/></svg>Success 1.1 s ago</span></div>
 
    <div class="gn c-comp" style="left:186px;top:356px;width:168px;padding-bottom:0"><i class="eo">4</i>
-    <div class="bd"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetDistance ≤ 250<span class="v">✓</span></div>
+    <div class="g-bd"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetDistance ≤ 250<span class="v">✓</span></div>
     <div class="gh" style="border-radius:0 0 7px 7px"><svg width="14" height="14"><use href="#i-sel"/></svg>Attack<span class="ty2">Selector</span></div></div>
 
    <div class="gn c-task pz" style="left:136px;top:452px;width:136px"><i class="eo">5</i><div class="gh"><span class="gbp" title="Breakpoint"></span>Melee combo</div><div class="gp">AM_Sword_Combo</div>
@@ -198,7 +156,7 @@ svg{flex:none}
    <div class="ih"><svg width="14" height="14" style="color:var(--d5)"><use href="#i-dec"/></svg><span class="t">TargetActor is set</span><span class="s">Decorator on Engage</span></div>
    <div class="sec">
     <div class="r"><label>Kind</label><div class="f">Blackboard condition<span class="caret">▾</span></div></div>
-    <div class="r"><label class="mod">Key</label><div class="f th"><i class="bbg" style="width:10px;height:10px"></i>TargetActor<span class="u">Target</span></div></div>
+    <div class="r"><label class="mod">Key</label><div class="f pt-hnd"><i class="g-bbg" style="width:10px;height:10px"></i>TargetActor<span class="u">Target</span></div></div>
     <div class="r"><label>Condition</label><div class="seg"><span class="on">Is set</span><span>Is not set</span></div></div>
    </div>
    <div class="sec"><div class="sh"><span class="chev">▾</span>Re-check and abort</div>
@@ -228,12 +186,12 @@ svg{flex:none}
   <div class="isl" style="width:240px;flex:none">
    <div class="ih"><span class="t">Parameters</span><span class="s">ABP_Hero</span><div class="ib"><span class="ibtn"><svg width="13" height="13"><use href="#i-plus"/></svg></span></div></div>
    <div style="padding:8px 8px 4px"><div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span class="q">Filter</span></div></div>
-   <div class="bb tf"><i class="bbg"></i><span class="nm">Speed</span><span class="vl"><i class="chg"></i>312.4</span></div>
-   <div class="bb tf"><i class="bbg"></i><span class="nm">Direction</span><span class="vl">−12.0°</span></div>
-   <div class="bb tbo"><i class="bbg"></i><span class="nm">IsGrounded</span><span class="vl"><i class="chg"></i>false</span></div>
-   <div class="bb tbo"><i class="bbg"></i><span class="nm">WeaponDrawn</span><span class="vl">false</span></div>
-   <div class="bb tbo"><i class="bbg"></i><span class="nm">IsDead</span><span class="vl">false</span></div>
-   <div class="bb tbo sel"><i class="bbg m"></i><span class="nm">Jump<i>event</i></span><span class="vl">fired 2210</span></div>
+   <div class="g-bb pt-float"><i class="g-bbg"></i><span class="nm">Speed</span><span class="vl"><i class="g-chg"></i>312.4</span></div>
+   <div class="g-bb pt-float"><i class="g-bbg"></i><span class="nm">Direction</span><span class="vl">−12.0°</span></div>
+   <div class="g-bb pt-bool"><i class="g-bbg"></i><span class="nm">IsGrounded</span><span class="vl"><i class="g-chg"></i>false</span></div>
+   <div class="g-bb pt-bool"><i class="g-bbg"></i><span class="nm">WeaponDrawn</span><span class="vl">false</span></div>
+   <div class="g-bb pt-bool"><i class="g-bbg"></i><span class="nm">IsDead</span><span class="vl">false</span></div>
+   <div class="g-bb pt-bool sel"><i class="g-bbg m"></i><span class="nm">Jump<i>event</i></span><span class="vl">fired 2210</span></div>
    <div class="ih" style="border-top:1px solid var(--n5);margin-top:8px"><span class="t">Debugging</span></div>
    <div style="padding:8px 10px"><div class="f"><span class="dot ok" title="Running"></span>Hero<span class="dim" style="font-size:11px">client 1</span><span class="caret">▾</span></div></div>
    <div class="ih" style="border-top:1px solid var(--n5)"><span class="t">Problems</span><span class="s">1 warning</span></div>
@@ -244,40 +202,40 @@ svg{flex:none}
    <svg class="gw"><defs>
     <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#9a9aa2"/></marker>
     <marker id="aw" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ececee"/></marker></defs>
-    <path class="ts" d="M76 250H108" marker-end="url(#ah)"/>
-    <path class="ts" d="M262 226L378 161" marker-end="url(#ah)"/><path class="ts" d="M380 196L264 268" marker-end="url(#ah)"/>
-    <path class="tx s run" d="M500 140L637 85" marker-end="url(#aw)"/>
-    <path class="ts" d="M716 110V228" marker-end="url(#ah)"/>
-    <path class="ts" d="M640 276L554 334" marker-end="url(#ah)"/>
-    <path class="ts" d="M470 320L462 202" marker-end="url(#ah)"/>
-    <path class="ts" d="M130 280V378" marker-end="url(#ah)"/><path class="ts" d="M242 380V282" marker-end="url(#ah)"/>
-    <path class="ts" d="M501 484H638" marker-end="url(#ah)"/>
+    <path class="pt-str" d="M76 250H108" marker-end="url(#ah)"/>
+    <path class="pt-str" d="M262 226L378 161" marker-end="url(#ah)"/><path class="pt-str" d="M380 196L264 268" marker-end="url(#ah)"/>
+    <path class="pt-exec s run" d="M500 140L637 85" marker-end="url(#aw)"/>
+    <path class="pt-str" d="M716 110V228" marker-end="url(#ah)"/>
+    <path class="pt-str" d="M640 276L554 334" marker-end="url(#ah)"/>
+    <path class="pt-str" d="M470 320L462 202" marker-end="url(#ah)"/>
+    <path class="pt-str" d="M130 280V378" marker-end="url(#ah)"/><path class="pt-str" d="M242 380V282" marker-end="url(#ah)"/>
+    <path class="pt-str" d="M501 484H638" marker-end="url(#ah)"/>
    </svg>
    <div class="vpo" style="left:10px;top:10px"><span class="chipd gbc"><svg width="13" height="13" class="p"><use href="#i-state"/></svg><span class="p">ABP_Hero</span><span class="sep">›</span><span class="p">AnimGraph</span><span class="sep">›</span>Locomotion</span></div>
    <div class="vpo" style="right:10px;top:10px"><span class="chipd"><span class="dot ok"></span>Live · Walk/Run → Jump start 62 %</span></div>
 
-   <div class="pill c-root" style="left:20px;top:237px">Entry</div>
-   <div class="gn sn c-task wrn" style="left:110px;top:50px;width:152px"><span class="gbx badge warn">⚠ no way in</span><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Swim</div><div class="gp" style="color:var(--n9)">A_Swim_Loop</div></div>
-   <div class="gn sn c-task" style="left:110px;top:220px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Idle</div><div class="gp" style="color:var(--n9)">A_Idle_Breathe</div></div>
-   <div class="gn sn c-task act" style="left:380px;top:140px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-bs"/></svg>Walk/Run</div><div class="gp"><span class="link">BS_Ranger_Locomotion</span><svg width="11" height="11" style="color:var(--f4)"><use href="#i-ext"/></svg></div>
+   <div class="g-pill c-root" style="left:20px;top:237px">Entry</div>
+   <div class="gn g-sn c-task wrn" style="left:110px;top:50px;width:152px"><span class="gbx badge warn">⚠ no way in</span><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Swim</div><div class="gp" style="color:var(--n9)">A_Swim_Loop</div></div>
+   <div class="gn g-sn c-task" style="left:110px;top:220px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Idle</div><div class="gp" style="color:var(--n9)">A_Idle_Breathe</div></div>
+   <div class="gn g-sn c-task act" style="left:380px;top:140px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-bs"/></svg>Walk/Run</div><div class="gp"><span class="link">BS_Ranger_Locomotion</span><svg width="11" height="11" style="color:var(--f4)"><use href="#i-ext"/></svg></div>
     <span class="bst run"><svg width="11" height="11"><use href="#i-run"/></svg>Leaving · was 2.4 s</span></div>
-   <div class="gn sn c-task act" style="left:640px;top:50px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Jump start</div><div class="gp" style="color:var(--n9)">A_Jump_Start</div>
+   <div class="gn g-sn c-task act" style="left:640px;top:50px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Jump start</div><div class="gp" style="color:var(--n9)">A_Jump_Start</div>
     <span class="bst run"><svg width="11" height="11"><use href="#i-run"/></svg>Entering 62 %</span></div>
-   <div class="gn sn c-task" style="left:640px;top:230px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Fall loop</div><div class="gp" style="color:var(--n9)">A_Fall_Loop</div></div>
-   <div class="gn sn c-task" style="left:400px;top:320px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Land</div><div class="gp" style="color:var(--n9)">A_Land_Soft</div></div>
-   <div class="gn sn c-sub smx" style="left:110px;top:380px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-sub"/></svg>Combat</div><div class="gp" style="color:var(--n9)">4 states · open <kbd>Enter</kbd></div></div>
-   <div class="pill c-any" style="left:420px;top:471px"><svg width="12" height="12"><use href="#i-bolt"/></svg>Any state</div>
-   <div class="gn sn c-task" style="left:640px;top:454px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Death</div><div class="gp" style="color:var(--n9)">A_Death_Fwd</div></div>
+   <div class="gn g-sn c-task" style="left:640px;top:230px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Fall loop</div><div class="gp" style="color:var(--n9)">A_Fall_Loop</div></div>
+   <div class="gn g-sn c-task" style="left:400px;top:320px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Land</div><div class="gp" style="color:var(--n9)">A_Land_Soft</div></div>
+   <div class="gn g-sn c-sub smx" style="left:110px;top:380px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-sub"/></svg>Combat</div><div class="gp" style="color:var(--n9)">4 states · open <kbd>Enter</kbd></div></div>
+   <div class="g-pill c-any" style="left:420px;top:471px"><svg width="12" height="12"><use href="#i-bolt"/></svg>Any state</div>
+   <div class="gn g-sn c-task" style="left:640px;top:454px;width:152px"><div class="gh"><svg width="14" height="14"><use href="#i-clip"/></svg>Death</div><div class="gp" style="color:var(--n9)">A_Death_Fwd</div></div>
 
-   <span class="cc" style="left:279px;top:183px">Speed &gt; 10</span>
-   <span class="cc" style="left:283px;top:222px">Speed &lt; 5</span>
-   <span class="cc sel" style="left:503px;top:102px">◆ Jump · +1<span class="pb"><i></i></span></span>
-   <span class="cc" style="left:673px;top:160px">exit ≥ 90 %</span>
-   <span class="cc" style="left:553px;top:295px">IsGrounded</span>
-   <span class="cc" style="left:423px;top:251px">exit ≥ 80 %</span>
-   <span class="cc" style="left:76px;top:320px">WeaponDrawn</span>
-   <span class="cc" style="left:186px;top:320px">!WeaponDrawn</span>
-   <span class="cc" style="left:516px;top:474px">IsDead · prio 0</span>
+   <span class="g-cc" style="left:279px;top:183px">Speed &gt; 10</span>
+   <span class="g-cc" style="left:283px;top:222px">Speed &lt; 5</span>
+   <span class="g-cc sel" style="left:503px;top:102px">◆ Jump · +1<span class="pb"><i></i></span></span>
+   <span class="g-cc" style="left:673px;top:160px">exit ≥ 90 %</span>
+   <span class="g-cc" style="left:553px;top:295px">IsGrounded</span>
+   <span class="g-cc" style="left:423px;top:251px">exit ≥ 80 %</span>
+   <span class="g-cc" style="left:76px;top:320px">WeaponDrawn</span>
+   <span class="g-cc" style="left:186px;top:320px">!WeaponDrawn</span>
+   <span class="g-cc" style="left:516px;top:474px">IsDead · prio 0</span>
    
   </div>
 
@@ -285,8 +243,8 @@ svg{flex:none}
    <div class="ih"><span class="t">Transition</span><span class="s">Walk/Run → Jump start</span></div>
    <div class="sec"><div class="sh"><span class="chev">▾</span>Conditions<span class="cnt">2</span></div>
     <div class="r"><label>Fires when</label><div class="seg"><span class="on">All are true</span><span>Any is true</span></div></div>
-    <div class="li" style="margin-top:4px"><i class="bbg m tbo" style="--t:var(--d6)"></i>Jump<span class="m">event this tick</span></div>
-    <div class="li"><i class="bbg tbo" style="--t:var(--d6)"></i>IsGrounded<span class="m">was true</span></div>
+    <div class="li" style="margin-top:4px"><i class="g-bbg m pt-bool" style="--t:var(--d6)"></i>Jump<span class="m">event this tick</span></div>
+    <div class="li"><i class="g-bbg pt-bool" style="--t:var(--d6)"></i>IsGrounded<span class="m">was true</span></div>
     <div class="adv"><svg width="12" height="12"><use href="#i-plus"/></svg>Add condition or expression</div>
    </div>
    <div class="sec"><div class="sh"><span class="chev">▾</span>Blend</div>
@@ -322,10 +280,10 @@ svg{flex:none}
  <tr><td>New shared parts</td><td colspan="3">Attached row (`.bd`/`.bsv`), execution order badge (`.eo`), result chip (`.bst`), condition chip (`.cc`), pill node (`.pill`), transition arrow, blackboard row (`.bb`, D), ticks drawer (lanes over the timeline-kit ruler)</td></tr>
 </table>
 <div class="states" style="margin-top:14px;grid-template-columns:repeat(4,1fr)">
- <div><div class="lbl">BT node, full detail</div><div class="mini"><div class="gn c-comp" style="left:10px;top:12px;width:176px;padding-bottom:0"><i class="eo">2</i><div class="bd"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetActor is set<span class="v">✓</span></div><div class="gh"><svg width="14" height="14"><use href="#i-seq"/></svg>Engage<span class="ty2">Sequence</span></div><div class="bsv"><svg width="12" height="12"><use href="#i-svc"/></svg>Face TargetActor<span class="v">tick</span></div></div></div><div class="d">Decorators above, services below, order badge top-left.</div></div>
+ <div><div class="lbl">BT node, full detail</div><div class="mini"><div class="gn c-comp" style="left:10px;top:12px;width:176px;padding-bottom:0"><i class="eo">2</i><div class="g-bd"><svg width="12" height="12"><use href="#i-dec"/></svg>TargetActor is set<span class="v">✓</span></div><div class="gh"><svg width="14" height="14"><use href="#i-seq"/></svg>Engage<span class="ty2">Sequence</span></div><div class="g-bsv"><svg width="12" height="12"><use href="#i-svc"/></svg>Face TargetActor<span class="v">tick</span></div></div></div><div class="d">Decorators above, services below, order badge top-left.</div></div>
  <div><div class="lbl">BT node, zoom &lt; 75 %</div><div class="mini"><div class="gn c-comp" style="left:10px;top:12px;width:176px;padding-bottom:0"><i class="eo">2</i><div class="gh" style="border-radius:7px"><svg width="14" height="14"><use href="#i-seq"/></svg>Engage<span class="ty2">◇ 2 · ⟳ 1</span></div></div></div><div class="d">Attached rows fold to counts; hover lists them.</div></div>
- <div><div class="lbl">Animation state</div><div class="mini"><div class="gn sn c-task" style="left:10px;top:12px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-bs"/></svg>Walk/Run</div><div class="gp"><span class="link">BS_Ranger_Locomotion</span></div><div class="gp" style="color:var(--n9)">Notifies<span class="gv">FootL, FootR</span></div></div></div><div class="d">Holds a clip, blend space or sub-graph; the link opens it.</div></div>
- <div><div class="lbl">Gameplay state (SM_Door)</div><div class="mini"><div class="gn sn c-task" style="left:10px;top:12px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-state"/></svg>Opening</div><div class="gp"><span class="dim">enter</span>Play SFX_Door_Creak</div><div class="gp"><span class="dim">tick</span>Rotate hinge 0.6 s</div><div class="gp"><span class="dim">exit</span>Send Nav · unblock</div></div></div><div class="d">Enter, tick and exit task rows; a state can also run a BT.</div></div>
+ <div><div class="lbl">Animation state</div><div class="mini"><div class="gn g-sn c-task" style="left:10px;top:12px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-bs"/></svg>Walk/Run</div><div class="gp"><span class="link">BS_Ranger_Locomotion</span></div><div class="gp" style="color:var(--n9)">Notifies<span class="gv">FootL, FootR</span></div></div></div><div class="d">Holds a clip, blend space or sub-graph; the link opens it.</div></div>
+ <div><div class="lbl">Gameplay state (SM_Door)</div><div class="mini"><div class="gn g-sn c-task" style="left:10px;top:12px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-state"/></svg>Opening</div><div class="gp"><span class="dim">enter</span>Play SFX_Door_Creak</div><div class="gp"><span class="dim">tick</span>Rotate hinge 0.6 s</div><div class="gp"><span class="dim">exit</span>Send Nav · unblock</div></div></div><div class="d">Enter, tick and exit task rows; a state can also run a BT.</div></div>
 </div>
 <div class="call"><b>Claude's call</b> Where they run: a BT or a gameplay SM is a private <code>Brain</code> component driven from the owner's pre-physics tick, not a reactor. It keeps latent state across frames (the running task, the timer), reads the world at stage start like any tick, writes only its own blackboard, and acts on others through sends (<code>Vitals::Damage</code>, a move request). Events from others (a noise, an order) arrive as messages to the Brain; an engine-provided reactor drains them into the blackboard, so the tree sees them next tick. An animation SM is part of the blend graph and runs in the per-instance animation task; its parameters come from a private component the tick writes. Alternative: BT as a reactor, rejected because reactors are short steps triggered by records and own no running work.</div>
 
@@ -335,16 +293,16 @@ svg{flex:none}
   <div class="ih"><span class="t">Blackboard</span><span class="s">BB_Guard</span><div class="ib"><span class="ibtn" title="Add key"><svg width="13" height="13"><use href="#i-plus"/></svg></span></div></div>
   <div style="padding:8px 8px 4px"><div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span class="q">Filter keys</span></div></div>
   <div class="grp">Inherited · BB_Humanoid</div>
-  <div class="bb th" style="color:var(--n10)"><i class="bbg"></i><span class="nm">SelfActor<i>inherited</i></span><span class="vl">Target</span></div>
+  <div class="g-bb pt-hnd" style="color:var(--n10)"><i class="g-bbg"></i><span class="nm">SelfActor<i>inherited</i></span><span class="vl">Target</span></div>
   <div class="grp">Own · 7</div>
-  <div class="bb th sel"><i class="bbg"></i><span class="nm">TargetActor</span><span class="vl">Target</span></div>
-  <div class="bb tf hov"><i class="bbg"></i><span class="nm">TargetDistance</span><span class="vl">float · 0 cm<span class="dim">↺</span></span></div>
-  <div class="bb tv"><i class="bbg"></i><span class="nm">NoiseLocation</span><span class="vl">vec3</span></div>
-  <div class="bb ti"><i class="bbg a"></i><span class="nm">SquadMembers</span><span class="vl">Target[]</span></div>
-  <div class="bb tbo"><i class="bbg m"></i><span class="nm">HeardNoise<i>event</i></span><span class="vl">event</span></div>
-  <div class="bb ti" style="padding:0 4px 0 8px"><i class="bbg"></i><div class="f sm bad" style="height:22px">TargetActor<span class="cur"></span></div><span class="vl" style="color:#f7a3a6">taken</span></div>
-  <div class="bb ts un"><i class="bbg"></i><span class="nm">PatrolRoute<i>unused</i></span><span class="vl">asset</span></div>
-  <div class="bb miss"><svg width="14" height="14"><use href="#i-err"/></svg><span class="nm">AlertLevel<i style="color:#f7a3a6">used, not defined</i></span><span class="link" style="font-size:11.5px">Create</span></div>
+  <div class="g-bb pt-hnd sel"><i class="g-bbg"></i><span class="nm">TargetActor</span><span class="vl">Target</span></div>
+  <div class="g-bb pt-float hov"><i class="g-bbg"></i><span class="nm">TargetDistance</span><span class="vl">float · 0 cm<span class="dim">↺</span></span></div>
+  <div class="g-bb pt-vec"><i class="g-bbg"></i><span class="nm">NoiseLocation</span><span class="vl">vec3</span></div>
+  <div class="g-bb pt-int"><i class="g-bbg a"></i><span class="nm">SquadMembers</span><span class="vl">Target[]</span></div>
+  <div class="g-bb pt-bool"><i class="g-bbg m"></i><span class="nm">HeardNoise<i>event</i></span><span class="vl">event</span></div>
+  <div class="g-bb pt-int" style="padding:0 4px 0 8px"><i class="g-bbg"></i><div class="f sm bad" style="height:22px">TargetActor<span class="cur"></span></div><span class="vl" style="color:#f7a3a6">taken</span></div>
+  <div class="g-bb pt-str un"><i class="g-bbg"></i><span class="nm">PatrolRoute<i>unused</i></span><span class="vl">asset</span></div>
+  <div class="g-bb miss"><svg width="14" height="14"><use href="#i-err"/></svg><span class="nm">AlertLevel<i style="color:#f7a3a6">used, not defined</i></span><span class="link" style="font-size:11.5px">Create</span></div>
   <div class="grp">Selected · TargetActor</div>
   <div class="r"><label>Type</label><div class="f">Target<span class="caret">▾</span></div></div>
   <div class="r"><label>Visibility</label><div class="seg"><span class="on">Private</span><span>Readable</span></div></div>

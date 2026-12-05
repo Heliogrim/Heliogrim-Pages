@@ -6,13 +6,11 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stro
 svg.i.s{width:14px;height:14px}
 /* settled parts copied from mesh-v2 / viewport-tools-v2 (in-place toggle group, axis toggle, readout, stacked row) */
 .grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86)}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+
 .grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
-.axt{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;min-width:0}
+
 .axt span{height:22px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--n9)}
-.axt span.x{color:#ff9a95}.axt span.y{color:#b5e38f}.axt span.z{color:#9cc2ff}
-.axt span.on.x{background:rgba(240,86,79,.18);box-shadow:inset 0 -2px 0 var(--x)}
+
 .ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
 .ro i{font-style:normal;color:var(--n9)}
 .r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
@@ -25,65 +23,25 @@ svg.i.s{width:14px;height:14px}
 .ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--n6),var(--frost8),var(--d7),var(--warn),var(--bad))}
 .wbar{height:6px;border-radius:3px;background:var(--n6);position:relative;overflow:hidden}.wbar i{position:absolute;left:0;top:0;bottom:0;background:var(--frost8)}
 /* timeline kit: ruler, playhead, tracks, keys, sections, curve editor, transport, zoom bar. Owner: animation (T5). v2 adds weighted keys, sync markers. */
-.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
-.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
-.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
-.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
-.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}
-.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
-.tl-h .srch{flex:1;min-width:0}.tl-row.fh{height:44px}.tl-row.fh .tl-h{padding:0 8px}
+
+.tl-h .srch{flex:1;min-width:0;height:28px;font-size:12px}.tl-row.fh{height:44px}.tl-row.fh .tl-h{padding:0 8px}
 .seg>span:has(>svg:only-child){display:grid;place-items:center}
 .mi .k{position:static;width:auto;height:auto;margin:0;background:none;border:0;transform:none;color:var(--n9);font-size:11.5px}
 .slotrow{padding:0 12px}.slotlbl{color:var(--n10);font-size:12px;margin:2px 0 4px;display:flex;gap:6px}.slotlbl span{color:var(--n8)}
-.slot .sa{display:flex;gap:2px;flex:none}.tl-h .sw{width:8px;height:8px;border-radius:2px;flex:none}
-.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
-.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
-.tl-row.hov .tl-h{background:var(--n4)}
-.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
-.tl-row.sel .tl-h .tr{color:var(--n10)}
-.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
-.tl-row.mut .tl-h .nm,.tl-row.mut .tl-l{opacity:.4}
-.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
-.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
-.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
-.tl-sh{position:absolute;top:0;bottom:0;background:rgba(6,6,7,.5)}
-.tl-rm{position:absolute;top:0;bottom:0;border-left:1px solid var(--n10)}
-.tl-rm i{position:absolute;top:0;left:-1px;font:600 9.5px var(--mono);font-style:normal;color:var(--n1);background:var(--n10);padding:0 3px;border-radius:0 3px 3px 0}
-.tl-rm.o i{left:auto;right:0;border-radius:3px 0 0 3px}
-.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
-.k{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--n11);border:1px solid var(--n0);transform:rotate(45deg)}
-.k.b{transform:none;border-radius:50%}
-.k.c{transform:none;width:8px;height:8px;margin:-4px 0 0 -4px}
-.k.w:after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--n2)}
-.k.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--n8)}
-.k.h{background:var(--n12);box-shadow:0 0 0 3px rgba(255,255,255,.1)}
-.k.s{background:var(--frost);border-color:var(--f2)}
-.k.kb{outline:1px solid var(--frost);outline-offset:2px}
-.k.gh{background:transparent;border:1px dashed var(--n9)}
-.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
-.sx.s{box-shadow:inset 0 0 0 1px var(--frost),inset 3px 0 0 var(--frost)}
-.nf{position:absolute;top:3px;bottom:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--n11);padding:0 5px;border-left:2px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent);white-space:nowrap}
-.sy{position:absolute;top:3px;bottom:3px;display:flex;align-items:center;font-size:11px;color:var(--n11);padding-left:8px;border-left:2px dashed var(--d7);white-space:nowrap}
-.sy:before{content:"";position:absolute;left:-6px;top:-3px;border:5px solid transparent;border-top:6px solid var(--d7)}
-.mq{position:absolute;border:1px dashed var(--frost);background:rgba(92,200,255,.06)}
-.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
-.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
-.tl-tp .ibtn.pl{color:var(--ember)}
-.tl-tp .ibtn.rec{color:var(--bad)}
-.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}.tlw{margin:0 10px 10px;border:1px solid var(--n5);border-radius:10px;overflow:hidden;position:relative}.dl{color:var(--n9);font-size:12px;white-space:nowrap}
-.tc{font:12px var(--mono);width:78px;justify-content:flex-end}
-.tl-zb .tl-l{background:var(--n2);height:16px;border:0}
-.tl-zb i{position:absolute;top:3px;bottom:3px;background:var(--n6);border-radius:4px;border-left:3px solid var(--n8);border-right:3px solid var(--n8)}
-.ce{position:relative;height:260px;background:var(--n2)}
-.ce svg{position:absolute;inset:0;width:100%;height:100%}
-.ce .ax{position:absolute;left:6px;font:10px var(--mono);color:var(--n8)}
+.slot .sa{display:flex;gap:2px;flex:none}
+
+.tl-key.gh{background:transparent;border:1px dashed var(--n9)}
+
+.dl{color:var(--n9);font-size:12px;white-space:nowrap}
+.tl-time{font:12px var(--mono);width:78px;justify-content:flex-end}
+
 /* end timeline kit */
 .vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
 .tree .li{height:24px;padding-left:calc(8px + var(--d,0)*14px)}
 .tree .li.vb .n{font-style:italic;color:var(--n10)}
 .legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--n9);padding:10px 14px}
 .legend span{display:inline-flex;align-items:center;gap:8px}
-.legend .k{position:relative;top:auto;margin:0}
+.legend .tl-key{position:relative;top:auto;margin:0}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;padding:4px 12px}
 .kv span:nth-child(odd){color:var(--n9)}.kv span:nth-child(even){color:var(--n12);font-family:var(--mono);font-size:11.5px;text-align:right}
 .iss{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px;align-items:center;height:30px;padding:0 10px;margin:0 6px;border-radius:6px}
@@ -154,22 +112,22 @@ svg.i.s{width:14px;height:14px}
    <div class="ih"><span class="t">Skeleton</span><span class="s">62 bones</span><div class="ib"><span class="ibtn" title="Add bone, socket or virtual bone"><svg class="i"><use href="#plus"/></svg></span></div></div>
    <div style="padding:8px 8px 6px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter bones, sockets</span></div></div>
    <div style="padding:0 8px 8px"><div class="seg"><span class="on">All</span><span>Bones</span><span>Sockets</span><span>Virtual</span></div></div>
-   <div class="li" style="--d:0"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">root</span></div>
-   <div class="li" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">pelvis</span></div>
-   <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">spine_01</span><span class="m">14</span></div>
-   <div class="li" style="--d:2"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_l</span></div>
-   <div class="li sel" style="--d:3"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">upperarm_l</span><span class="m">LeftArm</span></div>
-   <div class="li" style="--d:4"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_01_l</span><span class="m">twist</span></div>
-   <div class="li" style="--d:4"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_02_l</span><span class="m">twist</span></div>
-   <div class="li" style="--d:4"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">lowerarm_l</span><span class="m">hinge</span></div>
-   <div class="li" style="--d:5"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">hand_l</span><span class="m">LeftArm</span></div>
-   <div class="li" style="--d:6"><span class="chv"></span><svg class="i s" style="color:var(--f4)"><use href="#sock"/></svg><span class="n">weapon_l</span><span class="m">socket</span></div>
-   <div class="li vb" style="--d:6"><span class="chv"></span><svg class="i s"><use href="#vb"/></svg><span class="n">VB hand_l_ik</span><span class="m">virtual</span></div>
-   <div class="li" style="--d:6"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">fingers</span><span class="m">15</span></div>
-   <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_r</span><span class="m">24</span></div>
-   <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">thigh_l</span><span class="m">4</span></div>
-   <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">thigh_r</span><span class="m" style="display:flex;gap:6px;align-items:center"><i class="dot bad"></i>4</span></div>
-   <div class="li" style="--d:1"><span class="chv"></span><svg class="i s" style="color:var(--f4)"><use href="#sock"/></svg><span class="n">camera_anchor</span><span class="m">socket</span></div>
+   <div class="li" style="--d:0"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">root</span></div>
+   <div class="li" style="--d:1"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">pelvis</span></div>
+   <div class="li" style="--d:2"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">spine_01</span><span class="m">14</span></div>
+   <div class="li" style="--d:2"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_l</span></div>
+   <div class="li sel" style="--d:3"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">upperarm_l</span><span class="m">LeftArm</span></div>
+   <div class="li" style="--d:4"><span class="tl-chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_01_l</span><span class="m">twist</span></div>
+   <div class="li" style="--d:4"><span class="tl-chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_02_l</span><span class="m">twist</span></div>
+   <div class="li" style="--d:4"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">lowerarm_l</span><span class="m">hinge</span></div>
+   <div class="li" style="--d:5"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">hand_l</span><span class="m">LeftArm</span></div>
+   <div class="li" style="--d:6"><span class="tl-chv"></span><svg class="i s" style="color:var(--f4)"><use href="#sock"/></svg><span class="n">weapon_l</span><span class="m">socket</span></div>
+   <div class="li vb" style="--d:6"><span class="tl-chv"></span><svg class="i s"><use href="#vb"/></svg><span class="n">VB hand_l_ik</span><span class="m">virtual</span></div>
+   <div class="li" style="--d:6"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">fingers</span><span class="m">15</span></div>
+   <div class="li" style="--d:2"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_r</span><span class="m">24</span></div>
+   <div class="li" style="--d:2"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">thigh_l</span><span class="m">4</span></div>
+   <div class="li" style="--d:2"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">thigh_r</span><span class="m" style="display:flex;gap:6px;align-items:center"><i class="dot bad"></i>4</span></div>
+   <div class="li" style="--d:1"><span class="tl-chv"></span><svg class="i s" style="color:var(--f4)"><use href="#sock"/></svg><span class="n">camera_anchor</span><span class="m">socket</span></div>
   </div>
   <div class="isl" style="height:204px"><div class="ih"><span class="t">Animations</span><span class="s">12 on SK_Ranger</span></div>
    <div style="padding:4px 0">
@@ -253,12 +211,12 @@ svg.i.s{width:14px;height:14px}
  <div class="col" style="width:280px"><div class="isl tree" style="flex:1">
   <div class="ih"><span class="t">Skeleton</span><span class="s">weighted bones</span></div>
   <div style="padding:8px"><div class="seg"><span>All</span><span class="on">Weighted</span><span>Unused</span></div></div>
-  <div class="li" style="--d:0"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">spine_03</span><span class="m">2.1k</span></div>
-  <div class="li" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_l</span><span class="m">0.9k</span></div>
-  <div class="li sel" style="--d:2"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">upperarm_l</span><span class="m">1.4k</span></div>
-  <div class="li" style="--d:3"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_01_l</span><span class="m">0.6k</span></div>
-  <div class="li" style="--d:3"><span class="chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_02_l</span><span class="m">0.5k</span></div>
-  <div class="li" style="--d:3"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">lowerarm_l</span><span class="m">1.1k</span></div>
+  <div class="li" style="--d:0"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">spine_03</span><span class="m">2.1k</span></div>
+  <div class="li" style="--d:1"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_l</span><span class="m">0.9k</span></div>
+  <div class="li sel" style="--d:2"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">upperarm_l</span><span class="m">1.4k</span></div>
+  <div class="li" style="--d:3"><span class="tl-chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_01_l</span><span class="m">0.6k</span></div>
+  <div class="li" style="--d:3"><span class="tl-chv"></span><svg class="i s" style="color:var(--d5)"><use href="#tw"/></svg><span class="n">upperarm_twist_02_l</span><span class="m">0.5k</span></div>
+  <div class="li" style="--d:3"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">lowerarm_l</span><span class="m">1.1k</span></div>
   <div class="dim" style="font-size:11.5px;padding:10px 14px">Count = vertices with weight &gt; 0 on SKM_Ranger LOD 0.</div>
  </div></div>
  <div class="col" style="flex:1"><div class="isl vp" style="flex:1">
@@ -403,31 +361,31 @@ svg.i.s{width:14px;height:14px}
 <div class="tlw">
  <div class="tl-tp"><span class="seg in"><span class="on"><svg class="i s"><use href="#dope"/></svg></span><span><svg class="i s"><use href="#curve"/></svg></span></span><span class="sep"></span>
   <span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn"><svg class="i"><use href="#pk"/></svg></span><span class="ibtn"><svg class="i"><use href="#rv"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#nk"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="ibtn on" title="Loop"><svg class="i"><use href="#loop"/></svg></span><span class="ibtn rec" title="Auto key (recording)"><svg class="i"><use href="#rec"/></svg></span>
-  <span class="f tc num">24</span><span class="seg in"><span class="on">f</span><span>s</span></span><span class="f" style="width:70px">1.0×<span class="caret">▾</span></span>
+  <span class="f tl-time num">24</span><span class="seg in"><span class="on">f</span><span>s</span></span><span class="f" style="width:70px">1.0×<span class="caret">▾</span></span>
   <span class="dl" style="margin-left:10px">Range</span><span class="f num" style="width:52px">0</span><span class="f num" style="width:52px">48</span><span class="dl">30 fps · 1.60 s</span>
   <span class="btn sm" style="margin-left:auto;background:var(--n6);color:var(--n12)">Keys ▾</span><span class="ibtn on" title="Snap to frames"><svg class="i"><use href="#mag"/></svg></span><span class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span><span class="ibtn" title="Frame selected (F)"><svg class="i"><use href="#fsel"/></svg></span></div>
- <div class="tl">
+ <div class="tl-box">
   <div class="tl-row fh"><div class="tl-h"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">10</b><b style="left:33.33%">20</b><b style="left:50%">30</b><b style="left:66.67%">40</b><b style="left:83.33%">50</b></div></div>
-  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Bones</span><span class="tr">62</span></div><div class="tl-l"><i class="k sm" style="left:0"></i><i class="k sm" style="left:10%"></i><i class="k sm" style="left:20%"></i><i class="k sm" style="left:30%"></i><i class="k sm" style="left:40%"></i><i class="k sm" style="left:50%"></i><i class="k sm" style="left:60%"></i><i class="k sm" style="left:70%"></i><i class="k sm" style="left:80%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg><span class="nm">root</span><span class="tr"><svg class="i s"><use href="#lock"/></svg>locked</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k" style="left:80%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">pelvis</span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b" style="left:20%"></i><i class="k b" style="left:40%"></i><i class="k b" style="left:60%"></i><i class="k b" style="left:80%"></i></div></div>
-  <div class="tl-row sel"><div class="tl-h" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="nm">upperarm_l</span></div><div class="tl-l"><i class="k sm" style="left:0"></i><i class="k sm" style="left:30%"></i><i class="k sm" style="left:40%"></i><i class="k sm" style="left:50%"></i><i class="k sm" style="left:80%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><span class="nm">Location</span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b" style="left:40%"></i><i class="k b" style="left:80%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><span class="nm">Rotation</span><span class="tr"><span class="f sm num" style="width:76px;color:var(--n12)">61.0<span class="u">°</span></span></span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b s" style="left:30%"></i><i class="k b w s kb" style="left:40%"></i><i class="k b s" style="left:50%"></i><i class="k b" style="left:80%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><span class="nm dim">Scale</span><span class="tr dimmer">no keys</span></div><div class="tl-l"></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">lowerarm_l</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k s" style="left:30%"></i><i class="k s" style="left:50%"></i><i class="k" style="left:80%"></i></div></div>
-  <div class="tl-row hov"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">hand_l</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k s" style="left:40%"></i><i class="k h" style="left:60%"></i><i class="k" style="left:80%"></i></div></div>
-  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Curves</span><span class="tr">2</span></div><div class="tl-l"></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="sw" style="background:var(--d6)"></span><span class="nm">Blink</span><span class="tr">morph</span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b w" style="left:55%"></i><i class="k b" style="left:58%"></i><i class="k b" style="left:62%"></i></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="sw" style="background:var(--d3)"></span><span class="nm">FootPlant_L</span><span class="tr">float</span></div><div class="tl-l"><i class="k c" style="left:0"></i><i class="k c" style="left:10%"></i><i class="k c" style="left:40%"></i><i class="k c" style="left:50%"></i></div></div>
-  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Notifies</span><span class="tr"><svg class="i s"><use href="#plus"/></svg></span></div><div class="tl-l"></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s" style="color:var(--d7)"><use href="#sync"/></svg><span class="nm">Sync markers</span><span class="tr">Locomotion</span></div><div class="tl-l"><span class="sy" style="left:10%">L_plant</span><span class="sy" style="left:50%">R_plant</span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Footsteps</span></div><div class="tl-l"><span class="nf" style="left:10%;--c:var(--d4)">Foot_L</span><span class="nf" style="left:50%;--c:var(--d4)">Foot_R</span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Effects</span></div><div class="tl-l"><span class="sx" style="left:20%;width:40%;--c:var(--d7)">Trail · state</span><span class="nf" style="left:62%;--c:var(--d5)">SFX_Cloth</span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Hit window</span><span class="tr">combat</span></div><div class="tl-l"><span class="sx" style="left:23.3%;width:13.3%;--c:var(--d6)">Hit 14–22</span></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><span class="nm">Bones</span><span class="tr">62</span></div><div class="tl-l"><i class="tl-key sm" style="left:0"></i><i class="tl-key sm" style="left:10%"></i><i class="tl-key sm" style="left:20%"></i><i class="tl-key sm" style="left:30%"></i><i class="tl-key sm" style="left:40%"></i><i class="tl-key sm" style="left:50%"></i><i class="tl-key sm" style="left:60%"></i><i class="tl-key sm" style="left:70%"></i><i class="tl-key sm" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#bone"/></svg><span class="nm">root</span><span class="tr"><svg class="i s"><use href="#lock"/></svg>locked</span></div><div class="tl-l"><i class="tl-key" style="left:0"></i><i class="tl-key" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">pelvis</span></div><div class="tl-l"><i class="tl-key b" style="left:0"></i><i class="tl-key b" style="left:20%"></i><i class="tl-key b" style="left:40%"></i><i class="tl-key b" style="left:60%"></i><i class="tl-key b" style="left:80%"></i></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:1"><i class="tl-chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="nm">upperarm_l</span></div><div class="tl-l"><i class="tl-key sm" style="left:0"></i><i class="tl-key sm" style="left:30%"></i><i class="tl-key sm" style="left:40%"></i><i class="tl-key sm" style="left:50%"></i><i class="tl-key sm" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="tl-chv"></span><span class="nm">Location</span></div><div class="tl-l"><i class="tl-key b" style="left:0"></i><i class="tl-key b" style="left:40%"></i><i class="tl-key b" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="tl-chv"></span><span class="nm">Rotation</span><span class="tr"><span class="f sm num" style="width:76px;color:var(--n12)">61.0<span class="u">°</span></span></span></div><div class="tl-l"><i class="tl-key b" style="left:0"></i><i class="tl-key b s" style="left:30%"></i><i class="tl-key b w s kb" style="left:40%"></i><i class="tl-key b s" style="left:50%"></i><i class="tl-key b" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="tl-chv"></span><span class="nm dim">Scale</span><span class="tr dimmer">no keys</span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">lowerarm_l</span></div><div class="tl-l"><i class="tl-key" style="left:0"></i><i class="tl-key s" style="left:30%"></i><i class="tl-key s" style="left:50%"></i><i class="tl-key" style="left:80%"></i></div></div>
+  <div class="tl-row hov"><div class="tl-h" style="--d:1"><i class="tl-chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">hand_l</span></div><div class="tl-l"><i class="tl-key" style="left:0"></i><i class="tl-key s" style="left:40%"></i><i class="tl-key h" style="left:60%"></i><i class="tl-key" style="left:80%"></i></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><span class="nm">Curves</span><span class="tr">2</span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="sw" style="background:var(--d6)"></span><span class="nm">Blink</span><span class="tr">morph</span></div><div class="tl-l"><i class="tl-key b" style="left:0"></i><i class="tl-key b w" style="left:55%"></i><i class="tl-key b" style="left:58%"></i><i class="tl-key b" style="left:62%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="sw" style="background:var(--d3)"></span><span class="nm">FootPlant_L</span><span class="tr">float</span></div><div class="tl-l"><i class="tl-key c" style="left:0"></i><i class="tl-key c" style="left:10%"></i><i class="tl-key c" style="left:40%"></i><i class="tl-key c" style="left:50%"></i></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><span class="nm">Notifies</span><span class="tr"><svg class="i s"><use href="#plus"/></svg></span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s" style="color:var(--d7)"><use href="#sync"/></svg><span class="nm">Sync markers</span><span class="tr">Locomotion</span></div><div class="tl-l"><span class="sy" style="left:10%">L_plant</span><span class="sy" style="left:50%">R_plant</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Footsteps</span></div><div class="tl-l"><span class="nf" style="left:10%;--c:var(--d4)">Foot_L</span><span class="nf" style="left:50%;--c:var(--d4)">Foot_R</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Effects</span></div><div class="tl-l"><span class="sx" style="left:20%;width:40%;--c:var(--d7)">Trail · state</span><span class="nf" style="left:62%;--c:var(--d5)">SFX_Cloth</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Hit window</span><span class="tr">combat</span></div><div class="tl-l"><span class="sx" style="left:23.3%;width:13.3%;--c:var(--d6)">Hit 14–22</span></div></div>
   <div class="tl-row tl-zb"><div class="tl-h dl">Ctrl wheel = zoom at cursor</div><div class="tl-l"><i style="left:0;width:100%"></i></div></div>
   <div class="tl-ov"><div class="tl-sh" style="left:80%;right:0"></div><div class="tl-rm" style="left:0"><i>IN</i></div><div class="tl-rm o" style="left:80%"><i>OUT</i></div>
-   <div class="mq" style="left:27%;width:26%;top:118px;height:94px"></div><div class="tip" style="left:30%;top:216px">4 keys · drag = move · Alt drag = scale</div>
+   <div class="mq" style="left:27%;width:26%;top:118px;height:94px"></div><div class="tl-tip" style="left:30%;top:216px">4 keys · drag = move · Alt drag = scale</div>
    <div class="playhead" style="left:40%"><i>24</i></div></div>
  </div>
  <div class="pop menu-c" style="right:96px;top:36px;width:250px">
@@ -441,7 +399,7 @@ svg.i.s{width:14px;height:14px}
   <div class="msep"></div>
   <div class="mi" style="color:var(--n9)"><span></span>Smooth (lowpass)<span class="k">later</span></div>
  </div>
- <div class="legend" style="border-top:1px solid var(--n5)"><span><i class="k b"></i>cubic</span><span><i class="k b w"></i>cubic, weighted</span><span><i class="k"></i>linear</span><span><i class="k c"></i>constant</span><span><i class="k sm"></i>summary</span><span><i class="k s"></i>selected</span><span><i class="k s kb"></i>keyboard cursor</span><span><span class="sy" style="position:relative;top:auto;bottom:auto;height:16px">name</span>sync marker</span></div>
+ <div class="legend" style="border-top:1px solid var(--n5)"><span><i class="tl-key b"></i>cubic</span><span><i class="tl-key b w"></i>cubic, weighted</span><span><i class="tl-key"></i>linear</span><span><i class="tl-key c"></i>constant</span><span><i class="tl-key sm"></i>summary</span><span><i class="tl-key s"></i>selected</span><span><i class="tl-key s kb"></i>keyboard cursor</span><span><span class="sy" style="position:relative;top:auto;bottom:auto;height:16px">name</span>sync marker</span></div>
 </div>
 </div>
 <p class="note"><b>Root motion</b>: extract, axes, root lock (reference pose, first frame or zero) and force lock; the viewport draws the extracted root path (violet, dashed, arrow = direction). <b>Additive</b>: type plus base pose with its four options; "other clip" adds an asset slot and a frame field. <b>Compression</b>: bone and curve codecs, "keep, don't override" and the size readout; the <b>error view</b> draws max error over time against the budget, lists the worst bones and can tint them in the viewport. <b>Sync markers</b> get their own row in the Notifies group (teal dashed stem, name from the skeleton's list, group on the right). <b>Keys menu</b>: retime, Euler filter, simplify and bake with preview dialogs, copy and paste mirrored (uses the mirror table).</p>
@@ -456,11 +414,11 @@ svg.i.s{width:14px;height:14px}
    <span class="sep"></span><span class="dl">Handles</span><div class="seg in"><span class="on">Selected keys</span><span>All</span></div>
    <span class="cbl" style="margin-left:10px"><span class="cb on"></span>Normalise</span>
    <span class="btn sm" style="margin-left:auto">Keys ▾</span><span class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span><span class="ibtn on" title="Frame selected (F)"><svg class="i"><use href="#fsel"/></svg></span></div>
-  <div class="tl">
+  <div class="tl-box">
    <div class="tl-row fh"><div class="tl-h"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">upperarm_l</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">10</b><b style="left:33.33%">20</b><b style="left:50%">30</b><b style="left:66.67%">40</b><b style="left:83.33%">50</b></div></div>
    <div style="display:grid;grid-template-columns:var(--hw) 1fr">
     <div style="border-right:1px solid var(--n5)">
-     <div class="tl-row" style="display:flex"><div class="tl-h" style="flex:1"><i class="chv">▾</i><span class="nm">upperarm_l · Rotation</span><span class="tr">Euler view</span></div></div>
+     <div class="tl-row" style="display:flex"><div class="tl-h" style="flex:1"><i class="tl-chv">▾</i><span class="nm">upperarm_l · Rotation</span><span class="tr">Euler view</span></div></div>
      <div class="tl-row sel" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--x)"></span><span class="nm">X</span><span class="tr">−180 … 40</span></div></div>
      <div class="tl-row" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--y)"></span><span class="nm">Y</span><span class="tr">−12 … 14</span></div></div>
      <div class="tl-row" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--z)"></span><span class="nm">Z</span><span class="tr">58 … 64</span></div></div>
@@ -478,7 +436,7 @@ svg.i.s{width:14px;height:14px}
       <g fill="#9a9aa2"><rect x="-3" y="127" width="7" height="7"/><rect x="176" y="51" width="7" height="7"/><rect x="536" y="51" width="7" height="7"/><rect x="716" y="127" width="7" height="7"/></g></svg>
      <span class="ax" style="top:24px">+1</span><span class="ax" style="top:123px">0</span><span class="ax" style="top:224px">−1</span>
      <div class="tl-ov" style="left:0"><div class="playhead" style="left:40%"><i>24</i></div></div>
-     <div class="tip" style="left:50%;top:206px">X out · weight 0.42 · Shift drag = angle only</div>
+     <div class="tl-tip" style="left:50%;top:206px">X out · weight 0.42 · Shift drag = angle only</div>
     </div>
    </div>
   </div>

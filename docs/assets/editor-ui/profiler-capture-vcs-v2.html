@@ -27,7 +27,7 @@ svg text{font:10.5px var(--mono);fill:var(--n12)}
 .kv{display:grid;grid-template-columns:104px 1fr;gap:3px 10px;padding:8px 12px;font-size:12px}.kv>span:nth-child(odd){color:var(--n9)}
 .tabs2{display:flex;gap:2px;margin-left:4px}.tabs2 span{white-space:nowrap;padding:4px 9px;border-radius:6px;color:var(--n9);font-size:12px}.tabs2 .on{background:var(--n5);color:var(--n12)}
 .lg{display:grid;grid-template-columns:auto 1fr auto;align-items:center;height:24px;font-size:12px;padding:0 12px}.lg span{font-family:var(--mono);color:var(--n10);font-size:11.5px}
-.badge{display:inline-flex;align-items:center;gap:3px}.badge .i{width:10px;height:10px}
+.badge{display:inline-flex;align-items:center;gap:3px}
 .badge.lk{background:rgba(167,139,250,.14);color:#cbbcff}
 .tile{width:116px;flex:none;padding:6px;border-radius:8px}.tile:hover{background:var(--n4)}
 .tile.sel{background:var(--frost9);box-shadow:inset 0 0 0 2px var(--frost)}
@@ -36,8 +36,7 @@ svg text{font:10.5px var(--mono);fill:var(--n12)}
 .li .badge{margin-left:auto}
 .ta{background:var(--n2);border:1px solid var(--n6);border-radius:6px;padding:7px 9px;color:var(--n12);font-size:12.5px;min-height:62px}
 .ta.focus{border-color:var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.18)}
-.chk{display:flex;gap:7px;align-items:center;height:24px;font-size:12px;padding:0 12px}.chk .i{width:13px;height:13px}
-.c-ok{color:var(--ok)}.c-w{color:var(--warn)}.c-b{color:var(--bad)}
+
 .tex{height:236px;border-radius:6px;position:relative;background:radial-gradient(ellipse at 30% 60%,#7f86f5 0,#7f7ff9 18%,transparent 40%),radial-gradient(ellipse at 70% 40%,#9a8cf0,transparent 45%),linear-gradient(160deg,#6f78e9,#8a83ff 40%,#7a74ee 60%,#b09bf2 85%,#6977f0)}
 .cross{position:absolute;left:52%;top:46%;width:13px;height:13px;border:1px solid #fff;box-shadow:0 0 0 1px #000}
 .vd{display:grid;grid-template-columns:1fr 1fr;gap:2px;position:relative}
@@ -45,7 +44,7 @@ svg text{font:10.5px var(--mono);fill:var(--n12)}
 .vd .b{height:190px;background:linear-gradient(135deg,#4a4f3c,#6b6a52 35%,#3f7a3a 50%,#5c8a43 62%,#3d4433)}
 .swipe{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--n12);box-shadow:0 0 0 1px #000}
 .dt td.ch{background:rgba(92,200,255,.07)}
-.sws{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:5px;border:1px solid var(--n7)}
+
 .cg{font-size:11px;color:var(--n8);padding:6px 12px 2px;display:flex;gap:6px;align-items:center}
 .state{background:var(--n3);border:1px solid var(--n5);border-radius:10px;padding:10px 12px}
 
@@ -210,9 +209,9 @@ svg text{font:10.5px var(--mono);fill:var(--n12)}
   <div class="cg">▸ Unassigned <span class="dimmer">2</span> · ▸ Locks without changes <span class="dimmer">1</span></div>
   <div style="padding:8px 12px 4px"><div class="ta focus">Cliff moss pass: blend moss by slope, add decal texture<span class="cur"></span><br><span class="dim">Rock_02 LODs rebuilt.</span></div></div>
   <div class="grp">Checks before commit</div>
-  <div class="chk"><span class="c-ok">✓</span> All references resolve (412 checked)</div>
-  <div class="chk"><span class="c-w">⚠</span> T_Moss_Decal_BC is 4096², folder budget 2048² <span class="link" style="margin-left:auto">Show</span></div>
-  <div class="chk"><span class="c-b">✕</span> 2 assets have unsaved edits <span class="link" style="margin-left:auto">Save all</span></div>
+  <div class="chk"><span class="chk-ok">✓</span> All references resolve (412 checked)</div>
+  <div class="chk"><span class="chk-w">⚠</span> T_Moss_Decal_BC is 4096², folder budget 2048² <span class="link" style="margin-left:auto">Show</span></div>
+  <div class="chk"><span class="chk-b">✕</span> 2 assets have unsaved edits <span class="link" style="margin-left:auto">Save all</span></div>
   <div class="row" style="padding:10px 12px;align-items:center"><span class="cb on"></span><span style="font-size:12px">Push after commit</span>
    <span class="btn pri dis" style="margin-left:auto;opacity:.5" title="Save 2 assets first">Commit 5 files</span></div></div>
 </div>

@@ -315,6 +315,7 @@ nav:
       - guides/index.md
       - Getting started: guides/getting-started.md
       - Working on these docs: guides/docs-workflow.md
+      - Docs consolidation plan: guides/docs-consolidation-plan.md
       - Writing an exploration: guides/writing-explorations.md
       - Writing an ADR: guides/writing-adrs.md
       - Work and release workflow: guides/work-and-release.md

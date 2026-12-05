@@ -6,19 +6,13 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stro
 svg.i.s{width:14px;height:14px}
 /* settled parts copied from animation-v2 / viewport-tools-v2 / animation-retarget-v1 */
 .grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86);flex:none}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+
 .grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
-.axt{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;min-width:0}
+
 .axt span{height:22px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--n9)}
-.axt span.x{color:#ff9a95}.axt span.y{color:#b5e38f}.axt span.z{color:#9cc2ff}
-.axt span.on.x{background:rgba(240,86,79,.18);box-shadow:inset 0 -2px 0 var(--x)}
-.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
-.ro i{font-style:normal;color:var(--n9)}
-.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
-.sp{flex:1}
+
 .strip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10);white-space:nowrap}
-.strip>*{flex:none}.strip .f{height:26px}.status{flex:none}.status .r{min-height:0;padding:0;display:flex;grid-template-columns:none}.strip .lab{color:var(--n9);font-size:11.5px}
+.strip>*{flex:none}.status{flex:none}.status .r{min-height:0;padding:0;display:flex;grid-template-columns:none}
 .vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
 .src{font-size:10.5px;color:var(--n9);border:1px solid var(--n6);border-radius:4px;padding:0 5px;white-space:nowrap;font-weight:400}
 .hint{font-size:11.5px;color:var(--n9);padding:3px 12px 0 138px}
@@ -38,8 +32,7 @@ svg.i.s{width:14px;height:14px}
 .iss:hover{background:var(--n4)}.iss .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .badge{text-align:center}
 /* one opaque badge style (SETTLED, graph-material-v3) */
 .badge{background:var(--n5);color:var(--n11)}
-.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
-.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+
 .tree .li{height:28px;padding-left:calc(8px + var(--d,0)*14px)}
 .tree .li .n{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tree .li .m{font:11px var(--mono);width:40px;text-align:right;flex:none}
@@ -160,7 +153,7 @@ svg.i.s{width:14px;height:14px}
     <span class="grpb"><span class="gl">Mask</span><span class="i" title="Lasso selection mask · L"><svg class="i"><use href="#las"/></svg></span><span class="i on" title="Live mirror"><svg class="i"><use href="#sym"/></svg></span></span>
     <span class="grpb"><span class="gl">View</span><span class="i on" title="Active bone heatmap"><svg class="i"><use href="#wt"/></svg></span><span class="i" title="Influence count"><svg class="i"><use href="#inf"/></svg></span><span class="i" title="Problems (unnormalised, over cap)"><svg class="i"><use href="#err"/></svg></span></span>
    </div>
-   <div class="ro" style="left:calc(50% + 72px);top:250px">Add <i>· 0.30 × pen 0.71</i></div>
+   <div class="readout" style="left:calc(50% + 72px);top:250px">Add <i>· 0.30 × pen 0.71</i></div>
    <div class="vpo" style="left:10px;bottom:10px"><span class="chipd" style="gap:8px">0<span class="ramp" style="width:120px"></span>1 · upperarm_l</span><span class="chipd">Pose: Bind</span></div>
    <div class="vpo" style="right:10px;bottom:10px"><span class="chipd"><kbd>Ctrl</kbd> subtract · <kbd>Shift</kbd> smooth · <kbd>Alt</kbd> drag size / strength</span></div>
   </div>

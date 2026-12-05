@@ -3,28 +3,23 @@
 <link rel="stylesheet" href="editor-kit.css">
 <style>
 svg{flex:none}
-.sp{flex:1}
+
 /* shared from viewport-tools-v1: options strip, in-place grouped toolbar, readout, tooltip */
 .strip{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10);white-space:nowrap}
-.strip .lab{color:var(--n9);font-size:11.5px}
-.vsep{width:1px;height:18px;background:var(--n6);flex:none}
-.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:var(--n2);flex:none}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
-.grpb span.i{min-width:28px;height:24px;padding:0 6px;border-radius:5px;display:flex;gap:5px;align-items:center;justify-content:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+
 .grpb span.i.off{opacity:.4}
 .grpb span.i.ch{font:600 11px var(--mono);color:var(--n8);width:28px}
 .grpb .ch.r.on{color:#ff9a95}.grpb .ch.g.on{color:#b5e38f}.grpb .ch.b.on{color:#9cc2ff}.grpb .ch.a.on,.grpb .ch.l.on{color:var(--n12)}
 .grpb .auto{font:9.5px var(--mono);color:var(--n9)}
 .vtb{position:absolute;left:12px;top:12px;display:flex;gap:6px;align-items:center}
 .vtb .grpb{background:rgba(17,17,19,.88)}
-.ro{position:absolute;background:rgba(11,11,13,.9);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font:11.5px/1.5 var(--mono);color:var(--n12);white-space:nowrap}
-.ro i{font-style:normal;color:var(--n9)}
+.readout{position:absolute;background:rgba(11,11,13,.9);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font:11.5px/1.5 var(--mono);color:var(--n12);white-space:nowrap}
+
 .ttp{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--n12);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:3}
-.ttp kbd{margin-left:6px}
-.mini{width:22px;height:22px;border-radius:4px;flex:none;border:1px solid var(--n6)}
-.stamp{width:46px;height:46px;border-radius:6px;border:1px solid var(--n6)}.stamp.sel{box-shadow:0 0 0 2px var(--frost)}
-.sg{display:grid;grid-template-columns:repeat(4,46px);gap:8px;padding:4px 12px}
+
+.vp-mini{width:22px;height:22px;border-radius:4px;flex:none;border:1px solid var(--n6)}
+.stamp{width:46px;height:46px;border-radius:6px;border:1px solid var(--n6)}
+.stamps{display:grid;grid-template-columns:repeat(4,46px);gap:8px;padding:4px 12px}
 /* texture-specific */
 .cv{position:relative;overflow:hidden;background:#0d0d0f}
 .cv svg{display:block}
@@ -44,10 +39,9 @@ svg{flex:none}
 .v2{grid-template-columns:1fr 1fr}
 .cp{display:grid;grid-template-columns:22px 1fr 112px 26px;gap:8px;align-items:center;height:38px;padding:0 12px}
 .cp .tg{font:600 11px var(--mono);height:22px;border-radius:5px;display:grid;place-items:center}
-.cp .slot{padding:3px 6px;gap:6px}.cp .slot .mini{width:20px;height:20px}
+.cp .slot{padding:3px 6px;gap:6px}.cp .slot .vp-mini{width:20px;height:20px}
 .sw{width:22px;height:22px;border-radius:6px;border:1px solid var(--n7);flex:none}
-.wipe{position:absolute;top:0;bottom:0;width:2px;background:var(--n12)}
-.wipe b{position:absolute;top:50%;left:-9px;width:20px;height:20px;border-radius:50%;background:var(--n12);transform:translateY(-50%);color:var(--n1);display:grid;place-items:center;font-size:10px}
+
 .states .cell{min-width:0}
 .cell>svg{border-radius:8px;display:block;width:100%;background:#0d0d0f}
 .cell .strip{border:1px solid var(--n5);border-radius:8px;margin:0 0 8px;overflow:hidden}
@@ -119,7 +113,7 @@ svg{flex:none}
     <span class="chipd" style="position:absolute;left:14px;top:12px">A · Source PNG 8-bit</span>
     <span class="chipd" style="position:absolute;right:14px;top:12px">B · BC7 cooked · RDO 0.5</span>
     <div class="ttp" style="left:388px;top:8px">Nearest <kbd>N</kbd> · turns on by itself above 400 %</div>
-    <div class="ro" style="left:calc(50% + 150px);top:290px">x 1384  y 1062  <i>mip 0</i><br>B  sRGB 151 117  86 255<br>   <i>lin</i> .309 .178 .093 1.00<br>A  sRGB 153 118  85 255  <i>Δ 2</i></div>
+    <div class="readout" style="left:calc(50% + 150px);top:290px">x 1384  y 1062  <i>mip 0</i><br>B  sRGB 151 117  86 255<br>   <i>lin</i> .309 .178 .093 1.00<br>A  sRGB 153 118  85 255  <i>Δ 2</i></div>
     <span class="chipd" style="position:absolute;left:14px;bottom:12px">PSNR 43.8 dB · max Δ 9 · mean Δ 0.7</span>
     <span class="chipd" style="position:absolute;right:14px;bottom:12px">100 % · <kbd>F</kbd> fit · <kbd>1</kbd> 1:1</span>
    </div>
@@ -228,7 +222,7 @@ svg{flex:none}
     </svg>
     <div class="vtb"><span class="grpb"><span class="gl">Grid</span><span class="i on" title="Snap to base grid (S)"><svg width="16" height="16"><use href="#i-mag"/></svg></span><span class="i on" title="Show base grid"><svg width="16" height="16"><use href="#i-grid"/></svg></span><span class="i mono" title="Base grid size">16 px</span></span><span class="grpb"><span class="gl">Overlay</span><span class="i" title="Overlay colour · Auto picks a contrasting hue"><span class="olc" style="background:#f472b6"></span>Auto<span class="dimmer">▾</span></span></span></div>
     <span class="chipd" style="position:absolute;right:14px;top:12px">Grid preview · 16 new · 0 replaced</span>
-    <div class="ro" style="left:14px;bottom:50px">panel_header  <i>x</i>112 <i>y</i>0 <i>w</i>160 <i>h</i>48  <i>on grid</i><br><i>border</i> L14 R14 T10 B8 · <i>pivot</i> bottom centre</div>
+    <div class="readout" style="left:14px;bottom:50px">panel_header  <i>x</i>112 <i>y</i>0 <i>w</i>160 <i>h</i>48  <i>on grid</i><br><i>border</i> L14 R14 T10 B8 · <i>pivot</i> bottom centre</div>
     <span class="chipd" style="position:absolute;left:14px;bottom:12px"><span class="dot warn"></span>1 slice off grid · slice_09 by 3, 3 px · <kbd>S</kbd> snaps it</span>
     <span class="chipd" style="position:absolute;right:14px;bottom:12px">512 × 256 · 280 %</span>
    </div>
@@ -346,9 +340,9 @@ svg{flex:none}
   <div class="isl" style="width:390px;flex:none;display:flex;flex-direction:column">
    <div class="ih"><span class="t">Channel pack</span><span class="s">selected step</span></div>
    <div class="cp" style="height:26px;color:var(--n8);font-size:11px;margin-top:6px"><span>Out</span><span>Source texture</span><span>Channel</span><span title="Invert">Inv</span></div>
-   <div class="cp"><span class="tg bx">R</span><div class="slot"><span class="mini" style="background:#ddd"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_AO</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb"></span></div>
-   <div class="cp"><span class="tg by">G</span><div class="slot"><span class="mini" style="background:#888"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_Gloss</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb on" title="Gloss inverted to roughness"></span></div>
-   <div class="cp"><span class="tg bz">B</span><div class="slot"><span class="mini" style="background:#333"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_Metal</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb"></span></div>
+   <div class="cp"><span class="tg bx">R</span><div class="slot"><span class="vp-mini" style="background:#ddd"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_AO</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb"></span></div>
+   <div class="cp"><span class="tg by">G</span><div class="slot"><span class="vp-mini" style="background:#888"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_Gloss</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb on" title="Gloss inverted to roughness"></span></div>
+   <div class="cp"><span class="tg bz">B</span><div class="slot"><span class="vp-mini" style="background:#333"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_Metal</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb"></span></div>
    <div class="cp"><span class="tg" style="background:var(--n5);color:var(--n10)">A</span><div class="f sm dim">None · constant 1.0</div><span></span><span></span></div>
    <div class="form">
     <div class="r"><label>Size from</label><div class="seg"><span>Largest</span><span class="on">R source</span><span>Fixed</span></div></div>
@@ -385,7 +379,7 @@ svg{flex:none}
     <div class="r"><label>Mask</label><div class="f dim">None · add mask<span class="caret">▾</span></div></div>
    </div>
    <div class="sec"><div class="grp" style="padding-top:6px">Paints into</div>
-    <div class="r"><label><span class="cb on"></span>Base colour</label><div class="inline"><span class="mini" style="background:#d8d2c4"></span><span class="mono dim">T_Crate_BC</span></div></div>
+    <div class="r"><label><span class="cb on"></span>Base colour</label><div class="inline"><span class="vp-mini" style="background:#d8d2c4"></span><span class="mono dim">T_Crate_BC</span></div></div>
     <div class="r"><label><span class="cb on"></span>Roughness</label><div class="inline"><div class="f num" style="width:64px">0.72</div><span class="mono dim">ORM.G</span></div></div>
     <div class="r"><label><span class="cb"></span>Metallic</label><div class="inline"><div class="f num dis" style="width:64px">0.00</div><span class="mono dim">ORM.B</span></div></div>
     <div class="r"><label><span class="cb on"></span>Height</label><div class="inline"><div class="f num" style="width:64px">−0.20</div><span class="mono dim">→ normal</span></div></div>
@@ -431,7 +425,7 @@ svg{flex:none}
     <div class="r"><label>Spacing</label><div class="f num">10<span class="u">%</span></div></div>
    </div>
    <div class="sec"><div class="sh"><span class="chev">▾</span>Stamp</div>
-    <div class="sg"><div class="stamp" style="background:radial-gradient(circle,#eee,#111 70%)"></div><div class="stamp sel" style="background:repeating-linear-gradient(60deg,#ddd 0 2px,#222 2px 6px)"></div><div class="stamp" style="background:conic-gradient(#ddd,#222,#ddd,#222,#ddd)"></div><div class="stamp checker" title="None"></div></div>
+    <div class="stamps"><div class="stamp" style="background:radial-gradient(circle,#eee,#111 70%)"></div><div class="stamp sel" style="background:repeating-linear-gradient(60deg,#ddd 0 2px,#222 2px 6px)"></div><div class="stamp" style="background:conic-gradient(#ddd,#222,#ddd,#222,#ddd)"></div><div class="stamp checker" title="None"></div></div>
     <div class="r" style="margin-top:8px"><label>Projection</label><div class="seg"><span class="on">Brush</span><span>Stencil</span><span>Planar</span></div></div>
    </div>
    <div class="sec"><div class="sh"><span class="chev">▾</span>Symmetry</div>

@@ -11,7 +11,7 @@ How each engine system works, written for someone who has to change it. Explorat
 | [Diagnostics](diagnostics.md) | <span class="hg-status design">experimental</span> | `Engine.Diagnostics`, `Engine.Logging` |
 | [Actors](actors.md) | <span class="hg-status design">experimental</span> | `Heliogrim` (public actor API), `Engine.ACS`, `Engine.Level`, `Engine.Scene.Game` |
 | [Reactors](reactors.md) | <span class="hg-status design">experimental</span> (core only, [PR #350](https://github.com/Heliogrim/Heliogrim-Engine/pull/350) merged) | `Engine.ACS` (`Reactor/`) |
-| [Render graph](render-graph.md) | <span class="hg-status accepted">implemented</span> (v2 merged 2026-12-04; legacy graph until [#298](https://github.com/Heliogrim/Heliogrim-Engine/issues/298)) | `Engine.Graphics.RenderGraph*`, `Engine.Graphics.Render.Passes` |
+| [Render graph](render-graph.md) | <span class="hg-status accepted">implemented</span> (v2 merged 2026-12-04; legacy graph deleted 2026-12-05, [#298](https://github.com/Heliogrim/Heliogrim-Engine/issues/298)) | `Engine.Graphics.RenderGraph*`, `Engine.Graphics.Render.Passes` |
 | [GPU test harness](gpu-test-harness.md) | <span class="hg-status design">experimental</span> | `Engine.Graphics.Gpu.Test` |
 | [Micropoly renderer](micropoly-renderer.md) | <span class="hg-status planned">planned</span> | none in the engine yet |
 | [Animation pipeline](animation-pipeline.md) | <span class="hg-status planned">planned</span> | none in the engine yet |

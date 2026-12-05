@@ -142,7 +142,7 @@ Skipped on purpose: the DSP node set, domain tags and commutativity reordering (
 6. Resonance Audio. https://github.com/resonance-audio/resonance-audio (Apache-2.0, archived 2023-11-11)
 7. Tsingos, Gallo, Drettakis. Perceptual audio rendering of complex virtual environments. SIGGRAPH 2004. (listed)
 8. See [11].
-9. Raghuvanshi, Snyder. Parametric wave field coding for precomputed sound propagation. ACM TOG 33(4), SIGGRAPH 2014. Evidence via [optimisation notes](../../architecture/sources/audio-research-optimisation.md#baked-wave-acoustics--microsoft-triton--project-acoustics-fetched).
+9. Raghuvanshi, Snyder. Parametric wave field coding for precomputed sound propagation. ACM TOG 33(4), SIGGRAPH 2014. Evidence via [optimisation notes](../../architecture/sources/audio-research-optimisation.md#baked-wave-acoustics-microsoft-triton-project-acoustics-fetched).
 10. Raghuvanshi, Snyder. Parametric directional coding for precomputed sound propagation. ACM TOG 37(4), SIGGRAPH 2018. https://www.microsoft.com/en-us/research/publication/parametric-directional-coding-for-precomputed-sound-propagation/
 11. Schissler, Manocha. Interactive sound propagation and rendering for large multi-source scenes. ACM TOG, 2016. (via reuse)
 12. Liu, Manocha. Sound synthesis, propagation, and rendering: a survey. arXiv 2011.05538, 2020. https://arxiv.org/abs/2011.05538 (CC BY 4.0)

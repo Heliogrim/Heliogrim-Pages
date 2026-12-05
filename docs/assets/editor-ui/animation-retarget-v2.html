@@ -6,14 +6,14 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stro
 svg.i.s{width:14px;height:14px}
 /* settled parts copied from animation-v2 / mesh-v2 (in-place toggle group, stacked row, tile) */
 .grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0;background:rgba(17,17,19,.86)}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
-.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+
+.grpb span.i{width:28px;height:24px;padding:0;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+
 .ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
 .r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
 .vec.two{grid-template-columns:1fr 1fr}
 .src{font-size:10.5px;color:var(--n9);border:1px solid var(--n6);border-radius:4px;padding:0 5px;white-space:nowrap;font-weight:400}
-.dl{color:var(--n9);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl:where(:not(.tl-h)){color:var(--n9);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint{font-size:11.5px;color:var(--n9);padding:4px 12px 0}
 .vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
 .slotrow{padding:0 12px}.slotlbl{color:var(--n10);font-size:12px;margin:2px 0 4px;display:flex;gap:6px}.slotlbl span{color:var(--n8)}
@@ -77,48 +77,20 @@ svg.i.s{width:14px;height:14px}
 .prp figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--n9)}
 .prp figure b{color:var(--n12);font-weight:500}
 /* v2: opaque badges (settled graph-material-v3 style) */
-.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}
-.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+
 /* v2: action row (primary bottom-right, secondary beside it), metrics matrix, ref text */
 .act{display:flex;gap:8px;justify-content:flex-end;padding:12px}
 .act.ab{position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--n5);background:var(--n3)}
 .mt{grid-template-columns:150px repeat(4,minmax(0,1fr))}
 .mt>.h{flex-direction:column;gap:0;line-height:15px}.mt>.h i{font:normal 10.5px var(--mono);color:var(--n8)}
 /* timeline kit subset (from animation-v2b; owner: animation T5) */
-.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
-.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
-.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
-.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
-.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}
-.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
-.tl-h .srch{height:20px;font-size:11.5px}
-.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
-.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
-.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
-.tl-row.sel .tl-h .tr{color:var(--n10)}
-.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
-.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
-.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
-.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
-.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
+
 .sx.lo{top:auto;height:18px}
-.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
-.sx.s{box-shadow:inset 0 0 0 1px var(--frost),inset 3px 0 0 var(--frost)}
+
 .sx.bd{border-color:var(--bad);color:#f7a3a6}
-.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
-.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
-.tl-tp .ibtn.pl{color:var(--ember)}
-.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}
-.tlw{margin:0 10px 10px;border:1px solid var(--n5);border-radius:10px;overflow:hidden;position:relative}
-.tl-zb .tl-l{background:var(--n2);height:16px;border:0}
-.tl-zb i{position:absolute;top:3px;bottom:3px;background:var(--n6);border-radius:4px;border-left:3px solid var(--n8);border-right:3px solid var(--n8)}
-.tl-row.x{height:64px}.tl-row.x .tl-h{align-items:flex-start;padding-top:4px}
-.rt{width:18px;height:16px;border-radius:4px;display:grid;place-items:center;color:var(--n8);flex:none}.rt.on{color:var(--frost);background:var(--frost9)}
-svg.cv{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-svg.cv .fl{fill:color-mix(in srgb,var(--c,var(--d2)) 18%,transparent)}
-svg.cv .ln{fill:none;stroke:var(--n10);stroke-width:1.25;vector-effect:non-scaling-stroke}
-svg.cv .th{fill:none;stroke:var(--warn);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
-.tk{margin-left:auto;font:10.5px var(--mono);color:var(--n10);background:var(--n2);border-radius:3px;padding:0 4px}
+
+svg.tl-cv .th{fill:none;stroke:var(--warn);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+
 .gate{position:absolute;top:0;bottom:0;left:50%;width:760px;margin-left:-380px;box-shadow:0 0 0 2000px rgba(6,6,7,.62);outline:1px solid var(--n7);pointer-events:none}.gate i{position:absolute;left:0;right:0;height:12.8%;background:#000}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute">
@@ -450,16 +422,16 @@ svg.cv .th{fill:none;stroke:var(--warn);stroke-width:1;stroke-dasharray:4 3;vect
 <div class="tlw">
  <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="sep"></span><span class="dl">AC_Canon_Run_Fwd</span><span class="dim" style="margin:0 6px">›</span><span style="font-size:12px;color:var(--n12)">contacts</span>
   <span class="ibtn" style="margin-left:auto"><svg class="i"><use href="#fit"/></svg></span><span class="sep"></span><span class="dl" style="margin-right:8px">Re-detect keeps edited sections</span><span class="btn sm">Reset edits</span><span class="btn sm pri"><svg class="i s"><use href="#ref"/></svg>Detect from source</span></div>
- <div class="tl" style="--mj:4;--mn:48">
+ <div class="tl-box" style="--mj:4;--mn:48">
   <div class="tl-row"><div class="tl-h" style="padding-left:6px"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter effectors</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:25%">12</b><b style="left:50%">24</b><b style="left:75%">36</b></div></div>
-  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#cnt"/></svg><span class="nm">Contacts</span><span class="tr">detected · edited</span></div><div class="tl-l"></div></div>
-  <div class="tl-row x sel"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">heel_l</span><span class="tr">height · 15 mm line<span class="rt on" title="Collapse track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l" style="--c:var(--d4)"><svg class="cv" viewBox="0 0 100 64" preserveAspectRatio="none"><path class="fl" d="M0 60C6 60 8 60 12 60C18 60 20 22 28 18C36 14 40 52 46 60C52 60 56 60 60 60C66 60 68 20 76 16C84 12 88 52 94 60L100 60V64H0Z"/><path class="ln" d="M0 60C6 60 8 60 12 60C18 60 20 22 28 18C36 14 40 52 46 60C52 60 56 60 60 60C66 60 68 20 76 16C84 12 88 52 94 60L100 60"/><path class="th" d="M0 52H100"/></svg>
-   <span class="sx lo" style="left:0;width:13%;--c:var(--d4)">contact</span><span class="sx s lo" style="left:44%;width:18%;--c:var(--d4)">contact<span class="tk">edited</span></span><span class="sx lo" style="left:93%;width:7%;--c:var(--d4)"></span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">toe_l</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:0%;width:18%;--c:var(--d4)">contact</span><span class="sx" style="left:48%;width:20%;--c:var(--d4)">contact</span><span class="sx" style="left:96%;width:4%;--c:var(--d4)"></span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">heel_r</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:20%;width:16%;--c:var(--d6)">contact</span><span class="sx" style="left:70%;width:16%;--c:var(--d6)">contact</span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">toe_r</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:22%;width:22%;--c:var(--d6)">contact</span><span class="sx" style="left:72%;width:22%;--c:var(--d6)">contact</span></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="nm">palm_r</span><span class="tr"><span class="rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx s" style="left:30%;width:24%;--c:var(--d5)">rail grab<span class="tk">edited</span></span></div></div>
-  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#foot"/></svg><span class="nm">Slide after pinning</span><span class="tr">max 2.6 mm</span></div><div class="tl-l" style="--c:var(--d7)"><svg class="cv" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="fl" d="M0 22C10 22 14 20 20 18C26 16 30 22 40 22C50 22 60 21 70 10C74 6 78 20 84 22L100 22V24H0Z"/><path class="ln" d="M0 22C10 22 14 20 20 18C26 16 30 22 40 22C50 22 60 21 70 10C74 6 78 20 84 22L100 22"/><path class="th" d="M0 12H100"/></svg><span class="tip" style="left:71%;top:3px;font-size:10.5px">heel_r 2.6 mm</span></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><svg class="i s"><use href="#cnt"/></svg><span class="nm">Contacts</span><span class="tr">detected · edited</span></div><div class="tl-l"></div></div>
+  <div class="tl-row x sel"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">heel_l</span><span class="tr">height · 15 mm line<span class="tl-rt on" title="Collapse track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l" style="--c:var(--d4)"><svg class="tl-cv" viewBox="0 0 100 64" preserveAspectRatio="none"><path class="fl" d="M0 60C6 60 8 60 12 60C18 60 20 22 28 18C36 14 40 52 46 60C52 60 56 60 60 60C66 60 68 20 76 16C84 12 88 52 94 60L100 60V64H0Z"/><path class="ln" d="M0 60C6 60 8 60 12 60C18 60 20 22 28 18C36 14 40 52 46 60C52 60 56 60 60 60C66 60 68 20 76 16C84 12 88 52 94 60L100 60"/><path class="th" d="M0 52H100"/></svg>
+   <span class="sx lo" style="left:0;width:13%;--c:var(--d4)">contact</span><span class="sx s lo" style="left:44%;width:18%;--c:var(--d4)">contact<span class="tl-tk">edited</span></span><span class="sx lo" style="left:93%;width:7%;--c:var(--d4)"></span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">toe_l</span><span class="tr"><span class="tl-rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:0%;width:18%;--c:var(--d4)">contact</span><span class="sx" style="left:48%;width:20%;--c:var(--d4)">contact</span><span class="sx" style="left:96%;width:4%;--c:var(--d4)"></span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">heel_r</span><span class="tr"><span class="tl-rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:20%;width:16%;--c:var(--d6)">contact</span><span class="sx" style="left:70%;width:16%;--c:var(--d6)">contact</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">toe_r</span><span class="tr"><span class="tl-rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx" style="left:22%;width:22%;--c:var(--d6)">contact</span><span class="sx" style="left:72%;width:22%;--c:var(--d6)">contact</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><span class="nm">palm_r</span><span class="tr"><span class="tl-rt" title="Expand track"><svg class="i s"><use href="#rx"/></svg></span></span></div><div class="tl-l"><span class="sx s" style="left:30%;width:24%;--c:var(--d5)">rail grab<span class="tl-tk">edited</span></span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#foot"/></svg><span class="nm">Slide after pinning</span><span class="tr">max 2.6 mm</span></div><div class="tl-l" style="--c:var(--d7)"><svg class="tl-cv" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="fl" d="M0 22C10 22 14 20 20 18C26 16 30 22 40 22C50 22 60 21 70 10C74 6 78 20 84 22L100 22V24H0Z"/><path class="ln" d="M0 22C10 22 14 20 20 18C26 16 30 22 40 22C50 22 60 21 70 10C74 6 78 20 84 22L100 22"/><path class="th" d="M0 12H100"/></svg><span class="tl-tip" style="left:71%;top:3px;font-size:10.5px">heel_r 2.6 mm</span></div></div>
   <div class="tl-row tl-zb"><div class="tl-h dl">View 0 … 48 frames</div><div class="tl-l"><i style="left:0;width:100%"></i></div></div>
   <div class="tl-ov"><div class="playhead" style="left:46%"><i>22</i></div></div>
  </div>
@@ -775,12 +747,12 @@ svg.cv .th{fill:none;stroke:var(--warn);stroke-width:1;stroke-dasharray:4 3;vect
 </div>
 <div class="tlw">
  <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="sep"></span><span class="dl">SEQ_Harbor_Intro</span><span class="dim" style="margin:0 6px">›</span><span style="font-size:12px;color:var(--n12)">sh020</span><span class="sep"></span><span class="ibtn" style="margin-left:auto"><svg class="i"><use href="#fit"/></svg></span></div>
- <div class="tl" style="--mj:5;--mn:20">
+ <div class="tl-box" style="--mj:5;--mn:20">
   <div class="tl-row"><div class="tl-h" style="padding-left:6px"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">05:00</b><b style="left:20%">05:12</b><b style="left:40%">06:00</b><b style="left:60%">06:12</b><b style="left:80%">07:00</b></div></div>
-  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#film"/></svg><span class="nm">Shots</span></div><div class="tl-l"><span class="sx s" style="left:0;width:100%;--c:var(--d2)">sh020<span class="tk">t3</span></span></div></div>
-  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#man"/></svg><span class="nm">Ranger</span><span class="tr"><span class="badge">possess</span></span></div><div class="tl-l"></div></div>
-  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#key"/></svg><span class="nm">Animation</span></div><div class="tl-l"><span class="sx" style="left:0;width:100%;--c:var(--d5)">AC_Ranger_Stairs_Up · bake 4 + correction</span></div></div>
-  <div class="tl-row sel"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#cnt"/></svg><span class="nm">Contact pass</span><span class="tr">shot layer</span></div><div class="tl-l"><span class="sx" style="left:4%;width:14%;--c:var(--d4)">heel_l</span><span class="sx" style="left:22%;width:14%;--c:var(--d6)">heel_r</span><span class="sx bd" style="left:40%;width:16%;--c:var(--bad)">toe_r over</span><span class="sx" style="left:60%;width:22%;--c:var(--d5)">palm_r · rail</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#film"/></svg><span class="nm">Shots</span></div><div class="tl-l"><span class="sx s" style="left:0;width:100%;--c:var(--d2)">sh020<span class="tl-tk">t3</span></span></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="tl-chv">▾</i><svg class="i s"><use href="#man"/></svg><span class="nm">Ranger</span><span class="tr"><span class="badge">possess</span></span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#key"/></svg><span class="nm">Animation</span></div><div class="tl-l"><span class="sx" style="left:0;width:100%;--c:var(--d5)">AC_Ranger_Stairs_Up · bake 4 + correction</span></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:1"><span class="tl-chv"></span><svg class="i s"><use href="#cnt"/></svg><span class="nm">Contact pass</span><span class="tr">shot layer</span></div><div class="tl-l"><span class="sx" style="left:4%;width:14%;--c:var(--d4)">heel_l</span><span class="sx" style="left:22%;width:14%;--c:var(--d6)">heel_r</span><span class="sx bd" style="left:40%;width:16%;--c:var(--bad)">toe_r over</span><span class="sx" style="left:60%;width:22%;--c:var(--d5)">palm_r · rail</span></div></div>
   <div class="tl-row tl-zb"><div class="tl-h dl">View sh020</div><div class="tl-l"><i style="left:0;width:100%"></i></div></div>
   <div class="tl-ov"><div class="playhead" style="left:46.7%"><i>06:04</i></div></div>
  </div>

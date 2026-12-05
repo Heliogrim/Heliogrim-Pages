@@ -2,64 +2,29 @@
 <link rel="stylesheet" href="editor-kit.css">
 <style>
 .vp svg{display:block}
-.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
-.vtb .tbg,.vtb .grpb{background:rgba(17,17,19,.86)}
-.sp{flex:1}
-.snap{display:inline-flex;align-items:center;height:28px;border-radius:7px;border:1px solid var(--n6);background:rgba(17,17,19,.86);overflow:hidden}
-.snap>span{display:flex;align-items:center;gap:5px;height:100%;padding:0 7px;color:var(--n10);white-space:nowrap}
-.snap>span+span{border-left:1px solid var(--n6);font:11.5px var(--mono)}
-.snap.on>span:first-child{background:var(--frost9);color:var(--frost)}.snap.on>span+span{color:var(--n12)}
-.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
-.ro i{font-style:normal;color:var(--n9)}
+
 .grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0}
-.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
-.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
-.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
-.strip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10)}
-.strip .f{height:26px}.strip .lab{color:var(--n9);font-size:11.5px}
+
+.grpb span.i{width:28px;height:24px;padding:0;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+
 .vsep{width:1px;height:18px;background:var(--n6)}
-.ttp{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--n12);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+
 /* new: stats island, view-mode menu swatch, axis toggles, option cards, tiles, hover card */
-.stats{position:absolute;right:8px;top:48px;width:188px;background:rgba(17,17,19,.9);border:1px solid var(--n5);border-radius:8px;padding:6px 10px;font-size:11.5px}
-.stats div{display:flex;height:19px;align-items:center}.stats div b{margin-left:auto;font:11.5px var(--mono);color:var(--n12);font-weight:400}
-.stats .h{color:var(--n8);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
-.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
-.axt{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;min-width:0}
-.axt span{height:24px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--n9)}
-.axt span.x{color:#ff9a95}.axt span.y{color:#b5e38f}.axt span.z{color:#9cc2ff}
-.axt span.on.x{background:rgba(240,86,79,.18);box-shadow:inset 0 -2px 0 var(--x)}.axt span.on.y{background:rgba(124,194,79,.18);box-shadow:inset 0 -2px 0 var(--y)}.axt span.on.z{background:rgba(74,143,240,.2);box-shadow:inset 0 -2px 0 var(--z)}
-.strip .axt{grid-template-columns:repeat(3,28px)}
+
 .strip .ibtn{width:28px;height:24px;border-radius:5px}.strip .ibtn.on{box-shadow:inset 0 -2px 0 var(--frost)}
 /* v2: selected-row secondary text keeps contrast on frost9; viewport fills its island; stacked rows */
 .li.sel .m,.opt.sel .s{color:var(--n10)}
 .isl.vpf{flex:1;display:flex;flex-direction:column}.vpf .vp{flex:1}.vpf .vp>svg{position:absolute;inset:0;width:100%;height:100%}
 .r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 12px}
 .vtb{flex-wrap:wrap;row-gap:6px}
-.opt{display:grid;grid-template-columns:20px 1fr;gap:4px 10px;padding:10px 12px;border:1px solid var(--n6);border-radius:8px;background:var(--n2)}
-.opt.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);border-color:var(--frost8)}
-.opt .t{color:var(--n12)}.opt .s{grid-column:2;color:var(--n9);font-size:12px}
-.rad{width:14px;height:14px;border-radius:50%;border:1px solid var(--n7);background:var(--n2);margin-top:2px}
-.rad.on{border-color:var(--frost);background:radial-gradient(circle,var(--f2) 3px,var(--frost8) 3.5px)}
+
 .tiles{display:flex;gap:14px;flex-wrap:wrap}
 .cap{font-size:10.5px;color:var(--n8);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;white-space:nowrap}
-.tile{width:128px;height:146px;border-radius:8px;padding:6px;background:var(--n3);border:1px solid var(--n5);position:relative}
-.tile .pv{width:114px;height:96px}
-.tile .n{color:var(--n12);font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .sub{color:var(--n9);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile.hov{background:var(--n4);border-color:var(--n7)}
-.tile.sel{background:var(--frost9);border-color:var(--frost8);box-shadow:inset 0 0 0 2px var(--frost)}.tile.sel .sub{color:var(--n10)}
-.tile.err{border-color:rgba(240,85,90,.55)}.tile.sel.err{box-shadow:inset 0 0 0 2px var(--frost),0 0 0 2px var(--bad)}
+
 .tiles>div{width:128px}
-.tg{position:absolute;right:4px;top:4px;font-size:10px;line-height:15px;padding:0 6px;border-radius:8px;white-space:nowrap;display:inline-flex;gap:3px;align-items:center}
+
 /* tag = reimport-v2 pill, made opaque (tint over n1) so it reads on any thumbnail */
-.tg.info{background:linear-gradient(rgba(92,200,255,.2),rgba(92,200,255,.2)) var(--n1);color:var(--f3)}.tg.warn{background:linear-gradient(rgba(242,201,76,.2),rgba(242,201,76,.2)) var(--n1);color:#f5dc8e}.tg.bad{background:linear-gradient(rgba(240,85,90,.22),rgba(240,85,90,.22)) var(--n1);color:#f7a3a6}
-.hc .tg{position:static}
-.hc{width:316px;padding:10px 12px;position:relative;flex:none}
-.hc .lb{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);margin:10px 0 4px}
-.hc .tgs{display:flex;gap:4px;flex-wrap:wrap}
-.lodc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.lodc div{background:var(--n2);border:1px solid var(--n6);border-radius:5px;padding:3px;font:10.5px var(--mono);color:var(--n10);text-align:center}
-.lodc svg{display:block;margin:0 auto 2px}
+
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:11.5px}.kv b{font:11.5px var(--mono);color:var(--n12);font-weight:400;text-align:right}
 .uvp{background:var(--n2)}
 </style></head><body>
@@ -123,10 +88,10 @@
 <div class="isl" style="flex:1">
 <div class="ih"><span class="t">Outline</span><div class="ib"><span class="ibtn" title="Add socket or collision shape">+</span></div></div>
 <div class="grp">LODs · auto</div>
-<div class="li"><span class="sw" style="background:var(--d4)"></span>LOD0<span class="m">12,480 tris</span></div>
-<div class="li sel"><span class="sw" style="background:var(--d2)"></span>LOD1 · in view<span class="m">3,120</span></div>
-<div class="li"><span class="sw" style="background:var(--d3)"></span>LOD2 · pinned<span class="m">780</span></div>
-<div class="li"><span class="sw" style="background:var(--d6)"></span>LOD3<span class="m">196</span></div>
+<div class="li"><span class="vp-sw" style="background:var(--d4)"></span>LOD0<span class="m">12,480 tris</span></div>
+<div class="li sel"><span class="vp-sw" style="background:var(--d2)"></span>LOD1 · in view<span class="m">3,120</span></div>
+<div class="li"><span class="vp-sw" style="background:var(--d3)"></span>LOD2 · pinned<span class="m">780</span></div>
+<div class="li"><span class="vp-sw" style="background:var(--d6)"></span>LOD3<span class="m">196</span></div>
 <div class="grp">Sockets · 3</div>
 <div class="li"><svg width="14" height="14" style="color:var(--d3)"><use href="#i-sock"/></svg>socket_lid<span class="m">0, 1.02, 0</span></div>
 <div class="li"><svg width="14" height="14" style="color:var(--d3)"><use href="#i-sock"/></svg>socket_handle_L<span class="m">−0.61, 0.5, 0</span></div>
@@ -161,7 +126,7 @@
 <span class="snap"><span>Lit + wire</span><span style="font-family:inherit">▾</span></span>
 <span class="snap"><span>LOD</span><span>Auto · 1</span></span>
 <span class="sp"></span>
-<span class="chip on"><span class="sw" style="background:#2dd4bf"></span>Collision</span><span class="chip on"><span class="sw" style="background:#e2b84a"></span>Sockets</span><span class="chip on">Bounds</span><span class="chip">Grid</span>
+<span class="chip on"><span class="vp-sw" style="background:#2dd4bf"></span>Collision</span><span class="chip on"><span class="vp-sw" style="background:#e2b84a"></span>Sockets</span><span class="chip on">Bounds</span><span class="chip">Grid</span>
 <span class="snap"><span><svg width="14" height="14"><use href="#i-sun"/></svg>Studio grey</span><span style="font-family:inherit">▾</span></span>
 </div>
 <div class="pop menu-c" style="left:42px;top:44px;width:250px">
@@ -176,7 +141,7 @@
 <div>Tris<b>3,120 / 12,480</b></div><div>Verts<b>1,734 / 6,912</b></div><div>Sections<b>3</b></div><div>LODs<b>4</b></div>
 <div>Clusters<b>98 · 3 levels</b></div><div>Memory<b>1.9 MB GPU</b></div><div>UV channels<b>2</b></div><div>Lightmap UV<b>UV1 · overlap</b></div>
 </div>
-<div class="ro" style="left:8px;bottom:8px">screen size <span style="color:var(--frost)">0.42</span> <i>→ LOD1 (auto, ≥ 0.30)</i> · 3.4 m</div>
+<div class="readout" style="left:8px;bottom:8px">screen size <span style="color:var(--frost)">0.42</span> <i>→ LOD1 (auto, ≥ 0.30)</i> · 3.4 m</div>
 </div>
 </div>
 <div class="isl" style="height:196px">
@@ -278,9 +243,9 @@
 <span class="sp"></span>
 <span class="snap on"><span><svg width="14" height="14"><use href="#i-grid"/></svg></span><span>0.05 m</span></span>
 </div>
-<div class="ro" style="left:556px;top:96px">Y +0.25 m <i>· step 0.05 · normal</i><br><i>top</i> 1.29 m</div>
+<div class="readout" style="left:556px;top:96px">Y +0.25 m <i>· step 0.05 · normal</i><br><i>top</i> 1.29 m</div>
 <div class="ttp" style="left:356px;top:44px">Extrude <kbd>E</kbd> · along face normal</div>
-<div class="ro" style="left:8px;bottom:8px">Face · 1 selected <i>(4 tris)</i> · Alt click = loop · Ctrl click = add</div>
+<div class="readout" style="left:8px;bottom:8px">Face · 1 selected <i>(4 tris)</i> · Alt click = loop · Ctrl click = add</div>
 </div>
 </div>
 </div>
@@ -368,7 +333,7 @@
 <span class="sp"></span>
 <span class="chipd">1.42 M verts · stroke 4.8 ms · 120 Hz</span>
 </div>
-<div class="ro" style="left:8px;bottom:8px">Clay · Ctrl = invert (dig) · Shift = smooth · Ctrl drag on Mask = unmask</div>
+<div class="readout" style="left:8px;bottom:8px">Clay · Ctrl = invert (dig) · Shift = smooth · Ctrl drag on Mask = unmask</div>
 </div>
 </div>
 </div>
@@ -412,25 +377,25 @@
 <div style="display:flex;gap:28px;align-items:flex-start">
 <div style="flex:1;display:grid;gap:18px">
 <div class="tiles">
-<div><div class="cap">Normal</div><div class="tile"><div class="pv" style="background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Crate_Large</div><div class="sub">Static mesh · 12.5 k tris</div></div></div>
-<div><div class="cap">Hover</div><div class="tile hov"><div class="pv" style="background:linear-gradient(135deg,#9aa0a8,#3c4046)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Barrel_Iron</div><div class="sub">Static mesh · 8.1 k tris</div></div></div>
-<div><div class="cap">Selected</div><div class="tile sel"><div class="pv" style="background:linear-gradient(135deg,#8a8c90,#2e3034)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Rock_Cliff_03</div><div class="sub">Static mesh · micropoly</div></div></div>
-<div><div class="cap">Error</div><div class="tile err"><div class="pv" style="background:var(--n5)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="tg bad" title="Micropoly build failed: non-manifold edges">failed</span><svg width="22" height="22" style="color:#f7a3a6"><use href="#i-warn"/></svg></div><div class="n">SM_Tarp_Cloth</div><div class="sub">Build failed · LODs used</div></div></div>
-<div><div class="cap">Selected + error</div><div class="tile sel err"><div class="pv" style="background:var(--n5)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="tg bad">failed</span><svg width="22" height="22" style="color:#f7a3a6"><use href="#i-warn"/></svg></div><div class="n">SM_Tarp_Cloth_B</div><div class="sub">Build failed · LODs used</div></div></div>
+<div><div class="cap">Normal</div><div class="at-tile"><div class="pv" style="background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Crate_Large</div><div class="sub">Static mesh · 12.5 k tris</div></div></div>
+<div><div class="cap">Hover</div><div class="at-tile hov"><div class="pv" style="background:linear-gradient(135deg,#9aa0a8,#3c4046)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Barrel_Iron</div><div class="sub">Static mesh · 8.1 k tris</div></div></div>
+<div><div class="cap">Selected</div><div class="at-tile sel"><div class="pv" style="background:linear-gradient(135deg,#8a8c90,#2e3034)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Rock_Cliff_03</div><div class="sub">Static mesh · micropoly</div></div></div>
+<div><div class="cap">Error</div><div class="at-tile err"><div class="pv" style="background:var(--n5)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="at-tag bad" title="Micropoly build failed: non-manifold edges">failed</span><svg width="22" height="22" style="color:#f7a3a6"><use href="#i-warn"/></svg></div><div class="n">SM_Tarp_Cloth</div><div class="sub">Build failed · LODs used</div></div></div>
+<div><div class="cap">Selected + error</div><div class="at-tile sel err"><div class="pv" style="background:var(--n5)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="at-tag bad">failed</span><svg width="22" height="22" style="color:#f7a3a6"><use href="#i-warn"/></svg></div><div class="n">SM_Tarp_Cloth_B</div><div class="sub">Build failed · LODs used</div></div></div>
 </div>
 <div class="tiles">
-<div><div class="cap">Copy</div><div class="tile"><div class="pv" style="background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="tg info" title="Editable copy; source link kept"><svg width="9" height="9"><use href="#i-link"/></svg>copy</span></div><div class="n">SM_Crate_Large_Edit</div><div class="sub">of SM_Crate_Large</div></div></div>
-<div><div class="cap">Outdated · soft</div><div class="tile"><div class="pv" style="background:linear-gradient(135deg,#7c6a52,#2c241b)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="tg warn" title="Source changed; the stored copy still works">outdated</span></div><div class="n">SM_Fence_Post</div><div class="sub">Source changed</div></div></div>
-<div><div class="cap">Reimport · hard</div><div class="tile"><div class="pv" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="tg bad" title="Streamed source changed; content may fail until reimported">needs reimport</span></div><div class="n">SM_Spruce_A</div><div class="sub">Streamed file changed</div></div></div>
-<div><div class="cap">Reimporting</div><div class="tile"><div class="pv" style="background:linear-gradient(135deg,#6b6f75,#2a2c30)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><div class="prog live" style="position:absolute;left:24px;right:6px;bottom:9px"><i style="width:62%"></i></div></div><div class="n">SM_Statue_Lion</div><div class="sub">Reimporting · 62 %</div></div></div>
-<div><div class="cap">Loading</div><div class="tile"><div class="pv" style="background:linear-gradient(90deg,var(--n4),var(--n5),var(--n4))"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Pier_Plank_A</div><div class="sub">Static mesh · …</div></div></div>
+<div><div class="cap">Copy</div><div class="at-tile"><div class="pv" style="background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="at-tag info" title="Editable copy; source link kept"><svg width="9" height="9"><use href="#i-link"/></svg>copy</span></div><div class="n">SM_Crate_Large_Edit</div><div class="sub">of SM_Crate_Large</div></div></div>
+<div><div class="cap">Outdated · soft</div><div class="at-tile"><div class="pv" style="background:linear-gradient(135deg,#7c6a52,#2c241b)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="at-tag warn" title="Source changed; the stored copy still works">outdated</span></div><div class="n">SM_Fence_Post</div><div class="sub">Source changed</div></div></div>
+<div><div class="cap">Reimport · hard</div><div class="at-tile"><div class="pv" style="background:radial-gradient(circle at 50% 40%,#3b6b2a,#16240f 75%)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><span class="at-tag bad" title="Streamed source changed; content may fail until reimported">needs reimport</span></div><div class="n">SM_Spruce_A</div><div class="sub">Streamed file changed</div></div></div>
+<div><div class="cap">Reimporting</div><div class="at-tile"><div class="pv" style="background:linear-gradient(135deg,#6b6f75,#2a2c30)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span><div class="prog live" style="position:absolute;left:24px;right:6px;bottom:9px"><i style="width:62%"></i></div></div><div class="n">SM_Statue_Lion</div><div class="sub">Reimporting · 62 %</div></div></div>
+<div><div class="cap">Loading</div><div class="at-tile"><div class="pv" style="background:linear-gradient(90deg,var(--n4),var(--n5),var(--n4))"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="n">SM_Pier_Plank_A</div><div class="sub">Static mesh · …</div></div></div>
 </div>
 </div>
 <div><div class="cap">Hover card · quick look, read-only</div>
-<div class="pop hc">
+<div class="pop at-hc">
 <div style="display:flex;gap:10px"><div class="pv" style="width:72px;height:72px;background:linear-gradient(135deg,#8f6c48,#3a2a1c)"><span class="ty"><svg width="11" height="11" style="color:var(--frost)"><use href="#i-geo"/></svg></span></div><div class="st"><div class="n">SM_Crate_Large</div><div class="sub">Static mesh · Props/Crates</div><div class="sub">crate_large.fbx · <span style="color:#8fe0b6">✓ source unchanged</span></div></div></div>
 <div class="lb">Status and tags</div>
-<div class="tgs"><span class="tg info"><svg width="9" height="9"><use href="#i-link"/></svg>has 1 copy</span><span class="tg warn">⚠ UV1 overlap</span><span class="chip">Props</span><span class="chip">Wood</span><span class="chip">Harbour</span></div>
+<div class="at-tags"><span class="at-tag info"><svg width="9" height="9"><use href="#i-link"/></svg>has 1 copy</span><span class="at-tag warn">⚠ UV1 overlap</span><span class="chip">Props</span><span class="chip">Wood</span><span class="chip">Harbour</span></div>
 <div class="lb">LODs · tris per level (LOD colouring)</div>
 <div class="lodc">
 <div><svg width="40" height="30"><path d="M8 10l12-6 12 6v12l-12 6-12-6z" fill="none" stroke="#3fbf7f"/><path d="M8 10l12 6 12-6M20 16v12M14 7v12M26 7v12" stroke="#3fbf7f" stroke-width=".6" fill="none"/></svg>12.5 k</div>

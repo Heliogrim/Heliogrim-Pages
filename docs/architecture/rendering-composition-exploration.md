@@ -139,7 +139,7 @@ Proposed ownership. Chunk ids are from the work pages as of 2026-11-24.
 
 ## Tensions with existing pages
 
-- **Control nodes.** The owner describes diverge, converge and switch as the way branching is expressed. [What v2 keeps](../systems/render-graph.md#what-v2-keeps) lists them as open and leans towards pass culling and enable flags. Q14.5.
+- **Control nodes.** The owner describes diverge, converge and switch as the way branching is expressed. [What v2 keeps](render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page) lists them as open and leans towards pass culling and enable flags. Q14.5.
 - **One path or several.** The owner says plain BRDF with direct light may need only a normal graphics pipeline. Q15.2 fixes the visibility buffer with a thin G-buffer as the path, and Q12.2 rules out optional tiers. Read literally, demand would choose between render paths, not only between blocks. Q15.4, decided by the owner 2026-11-24: the engine shape enforces the visibility buffer for every opaque path, since it is key to performance and to micropolygon rendering; there is no plain-forward shortcut.
 - **Work graphs.** The owner calls AMDX shader enqueue a targeted approach. Q12.1 reserves an enum value and no code. Q12.3.
 - **Requirements as a fixed bit set.** The materials code design lists six fixed bits. Blocks that declare their own features need an open set. Q16.3.
