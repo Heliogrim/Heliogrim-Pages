@@ -43,6 +43,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ### W11.0 Land milestone 2 and record ASL state on the site · execute · done 2026-11-13 (#148 fix merged via PR [#183](https://github.com/Heliogrim/Heliogrim-Engine/pull/183) on `master`; design page written)
 
+- **System page**: [ASL language](../../systems/accel/asl.md) (language, reserved names) and [IR and passes](../../systems/accel/ir.md)
 - **Goal**: milestone 2 has landed (Q11.1); fix #148 on the GLSL path, write `architecture/accel-lang-design.md` from the engine-side specs so the IR shape, rules and the region-borrow spec live on the site.
 - **Done when**: branch merged (done: on `feat/wip` and `master`); #148 closed (fix `cf89c70b` on `fix/asl-reserved-names`, reviewed and squashed, off `feat/wip`: the parser rejects GLSL reserved words, `gl_`, `_hg_` and the region suffixes at module scope; 469 Lang and 45 Compile tests pass; closes on merge); the design page exists with the IR part list and the borrow rules (done: [Accel Lang design](accel-lang-design.md)).
 - **Left**: push and PR into `feat/wip` (owner). The remaining name collisions (GLSL builtin functions, `<binding>_block`, a local `f__r<k>`, extension type names; design page section 6) are left to W11.2 on purpose, not patched on the GLSL path.
@@ -50,6 +51,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ### W11.1 Region borrows (#82) · execute · done 2026-11-08 (PR #156, on `master`; #82 closed)
 
+- **System page**: [ASL language, region borrows](../../systems/accel/asl.md#compute-workgroup-memory-and-region-borrows) and [IR, reference lowering](../../systems/accel/ir.md#lowerreferences-references-become-places-since-w113)
 - **Goal**: run the existing five-task plan by subagent-driven development on `feat/accel-ir-regions`.
 - **Result**: commits `ffd3d403` (range borrows and region parameters) to `6a61ea29` (region helpers specialised per root), merged as PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156) into `feat/wip`, now on `master`.
 - **Done when**: the micropolygon scratchpad layout compiles and the borrow tests pass; GLSL oracle unchanged for shaders without borrows.
@@ -66,6 +68,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ### W11.3 Implement SPIR-V emitter, feature analysis, interface export · execute · done 2026-11-18 (engine PR [#203](https://github.com/Heliogrim/Heliogrim-Engine/pull/203) merged, on `master`, `ad5829b4`)
 
+- **System page**: [Accel compiler integration](../../systems/accel/compiler.md#step-4-spir-v-and-the-pipeline-artifact) and [IR and passes](../../systems/accel/ir.md)
 - **Done when**: every engine shader compiles to SPIR-V, passes `spirv-val`, passes the GPU harness tests (W26.2; the same tests ran on the GLSL path before); `InterfaceDesc` is emitted per entry point; glslang and the GLSL emitter are removed ([design 7.8, 7.9](accel-lang-design.md#79-verification)).
 - **Result**: eleven signed commits on `feat/wip` `a7252c7f` (head `a944c909`), including a separate `fix(accel)` commit for `while` bodies that were never typechecked ([#202](https://github.com/Heliogrim/Heliogrim-Engine/issues/202)). All Done-when items met: the 21 engine shaders and every fixture compile and validate, Gpu.Test 33/33 unchanged, `InterfaceDesc` per entry, glslang out of build and vendor. Lang 603, Compile 47 pass. Every task and the whole branch reviewed (`/review-branch`, six lenses, one fix wave).
 - **Numbers for the PR** (Debug, 21 shaders, sum of min-of-5): GLSL path 143 ms compose plus 8549 ms glslang; SPIR-V path 252 ms compose including emit plus 90 ms `spirv-val` (Dev tier only). Module size 22374 words (glslang) to 21082 words. `spirv-opt` on the Build-tier output: performance recipe 17151 to 10786 words in 953 ms, size recipe 10681 words in 753 ms, all still valid; the Build tier stays without `spirv-opt` until the owner picks a list (design 7.7).
@@ -73,6 +76,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ### W11.4 Uniformity and interface check passes · execute · done 2026-11-19 (engine PR [#207](https://github.com/Heliogrim/Heliogrim-Engine/pull/207) merged, on `master`, `2795a882`)
 
+- **System page**: [IR, contracts](../../systems/accel/ir.md#checkcontract-and-checkstagechain) and [Accel compiler integration](../../systems/accel/compiler.md#recipes)
 - **Done when**: a barrier in divergent flow and an interface mismatch with a pass declaration are diagnostics with both locations.
 - **Result**: three signed commits, rebase-merged onto `feat/wip` `3317b186` (`eb89e69a`, `dc32468f`, `2795a882`), run subagent-driven without an owner plan review (owner instruction 2026-11-17). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-17-accel-checks-both-locations.md` (three tasks: divergence cause, both locations on interface errors, pass contract). Barrier diagnostics label the divergent condition (outermost `if`, loop condition, divergent `return`/`break`, also through calls). Interface entries carry their declaration span, kept out of equality and keys (design 7.5); stage-chain and contract errors point at both sides. `StageContract` is a pass-declaration record (`ContractEntry`, `ir::declared` with `std::source_location`, owner ruling 2026-11-17), carried by `EffectSpecification::stageContract()`; no specification declares one yet, render-graph wiring is W14. New codes `ASL0075 contract-class-mismatch`, `ASL0076 contract-type-mismatch`. Lang 623, Compile 54, Gpu 33 pass. Rulings R-F1 to R-F3 (required ids survive the target slice, a contract constrains only the ids it names, both locations on stage-chain mismatches) stand: the owner merged without review comments.
 - **Parked**: a cached `at` goes stale after line-only edits (by design 7.5, locations stay out of the key); a provided `typeName` is keyed but not checked; `exportLast_ = false` drops `requires_` silently.
@@ -137,6 +141,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ### W13.2 Implement the cache · execute · done 2026-12-04 (merged with render graph v2, PRs #364 and #343; branch PR #293)
 
+- **System page**: [Accel compiler integration, pipeline cache](../../systems/accel/compiler.md#pipeline-cache-w132)
 - **Result**: [pipeline cache design 13](pipeline-cache-design.md#13-as-built-w132-2026-11-30).
 
 - **Done when**: a cold scene's pipelines come from disk on the second run; first-run hitch time is a counter.

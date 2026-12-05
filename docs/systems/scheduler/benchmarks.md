@@ -2,6 +2,7 @@
 
 **Status**: <span class="hg-status accepted">reference</span>
 **Measured on**: `feat/wake-fanout` at `01b3ce35` (W02.15 tree wake rule, not pushed yet), RelWithDebInfo, clang-cl, 2026-11-24. Host: AMD Ryzen 9 5900X (12 cores, 24 threads), 32 GB, Windows 11 Pro 10.0.26300. The host was **not quiet** (other sessions building and running); see [Reading the numbers](#reading-the-numbers).
+**Code state** (checked 2026-12-05): the tree wake rule and the batch API measured here were merged as PR [#225](https://github.com/Heliogrim/Heliogrim-Engine/pull/225) and are on `master` at [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7); `LaneFloodBenchmark` there still has the `HG_BENCH_FANOUT`, `HG_BENCH_SHAPE`, `HG_BENCH_WORKERS` and `HG_BENCH_FRAMES` knobs used below. The numbers were not re-taken on `master`.
 **Related**: [lanes and priority](lanes.md) (the benchmark and its knobs), [worker policy design](../../topics/concurrency-fibers/worker-policy-design.md) section 14 (the wake rule these numbers belong to), work chunks W02.15 and W02.16 in [concurrency and fibers](../../topics/concurrency-fibers/work.md), issue [#224](https://github.com/Heliogrim/Heliogrim-Engine/issues/224) (frame-time spikes).
 
 Reference values for the frame loop under the scheduler, so a later change can be compared against a known state. Re-measure on the same host and build type before comparing; never compare Debug numbers with these.

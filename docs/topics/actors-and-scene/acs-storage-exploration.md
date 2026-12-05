@@ -1,6 +1,7 @@
 # ACS Pool and Storage: a Handle and a Space for Every Actor (Exploration, W02.20)
 
 **Status**: exploration, 2026-11-30, autonomous run; chunk split rewritten 2026-12-01 for owner rulings 44 to 54; ruling 55 added 2026-12-02. W02.20.1 to .3 are built on `refactor/acs-identity-core`. Rulings 44 to 55 are owner-ruled (actor system 4.5 holds the text that counts); the my-call marks are the builder's choices. Review, validation and the numbers of the handle-order benchmark are folded in.
+**Built**: what is on `master` is described for use on the [Actors](../../systems/actors/index.md) system page.
 
 **Origin**: work entry W02.20 in [concurrency, fibers, task graph](../concurrency-fibers/work.md). Ruling 42 of [actor system](actor-system.md) 4.5 gives every actor an `acs::Handle`, pooled ones too, and takes the guid out of runtime addressing. This page says what the pool and storage code does today, compares four ways to get there and recommends one.
 

@@ -1,6 +1,7 @@
 # Sealed Actor Archetypes (Design)
 
 **Status**: design, approved 2026-11-03. Agreed in a design conversation on 2026-11-02 (log: [actor-system.md, section 8](actor-system.md#8-brainstorm-log-2026-11-02)). Accepted decisions move to ADRs after implementation proves them.
+**Built**: what is on `master` is described for use on the [Actors](../../systems/actors/index.md) system page.
 
 Markers: **Decided** = agreed by the team. **Builder's call** = left to the implementer. **Proposal** = suggested in this document, not yet confirmed by the team.
 

@@ -1,7 +1,7 @@
 # Lanes and Priority
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), the head of `feat/wip`, 2026-11-19. Built in PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208). On `master` since 2026-11-24.
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7), 2026-12-05, for Using it, Recipes, Reference, parking, wake rules, configuration, verification and limits; pop order, the reserve, slices and the wait boost last verified at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), the head of `feat/wip`, 2026-11-19 (`Schedule::pop`, `promote`, `pushBoostable` and `BoostCell` read unchanged at `f4ed2f8db` apart from the wake flag). Built in PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208). On `master` since 2026-11-24.
 **Modules**: `Engine.Scheduler` ([`Lane`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Lane.cpp), [`LanePolicyConfig`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/LanePolicyConfig.hpp), [`Process/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/Schedule.cpp), [`Process/BoostCell`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/BoostCell.cpp), [`Process/WorkSet/FifoWorkSet`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/WorkSet/FifoWorkSet.cpp), [`Worker/Worker`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Worker/Worker.cpp), [`Fiber/Fiber`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Fiber/Fiber.cpp)), `Engine.Async` ([`Future/Future`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Async/Future/Future.hpp), [`Future/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Async/Future/Schedule.hpp)), `Heliogrim/Async` (`Yield.hpp`)
 **Related**: [lane policy design](../../topics/concurrency-fibers/lane-policy-design.md) (sections 4 to 7; results in 15, owner decisions in 15.7), [owner review](../../topics/concurrency-fibers/lane-policy-review.md), [lane policy exploration](../../topics/concurrency-fibers/lane-policy-exploration.md), [worker policy design](../../topics/concurrency-fibers/worker-policy-design.md), work chunks W02.14 (done), W02.15 and W02.16 in [concurrency and fibers](../../topics/concurrency-fibers/work.md). Scheduler pages: [overview](index.md), [fibers and workers](fibers-and-workers.md), [futures](futures.md), [task graph](task-graph.md).
 
@@ -25,7 +25,7 @@ What it deliberately does not do: preempt a task (a task that never calls `check
 | Frame reserve | number of workers kept off the lower lanes; at most `workers - reserve` workers run lower-lane work at once, floor turns aside |
 | Slice | how long a lower-lane task runs before `checkpoint()` yields |
 | `BoostCell` | the link between a producing task and whoever waits for its result: a lane that only rises, the producing task pointer, and what the producer waits for (`dependsOn`) |
-| `LanePolicyConfig` | slice, floors, reserve, wait limit and the Frame-push wake switch |
+| `LanePolicyConfig` | slice, floors, reserve and wait limit (the Frame-push wake switch was removed with W02.15) |
 
 | Lane | Runs | Where it comes from |
 |---|---|---|
@@ -66,6 +66,80 @@ Rules at creation (`resolveLane`, [`Lane.cpp`](https://github.com/Heliogrim/Heli
 - `Scheduler::exec` resolves. `execResolved` pushes the lane the task already has, `execBoostable` pushes in the higher of the task's lane and a cell's lane (futures use it).
 - `make_task`, `make_repetitive_task`, `make_batch_task`, `hg::execute` and `hg::async` default to `eInherit`.
 - Futures resolve the lane in `then()`, on the thread that builds the chain, not on the thread that completes it: the successor's lane is `lower(predecessor lane, resolveLane(eInherit))`. A promise state starts at `eFrame`, the neutral value of "lower of". See [futures](futures.md#lanes-and-the-wait-boost).
+- `batch` and `parallelFor` resolve their lane once, at the call; every shard runs in it (`Batch.ShardsInheritTheLane`).
+
+```hg-diagram
+flowchart LR
+    REQ["requested lane"] --> F{"caller on a task fiber?"}
+    F -- "yes" --> I1{"eInherit?"}
+    I1 -- "yes" --> E["effective lane<br/>(own lane, raised by a boost)"]
+    I1 -- "no" --> L["lower(request, effective lane)"]
+    F -- "no (plain, affine, worker root)" --> I2{"eInherit or eFrame?"}
+    I2 -- "yes" --> INT["eInteractive"]
+    I2 -- "no" --> R["the request"]
+```
+
+## Recipes
+
+### Run work in a lower lane and await it from Frame
+
+From [`Engine.Async.Test/FutureBoost.cpp` L85-L99](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async.Test/FutureBoost.cpp#L85-L99), trimmed: a Background producer behind a flood of 1,000 Background tasks, awaited by a Frame task.
+
+```cpp
+auto produced = std::make_shared<Future<int>>(async([] { return 7; }, Lane::eBackground));
+
+pushIn(
+	schedule,
+	Lane::eFrame,
+	[&, produced] {
+		auto result = await(std::move(*produced));
+		// ...
+	}
+);
+```
+
+The `await` boosts the queued producer into Frame, so it runs ahead of the flood (the test checks that at least 900 flood tasks are still queued when the waiter returns).
+
+Pitfall: the boost works only for futures made by `async` or `then` (they have a producer cell). A future filled by a `Promise` has no producer; awaiting it raises nothing ([futures](futures.md#limits-and-known-issues)).
+
+### Keep a long lower-lane task cooperative
+
+From [`Engine.Scheduler.Test/LaneSlice.cpp` L49-L65](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler.Test/LaneSlice.cpp#L49-L65), trimmed (the resume counting is left out):
+
+```cpp
+task::make_task(
+	[&] {
+		const auto until = clock::now() + 3ms;
+		while (clock::now() < until) {
+			spinFor(100us);
+			fiber::self::checkpoint();
+		}
+		done = true;
+	},
+	lane_
+)
+```
+
+`fiber::self::checkpoint()` (public: `hg::checkpoint()`) costs a clock read; it yields once the slice (default 1 ms) is used, at once when a boost raised the task, and never in Frame or off a fiber. Call it between steps of roughly a tenth of the slice: the test checkpoints every 100 µs.
+
+Pitfall: never checkpoint while holding a lock (see [pitfalls](#pitfalls)), and do not rely on a checkpoint for correctness: in Frame it is a no-op.
+
+### Pick a lane for new work
+
+Leave `eInherit` unless the work is less urgent than its creator; pass `eBackground` for bulk work that may fall behind (imports, cache builds), `eInteractive` for work a person waits for outside the frame. Read the lane you are in with `fiber::self::effectiveLane()`.
+
+Pitfall: asking for a higher lane than the caller's does nothing: the request is clamped to the caller's effective lane, and off a fiber `eFrame` becomes `eInteractive`.
+
+## Reference
+
+| Function or type | What it does | Header at `f4ed2f8db` |
+|---|---|---|
+| `scheduler::Lane`, `higher(a, b)`, `lower(a, b)` | the lanes, ordered by priority | [`Lane.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Lane.hpp) |
+| `resolveLane(requested)` | the lane a new task gets in the calling context | [`Lane.hpp` L21](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Lane.hpp#L21) |
+| `LanePolicyConfig`, `fromConfig(config)` | slice, floors, reserve, wait limit | [`LanePolicyConfig.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/LanePolicyConfig.hpp) |
+| `fiber::self::checkpoint()`, `effectiveLane()`, `hg::checkpoint()` | cooperate; read the boosted lane | [`Fiber/Fiber.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Fiber/Fiber.hpp#L134-L140), [`Heliogrim/Async/Yield.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Heliogrim/Async/Yield.hpp) |
+| `Schedule::queued(lane)`, `reserve()`, `effectiveReserve(now)`, `frameWaitMaxMicros()`, `overruns(lane)`, `maxRunMicros(lane)`, `takeable(now)` | counters for tests, benchmarks and debugging | [`Process/Schedule.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Process/Schedule.hpp) |
+| `BoostCell` | the producer link of the wait boost | [`Process/BoostCell.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Process/BoostCell.hpp) |
 
 ## How it works
 
@@ -94,7 +168,7 @@ The floor clock starts at `Schedule::setup`, so the first floor turn is due one 
 
 ### Parking with a floor due
 
-A floor needs a worker that pops; there is no timer thread. A worker whose pop failed asks `parkTimeoutMillis(now)`: with lower work queued, the time until the earliest floor of such a lane is due, rounded up to whole milliseconds and at least 1; with no lower work queued, `parkForever` (`INFINITE`). It then parks with `waitForWork(epoch, timeout)`. This keeps workers held back by the reserve from sleeping through a floor.
+A floor needs a worker that pops; there is no timer thread. A worker whose pop failed asks `parkTimeoutMillis(now)`: 0 while Frame depth is above zero (a Frame push is in flight; `waitForWork` then yields the thread and the worker pops again); with lower work queued, the time until the earliest floor of such a lane is due, rounded up to whole milliseconds and at least 1; with no lower work queued, `parkForever` (`INFINITE`). It then parks with `waitForWork(epoch, timeout)`. This keeps workers held back by the reserve from sleeping through a floor.
 
 ### Frame reserve
 
@@ -149,7 +223,7 @@ Every store-then-load pair that races a waiter's raise-then-read is `seq_cst`; t
 
 ### Wake rules
 
-Unchanged from the [worker policy](fibers-and-workers.md#park-and-wake): a push from a non-worker wakes one parked worker; a worker that pops and sees work left wakes one peer (the cascade). Two additions: with `wakeOnFramePush` a Frame push from a worker also wakes one, and a roll that lowers the reserve while lower work is queued wakes one. The owner's new wake rule (wake `min(k, parked)` when k is known, two otherwise) is chunk W02.15 and not built.
+The tree rule of W02.15, described with the [worker policy](fibers-and-workers.md#park-and-wake): a push from a non-worker wakes one parked worker; a push from a worker wakes one only when it fills an empty lane; a worker that pops wakes two peers while `takeable(now)` holds (Frame work, or lower work with a floor due or a reserve slot free), so the cascade no longer wakes workers for lower work the reserve forbids. A roll or `resetReserve` that lowers the reserve while lower work is queued wakes one. `wakeOnFramePush` and its config key are gone.
 
 ## Configuration
 
@@ -162,7 +236,6 @@ Unchanged from the [worker policy](fibers-and-workers.md#park-and-wake): a push 
 | `eBackgroundFloor` | `backgroundFloorMicros` | 100000 | µs |
 | `eLaneReserve` | `reserve` | 0 (by demand) | workers |
 | `eFrameWaitLimit` | `frameWaitLimitMicros` | 250 | µs |
-| `eWakeOnFramePush` | `wakeOnFramePush` | `false` | bool |
 
 `Schedule::setup` clamps slice, both floors and the wait limit to at least 1: a floor of 0 would make every pop a floor turn, a slice of 0 would yield at every checkpoint. The defaults are the design's starting values; the sweep in design section 15 changed none except the wait limit (250 µs, owner decision Q02.12).
 
@@ -174,7 +247,7 @@ Tests, all in `Heliogrim-Engine.Scheduler.Test` unless noted:
 |---|---|
 | `Schedule.cpp` (`LaneSchedule`) | pop order Frame, Interactive, Background; FIFO in a lane; nothing is promoted by time; `queued()` sums every lane |
 | `LaneResolution.cpp` | plain thread gets Interactive and cannot request Frame; children inherit and may only go lower; a stage child is Frame; `higher` |
-| `LanePolicy.cpp` | floor once per period under Frame load, one turn per equal `now`, none for a stale `now`, Interactive before Background, emptied lane falls through; reserve cap, fixed reserve clamp, 1 before the first roll, peak sizing, parked parent not counted, chain gives 1, fan-out forgotten after the window, staleness and its refresh by the wait trigger, fixed reserve never stale, `resetReserve`; wait trigger raises and does not without lower work; `queued(Lane)`; `wakeOnFramePush`; reserved worker parks and the floor still serves; shrinking reserve wakes; fan-out starts despite stuck lower lanes; park timeout forever or to the earliest floor |
+| `LanePolicy.cpp` | floor once per period under Frame load, one turn per equal `now`, none for a stale `now`, Interactive before Background, emptied lane falls through; reserve cap, fixed reserve clamp, 1 before the first roll, peak sizing, parked parent not counted, chain gives 1, fan-out forgotten after the window, staleness and its refresh by the wait trigger, fixed reserve never stale, `resetReserve`; wait trigger raises and does not without lower work; `queued(Lane)`; reserved worker parks and the floor still serves; shrinking reserve wakes; fan-out starts despite stuck lower lanes; `takeable` sees Frame work, the reserve and a due floor; `wakeAfterSubmit` wakes per task off a worker and once on a worker; park timeout forever, zero while a Frame push is in flight, or to the earliest floor; `waitForWork` returns at the timeout without a push |
 | `LaneSlice.cpp` | checkpoint yields after the slice in a lower lane, never in Frame, no-op off a fiber; overrun counted only beyond two slices; Frame starts within a slice under lower load |
 | `LaneBoost.cpp` | `promote` moves, never lowers, ignores absent tasks and foreign cells; `pushBoostable` uses the raised lane; yielded and running producers; dependency walk, second boost no-op, cycle ends, chain longer than 16; link after boost; children of a boosted producer inherit; destroy during boost; cell owned only by the task survives re-push |
 | `CompositePipeline.cpp` | `EnqueueStampsFrameLane` |
@@ -186,7 +259,7 @@ Models (TLA+, beside the source, sequential consistency only):
 
 | Model | Checks |
 |---|---|
-| [`Process/Schedule.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/Schedule.tla) + `.cfg` | push, pop with floor, Frame and reserve claim, leave, roll, bounded park, cascade, stop. Invariants `NoLostWakeup`, `FrameFirst`, `OneFloorTurn`, `ReserveHeld`; liveness `EveryTaskRuns`, `StopTerminates` (under drain only), `CascadeWakes`, `LowerProgress`. One lower lane stands for both. 2 workers complete; 3 workers and some liveness runs did not finish (owner decision Q02.22: accepted). Eight mutations listed in the header |
+| [`Process/Schedule.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Process/Schedule.tla) + three `.cfg` | push with the tree wake rule, pop with floor, Frame and reserve claim, leave, roll, bounded park with the Frame-push guard, two-wake cascade, stop. Invariants `NoLostWakeup`, `FrameFirst`, `OneFloorTurn`, `ReserveHeld`; liveness `EveryTaskRuns`, `StopTerminates` (under drain only), `CascadeWakes`, `LowerProgress`. One lower lane stands for both. `Schedule.cfg` (2 workers) complete; `ScheduleNoHold.cfg` and the 3-worker `ScheduleCascade.cfg` stopped at 15 minutes, the latter complete for safety only (owner decision Q02.22: accepted). Mutations (a) to (k) listed in the header, (a), (b), (d), (f), (g) from the earlier model not re-run |
 | [`Process/BoostCell.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/3317b186a0eab16c84f3d1d8e73f47d862380d0e/src/Engine.Scheduler/Process/BoostCell.tla) + `.cfg` | a boost racing the producer's yield and re-push, with a recycler that reuses the producer's address. `BoostHolds` (a boosted, unfinished producer is never queued below the waiter's lane at a quiescent point), `NoForeignPromote`. Three mutations. Cell lifetime is not modelled |
 
 ## Debugging
@@ -211,7 +284,8 @@ Models (TLA+, beside the source, sequential consistency only):
 |---|---|
 | `HG_BENCH_WORKERS` | worker count, 0 or unset = auto |
 | `HG_BENCH_FLOOD_COOPERATES` | `Flood` only: unset = both flood kinds, 1 = cooperating only, 0 = non-cooperating only |
-| `HG_BENCH_SLICE`, `HG_BENCH_FLOOR_I`, `HG_BENCH_FLOOR_B`, `HG_BENCH_RESERVE`, `HG_BENCH_FRAME_WAIT`, `HG_BENCH_WAKE_ON_FRAME_PUSH` | the `LanePolicyConfig` fields; unset = default |
+| `HG_BENCH_SLICE`, `HG_BENCH_FLOOR_I`, `HG_BENCH_FLOOR_B`, `HG_BENCH_RESERVE`, `HG_BENCH_FRAME_WAIT` | the `LanePolicyConfig` fields; unset = default |
+| `HG_BENCH_FANOUT`, `HG_BENCH_SHAPE` | `Flood` only: fan-out width of the first 8 stages (default 8); shape 0 = `exec` the children and wait on a `JoinCounter`, 1 = the stage takes part (`parallelFor` shape) |
 | `HG_BENCH_BACKLOG` | trivial Background tasks queued up front (`PromoteScan` default 100,000, `Profile` default 0) |
 | `HG_PROFILE_SECONDS` | `Profile` run time, default 30, 1 to 3600 |
 | `HG_PROFILE_FLOOD` | `none`, `coop` (default) or `noncoop` |
@@ -225,7 +299,7 @@ Measure on RelWithDebInfo, never on Debug. The design-time results are in design
 - **Reserve clamp on small machines.** The reserve is at most `workers - 1`, so one worker can always enter lower work. On 3 workers a lower task that never yields holds that worker for its whole run, and fan-out completion under a non-cooperating flood missed the design's bound by 15 % (design 15.1). Kept by the owner (Q02.11) until long tasks call `checkpoint()`.
 - **Nothing in the engine calls `checkpoint()` yet.** Until long tasks do, every lower-lane task is non-cooperating and the reserve is the only protection; which tasks get it first is open (Q02.15).
 - **`promote` searches linearly** in each lower work set under its spin lock. Awaiting a producer behind 100,000 queued Background tasks cost 1.8 to 27.6 ms in the Debug benchmark (design 15.3). Profiling first, chunk W02.16 (Q02.16).
-- **Wake-up at a fan-out is a chain** of one wake per pop, so N helpers arrive after N hops; lower-lane work pushed from a running task wakes nobody until that task returns. The new wake rule is chunk W02.15.
+- **Wake-up at a fan-out is a tree** since W02.15: two wakes per pop while work is takeable, so N helpers arrive after about log2 N hops. A worker push wakes only when it fills an empty lane, so a second push into a non-empty lane from a task that then keeps its worker (a non-cooperating wait) relies on the cascade of a peer. Whether the cascade should wake one or two per pop is open (Q02.23, W02.16).
 - **The bounded park waits in whole milliseconds.** Where Windows rounds waits to its 15.6 ms tick, the 8 ms Interactive floor overshoots. No `timeBeginPeriod` (Q02.19).
 - **The wait trigger has no cap**; under flood it can lift the reserve far above the fan-out width on a wide machine (19 of 20 at a 100 µs limit). Open in W02.16 (Q02.13).
 - **No boost through locks** and none through `Signal` or `JoinCounter` (they have no producer; join children inherit the waiter's lane anyway).
@@ -234,7 +308,7 @@ Measure on RelWithDebInfo, never on Debug. The design-time results are in design
 
 ## Changing it
 
-- Pop order, reserve or wake changes: update `Process/Schedule.tla` and keep its mutations failing. The wake rule change of W02.15 needs the model re-run (Q02.22).
+- Pop order, reserve or wake changes: update `Process/Schedule.tla` and keep its mutations failing. The model was re-run for the W02.15 wake rule (three configurations; the liveness runs of two stopped at 15 minutes, as Q02.22 allows), see [fibers and workers](fibers-and-workers.md#changing-it).
 - Boost, `promote`, `pushBoostable` or `FifoWorkSet::erase` changes: update `Process/BoostCell.tla`; mutation (c) (erase by address only) must still fail `NoForeignPromote`.
 - A new work set type must implement `erase(task, cell)` with the same match on the entry's `boostCell`.
 - A new config value: add it to `SchedulerConfigProperty`, `LanePolicyConfig` and `fromConfig`, clamp it in `Schedule::setup` if 0 breaks the policy, and add the `HG_BENCH_*` knob in `lanesFromEnv`.

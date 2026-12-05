@@ -2,6 +2,7 @@
 
 **Systems**: S11, S12, S13, S60 (issues #78, #82) · **Track** B, E · **Milestone** M2, M6
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../../sources/research-tooling.md) sections 1 and 2 (Slang user guide TOC, Vulkan graphics pipeline library proposal and LLVM ORCv2 verified) and [rendering](../../sources/research-rendering.md) cross-cutting prerequisites.
+**Built**: [Accel shader toolchain](../../systems/accel/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
 

@@ -30,6 +30,7 @@
 | [Waitables and Locks](systems/scheduler/waitables.md) | system | implemented |  |
 | [Storage](systems/storage/index.md) | system | implemented for synchronous reads and writes, and since PR #180 (merged into `feat/wip` 2026-11-16,  … |  |
 | [System Page Template](systems/template.md) | template | implemented \| experimental \| planned |  |
+| [Uikit](systems/uikit/index.md) | system | implemented for the runtime core (incremental layout, phase-typed invalidation), routing and focus,  … |  |
 
 ## Topics: research, work, explorations, designs
 

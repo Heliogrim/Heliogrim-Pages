@@ -2,6 +2,7 @@
 
 **Systems**: S02 (also #77 Arci) · **Track** A · **Milestone** M1
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../../sources/research-runtime.md) section 1 (EEVDF kernel docs and DirectStorage completion model verified; Gyrling, Chase-Lev and P1364 unverified). The [fiber scheduler exploration](fiber-scheduler-exploration.md) records the current scheduler's gaps and the coroutine bridge options.
+**Built**: [Scheduler](../../systems/scheduler/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
 ## Pages

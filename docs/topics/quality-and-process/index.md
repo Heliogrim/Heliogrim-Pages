@@ -2,6 +2,7 @@
 
 **Systems**: S10, S26, S61, S62, S63, S64 · **Track** F · **Milestone** M1 onward
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../../sources/research-editor-quality.md) section 8 (all claims there are unverified; see its caveat).
+**Built**: [GPU test harness](../../systems/gpu-test-harness/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
 ## Pages

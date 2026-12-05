@@ -1,9 +1,43 @@
 # Package commits
 
 **Status**: implemented (Windows; merged 2026-11-28)
-**Verified against**: engine commit [`7efe6d406`](https://github.com/Heliogrim/Heliogrim-Engine/commit/7efe6d40675ce23e24626a5c818d4bbce0f11f74) (`master`, [PR #268](https://github.com/Heliogrim/Heliogrim-Engine/pull/268)), 2026-11-28
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) (`master`), 2026-12-05, for Overview, Quick start, Recipes, Reference and Performance (snippets from `CommitIntegrationTest.cpp`, `AsyncStorageTest.cpp`, `ActionPackageIntegration.cpp`, `SaveLevel.cpp`). How it works was written at [`7efe6d406`](https://github.com/Heliogrim/Heliogrim-Engine/commit/7efe6d40675ce23e24626a5c818d4bbce0f11f74) (`master`, [PR #268](https://github.com/Heliogrim/Heliogrim-Engine/pull/268)), 2026-11-28, and its links point there; between the two commits `Processor.cpp`, `ReplaceSequence.cpp`, `FileOps.cpp`, `CommitError.hpp`, `IoFileBlob.cpp` and `BlobPack.cpp` are unchanged, and `LfsSyncBlob.cpp` changed only in its constructor (see Limits).
 **Modules**: `Engine.Storage.Package`, `Engine.Resource.Package`, `Engine.Resource.Blob`, `Engine.IO.Dispatcher`, `Engine.Storage.Boot`, `Engine.Storage.Action`, `Engine.Storage.System` (see the [module map](../../architecture/modules.md))
 **Related**: [Storage](../storage/index.md), [storage design](../../topics/storage-streaming/storage-design.md) section 3 (3.7 is the planned format v2)
+
+## Overview
+
+**Use it** whenever a package file must change: adding, replacing or dropping archives through `StorageSystem::mutate` on a `PackageStorage` or an `ArchiveStorage`. You never call the commit yourself in engine code; the release of the package stage runs it and hands its `CommitError` back through `mutate`.
+
+**Do not use it** for small, frequent writes (every commit rewrites the whole file, see [Performance](#performance)), for files that are not packages (write those with your own temp-and-rename, or put them in a package), or on Linux and macOS (every commit fails with `eUnsupportedVolume` today).
+
+## Quick start
+
+Create a package on a file and add one archive. Trimmed from [`CommitIntegrationTest.cpp` L67-92](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Test/CommitIntegrationTest.cpp#L67-L92) (`packageAt`, `bufferOf`, `link`):
+
+```cpp
+auto guid = Guid {};
+GuidGenerate(guid);
+auto file = _registry.insert(FileStorageDescriptor { FileUrl { "file+cache"sv, hg::fs::Path { path_ } } });
+auto pack = _registry.insert(PackageStorageDescriptor { PackageUrl { clone(guid) }, ::hg::move(file) }).into<PackageStorage>();
+
+auto buffer = BufferArchive {};
+buffer.reserve(data_.size());
+buffer.serializeBytes(const_cast<ptr<char>>(data_.data()), data_.size(), ArchiveStreamMode::eStore);
+buffer.setType(ArchiveType::eRaw);
+
+const auto result = _system.mutate(
+	clone(pack),
+	[&](_Inout_ ref<ReadWritePackage> rwp_) -> bool {
+		auto& linked = rwp_.getLinker().add({ .type = ArchiveType::eUndefined, .guid = guid_ });
+		linked.changes.emplace_back(resource::package::ArchiveDeltaAdd { .where = streamoff {}, .sizedData = buffer });
+		return true;
+	}
+);
+// result.has_value(): the package file now holds the archive; otherwise result.error().is<io::CommitError>()
+```
+
+The same test file runs every case twice, synchronously and over the IO thread (`INSTANTIATE_TEST_SUITE_P` with `Sync` / `Io`), so the snippet works on both paths. In the editor, take the system from `StorageModule::get()->getSystem()` and the package from `requestPackage` or `findArchive` instead of `registry.insert` ([Storage, recipes](../storage/index.md#recipes)).
 
 ## Purpose
 
@@ -24,6 +58,166 @@ flowchart LR
 ```
 
 The caller keeps its edited objects as the source of truth until the commit returns success. The change list in the linker is derived from them at save time, so a failed commit can be dropped and rebuilt on retry.
+
+## Concepts
+
+- **Staged changes.** Inside the `mutate` callback you add `ArchiveDeltaAdd`, `ArchiveDeltaReplace` or `ArchiveDeltaDrop` entries to linked archives ([`ArchiveDelta.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Resource.Package/Linker/ArchiveDelta.hpp#L13-L24)). Nothing touches the file until the package stage is released after the callback returns. An archive mutation (`mutate` on an `ArchiveStorage`) stages the same way through its package.
+- **One commit per `mutate`.** Release commits when the linker has changes or the blob is empty ([`BlobPack.cpp` L93](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Boot/Action/BlobPack.cpp#L93)). The callback's return value does not stop it.
+- **Outcome.** Success, or a `CommitError` in the `mutate` error variant. Without `replaced` the old file is untouched and a retry is safe; with `replaced` (`eFlushFailed` after the swap) the new file is in place but not confirmed durable.
+- **Ownership.** The caller keeps its dirty objects until success; the linker's change list is rebuilt from them on retry.
+- **Locking and threading.** The package's primary file is held under the exclusive stack lock for the whole commit. On a fiber with the IO thread running, writes, flush and rename run on the IO thread and the fiber parks; the lock retry yields the fiber for up to about 2 s (`AsyncStorageTest.MutateAsyncRetriesLockOnFiber`). Without the IO thread the same steps block the calling thread.
+
+```hg-diagram
+stateDiagram-v2
+    [*] --> Staged: mutate callback adds deltas
+    Staged --> Committed: release, commit ok
+    Staged --> Failed: CommitError, replaced = false
+    Staged --> Swapped: eFlushFailed, replaced = true
+    Failed --> Staged: rebuild deltas from dirty objects, retry
+    Swapped --> Staged: next save rewrites the same content
+    Committed --> [*]
+```
+
+## Recipes
+
+### Replace an archive's bytes
+
+A same-size replace stages an `ArchiveDeltaReplace` over the whole linked range. From [`CommitIntegrationTest.cpp` L94-106](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Test/CommitIntegrationTest.cpp#L94-L106):
+
+```cpp
+[[nodiscard]] auto rewrite(ref<const Arci<PackageStorage>> pack_, ref<const ArchiveGuid> guid_, StringView data_) {
+	auto buffer = bufferOf(data_);
+	return _system.mutate(
+		clone(pack_),
+		[&](_Inout_ ref<ReadWritePackage> rwp_) -> bool {
+			auto linked = rwp_.getLinker()[guid_];
+			linked->changes.emplace_back(
+				resource::package::ArchiveDeltaReplace { .where = streamoff {}, .byteCount = linked->data.size, .withSizedData = buffer }
+			);
+			return true;
+		}
+	);
+}
+```
+
+**Pitfall**: `buffer` is referenced by the delta until the commit has run, which is after the callback returns but before `mutate` returns; keep it alive for the whole call, as here, and never stage a delta over a temporary.
+
+### Write an archive through its `ArchiveStorage`
+
+The level save writes a whole archive with a serializer and logs the reason when the commit fails. From [`SaveLevel.cpp` L82-97](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Editor.Scene.Actions/SaveLevel.cpp#L82-L97):
+
+```cpp
+auto saved = ssys->mutate(
+	std::move(dataArchive).value(),
+	[&level_, serial](auto& archive_) {
+		archive_.setType(engine::resource::ArchiveType::eSerializedStructure);
+		auto structured = engine::serialization::StructuredArchive { archive_ };
+		serial->serialize(level_, structured);
+	}
+);
+if (not saved.has_value()) {
+	IM_CORE_ERRORF(
+		"Failed to save `{}`: {}.",
+		levelAsset->getAssetName(),
+		engine::storage::package::describeMutationFailure(saved.error())
+	);
+	return nullptr;
+}
+```
+
+**Pitfall**: this caller only logs; the user sees no error yet (Limits). A caller that keeps state must leave its objects dirty on failure and retry later.
+
+### Handle a locked package and retry
+
+A file held open without share-delete by another process blocks the rename. After about 2 s of retries the commit returns `eLocked` (or `eAccessDenied`), the old bytes stay, and the next attempt succeeds once the lock is gone. From `CommitIntegration.LockedPackageReturnsCommitError` ([`CommitIntegrationTest.cpp` L146-160](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Test/CommitIntegrationTest.cpp#L146-L160)):
+
+```cpp
+const auto lock = ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+ASSERT_NE(lock, INVALID_HANDLE_VALUE);
+auto failed = rewrite(pack, _guid, "new"sv);
+::CloseHandle(lock);
+
+ASSERT_FALSE(failed.has_value());
+ASSERT_TRUE(failed.error().is<io::CommitError>());
+const auto& error = failed.error().as<io::CommitError>();
+EXPECT_TRUE(error.kind == io::CommitError::Kind::eLocked || error.kind == io::CommitError::Kind::eAccessDenied);
+EXPECT_FALSE(error.path.empty());
+EXPECT_EQ(fileBytes(path), before);
+EXPECT_EQ(read(pack, _guid), "old");
+
+ASSERT_TRUE(rewrite(pack, _guid, "new"sv).has_value());
+```
+
+**Pitfall**: decide on `error.scope()`. `eFile` kinds (locked, access denied, read-only, damaged source) can succeed later or elsewhere; `eVolume` kinds (disk full, device error, flush failed, unsupported volume) will not get better by retrying the same file at once. Retry with a new `mutate` that rebuilds its deltas; the failed one left the linker unchanged.
+
+### Commit on a fiber without blocking a worker
+
+`mutateAsync` runs the same mutation as a scheduler task; a lock retry yields the fiber instead of sleeping. From `AsyncStorageTest.MutateAsyncRetriesLockOnFiber` ([`AsyncStorageTest.cpp` L423-430](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Test/AsyncStorageTest.cpp#L423-L430)), where a second thread releases the lock after 150 ms:
+
+```cpp
+const auto start = std::chrono::steady_clock::now();
+const auto result = await(rewriteAsync(_system, _pack, _guidA, buffer));
+const auto elapsed = std::chrono::steady_clock::now() - start;
+releaser.join();
+
+ASSERT_TRUE(result.has_value());
+EXPECT_GE(elapsed, std::chrono::milliseconds { 100 });
+EXPECT_EQ(readArchive(_guidA), newBytes);
+```
+
+**Pitfall**: readers of the same package wait for the whole commit, retries included. Do not commit large packages from a path that other fibers read on a deadline.
+
+### Build a package in memory
+
+Tests, boot and tools can commit straight into a memory blob without the storage system's package stage: open a `ReadWritePackage` over the blob and call `commit_package_changes`. From `MutationIntegrationFixture.RequestPackageRecoversSealedPackage` ([`ActionPackageIntegration.cpp` L386-398](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Test/ActionPackageIntegration.cpp#L386-L398)):
+
+```cpp
+const auto written = _system.mutate(
+	clone(memory),
+	[&archiveGuid](_In_ ref<Blob> blob_) {
+		auto package = ::hg::engine::storage::package::make_read_write_package(blob_);
+		auto data = BufferArchive {};
+		auto payload = StringView { "recover me" };
+		data.serializeBytes(const_cast<char*>(payload.data()), payload.size(), ArchiveStreamMode::eStore);
+		data.setType(ArchiveType::eRaw);
+		auto& linked = package.getLinker().add({ .type = ArchiveType::eUndefined, .guid = archiveGuid });
+		linked.changes.emplace_back(::hg::engine::resource::package::ArchiveDeltaAdd { .where = streamoff {}, .sizedData = data });
+		return ::hg::engine::storage::package::commit_package_changes(package).has_value();
+	}
+);
+```
+
+**Pitfall**: a memory blob has a fixed span; an image larger than it fails with `eDiskFull` (`MemoryPackageOutgrowingSpanFailsWithDiskFull`). In engine code, commit file packages through `mutate`; the package stage reopens and invalidates what a swap spends.
+
+## Reference
+
+| API | What it does | Source at `f4ed2f8db` |
+|-----|--------------|------------------------|
+| `StorageSystem::mutate(Arci<PackageStorage>, fn)` | stage deltas on a `ReadWritePackage`, commit on release | [`StorageSystem.hpp` L337](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.System/StorageSystem.hpp#L337) |
+| `StorageSystem::mutate(Arci<ArchiveStorage>, fn)` | write one archive through an `Archive`, commit on release | [L368](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.System/StorageSystem.hpp#L368) |
+| `StorageSystem::mutateAsync(...)` | the same on a scheduler task | [L347](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.System/StorageSystem.hpp#L347), [L378](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.System/StorageSystem.hpp#L378) |
+| `ArchiveDeltaAdd`, `ArchiveDeltaDrop`, `ArchiveDeltaReplace` | the staged changes | [`ArchiveDelta.hpp` L13-24](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Resource.Package/Linker/ArchiveDelta.hpp#L13-L24) |
+| `package::commit_package_changes(package, stats)` | the commit itself; `CommitStats` gives old size, new size, bytes written | [`Processor.hpp` L14-35](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Package/Processor.hpp#L14-L35) |
+| `package::make_read_write_package(blob)` | a `ReadWritePackage` over a blob, for direct commits | [`Factory.hpp` L24](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Package/Factory.hpp#L24) |
+| `io::CommitError` (`kind`, `path`, `osError`, `bytesNeeded`, `retriedMs`, `replaced`, `scope()`), `io::kindName` | the failure | [`CommitError.hpp` L24-56](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.IO.Dispatcher/CommitError.hpp#L24-L56) |
+| `package::describe(error)`, `package::describeMutationFailure(error)`, `package::toDiagnostic(error, blob)` | log text and the `STO0004`-style diagnostic | [`PackageError.hpp` L26-41](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Storage.Package/PackageError.hpp#L26-L41) |
+| `resource::forceByNameReplace` | test switch for the by-name fallback | [`ReplaceSequence.hpp` L22](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Resource.Blob/File/ReplaceSequence.hpp#L22) |
+
+Constants are under [Configuration](#configuration).
+
+## Performance
+
+Every commit writes the whole package. Measured with `PackageBench.DISABLED_CommitReplaceLoop` (see Changing it for how to run it): RelWithDebInfo, 100 MiB package, one 64 KiB archive replaced, flushed: median 536 ms, p90 629 ms (30 s loop, 44 rounds; ReFS on a SATA SSD, Ryzen 9 5900X). That is the same number as under Limits; no other commit timings exist.
+
+```hg-diagram
+flowchart LR
+    C["commit cost"] --> W["write new size bytes<br/>(copy unchanged, 1 MiB windows)"]
+    C --> R["read old bytes to copy<br/>and check the old crc"]
+    C --> FL["two flushes<br/>temp, then target"]
+```
+
+- Cost grows with the package size, not the change size. Batch all changes to one package into one `mutate`, and keep frequently saved data in small packages.
+- To measure a new case, set `HG_COMMIT_BENCH_DIR` to a directory on the drive under test and run the two `PackageBench` tests on RelWithDebInfo. Not measured: NVMe, NTFS, packages above 100 MiB, commits under reader load. Format v2 (W03.10) is meant to make the cost O(change).
 
 ## How it works
 
@@ -195,7 +389,7 @@ There are no settings. The constants live in code:
 - **Lock retry.** About 2 s. A fiber yields in a loop until the deadline, since the scheduler has no timed park yet; a plain thread sleeps.
 - **Stack lock.** The exclusive lock on the package is held for the whole commit, retries included. Queries on that package wait.
 - **No sanitizer or fuzz evidence.** Design 3.8a is not met: [#266](https://github.com/Heliogrim/Heliogrim-Engine/issues/266) (`Integral128` specializes std traits, so the fuzz targets do not build under MSVC STL 14.52).
-- **Unopenable path.** [#267](https://github.com/Heliogrim/Heliogrim-Engine/issues/267): `LfsSyncBlob` aborts on a path it cannot open.
+- **Unopenable path.** [#267](https://github.com/Heliogrim/Heliogrim-Engine/issues/267): `LfsSyncBlob` aborted on a path it cannot open at `7efe6d406`. Fixed in code by `3d6939f8e` (on `master` at `f4ed2f8db`): the blob reports `size() == -1` and error 6 on every call, and the file stage fails with `AccessError` (`LfsSyncBlobOpen.UnopenablePathReportsInsteadOfAborting`). Whether #267 is closed was not checked.
 - **By-name fallback** (FAT, exFAT, some SMB) is only tested on NTFS through `forceByNameReplace`. Not run: real FAT/SMB volumes, antivirus locks, real power loss, the editor save and reload.
 - Not in this change: a user-facing save error in the editor, and the cook's failure policy (design 3.9).
 

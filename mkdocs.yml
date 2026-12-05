@@ -107,6 +107,7 @@ nav:
           - Reactors, game-code guide: systems/reactors/guide.md
       - GPU test harness: systems/gpu-test-harness/index.md
       - Render graph: systems/render-graph/index.md
+      - Uikit: systems/uikit/index.md
       - Micropoly renderer: systems/micropoly-renderer/index.md
       - Animation pipeline: systems/animation-pipeline/index.md
       - Page template: systems/template.md

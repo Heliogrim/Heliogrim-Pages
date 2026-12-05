@@ -1,6 +1,7 @@
 # Reflow and Uikit Runtime (Design)
 
 **Status**: design accepted by the owner 2026-11-16 (second revision, same day); the phase list may be adapted during implementation. The design half of [W43.1](work.md): how UI is written, styled, fed with data, animated, virtualised, routed and placed in the world. Drawing (canvas, text, MSDF) stays in W42.
+**Built**: what is on `master` is described for use on the [Uikit](../../systems/uikit/index.md) system page.
 
 **Origin**: owner brainstorm of 2026-11-16, continuing the [editor UI exploration](../editor-ui/editor-ui-exploration.md). The first revision covered authoring and data only; the owner widened it to the whole runtime and set polling as the default for data. Decisions marked **(owner)** were made in the brainstorm; **(proposed)** marks the author's calls, open to change on review. Research: section [Evidence](#evidence).
 

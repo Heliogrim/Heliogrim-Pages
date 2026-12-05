@@ -1,6 +1,6 @@
 # Reactors: A Guide for Game Code (W02.18)
 
-**Status**: guide, written 2026-11-29 for readers who were not part of the design. It follows the [reactor design](../../topics/actors-and-scene/reactor-design.md) (approved by the owner for now, rulings 1 to 36). Nothing of it is built yet. Where this page and the rulings in [actor system](../../topics/actors-and-scene/actor-system.md) 4.5 disagree, the rulings win.
+**Status**: guide, written 2026-11-29 for readers who were not part of the design. It follows the [reactor design](../../topics/actors-and-scene/reactor-design.md) (approved by the owner for now, rulings 1 to 36). Only the core is built (registration, build pass, sends, barrier; see [Status at the engine](#status-at-the-engine)); nothing runs reactors or ticks yet, so the samples describe the target. Where this page and the rulings in [actor system](../../topics/actors-and-scene/actor-system.md) 4.5 disagree, the rulings win.
 
 **Reading the samples.** The code is C++23 in the engine's style: `ref<T>` is `T&`, `ref<const T>` is `const T&`, parameters end in an underscore. Some spellings are fixed by a ruling, others are not designed yet and are made up here to give the sample a body.
 
@@ -13,6 +13,22 @@
 | | how a tick is declared, the spatial query call, the clock call, `registry` |
 
 A line that uses an illustrative spelling carries the comment `// illustrative` the first time it shows up in a sample.
+
+### Status at the engine
+
+Checked against engine commit `f4ed2f8db` on `master`, 2026-12-05; the [reactors system page](index.md) has the API as built and working test code.
+
+| In this guide | At `f4ed2f8db` |
+|---|---|
+| `target.send(&T::method, args)`, `target.send(T::Message { ... })`, `target.accumulate(&T::field, value)`, `accumulate<Max>`, `<Min>`, `<MaxBy<&R::key>>` | built (`Target`, `Send.hpp`); every method, message and field must first be registered in a `MessageTable` (`registerApplied`, `registerConsumed`, `registerAccumulator`), otherwise the send is dropped and counted |
+| `struct M : Message<T>`, `Inbox<M>` | built; `Each<T>` is declared only |
+| `registerReactor(&fn)` with `.require`, `.exclude`, `.before`, `.maxDt`, `.emits<M>()`, `.wakeOn<T>()` | built on `ReactorRegistry` (constructed over a `MessageTable`; there is no global `registry`), checked by `buildReactorTables` |
+| `.feedback()`, `.emits(&T::method)` and `.emits(&T::field)` (marked illustrative in 5.3 and 5.5) | built with these spellings; `.mount(ReactorStage)` also exists |
+| the optional sort key of section 3 | `SendScope::setKey(u64)` sets it for the sends that follow |
+| `target.answers(...)` | built as `target.answers(&C::method, registry)` |
+| `SharedComponent`, `ActorView`, `target.asActor()`, `Flag<T>`, `self_` and `dt_` parameters, `destroy()` from a step, the micro-cycle runner and its cap, the ordering asset in the editor | not built (the ordering pairs exist as `ReactorRegistry::order`) |
+
+One refinement from the code: the doc comments on `Min` and `Max` warn that for floats NaN and -0/+0 make the result depend on the shard split, so section 3's "floats under `Max` and `Min` ... do not round" holds only for floats without NaN and signed zeros.
 
 ## 1. The model in one page
 
