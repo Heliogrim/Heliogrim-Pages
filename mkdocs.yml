@@ -157,6 +157,7 @@ nav:
           - ACS pool and storage (W02.20) (exploration): topics/actors-and-scene/acs-storage-exploration.md
           - Actor system (exploration): topics/actors-and-scene/actor-system.md
           - Bounding volumes (exploration): topics/actors-and-scene/bounding-volumes.md
+          - NPC brain tick (exploration): topics/actors-and-scene/brain-tick-exploration.md
           - Pointer sets (exploration): topics/actors-and-scene/pointer-sets-exploration.md
           - Scene layer and spatial index (exploration): topics/actors-and-scene/scene-layer-exploration.md
           - Sealed actor archetypes (design): topics/actors-and-scene/actor-archetypes-design.md
@@ -273,6 +274,7 @@ nav:
           - topics/dcc-plugins-vcs/index.md
           - Research: topics/dcc-plugins-vcs/research.md
           - Work packages: topics/dcc-plugins-vcs/work.md
+          - Import pipeline (design): topics/dcc-plugins-vcs/import-pipeline-design.md
       - Localisation:
           - topics/localization/index.md
           - Research: topics/localization/research.md

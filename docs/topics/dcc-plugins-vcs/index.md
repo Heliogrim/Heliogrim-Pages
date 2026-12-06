@@ -5,6 +5,14 @@
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
 
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Import Pipeline](import-pipeline-design.md) | <span class="hg-status design">design</span> W49.1, accepted 2026-12-05 | Translator, NeutralScene, steps, factory; one package commit per source; import record with part map, settings and overrides; in-place GPU swap on reimport |
+
 ## Target
 
 - **DCC live link**: save in Blender, Maya or 3ds Max refreshes the asset in the engine within seconds with GUIDs and user overrides preserved; a live link streams transforms and animation for look development; an import pipeline modelled as translator, pipeline, factory.
@@ -53,6 +61,6 @@
 
 ## Open decisions
 
-- FBX through the SDK (licence) or ufbx only.
+- ~~FBX through the SDK (licence) or ufbx only.~~ Decided 2026-12-05 (Q49.1): ufbx only; see the [import pipeline design](import-pipeline-design.md).
 - Binary plugin tier in the first version or same-toolchain only.
 - Perforce provider later or never.

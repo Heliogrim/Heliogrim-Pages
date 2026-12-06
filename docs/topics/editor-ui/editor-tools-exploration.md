@@ -253,7 +253,7 @@ Taken as a base 2026-12-04; the primary actions (Bake, Apply) and their siblings
 
 **Key calls.**
 
-- **Decided** (2026-12-03): the asset tile is one standard component (interaction-v3 tile as the base; title plus subline and thumbnail size from mesh-v1; a border so bounds read; type icons per type; one status tag set shared with reimport-v2: copy, outdated, needs reimport, failed). The hover card shows identity, status, per-type summary and cost; the rest is drill-down.
+- **Decided** (2026-12-03): the asset tile is one standard component (interaction-v3 tile as the base; title plus subline and thumbnail size from mesh-v1; a border so bounds read; type icons per type; one status tag set shared with reimport-v2: copy, outdated, failed). The hover card shows identity, status, per-type summary and cost; the rest is drill-down.
 - *Claude's call*: edits to an imported mesh go to an editable copy (default, with "swap users" in this scene), because topology edits cannot be replayed. No dyntopo: voxel remesh plus one-way subdivide. One tab with tool groups; Esc backs out one layer. Classic LODs stay beside micropoly as the fallback; a failed micropoly build says so. Micropoly rebuilds on save, never per op.
 
 **New parts.** Standard asset tile and hover card, stats island, view-mode dropdown with overlay toggles, overlay legend chips, axis toggle group, option card, op island, LOD strip.

@@ -133,10 +133,10 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Later, own chunk if wanted**: a per-device auto-tune that grows the in-flight byte budget while throughput still rises and p50 latency stays under a target, and stops at the knee.
 - **Done when**: the cap is configurable; a streamed package read is unbuffered; the W03.5 drive spike shows no throughput loss against its unbuffered numbers; the burst check has picked the default byte budget.
 
-### W03.7 Texture import format and positional sub-region reads · design · in review (written 2026-12-03, waiting for owner acceptance; [design](texture-storage-design.md), plan `docs/superpowers/plans/2026-12-03-texture-import-format.md`)
+### W03.7 Texture import format and positional sub-region reads · design · done 2026-12-05 (owner calls 1 to 23 ruled, [design](texture-storage-design.md#14-owner-calls) section 14; plan `docs/superpowers/plans/2026-12-03-texture-import-format.md` to be updated for calls 6, 7, 15, 21)
 
 - **Goal**: change the default texture import format, lossless while authoring in the editor (owner, Q03.10), with a block format (BCn) left to cook. Update the image loader and stream chain: today they rely on predictable tiling and memory layout to read a sub-region by reading only its byte ranges. With per-chunk compression and new formats, byte offsets are no longer computable, so the chain needs a positional reconstruction per format: an index from (mip, layer, tile) to chunk(s), with the compression chunk aligned to the tile so a sub-region read decodes only whole wanted chunks.
-- **Output**: design section in `architecture/storage-exploration.md` or its own design page; plan.
+- **Output**: [texture storage design](texture-storage-design.md); plan.
 - **Then**: re-check the codec on the new corpus (Q03.3 left the shipping codec open).
 - **Result**: [texture storage design](texture-storage-design.md) #85, in review. A texture is a chunked archive of 64 KiB tiles (Vulkan sparse block shapes), one tile per LZ4HC 9 chunk, found by (mip, layer, tile) through a per-archive chunk table; coarse mips and a small-mip tail first; a `TextureLayout` interface per format with the legacy KTX path behind it; failures as diagnostics; codec re-check method for cook and shipping. Owner calls 1 to 16 open.
 
@@ -186,6 +186,12 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 
 - **Goal**: [storage design](storage-design.md#3-crash-safe-package-commits) 3.12: implement the file ops behind the stage 1 commit on POSIX (today they fail closed with `eUnsupportedVolume`): `O_EXCL` temp sibling, write, `fsync` (macOS `F_FULLFSYNC`), `rename`, `fsync` of the directory; a failed `fsync` is never retried; FAT/exFAT stay `eUnsupportedVolume`.
 - **Done when**: the Windows commit, blob and package tests pass unchanged on Linux (ext4, XFS) and macOS (APFS) CI, each step's failure maps to a `CommitError` kind, and the support matrix in design 3.12 is updated from the runs.
+
+### W03.15 Streaming pipeline builder · design · after W03.7
+
+- **Goal**: the fluent pipeline builder for streaming agreed in [storage exploration](storage-exploration.md) section 2 ("two front ends, one engine"): pipes that compile down to the core primitives, first of them the W03.7 chunk reader (batch of tiles, coalesce into runs, aligned read on the caller's queue, decode). Real-time asset streaming goes through it; the pipes and their backend are internal to the storage system.
+- **Consumers**: W17.1 virtual texturing, W40 cell streaming, W18 micropolygon pages, audio.
+- **Owner (2026-12-05)**: the design needs a revision whenever a use case is added; it is highly sensitive to what each consumer provides.
 
 ### W08.1 Memory model design · design · after W04.1
 

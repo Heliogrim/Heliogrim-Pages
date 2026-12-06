@@ -374,16 +374,15 @@ Mockup: reimport-v2 (A modal, B setting, C tile menu, badges). Part C's form is 
 
 **Decided.** Editor › Assets & import › "When source files change on disk": Ask | Reimport | Mark outdated (full-width segment). "Don't ask again" sets it to Reimport. "Mark outdated" only badges the tile and never imports on its own. Assets with unsaved edits and containers with changed parts always ask; that cannot be turned off.
 
-### 11.3 Badges: outdated vs needs reimport
+### 11.3 Badge: outdated
 
-**Decided** (owner rule), by where the content lives:
+**Decided** (owner rule; revised 2026-12-06): every import stores our own processed copy in the asset package ([import pipeline design](../dcc-plugins-vcs/import-pipeline-design.md#17-owner-calls), call 2), so a changed source never breaks an asset. One badge covers it:
 
 | Badge | When | Meaning |
 |-------|------|---------|
-| `outdated` (soft) | the asset stores our own processed copy (textures, sounds, cooked meshes) and its source changed | keeps working with old content and settings; reimport only brings the newer source in |
-| `needs reimport` (hard) | the asset stores only metadata and streams its content from the external file (FBX, glTF), and that file changed | old content can no longer be served as it was; the asset may fail or show different data until reimported |
+| `outdated` | the asset's source file changed on disk | keeps working with the old content and settings; reimport brings the newer source in |
 
-*Builder default (Claude's call, not objected)*: for `needs reimport` the scene marks the asset's users and play-in-editor warns before starting.
+There is no hard "needs reimport" state: assets that stream from an external file are not supported (owner, 2026-12-06: the existing assets are closed source with no users, so they get no compatibility path).
 
 ### 11.4 "Import settings…" from the tile (C)
 

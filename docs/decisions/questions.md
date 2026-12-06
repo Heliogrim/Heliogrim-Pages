@@ -53,7 +53,7 @@
 | Q46.1 | SQLite FTS5 vendored or in-house inverted index? | SQLite FTS5 | W46.1 |
 | Q42.1 | HarfBuzz, FreeType, ICU acceptable as text vendors? | Yes, ICU trimmed | W42.1 |
 | Q52.2 | ICU full or trimmed data? | Trimmed | W52.1 |
-| Q49.1 | FBX through ufbx only, or also the Autodesk SDK? | ufbx only | W49.1 |
+| Q49.1 | FBX through ufbx only, or also the Autodesk SDK? | ufbx only | W49.1 (**decided 2026-12-05**: ufbx only, assimp dropped by default; [import pipeline design](../topics/dcc-plugins-vcs/import-pipeline-design.md)) |
 | Q48.1 | Live++ licence acceptable, or in-house patcher only? | Trial in W48.0; licence if in-house costs over two weeks | W48.1 |
 | Q55.1 | A C QUIC library under MIT or BSD acceptable? | Yes | W55.1 |
 | Q23.2 | Vendor upscaler SDKs beyond FSR? | FSR only | W23.1 |

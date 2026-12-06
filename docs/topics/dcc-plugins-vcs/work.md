@@ -40,17 +40,22 @@ Placement: `Editor.Import/{Translator,ImportPipeline,AssetFactory,ReimportPolicy
 
 ## Work chunks
 
-### W49.1 Import pipeline design · design · after W05.1, W36.1 (asset formats; can run with a draft)
+### W49.1 Import pipeline design · design · done (accepted 2026-12-05)
 
 - **Goal**: translator, pipeline, factory, sidecars, reimport policy, watcher use, hot swap, closing #146; assimp format audit (keep, drop) and the editor-only rule for format libraries; the runtime representation per asset type agreed with W53.1 (Q49.1).
-- **Output**: `architecture/import-pipeline-design.md`; plan.
-- **Questions**: Q49.1.
+- **Output**: [import pipeline design](import-pipeline-design.md) (accepted 2026-12-05, owner calls 1 to 11 in its section 17); plan `docs/superpowers/plans/2026-12-05-import-pipeline.md` (engine checkout, untracked).
+- **Questions**: Q49.1 decided 2026-12-05 (owner): FBX through `ufbx` only, no Autodesk SDK; W49.1 audits assimp's formats and drops it by default unless a needed format has no other path (OBJ gets its own translator in W49.3).
+- **Ready 2026-12-05**: the W03.7 texture storage rulings (texture storage design section 14) fix the texture format import writes. W01.7 does not gate this chunk (asset guids resolve inline, W01.7 call 9); a scene, prefab or level built from a glTF hierarchy is a later step. Check: placement of re-importable assets whose content streams from an external container (texture storage call 17).
 
-### W49.2 Implement glTF translator, pipeline, factory, reimport · execute · after W49.1, W46.2 (watcher)
+### W49.2 Implement glTF translator, pipeline, factory, reimport · execute · after W49.1, W03.7 (watcher-driven reimport joins after W46.2)
 
-- **Done when**: saving a glTF refreshes mesh, skeleton and animation with GUIDs kept; #146 closed.
+- **Done when** (narrowed 2026-12-05, design call 9): saving a glTF and reimporting refreshes mesh, textures and materials with GUIDs, settings and overrides kept; skins, morphs and clips are parsed into the neutral scene; #146, #149, #315 and #362 closed.
 
 ### W49.3 FBX through ufbx and OBJ · execute · after W49.2
+
+### W49.5 Skeleton and clip assets from import · execute · after W49.2, W36.1
+
+- **Done when**: a glTF with skins, morph targets and animations imports skeleton and clip assets that play in the animation system; reimport keeps their GUIDs. W36.2 depends on this chunk.
 
 ### W49.4 Blender live link · execute · after W49.2
 
@@ -90,6 +95,6 @@ Placement: `Editor.Import/{Translator,ImportPipeline,AssetFactory,ReimportPolicy
 
 | ID | Question | Blocks | Suggested default |
 |---|---|---|---|
-| Q49.1 | FBX: ufbx only, or also the Autodesk SDK (licence) for compatibility? | W49.1 | ufbx only |
+| Q49.1 | FBX: ufbx only, or also the Autodesk SDK (licence) for compatibility? | W49.1 | **Decided 2026-12-05**: ufbx only; assimp audited, dropped by default |
 | Q50.1 | Binary C-ABI plugin tier in the first release, or same-toolchain only? | W50.1 | Same-toolchain only; the ABI table is designed, not built |
 | Q51.1 | Perforce provider planned at all? | W51.1 | Not planned; provider API leaves room |

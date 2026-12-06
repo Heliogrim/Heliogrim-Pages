@@ -34,7 +34,7 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0013: Versioned, Forward-Only Releases from Immutable Tags](adr/0013-versioned-forward-only-releases.md) | accepted |
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 
-## Owner rulings (30 sections)
+## Owner rulings (32 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
@@ -49,6 +49,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [1.1 Binding rulings (verbatim)](../topics/build-and-deploy/process-roles-design.md#11-binding-rulings-verbatim) | build-and-deploy |
 | [15.7 Owner decisions (2026-11-19)](../topics/concurrency-fibers/lane-policy-design.md#157-owner-decisions-2026-11-19) | concurrency-fibers |
 | [2. Rulings made during the run](../topics/concurrency-fibers/lane-policy-review.md#2-rulings-made-during-the-run) | concurrency-fibers |
+| [3. Constraints (rulings, as written)](../topics/dcc-plugins-vcs/import-pipeline-design.md#3-constraints-rulings-as-written) | dcc-plugins-vcs |
 | [2. Rulings that apply](../topics/diagnostics-and-crash/crash-handling-exploration.md#2-rulings-that-apply) | diagnostics-and-crash |
 | [2. Binding rulings](../topics/diagnostics-and-crash/observability-design.md#2-binding-rulings) | diagnostics-and-crash |
 | [5.2j Owner decisions on 5.2d to 5.2i (2026-11-16)](../topics/engine-loop/engine-loop-exploration.md#52j-owner-decisions-on-52d-to-52i-2026-11-16) | engine-loop |
@@ -65,6 +66,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [2. Rulings this design follows](../topics/serialization-and-reflection/reflection-design.md#2-rulings-this-design-follows) | serialization-and-reflection |
 | [14.1 Rulings this section builds on](../topics/serialization-and-reflection/serialization-design.md#141-rulings-this-section-builds-on) | serialization-and-reflection |
 | [3. Constraints (rulings, quoted verbatim)](../topics/storage-streaming/texture-storage-design.md#3-constraints-rulings-quoted-verbatim) | storage-streaming |
+| [Readings of the rulings](../topics/storage-streaming/texture-storage-design.md#readings-of-the-rulings) | storage-streaming |
 | [1.1 Binding rulings (verbatim)](../topics/storage-streaming/world-partition-design.md#11-binding-rulings-verbatim) | storage-streaming |
 | [Settled after the builder check (2026-11-16)](../topics/vector-ui-uikit/uikit-design.md#settled-after-the-builder-check-2026-11-16) | vector-ui-uikit |
 | [Settled after the builder check (2026-11-24)](../topics/vector-ui-uikit/uikit-design.md#settled-after-the-builder-check-2026-11-24) | vector-ui-uikit |

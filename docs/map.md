@@ -45,6 +45,7 @@
 | [Sealed Actor Archetypes (Design)](topics/actors-and-scene/actor-archetypes-design.md) | design | design, approved 2026-11-03 | actors-and-scene |
 | [Actor System (Exploration)](topics/actors-and-scene/actor-system.md) | exploration | exploration | actors-and-scene |
 | [Bounding Volumes and Spatial Queries (Exploration)](topics/actors-and-scene/bounding-volumes.md) | exploration | exploration | actors-and-scene |
+| [NPC Brain Tick (Exploration)](topics/actors-and-scene/brain-tick-exploration.md) | exploration | exploration, written 2026-12-07 | actors-and-scene |
 | [Actors and Scene](topics/actors-and-scene/index.md) | hub | plan | actors-and-scene |
 | [Pointer Sets for Small and Medium Datasets (Exploration)](topics/actors-and-scene/pointer-sets-exploration.md) | exploration | closed (2026-11-04) | actors-and-scene |
 | [Cross-Actor Mutation: Tick Rule, Sends and Reactors (Design, W02.18)](topics/actors-and-scene/reactor-design.md) | design | design, written 2026-11-29 from the owner's rulings 1 to 42 in actor system 4.5 (work chunk W02.18) | actors-and-scene |
@@ -74,6 +75,7 @@
 | [Task Graph (Design)](topics/concurrency-fibers/task-graph-design.md) | design | design, draft 2026-11-11, independently reviewed 2026-11-12 (work chunk W02.4, issue #84) | concurrency-fibers |
 | [Work: Concurrency, Fibers, Task Graph](topics/concurrency-fibers/work.md) | work | plan | concurrency-fibers |
 | [Worker Policy (Design)](topics/concurrency-fibers/worker-policy-design.md) | design | design, draft 2026-11-13 (work chunk W02.8, issue #84) | concurrency-fibers |
+| [Import Pipeline (Design)](topics/dcc-plugins-vcs/import-pipeline-design.md) | design | W49.1, written 2026-12-05, **accepted 2026-12-05**. Owner calls 1 to 11 ruled on 2026-12-05 (section … | dcc-plugins-vcs |
 | [DCC Live Link, Plugins and VCS Integration](topics/dcc-plugins-vcs/index.md) | hub | plan | dcc-plugins-vcs |
 | [Research: DCC Live Link, Plugins and VCS](topics/dcc-plugins-vcs/research.md) | research | research | dcc-plugins-vcs |
 | [Work: DCC Live Link, Plugins, VCS](topics/dcc-plugins-vcs/work.md) | work | plan | dcc-plugins-vcs |
@@ -162,7 +164,7 @@
 | [Research: Storage, Streaming, Virtual Textures and World Partition](topics/storage-streaming/research.md) | research | research | storage-streaming |
 | [Storage (Design)](topics/storage-streaming/storage-design.md) | design | design, draft 2026-11-09 | storage-streaming |
 | [Storage Engine (Exploration)](topics/storage-streaming/storage-exploration.md) | exploration | exploration | storage-streaming |
-| [Texture Storage and Sub-Region Reads (Design)](topics/storage-streaming/texture-storage-design.md) | design | W03.7, written 2026-12-03, waiting for owner acceptance | storage-streaming |
+| [Texture Storage and Sub-Region Reads (Design)](topics/storage-streaming/texture-storage-design.md) | design | W03.7, written 2026-12-03, **accepted 2026-12-05** with the owner rulings in section 14 (the ruling  … | storage-streaming |
 | [Work: Storage, Streaming, Memory, Virtual Textures, World Partition](topics/storage-streaming/work.md) | work | plan | storage-streaming |
 | [World Partition (Design)](topics/storage-streaming/world-partition-design.md) | design | Proposal, draft 2026-12-03, waiting for owner acceptance | storage-streaming |
 | [Terrain: Heightfield Tiles, Multi-Level Layers, Live Deformation, Bounded Effects](topics/terrain/index.md) | hub | plan | terrain |
