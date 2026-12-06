@@ -230,7 +230,7 @@ using MigrateFn = Result<void, MigrateError> (*)(ref<const StructScopedSlot> old
 
 - the blob size is at least header plus footer;
 - magic bytes, magic version and endianness;
-- `version <= 1` (higher: `package-newer`);
+- `version <= 2` (higher: `package-newer`; changed from `<= 1` by W03.10);
 - every `{offset, size}` pair in the header lies inside the blob, and their sums do not overflow;
 - `indexSize % 32 == 0`;
 - every index entry lies inside the content range;
@@ -239,6 +239,7 @@ using MigrateFn = Result<void, MigrateError> (*)(ref<const StructScopedSlot> old
 
 Any violation is `package-malformed`, with `ByteOffset`. The CRC is then verified (`package-checksum`).
 
+- **Superseded (W03.10)**: the whole-package crc described here is replaced by per-archive crcs plus slot and index crcs in format v2 ([package commits](../../systems/package-commits/index.md#as-built-w0310)). The notes below describe v1.
 - `Crc32` is fixed (zero restart, const span).
 - The stored CRC position and byte order stay as `Processor.cpp:356-357` writes them today: a byteswapped `u32` in the first 4 bytes of the footer slot, read the same way. So existing packages verify.
 - **Cost**: one sequential pass over the package at open. W41.1's per-blob hashes can replace this check for streamed blobs.

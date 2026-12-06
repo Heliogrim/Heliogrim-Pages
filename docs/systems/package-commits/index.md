@@ -393,6 +393,49 @@ There are no settings. The constants live in code:
 - **By-name fallback** (FAT, exFAT, some SMB) is only tested on NTFS through `forceByNameReplace`. Not run: real FAT/SMB volumes, antivirus locks, real power loss, the editor save and reload.
 - Not in this change: a user-facing save error in the editor, and the cook's failure policy (design 3.9).
 
+## As built (W03.10)
+
+Package format v2, PR [#394](https://github.com/Heliogrim/Heliogrim-Engine/pull/394) (merged as b0a63de74), issue [#269](https://github.com/Heliogrim/Heliogrim-Engine/issues/269). Design: [storage design 3.7](../../topics/storage-streaming/storage-design.md).
+
+**Layout**
+
+- Slot A at 0, slot B at 4096, content base at 8192.
+- Each slot is a `PackageHeader`, then `sequence`, `liveBytes`, `indexCrc32`, `parentCrc32`, `signatureOffset` and `signatureSize` (written 0/0), and the slot's own `crc32` last.
+- `IndexedV2` entries are 48 B, with a per-archive crc, offset and size.
+- `header.indexOffset` is absolute. Archive offsets are relative to 8192.
+
+**Commit**
+
+- Append the changed archives and the new index at the end of the file, flush, write the inactive slot, flush.
+- A commit with no changes writes nothing.
+
+**Compaction**
+
+- A full replace runs when `dead * 2 > live` after the commit.
+- `compact_package` forces it. Its cook, export and profiling callers are deferred to W53.3.
+
+**Open and verify**
+
+- Open takes the newest slot whose crc is valid. If its index is bad (index crc or ranges), it falls back to the older valid slot and warns `STO0006`.
+- The verify pass uses the same slot selection (`selectActiveSlot`).
+- Crc checks run at open (slots and index), in `verify_package_archives`, during compaction and replace copies, and over the old ranges an append copies. Ordinary reads do no crc check.
+- The index is capped at 256 MiB on load. The cap applies to v1 as well.
+
+**Versions and unknown types**
+
+- v1 still opens, and the first commit writes v2. A version above 2 is reported as `package-newer`.
+- An unknown archive type: the package opens, that asset is unavailable (`STO0005`), and every commit is refused with `CommitError::eRefused` (`SER0013`).
+
+**Known limits**
+
+- A blob of unknown size makes every acquire fail with "out of range". This is safe, but the message is misleading.
+- Meta and compression bytes carry no crc.
+- The index is parsed twice at open.
+
+**Bench** (RelWithDebInfo, Ryzen 9 5900X, WD SATA SSD, ReFS): a small change to a 2 GB package appends in 4.73 ms and writes 67 KB. Forced compaction takes 11.38 s and writes 2.08 GB.
+
+**Fuzzing**: a gtest fallback, `PackageFuzz.OpenCommitVerifyMutations` (200k iterations). The standalone target crashes clang-cl 22.1.3. There is no sanitizer evidence yet ([#266](https://github.com/Heliogrim/Heliogrim-Engine/issues/266)).
+
 ## Changing it
 
 - Start in `commitInto` (`Processor.cpp`) for layout and planning, and in `runReplaceSteps` (`ReplaceSequence.cpp`) for flush, rename and retry. Platform calls are in `FileOps.cpp`; a new error kind goes into `CommitError.hpp` and `commitKindOf`.

@@ -160,7 +160,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Follow-ups** (direct, owner 2026-11-27): [#266](https://github.com/Heliogrim/Heliogrim-Engine/issues/266) Integral128 std trait specializations, then land the package fuzz target and run it; an ASan/UBSan build once the toolchain produces one; [#267](https://github.com/Heliogrim/Heliogrim-Engine/issues/267) `LfsSyncBlob` aborts on an unopenable package path (gap G10), error value instead; POSIX in W03.14.
 - **System page**: [Package commits](../../systems/package-commits/index.md)
 
-### W03.10 Implement stage 2: package format v2, append and flip, compaction · execute · after W03.9, W01.2
+### W03.10 Implement stage 2: package format v2, append and flip, compaction · execute · done 2026-12-06 ([PR #394](https://github.com/Heliogrim/Heliogrim-Engine/pull/394), merged as b0a63de74); issue [#269](https://github.com/Heliogrim/Heliogrim-Engine/issues/269); [as built](../../systems/package-commits/index.md#as-built-w0310)
 
 - **Issue**: [#269](https://github.com/Heliogrim/Heliogrim-Engine/issues/269)
 
