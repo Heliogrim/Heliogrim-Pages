@@ -1073,10 +1073,6 @@ svg.dv.byp .cv,svg.dv.byp .cf,svg.dv.byp .hd,svg.dv.byp .qb,svg.dv.byp .bf,svg.d
 .imp-tn{display:flex;align-items:center;gap:7px;height:28px;padding:0 8px;border-radius:6px;cursor:pointer}
 .imp-tn:hover{background:var(--n4)}
 .imp-tn.sel{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost)}
-.imp-tn .cb{width:14px;height:14px;border-radius:4px;border:1px solid var(--n7);flex:none;display:grid;place-items:center;font-size:10px;color:#06202f}
-.imp-tn .cb.on{background:var(--frost);border-color:var(--frost)}
-.imp-tn .cb.part{background:var(--frost8);border-color:var(--frost8)}
-.imp-tn .cb.part:after{content:"";width:7px;height:2px;background:var(--frost)}
 .imp-tn .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imp-tn .as{font-size:11px;color:var(--n9)}
 .imp-tn.off .nm,.imp-tn.off .as{color:var(--n8)}
@@ -1104,16 +1100,12 @@ svg.dv.byp .cv,svg.dv.byp .cf,svg.dv.byp .hd,svg.dv.byp .qb,svg.dv.byp .bf,svg.d
 .imp-stat b{color:var(--n12);font-weight:500}
 /* imp-warn (source: import-v4; .warnrow -> .imp-warn) */
 .imp-warn{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.25);color:#f2dc8f;font-size:12px;margin:8px 0 2px}
-.imp-tn .cb.on:after{display:none}
 /* ri-lh (source: reimport-v2; .lh -> .ri-lh) */
 .ri-lh{display:flex;align-items:center;gap:10px;padding:8px 18px 6px;font-size:11.5px;color:var(--n9)}
 .ri-lh .sa{margin-left:auto;color:#86d7ff}
 /* ri-it (source: reimport-v2; .it -> .ri-it) */
 .ri-it{display:grid;grid-template-columns:16px 40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 10px;margin:0 8px;border-radius:7px}
 .ri-it:hover{background:var(--n5)}
-/* ri-ck (source: reimport-v2; .ck -> .ri-ck) */
-.ri-ck{width:14px;height:14px;border-radius:4px;border:1px solid var(--n7);background:var(--n2);display:grid;place-items:center;font-size:10px;color:var(--n0)}
-.ri-ck.on{background:var(--frost8);border-color:var(--frost)}
 /* ri-it (source: reimport-v2; .it -> .ri-it) */
 .ri-it .n{color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ri-it .sub{color:var(--n9);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1196,6 +1188,3 @@ svg.dv.byp .cv,svg.dv.byp .cf,svg.dv.byp .hd,svg.dv.byp .qb,svg.dv.byp .bf,svg.d
 /* centred glyphs: text ellipsis and check drawn as masks (font baselines sat 1-4px low) */
 .pp-sa .ibtn{font-size:0;position:relative}
 .pp-sa .ibtn:before{content:"";position:absolute;inset:0;margin:auto;width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='3' cy='7' r='1.2'/%3E%3Ccircle cx='7' cy='7' r='1.2'/%3E%3Ccircle cx='11' cy='7' r='1.2'/%3E%3C/svg%3E") center/contain no-repeat}
-.ri-ck.on{font-size:0;position:relative}
-.ri-ck.on:before{content:"";position:absolute;inset:0;margin:auto;width:10px;height:10px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.3 4.1 7.5 8.3 2.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-.imp-tn .cb{line-height:1}
