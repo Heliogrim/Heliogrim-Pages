@@ -66,10 +66,10 @@ Session prompt that works for any kind: *"Pick up `W<id>` from Heliogrim-Pages `
 | [Navigation](../topics/navigation/work.md) | S37 | W37.0 to W37.4 | none (W37.0 done) | Q37.1, Q37.2 |
 | [Audio](../topics/audio/work.md) | S38 | W38.0 to W38.7 | W38.0 | Q38.1 to Q38.4 |
 | [Input](../topics/input/work.md) | S39 | W39.0 to W39.4 | W39.1 (W39.0 done) | Q39.1, Q39.2 (decided) |
-| [Vector canvas and uikit](../topics/vector-ui-uikit/work.md) | S42, S43 | W42.0 to W42.5, W43.0 to W43.14 | W42.0 ready, W43.0 done ([widget review](../topics/vector-ui-uikit/uikit-exploration.md)), W43.2 done (runtime core PR #205, inputs PR #247, on `master`), W43.3 split into W43.5 to W43.14 (editor rework), W43.5 ready | Q42.1, Q42.2, Q43.1 |
+| [Vector canvas and uikit](../topics/vector-ui-uikit/work.md) | S42, S43 | W42.0 to W42.8, W43.0 to W43.14 | W42.0 ready, W43.0 done ([widget review](../topics/vector-ui-uikit/uikit-exploration.md)), W43.2 done (runtime core PR #205, inputs PR #247, on `master`), W43.3 split into W43.5 to W43.14 (editor rework), W43.5 ready | Q42.1 to Q42.6 (decided), Q43.1 |
 | [Editor workflows](../topics/editor-workflows/work.md) | S44, S45, S46, S54 | W44.0 to W44.4, W45.1 to W45.3, W46.1, W46.2, W54.1, W54.2 | W44.0, W44.1 | Q44.1 to Q44.3, Q45.1, Q46.1, Q54.1 |
 | [Visual scripting and hot reload](../topics/visual-scripting-hmr/work.md) | S47, S48 | W47.0 to W47.4, W48.0 to W48.3 | W47.0 | Q47.1, Q47.2, Q48.1, Q48.2 |
-| [DCC, plugins, VCS](../topics/dcc-plugins-vcs/work.md) | S49, S50, S51 | W49.1 to W49.4, W50.1 to W50.3, W51.1, W51.2 | W49.1 (2026-12-05) | Q50.1, Q51.1 (Q49.1 decided) |
+| [DCC, plugins, VCS](../topics/dcc-plugins-vcs/work.md) | S49, S50, S51 | W49.1 to W49.7, W50.1 to W50.3, W51.1, W51.2 | W49.1 (2026-12-05) | Q50.1, Q51.1 (Q49.1 decided) |
 | [Localisation](../topics/localization/work.md) | S52 | W52.0 to W52.3 | W52.0 | Q52.1, Q52.2 |
 | [Build and headless roles](../topics/build-and-deploy/work.md) | S53, S58 | W53.1 to W53.5, W58.1 to W58.4 | W58.1 | Q53.1, Q53.2, Q58.1, Q58.2 |
 | [Networking, replication, mesh, replay](../topics/networking-mmo/work.md) | S55 to S57, S59 | W55.0 to W55.3, W56.1 to W56.3, W57.0 to W57.2, W59.0 to W59.2 | W59.0 (W56.0 desk study done) | Q55.1, Q55.2, Q56.1 to Q56.4, Q57.1, Q57.2, Q59.1 |

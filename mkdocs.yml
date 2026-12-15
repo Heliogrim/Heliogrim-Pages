@@ -99,6 +99,7 @@ nav:
           - Task graph: systems/scheduler/task-graph.md
           - Reference measurements: systems/scheduler/benchmarks.md
       - Storage: systems/storage/index.md
+      - Memory: systems/memory/index.md
       - Package commits: systems/package-commits/index.md
       - Diagnostics: systems/diagnostics/index.md
       - Actors: systems/actors/index.md
@@ -170,6 +171,7 @@ nav:
           - Storage (design): topics/storage-streaming/storage-design.md
           - Texture storage (design): topics/storage-streaming/texture-storage-design.md
           - World partition (design): topics/storage-streaming/world-partition-design.md
+          - Memory model (design): topics/storage-streaming/memory-model-design.md
       - Serialisation and reflection:
           - topics/serialization-and-reflection/index.md
           - Research: topics/serialization-and-reflection/research.md
@@ -183,14 +185,18 @@ nav:
           - Work packages: topics/accel-lang/work.md
           - Accel Lang (design): topics/accel-lang/accel-lang-design.md
           - Variant and pipeline cache (design): topics/accel-lang/pipeline-cache-design.md
+          - Pipeline kinds (design): topics/accel-lang/pipeline-kinds-design.md
       - Render graph and GPU-driven:
           - topics/render-graph-gpu-driven/index.md
           - Research: topics/render-graph-gpu-driven/research.md
           - Work packages: topics/render-graph-gpu-driven/work.md
           - GPU minimum spec (exploration): topics/render-graph-gpu-driven/gpu-minimum-spec.md
           - Rendering composition (exploration): topics/render-graph-gpu-driven/rendering-composition-exploration.md
+          - Rendering core (exploration): topics/render-graph-gpu-driven/rendering-core-exploration.md
           - Large-world coordinates (design): topics/render-graph-gpu-driven/large-world-design.md
           - Render graph v2 (design): topics/render-graph-gpu-driven/render-graph-v2-design.md
+          - Queue lanes and host access (design): topics/render-graph-gpu-driven/queue-lanes-host-access-design.md
+          - Geometry pool addressing (design): topics/render-graph-gpu-driven/geometry-pool-addressing-design.md
       - Materials and post:
           - topics/materials-post/index.md
           - Research: topics/materials-post/research.md
@@ -253,6 +259,8 @@ nav:
           - topics/vector-ui-uikit/index.md
           - Research: topics/vector-ui-uikit/research.md
           - Work packages: topics/vector-ui-uikit/work.md
+          - "Canvas: primitive set and tiled compute rasteriser (exploration)": topics/vector-ui-uikit/canvas-primitives-exploration.md
+          - "Canvas: uber-shader draft (exploration)": topics/vector-ui-uikit/canvas-uber-shader-draft.md
           - "Uikit: editor widget review (exploration)": topics/vector-ui-uikit/uikit-exploration.md
           - Reflow and uikit runtime (design): topics/vector-ui-uikit/uikit-design.md
       - Editor UI design:
@@ -341,6 +349,15 @@ nav:
       - SIGGRAPH 2022 to 2025: sources/research-siggraph-2022-2025.md
       - SIGGRAPH 2019 to 2023: sources/research-siggraph-2019-2023.md
       - Open rendering topics: sources/research-open-topics.md
+      - "Rendering core: materials": sources/research-rendering-core-materials.md
+      - "Rendering core: visibility": sources/research-rendering-core-visibility.md
+      - "Rendering core: lights-shadows": sources/research-rendering-core-lights-shadows.md
+      - "Rendering core: gi-architecture": sources/research-rendering-core-gi-architecture.md
+      - "Rendering core: gi-probes": sources/research-rendering-core-gi-probes.md
+      - "Rendering core: volumetrics-particles": sources/research-rendering-core-volumetrics-particles.md
+      - "Rendering core: foliage": sources/research-rendering-core-foliage.md
+      - "Rendering core: hair-fur": sources/research-rendering-core-hair-fur.md
+      - "Rendering core: water-translucency": sources/research-rendering-core-water-translucency.md
       - Editor shell prior art: sources/research-editor-shell.md
   - Architecture:
       - architecture/index.md

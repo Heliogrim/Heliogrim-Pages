@@ -34,13 +34,14 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0013: Versioned, Forward-Only Releases from Immutable Tags](adr/0013-versioned-forward-only-releases.md) | accepted |
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 
-## Owner rulings (32 sections)
+## Owner rulings (35 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
 | Section | Topic |
 |---|---|
 | [11.1 Goal, rulings and settled text](../topics/accel-lang/accel-lang-design.md#111-goal-rulings-and-settled-text) | accel-lang |
+| [4. Rulings (Decided, owner 2026-12-08 unless dated otherwise)](../topics/accel-lang/pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise) | accel-lang |
 | [Ruling 44 (owner-ruled 2026-11-30): pooled actors get a handle table entry in front of their pools, as the first step · OWNER](../topics/actors-and-scene/acs-storage-exploration.md#ruling-44-owner-ruled-2026-11-30-pooled-actors-get-a-handle-table-entry-in-front-of-their-pools-as-the-first-step-owner) | actors-and-scene |
 | [Ruling 45 (owner-ruled 2026-11-30; ordinal superseded by ruling 52): `ComponentRef` names actor, type and ordinal · OWNER](../topics/actors-and-scene/acs-storage-exploration.md#ruling-45-owner-ruled-2026-11-30-ordinal-superseded-by-ruling-52-componentref-names-actor-type-and-ordinal-owner) | actors-and-scene |
 | [Ruling 46 (owner-ruled 2026-11-30; with ruling 47 it covers cooked layout bundles): saved data holds guids, never handles · OWNER](../topics/actors-and-scene/acs-storage-exploration.md#ruling-46-owner-ruled-2026-11-30-with-ruling-47-it-covers-cooked-layout-bundles-saved-data-holds-guids-never-handles-owner) | actors-and-scene |
@@ -63,8 +64,10 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [1. Rulings (verbatim, Decided)](../topics/render-graph-gpu-driven/gpu-minimum-spec.md#1-rulings-verbatim-decided) | render-graph-gpu-driven |
 | [13a. Rulings and changes from the W14.2 run (merged 2026-12-04)](../topics/render-graph-gpu-driven/render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) | render-graph-gpu-driven |
 | [16.9 Owner decisions (2026-11-24)](../topics/render-graph-gpu-driven/render-graph-v2-design.md#169-owner-decisions-2026-11-24) | render-graph-gpu-driven |
+| [5. Tensions with rulings](../topics/render-graph-gpu-driven/rendering-core-exploration.md#5-tensions-with-rulings) | render-graph-gpu-driven |
 | [2. Rulings this design follows](../topics/serialization-and-reflection/reflection-design.md#2-rulings-this-design-follows) | serialization-and-reflection |
 | [14.1 Rulings this section builds on](../topics/serialization-and-reflection/serialization-design.md#141-rulings-this-section-builds-on) | serialization-and-reflection |
+| [2. Binding rulings](../topics/storage-streaming/memory-model-design.md#2-binding-rulings) | storage-streaming |
 | [3. Constraints (rulings, quoted verbatim)](../topics/storage-streaming/texture-storage-design.md#3-constraints-rulings-quoted-verbatim) | storage-streaming |
 | [Readings of the rulings](../topics/storage-streaming/texture-storage-design.md#readings-of-the-rulings) | storage-streaming |
 | [1.1 Binding rulings (verbatim)](../topics/storage-streaming/world-partition-design.md#11-binding-rulings-verbatim) | storage-streaming |
@@ -73,7 +76,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [Owner decisions (2026-11-24)](../topics/vector-ui-uikit/uikit-design.md#owner-decisions-2026-11-24) | vector-ui-uikit |
 | [Owner decisions (2026-11-16)](../topics/vector-ui-uikit/uikit-design.md#owner-decisions-2026-11-16) | vector-ui-uikit |
 
-## Answered questions (139)
+## Answered questions (149)
 
 From the Decisions table on each work page. Search this page for an id such as `Q38.1`.
 
@@ -85,6 +88,7 @@ From the Decisions table on each work page. Search this page for an id such as `
 | Q12.1 | Reserve the work-graph pipeline kind as an enum value, no code. | [accel-lang](../topics/accel-lang/work.md#decisions-2026-11-09) |
 | Q12.2 | Minimum spec is RDNA3 and Ada Lovelace class. Mesh shaders and ray query are required features, together with  … | [accel-lang](../topics/accel-lang/work.md#decisions-2026-11-09) |
 | Q13.1 | Pipeline library: design for it now, implement after a measured first-use hitch. | [accel-lang](../topics/accel-lang/work.md#decisions-2026-11-09) |
+| Q12.3 | (2026-12-08, owner) No change to Q12.1: work graphs stay an enum value until a cross-vendor extension exists.  … | [accel-lang](../topics/accel-lang/work.md#decisions-2026-11-09) |
 | Q60.1 | S60 closes now with the gate recorded; it reopens on evidence from W60.1. Scope note from the owner: the JIT i … | [accel-lang](../topics/accel-lang/work.md#decisions-2026-11-09) |
 | Q36.1 | Vendor ACL (Animation Compression Library, MIT, header-only) for clip compression if W36.0 builds it cleanly u … | [animation](../topics/animation/work.md#decisions-2026-11-08) |
 | Q36.2 | Dual quaternion skinning as a per-asset option from the start, same skinning pass behind a flag. | [animation](../topics/animation/work.md#decisions-2026-11-08) |
@@ -119,6 +123,11 @@ From the Decisions table on each work page. Search this page for an id such as `
 | Q04.3 | Metered runs belong to S59, not S04. Scope as the owner states it: pre-determined, pre-coded or recorded runs  … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
 | Q05.2 | Fixes carry text edits in the first version (ASL source, text-form assets). The `Fix` edit variant stays open  … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
 | Q06.2 | Crash dumps stay in a local database. Next iteration attaches them to the project's bug and crash reports (iss … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
+| Q05.3 | (2026-12-09) `Fix` gains a record-edit kind now (`RecordEdit { AssetPath at; String value }`, a second list be … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
+| Q05.4 | (2026-12-09) Storage keeps its typed error signatures; a `toDiagnostic(error, location)` helper converts at th … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
+| Q05.5 | (2026-12-09, agent ruling; owner confirmed for now 2026-12-15) The default-material guid is injected (`Opt` on … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
+| Q05.6 | (2026-12-09, agent ruling; owner confirmed for now 2026-12-15) Import record override key `material` is the pe … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
+| Q05.7 | (2026-12-09, agent ruling; owner confirmed for now 2026-12-15) Override values are typed by key: `material` an … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
 | Q06.1 | In-house crash handler. "Crashpad" in earlier notes was a generic phrase for the need, not Google's library; n … | [diagnostics-and-crash](../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) |
 | Q46.1 | In-house, no SQLite. Scale assumed: a few hundred tree types with variations, a few hundred rocks, each with c … | [editor-workflows](../topics/editor-workflows/work.md#decisions-2026-11-08) |
 | Q44.1 | Mode-switched transform gizmo (translate, rotate, scale by mode) plus a selection outline always on; bounds, l … | [editor-workflows](../topics/editor-workflows/work.md#decisions-2026-11-08) |
@@ -212,6 +221,10 @@ From the Decisions table on each work page. Search this page for an id such as `
 | Q42.1 | HarfBuzz, FreeType and ICU are acceptable text vendors, ICU with trimmed data. The design chunk records each l … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-2026-11-08) |
 | Q42.2 | Full primitive list for day one, paths last; W42.1 first checks GitHub issues #12 to #17 for what each primiti … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-2026-11-08) |
 | Q43.1 | Semantic tree first, the Windows UI Automation provider planned as a later chunk; the design plans for it, but … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-2026-11-08) |
+| Q42.3 | The shape-kind sort goes before binning: the encoder writes one stream per kind, so binning waves are uniform. … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-owner-2026-12-09) |
+| Q42.4 | Curves in v1: quadratic Béziers exact in the shader; cubic Béziers flattened on the CPU into polylines, tolera … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-owner-2026-12-09) |
+| Q42.5 | No backdrop blur in v1: the modal scrim is a plain dim. The layer split with a blur pass is W42.8's second ste … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-owner-2026-12-09) |
+| Q42.6 | The fine stage skips unchanged tiles by running over a compacted dirty-tile list through `vkCmdDispatchIndirec … | [vector-ui-uikit](../topics/vector-ui-uikit/work.md#decisions-owner-2026-12-09) |
 | Q48.1 | No licensed or paid software. In-house patcher only; Live++ is out, including the trial. W48.0 measures the in … | [visual-scripting-hmr](../topics/visual-scripting-hmr/work.md#decisions-2026-11-08) |
 | Q47.1 | Confirmed for now: no C# or other managed runtime in the plan horizon; visual scripts compile to C++ (W47.0 wr … | [visual-scripting-hmr](../topics/visual-scripting-hmr/work.md#decisions-2026-11-08) |
 | Q47.2 | Interpreter is editor-only for now; emitted C++ is mandatory for a shipped build. | [visual-scripting-hmr](../topics/visual-scripting-hmr/work.md#decisions-2026-11-08) |

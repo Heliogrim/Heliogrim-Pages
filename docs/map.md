@@ -15,6 +15,7 @@
 | [Diagnostics](systems/diagnostics/index.md) | system | experimental |  |
 | [GPU Test Harness](systems/gpu-test-harness/index.md) | system | experimental |  |
 | [Systems](systems/index.md) | system |  |  |
+| [Memory](systems/memory/index.md) | system | implemented for render recording and reflow; PR #438, merged 2026-12-15 (24 commits, tip `5bc5d7b8a` … |  |
 | [Micropoly Renderer](systems/micropoly-renderer/index.md) | system | planned |  |
 | [Package commits](systems/package-commits/index.md) | system | implemented (Windows; merged 2026-11-28) |  |
 | [Reactors: A Guide for Game Code (W02.18)](systems/reactors/guide.md) | system | guide, written 2026-11-29 for readers who were not part of the design |  |
@@ -39,6 +40,7 @@
 | [Accel Lang (Design)](topics/accel-lang/accel-lang-design.md) | design | design record, written 2026-11-13, section 7 (SPIR-V backend, W11.2) added 2026-11-16 (work chunk W1 … | accel-lang |
 | [Accel Lang: Shader Language, IR, Pipeline Kinds, Variant Cache, JIT](topics/accel-lang/index.md) | hub | plan | accel-lang |
 | [Variant and Pipeline Cache (Design)](topics/accel-lang/pipeline-cache-design.md) | design | design accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended) | accel-lang |
+| [Pipeline Kinds (Design)](topics/accel-lang/pipeline-kinds-design.md) | design | accepted as the base for Plan 1 (W12.1, owner 2026-12-08); Plan 1 merged 2026-12-10 as engine PR #42 … | accel-lang |
 | [Research: Accel Lang, Shader IR, Variants, Pipeline Cache](topics/accel-lang/research.md) | research | research | accel-lang |
 | [Work: Accel Lang, Pipeline Kinds, Variant Cache, JIT](topics/accel-lang/work.md) | work | plan | accel-lang |
 | [ACS Pool and Storage: a Handle and a Space for Every Actor (Exploration, W02.20)](topics/actors-and-scene/acs-storage-exploration.md) | exploration | exploration, 2026-11-30, autonomous run; chunk split rewritten 2026-12-01 for owner rulings 44 to 54 … | actors-and-scene |
@@ -82,7 +84,7 @@
 | [Crash Handling (Exploration)](topics/diagnostics-and-crash/crash-handling-exploration.md) | exploration | exploration, written 2026-12-03, waiting for owner review | diagnostics-and-crash |
 | [Diagnostics (Design)](topics/diagnostics-and-crash/diagnostics-design.md) | design | design, accepted 2026-11-14 (draft 2026-11-13) | diagnostics-and-crash |
 | [Diagnostics, Observability and Crash Handling](topics/diagnostics-and-crash/index.md) | hub | plan | diagnostics-and-crash |
-| [Observability: Spans, Trace Rings and Trace File (Design)](topics/diagnostics-and-crash/observability-design.md) | design | design, written 2026-12-03, waiting for owner acceptance (work chunk W04.1, issue #86) | diagnostics-and-crash |
+| [Observability: Spans, Trace Rings and Trace File (Design)](topics/diagnostics-and-crash/observability-design.md) | design | design, written 2026-12-03, **accepted by the owner 2026-12-09**, rulings folded in (section 2) (wor … | diagnostics-and-crash |
 | [Observability and Profiling (Exploration)](topics/diagnostics-and-crash/observability-exploration.md) | exploration | exploration | diagnostics-and-crash |
 | [Research: Diagnostics, Observability and Crash Handling](topics/diagnostics-and-crash/research.md) | research | research | diagnostics-and-crash |
 | [Work: Diagnostics, Observability, Crash Handling](topics/diagnostics-and-crash/work.md) | work | plan | diagnostics-and-crash |
@@ -143,11 +145,14 @@
 | [Research: Quality and Process](topics/quality-and-process/research.md) | research | research | quality-and-process |
 | [Shader performance adapter design](topics/quality-and-process/shader-perf-adapter-design.md) | design | design | quality-and-process |
 | [Work: Quality and Process](topics/quality-and-process/work.md) | work | plan | quality-and-process |
+| [Geometry Pool Addressing (Design)](topics/render-graph-gpu-driven/geometry-pool-addressing-design.md) | design | design, draft 2026-12-09, owner-proxy review 2026-12-09 (accept with changes, folded in), all owner  … | render-graph-gpu-driven |
 | [GPU Minimum Spec (Feature Matrix)](topics/render-graph-gpu-driven/gpu-minimum-spec.md) | exploration | exploration, written 2026-12-03, waiting for owner review | render-graph-gpu-driven |
 | [Render Graph v2, GPU-Driven Rendering and Large-World Coordinates](topics/render-graph-gpu-driven/index.md) | hub | plan | render-graph-gpu-driven |
 | [Large-World Coordinates (Design)](topics/render-graph-gpu-driven/large-world-design.md) | design | design, draft 2026-12-03, waiting for owner acceptance | render-graph-gpu-driven |
+| [Queue Lanes, Async Graphs and Host Access (Design)](topics/render-graph-gpu-driven/queue-lanes-host-access-design.md) | design | design exploration, draft 2026-12-09, revised 2026-12-09 after an owner-proxy review (accepted with  … | render-graph-gpu-driven |
 | [Render Graph v2 (Design)](topics/render-graph-gpu-driven/render-graph-v2-design.md) | design | **implemented, merged into `master` 2026-12-04 (PRs #364 and #343; split because GitHub's rebase-mer … | render-graph-gpu-driven |
 | [Rendering Composition (Exploration)](topics/render-graph-gpu-driven/rendering-composition-exploration.md) | exploration | exploration | render-graph-gpu-driven |
+| [Rendering Core (Exploration)](topics/render-graph-gpu-driven/rendering-core-exploration.md) | exploration | exploration, 2026-12-09 | render-graph-gpu-driven |
 | [Research: Render Graph v2, GPU-Driven Renderer, Large-World Coordinates](topics/render-graph-gpu-driven/research.md) | research | research | render-graph-gpu-driven |
 | [Work: Render Graph v2, GPU-Driven Renderer, Large-World Coordinates](topics/render-graph-gpu-driven/work.md) | work | plan | render-graph-gpu-driven |
 | [Research](topics/research-index.md) | index | research |  |
@@ -161,6 +166,7 @@
 | [Research: Shadows and Global Illumination](topics/shadows-gi/research.md) | research | research | shadows-gi |
 | [Work: Shadows and Global Illumination](topics/shadows-gi/work.md) | work | plan | shadows-gi |
 | [Storage, Streaming, Virtual Textures and World Partition](topics/storage-streaming/index.md) | hub | plan | storage-streaming |
+| [Memory Model: Engine.Memory (Design)](topics/storage-streaming/memory-model-design.md) | design | design, written 2026-12-10, **accepted by the owner 2026-12-10** (plan rulings in section 13) (work  … | storage-streaming |
 | [Research: Storage, Streaming, Virtual Textures and World Partition](topics/storage-streaming/research.md) | research | research | storage-streaming |
 | [Storage (Design)](topics/storage-streaming/storage-design.md) | design | design, draft 2026-11-09 | storage-streaming |
 | [Storage Engine (Exploration)](topics/storage-streaming/storage-exploration.md) | exploration | exploration | storage-streaming |
@@ -170,6 +176,8 @@
 | [Terrain: Heightfield Tiles, Multi-Level Layers, Live Deformation, Bounded Effects](topics/terrain/index.md) | hub | plan | terrain |
 | [Research: Terrain, Multi-Level Layers, Deformation, Bounded Effects](topics/terrain/research.md) | research | research | terrain |
 | [Work: Terrain, Multi-Level Layers, Deformation, Bounded Effects](topics/terrain/work.md) | work | plan | terrain |
+| [Canvas: Primitive Set and Tiled Compute Rasteriser](topics/vector-ui-uikit/canvas-primitives-exploration.md) | exploration | exploration 2026-12-09 | vector-ui-uikit |
+| [Canvas: Uber-Shader Draft (fine stage, ASL)](topics/vector-ui-uikit/canvas-uber-shader-draft.md) | exploration | exploration 2026-12-09 | vector-ui-uikit |
 | [Vector UI Rendering and Uikit](topics/vector-ui-uikit/index.md) | hub | plan | vector-ui-uikit |
 | [Research: Vector UI Rendering and Uikit](topics/vector-ui-uikit/research.md) | research | research | vector-ui-uikit |
 | [Reflow and Uikit Runtime (Design)](topics/vector-ui-uikit/uikit-design.md) | design | design accepted by the owner 2026-11-16 (second revision, same day); the phase list may be adapted d … | vector-ui-uikit |
@@ -237,6 +245,15 @@
 | [Research: UI, editor, tooling, quality](sources/research-editor-quality.md) | source | sources |  |
 | [Editor Shell Prior Art](sources/research-editor-shell.md) | source |  |  |
 | [Research: reference sources for open rendering topics](sources/research-open-topics.md) | source | sources |  |
+| [Research: rendering core, foliage](sources/research-rendering-core-foliage.md) | source | research report, 2026-12-09, not a decision |  |
+| [Research: rendering core, GI system architecture (W20.0 evidence base)](sources/research-rendering-core-gi-architecture.md) | source | research report, 2026-12-09, not a decision |  |
+| [Rendering core research: inside a GI probe or cache entry](sources/research-rendering-core-gi-probes.md) | source | research report, 2026-12-09, not a decision |  |
+| [Rendering core research: hair and fur](sources/research-rendering-core-hair-fur.md) | source | research report, 2026-12-09, not a decision |  |
+| [Research: rendering core, lights and shadows](sources/research-rendering-core-lights-shadows.md) | source | research report, 2026-12-09, not a decision |  |
+| [Rendering core research: materials and closure stacks](sources/research-rendering-core-materials.md) | source | research report, 2026-12-09, not a decision |  |
+| [Research: rendering core, visibility (raster split, visibility buffer, occlusion culling)](sources/research-rendering-core-visibility.md) | source | research report, 2026-12-09, not a decision |  |
+| [Rendering core research: volumetrics and particles](sources/research-rendering-core-volumetrics-particles.md) | source | research report, 2026-12-09, not a decision |  |
+| [Research: Rendering core, water and translucency](sources/research-rendering-core-water-translucency.md) | source | research report, 2026-12-09, not a decision |  |
 | [Research: rendering core](sources/research-rendering.md) | source | sources |  |
 | [Research: scheduling, streaming, open world, networking](sources/research-runtime.md) | source | sources |  |
 | [Research: SIGGRAPH 2019 to 2023, Filament, radiance cascades and the owner's thesis](sources/research-siggraph-2019-2023.md) | source | sources |  |
