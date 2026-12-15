@@ -1,8 +1,8 @@
 # GPU Minimum Spec (Feature Matrix)
 
-**Status**: exploration, written 2026-12-03, waiting for owner review. Work chunk [W15.0](work.md) (issue [#95](https://github.com/Heliogrim/Heliogrim-Engine/issues/95), systems S12 and S15). Code read on `master` `54e630cc8` and on `feat/render-graph-v2` `e3db167a0` (PR #343, not merged).
+**Status**: accepted (owner, 2026-12-15). Written 2026-12-03 as an exploration. Work chunk [W15.0](work.md) (issue [#95](https://github.com/Heliogrim/Heliogrim-Engine/issues/95), systems S12 and S15). Code read on `master` `54e630cc8` and on `feat/render-graph-v2` `e3db167a0` (PR #343, not merged).
 
-This page records what the decided class guarantees. It decides nothing. Open points are numbered owner calls with a default.
+This page records what the decided class guarantees. Owner calls OC1 to OC9 were ruled on 2026-12-15; the rulings are in section 5, the ADR is [ADR-0015](../../decisions/adr/0015-gpu-minimum-spec.md).
 
 Markers: **Decided** = owner ruling, quoted. **Owner call** = listed in section 5 with a default. **not verified** = no public source was found or read. **†** = added in fix round 1 from an automated summary of the report page (G33043, G24407; fetched 2026-12-03, first 100,000 characters of each page); not checked by hand.
 
@@ -18,6 +18,7 @@ The class is decided. This page adds no tiers and no fallbacks. Relative links i
 - Q14.2, [render-graph-gpu-driven.md:114](work.md) (dynamic rendering row): "One primary command buffer per pass, recorded in parallel on fibers and submitted in graph order. Secondaries only if a single pass needs parallel recording inside one render pass instance, which dynamic rendering makes rare."
 - Q15.2, [render-graph-gpu-driven.md:117](work.md) (visibility buffer format and resolve rows): "Resolve the visibility buffer into a thin G-buffer through material-classified resolve passes; transparency and exotic BRDFs forward. Two additions from the owner: materials with tessellation, displacement or other geometry effects need a separate geometry variant that runs before the visibility buffer is written; and W16.1 analyses whether materials can be merged, up to uber-shaders per material class, to cut control and dispatch overhead in the resolve. Counter-evidence for the merge analysis: [TLOU2](../../sources/research-siggraph-2019-2023.md#tlou2-tech-art) kept one G-buffer shader per material and de-duplicated only depth and shadow."
 - S12 profile, [accel-lang-design.md:145](../accel-lang/accel-lang-design.md) (accepted design, not a work-page ruling): "The target is a fixed profile, not the running device: Vulkan 1.3 plus the minimum-spec feature set of Q12.2 (RDNA3 and Ada class: mesh shaders, ray query, descriptor indexing, 64-bit atomics). A feature outside that profile is a diagnostic naming the construct. A device below the minimum spec is rejected once at startup, never per shader, so the device is not part of the variant key."
+- No allowlists (general owner rule): "Owner, 2026-12-15: the engine never uses driver-ID, vendor or architecture allowlists or blocklists for device admission; admission is by feature check only. lavapipe passes or fails the same check."
 
 ## 2. Sources
 
@@ -29,6 +30,7 @@ Device facts come from public reports. A gpuinfo report shows one driver build o
 | G38395 | RTX 4050 Laptop | **Linux**, NVIDIA 570.133.7.0 | 1.4.303 | https://vulkan.gpuinfo.org/displayreport.php?id=38395 |
 | G24407 | RX 7600 | Windows, AMD 2.0.283 (driverInfo 23.20.11.04) | 1.3.262 | https://vulkan.gpuinfo.org/displayreport.php?id=24407 |
 | G51900 | RX 7600 (RADV NAVI33) | Linux, Mesa 26.2.2 | 1.4.354 | https://vulkan.gpuinfo.org/displayreport.php?id=51900 |
+| G52754 | RTX 4070 (desktop) | Windows 11, NVIDIA 621.1.0.0 (driverInfo 621.01) | not read | https://vulkan.gpuinfo.org/displayreport.php?id=52754 |
 | G40820 | RX 7900 XTX (RADV NAVI31) | Linux, Mesa 25.1.6 | 1.4.311 | https://vulkan.gpuinfo.org/displayreport.php?id=40820 |
 | G40620 | Radeon 780M (RADV PHOENIX) | Linux, Mesa 25.1.4 | 1.4.311 | https://vulkan.gpuinfo.org/displayreport.php?id=40620 |
 | MESA-F | lavapipe feature table | Mesa, no version per row | n/a | https://docs.mesa3d.org/features.txt |
@@ -157,7 +159,9 @@ Scope of "required" here: required by a ruling or a named design. It does not me
 
 ## 5. Owner calls
 
-Each call compares options on effort, runtime cost and risk, and names a default. The owner decides.
+Each call compares options on effort, runtime cost and risk, and names a default. The owner ruled on all nine calls on 2026-12-15; each ruling is quoted under its call as "Owner, 2026-12-15:".
+
+The rulings add no tier and no allowlist. Device admission is by feature check only (section 1).
 
 ### OC1. Required Vulkan core version
 
@@ -172,6 +176,8 @@ Today master requests 1.3 but checks 1.2 headless and nothing windowed. #343 che
 
 Default: **A, Vulkan 1.3.** It matches the S12 profile at [accel-lang-design.md:145](../accel-lang/accel-lang-design.md) and #343.
 
+**Ruling.** Owner, 2026-12-15: A, Vulkan 1.3.
+
 ### OC2. Minimum driver versions per vendor
 
 | Option | Effort | Runtime cost | Risk |
@@ -183,6 +189,8 @@ Default: **A, Vulkan 1.3.** It matches the S12 profile at [accel-lang-design.md:
 Default: **A**, plus the driver versions of G33043 and G24407 recorded as "known good" on this page.
 
 Ruling fit: no ruling names a driver version. A leaves the feature check as the only gate.
+
+**Ruling.** Owner, 2026-12-15: A. No driver version floor; the startup feature check decides. Record the report drivers as known good: 560.94 (G33043) and 2.0.283, driverInfo 23.20.11.04 (G24407); also 621.1.0.0 (G52754, read in the OC6 check).
 
 ### OC3. Does the class include mobile parts and iGPUs?
 
@@ -197,6 +205,8 @@ Candidates: RTX 4050 Laptop (Ada), Radeon 780M (RDNA3 iGPU).
 Default: **A.** Q15.1 names the RTX 4070 as the budget baseline; it says nothing about other parts.
 
 Ruling fit: Q12.2 names an architecture class and no form factor. A reads "class" as the architecture; B and C narrow it. None adds a tier.
+
+**Ruling.** Owner, 2026-12-15: A. Architecture class; any part that passes the startup check runs.
 
 ### OC4. Intel Arc and anything outside the class
 
@@ -215,6 +225,10 @@ Default: **B.** It is the only option that does not widen admission beyond Q12.2
 - Who A and C admit (from knowledge, not verified): Turing, RDNA2 and Intel Arc parts expose mesh shaders and ray query on current drivers. A feature-only gate admits them, not only "older parts".
 - Cost of B: lavapipe is not an RDNA3 or Ada part. A class allowlist refuses it and breaks the `gpu` CI job of OC5.
 - Admitting lavapipe is itself an exception to "class only". That exception is OC9.
+
+**Ruling.** Owner, 2026-12-15: A. Feature check only: the full section 3.2 set, and the message names the missing feature.
+
+New ruling, Owner, 2026-12-15: parts outside the RDNA3 and Ada class that pass the feature check run, but come with no guarantee (not tested, not supported). This is not a tier: no code path differs. The class of Q12.2 stays the tested and guaranteed class.
 
 ### OC5. lavapipe for CI
 
@@ -238,6 +252,8 @@ Default: **A.** If S5 shows lavapipe runs mesh and ray query, the "skip on lavap
 
 Link: if OC4 picks B, lavapipe also needs the OC9 exception, whatever this call picks.
 
+**Ruling.** Owner, 2026-12-15: A. Pin Mesa 24.1.0 or later for lavapipe; spike S5 dumps the section 3.2 feature bits.
+
 ### OC6. Ruling features the class does not guarantee
 
 No conflict found. Every section 3.2 row that was read in G33043, G24407, G51900 and G38395 reads true. Rows not read: some mesh workgroup limits and the bindless set-size limit on the RX 7600 (see section 3.2). The non-uniform indexing flags, the per-type update-after-bind flags and `VK_KHR_deferred_host_operations` are read from automated summaries only (†). This is report evidence, not a vendor guarantee. The RTX 4060 desktop and the desktop RTX 4070 are not verified.
@@ -248,6 +264,38 @@ No conflict found. Every section 3.2 row that was read in G33043, G24407, G51900
 | B. Attach a `vulkaninfo` dump from the owner's RTX 4070 as Q62.1 evidence | small, owner hardware | none | none |
 
 Default: **B.**
+
+**Ruling.** Owner, 2026-12-15: check the feature rows against vulkan.gpuinfo.org reports instead of an owner `vulkaninfo` dump.
+
+#### OC6 check (2026-12-15)
+
+Reports read:
+
+- RTX 4070 (desktop), Windows 11, driver 621.1.0.0 (driverInfo 621.01): [G52754](https://vulkan.gpuinfo.org/displayreport.php?id=52754). The id came from a search result; the report listing pages returned no rows when fetched.
+- RX 7600, Windows 11, driver 2.0.283 (driverInfo 23.20.11.04, API 1.3.262): [G24407](https://vulkan.gpuinfo.org/displayreport.php?id=24407). This is the report already used in section 3.2. The site lists a newer API for the RX 7600 (1.4.355); no newer Windows report was found or read.
+
+Both reports were read through an automated summary of the first 100,000 of about 370,000 and 335,000 characters. Treat every cell as † (not checked by hand). Rows not asked are "not verified". API version of G52754 was not read.
+
+| Section 3.2 row | RTX 4070 desktop (G52754, 621.1.0.0) | RX 7600 (G24407, 2.0.283) |
+|---|---|---|
+| Mesh and task shaders | true / true (meshShader, taskShader; VK_EXT_mesh_shader and VK_NV_mesh_shader) | true / true |
+| Mesh output limits | 256 / 256 (EXT); NV 256 / 512 | 256 / 256 |
+| Mesh and task workgroup size | not verified (not asked) | not verified (not asked) |
+| Ray query | true | true |
+| Acceleration structures | true | true |
+| `VK_KHR_deferred_host_operations` | supported, revision 4 | supported, revision 4 |
+| `runtimeDescriptorArray` | true | true |
+| `descriptorBindingPartiallyBound` | true | true |
+| `descriptorBindingUpdateUnusedWhilePending` | true | true |
+| Per-type update after bind (sampled image, storage buffer, storage image) | true / true / true | true / true / true |
+| Non-uniform indexing (sampled image, storage buffer) | true / true | true / true |
+| `maxDescriptorSetUpdateAfterBindSampledImages` | 1048576 | 4294967295 |
+| `bufferDeviceAddress` | not verified (not asked) | not verified (not asked) |
+| `shaderBufferInt64Atomics` | true | true |
+| `shaderImageInt64Atomics` | true (`VK_EXT_shader_image_atomic_int64`) | true |
+| `shaderInt64` | true | true |
+
+Result: every row that was read is supported on both parts. The RTX 4070 desktop column no longer rests on the laptop report G33043 for these rows. Mesh and task workgroup limits and `bufferDeviceAddress` stay "not verified" for both.
 
 ### OC7. Windows RDNA3 mesh stability (risk)
 
@@ -260,6 +308,8 @@ A third-party report says native task and mesh draws time out on a 780M on Windo
 
 Default: **A**, with B when hardware is available.
 
+**Ruling.** Owner, 2026-12-15: A. Record as a risk; recheck when W12.3 lands its mesh test.
+
 ### OC8. Which 64-bit atomics the Q12.2 S12 row means
 
 Q12.2 (S12 row) says "64-bit atomics". Q15.3 places the 64-bit path in S18. The image form is a recommendation only ([research-open-topics.md:280](../../sources/research-open-topics.md)).
@@ -270,6 +320,8 @@ Q12.2 (S12 row) says "64-bit atomics". Q15.3 places the 64-bit path in S18. The 
 | B. Both buffer and image 64-bit atomics now | small | none | Ties the check to an open S18 choice |
 
 Default: **A.**
+
+**Ruling.** Owner, 2026-12-15: A. `shaderBufferInt64Atomics` and `shaderInt64` go in the startup check now; image atomics are decided with QSG.16 (S18).
 
 ### OC9. Admitting lavapipe as an exception to the class (linked to OC4 and OC5)
 
@@ -283,9 +335,11 @@ Q12.2 ([render-graph-gpu-driven.md:110](work.md)): "W15.0 records the feature ma
 
 Default: **A**, if OC4 picks B. Under OC4 A or C this call is moot; lavapipe then needs only the feature bits of OC5.
 
+**Ruling.** Owner, 2026-12-15: moot. General owner rule: the engine never uses driver-ID, vendor or architecture allowlists or blocklists for device admission; admission is by feature check only. lavapipe passes or fails the same check.
+
 ## 6. Conflicts
 
-The rulings stand. This page decides nothing.
+The rulings stand. Rows settled by the owner rulings of 2026-12-15 are marked; the other rows are not settled by them.
 
 | Source | Text (verbatim) | Ruling it contradicts |
 |---|---|---|
@@ -293,59 +347,12 @@ The rulings stand. This page decides nothing.
 | Issue #95, "Left for later" | "micropolygon clusters and software raster (S18), virtual shadow maps (S19), mesh-shader path, deferred versus forward-from-visibility-buffer final decision (made here, revisited with S22)." | Q12.2 makes mesh shaders required; W12.3 plans the mesh pipeline ([accel-lang.md:126](../accel-lang/work.md)) |
 | [accel-lang.md:167](../accel-lang/work.md), Questions row | "GPU minimum spec (shared with S15): descriptor indexing and 64-bit atomics required; mesh shaders and ray query optional? \| W12.1, W15.0 \| Yes to that split; baseline named as RDNA2 and Turing class" | Q12.2 at accel-lang.md:155 ("RDNA3 and Ada Lovelace class") |
 | [render-graph-gpu-driven.md:127](work.md), Questions default | "RTX 2070 or RX 6600 class, 16.6 ms at 1440p" | Q15.1: "Baseline GPU is the RTX 4070." |
-| [accel-lang-design.md:145](../accel-lang/accel-lang-design.md) (accepted design) | "Vulkan 1.3 plus the minimum-spec feature set of Q12.2 (RDNA3 and Ada class: mesh shaders, ray query, descriptor indexing, 64-bit atomics)." and "A device below the minimum spec is rejected once at startup, never per shader, so the device is not part of the variant key." | Q12.2, [render-graph-gpu-driven.md:110](work.md), defines the minimum spec as a class: "RDNA3 and Ada Lovelace class, mesh shaders and ray query required. W15.0 records the feature matrix against that class only." The design defines it as a feature set. Reported, not decided; see OC4 |
+| [accel-lang-design.md:145](../accel-lang/accel-lang-design.md) (accepted design) | "Vulkan 1.3 plus the minimum-spec feature set of Q12.2 (RDNA3 and Ada class: mesh shaders, ray query, descriptor indexing, 64-bit atomics)." and "A device below the minimum spec is rejected once at startup, never per shader, so the device is not part of the variant key." | Q12.2, [render-graph-gpu-driven.md:110](work.md), defines the minimum spec as a class: "RDNA3 and Ada Lovelace class, mesh shaders and ray query required. W15.0 records the feature matrix against that class only." The design defines it as a feature set. Settled by OC4 (Owner, 2026-12-15: A, feature check only): the feature set at accel-lang-design.md:145 decides admission, and the Q12.2 "class" stays the tested and guaranteed class |
 | [topics/render-graph-gpu-driven.md:42](index.md) | "descriptor indexing and 64-bit atomics are required; mesh shaders and ray query are optional with compute fallbacks" (already marked stale there) | Q12.2 |
 
-## 7. ADR draft (unnumbered)
+## 7. ADR
 
-The number is given on owner acceptance.
-
-```markdown
-# ADR-NNNN: GPU minimum spec is the RDNA3 and Ada Lovelace class
-
-**Date**: YYYY-MM-DD (owner acceptance)
-**Status**: proposed
-**Source**: [#95](https://github.com/Heliogrim/Heliogrim-Engine/issues/95), [W15.0](../plan/work/render-graph-gpu-driven.md), [GPU minimum spec](../architecture/gpu-minimum-spec.md)
-
-## Context
-
-The GPU-driven renderer (S15), the shader toolchain (S12) and render graph v2 (S14) need mesh shaders, ray query, descriptor indexing and 64-bit atomics. Rulings Q12.2 and Q15.1 named the class and the baseline card.
-
-## Decision
-
-We require the RDNA3 and Ada Lovelace class on Vulkan [OC1] with mesh shaders, ray query, descriptor indexing and 64-bit atomics. The RTX 4070 is the budget baseline. A device outside the minimum spec is refused at startup [OC4].
-
-## Alternatives Considered
-
-### RDNA2 and Turing class, mesh and ray query optional
-
-- **Pros**: more hardware runs the engine.
-- **Cons**: compute fallbacks for mesh and ray query; two paths per feature to test.
-- **Why not**: Q12.2 ruled no optional tiers; a backport is later, separate work.
-
-### Feature tiers selected at runtime
-
-- **Pros**: one binary for a wide range of GPUs.
-- **Cons**: the device enters the variant key; every pass needs a tier matrix.
-- **Why not**: accel-lang-design.md:145 fixes one profile, "so the device is not part of the variant key".
-
-## Consequences
-
-### Positive
-
-- One render path per feature; one shader profile.
-- Startup refusal replaces per-shader feature checks.
-
-### Negative
-
-- Pre-RDNA3 and pre-Ada GPUs are outside the class; whether they are refused or run unsupported is [OC4].
-- CI's lavapipe must pass the startup check; Mesa 24.1.0 or later is the [OC5] default. Admitting it to the class is [OC9].
-
-### Risks
-
-- Windows RDNA3 mesh stability (third-party report, not verified).
-- Desktop rows rest on laptop and Linux reports until a desktop dump is attached.
-```
+Accepted by the owner on 2026-12-15 as [ADR-0015: GPU minimum spec, admitted by feature check](../../decisions/adr/0015-gpu-minimum-spec.md). The draft that stood here moved there.
 
 ## 8. Draft text for #95
 
@@ -353,23 +360,23 @@ A draft only. The issue is not touched; posting is the owner's.
 
 Replacement for the fifth bullet of "What should the system provide?":
 
-> - A decided GPU minimum spec: RDNA3 and Ada Lovelace class, with mesh shaders, ray query, descriptor indexing and 64-bit atomics required and no optional tiers (Q12.2); RTX 4070 as the baseline GPU, frame budget 16.6 ms at 1440p until the owner states otherwise (Q15.1). Feature matrix: https://heliogrim.github.io/Heliogrim-Pages/architecture/gpu-minimum-spec/ (URL not verified). Recorded as an ADR.
+> - A decided GPU minimum spec: RDNA3 and Ada Lovelace class, with mesh shaders, ray query, descriptor indexing and 64-bit atomics required and no optional tiers (Q12.2); RTX 4070 as the baseline GPU, frame budget 16.6 ms at 1440p until the owner states otherwise (Q15.1). Parts outside the class that pass the feature check run, untested and unsupported (OC4). Feature matrix: https://heliogrim.github.io/Heliogrim-Pages/architecture/gpu-minimum-spec/ (URL not verified). Recorded as ADR-0015.
 
 "Left for later" needs an owner word on "mesh-shader path" (section 6). This draft does not change it.
 
 ## 9. Not checked
 
-- Desktop RTX 4070 and RTX 4060 reports: none found.
+- RTX 4060 reports: none found. The desktop RTX 4070 was read in G52754 (OC6 check), by automated summary only.
 - RTX 4050 Laptop on Windows: no full report.
 - RX 7900 XTX and 780M on Windows.
 - Any lower desktop RDNA3 part than the RX 7600.
 - The Adrenalin release behind G24407 (driverInfo 23.20.11.04).
 - The first NVIDIA driver with `VK_EXT_mesh_shader`.
 - Rows not read in any report: swapchain, multiview, `shaderInt8`, `separateDepthStencilLayouts`, subgroup size control on NVIDIA, formats `R32G32_UINT` and `D32_SFLOAT`.
-- Cells marked † come from automated summaries of G33043 and G24407; not checked by hand.
+- Cells marked † come from automated summaries of G33043, G24407 and G52754; not checked by hand.
 - The specification dependencies of `VK_KHR_acceleration_structure` and `VK_KHR_ray_query` (from knowledge; the registry lookup redirected and was not followed).
 - The core-version guarantees in sections 3.1 to 3.3 (from knowledge, not checked against the specification).
-- What `deviceType` reports for laptop discrete GPUs (OC3), and the lavapipe driver ID (OC9).
+- What `deviceType` reports for laptop discrete GPUs (OC3). The lavapipe driver ID is no longer needed (OC9 is moot).
 - lavapipe: actual device `apiVersion` on Mesa 25.x and 26.x; feature bits for `taskShader`, `meshShader`, `shaderInt64`; Mesa versions for the DONE rows.
 - The pinned `pal1000/mesa-dist-win` version in CI.
 - Intel Arc, RDNA2 and Turing feature support.

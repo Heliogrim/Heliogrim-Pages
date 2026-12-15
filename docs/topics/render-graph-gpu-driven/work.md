@@ -83,11 +83,12 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Done when**: the existing passes run as declarations; validation layer reports no synchronisation errors; transient memory drops measurably.
 - **Owner input (2026-11-24)**: the graph allocates its own resources with a stable, delayed release; the two-generation cache that already exists is unwired, see the [reality check](rendering-composition-exploration.md#current-code-reality-check). BRDF-IBL is the owner's example of a block that is skipped when no material uses it.
 
-### W15.0 Decide the GPU minimum spec · explore · in review (written 2026-12-03, waiting for owner review; [page](gpu-minimum-spec.md))
+### W15.0 Decide the GPU minimum spec · explore · done 2026-12-15 (accepted by the owner; [page](gpu-minimum-spec.md))
 
 - **Goal**: record the feature matrix for the decided minimum spec (RDNA3 and Ada Lovelace, mesh shaders and ray query required, Q12.2 and Q15.1) in #95 and on the site; no optional tiers.
 - **Questions**: Q12.2, Q15.1.
 - **Result**: [GPU minimum spec](gpu-minimum-spec.md): feature matrix for RDNA3 and Ada Lovelace (RTX 4070, RX 7600, lowest Ada part, lavapipe) with sources, status on `master` and #343; gap: no feature that the rulings or their dependencies require (mesh, ray query, acceleration structures, buffer device address, descriptor indexing, 64-bit atomics) is enabled on either, where "required" means named by a ruling or design, not checked at startup (`shaderInt64` and `multiDrawIndirect` are enabled only when supported, through the core 1.0 feature struct, and not checked); conflicts with the #95 text and stale Questions rows listed; unnumbered ADR draft and #95 text draft. Owner calls 1 to 9 open (call 1 may already be settled by accel-lang-design.md:145).
+- **Result (2026-12-15)**: accepted by the owner. Owner calls OC1 to OC9 ruled: Vulkan 1.3; no driver version floor; admission by feature check only (full section 3.2 set, message names the missing feature); parts outside the RDNA3 and Ada class that pass run with no guarantee (not tested, not supported), not a tier; Mesa 24.1.0 or later for lavapipe; mesh stability recorded as a risk; `shaderBufferInt64Atomics` and `shaderInt64` in the startup check, image atomics with QSG.16. Recorded as [ADR-0015](../../decisions/adr/0015-gpu-minimum-spec.md).
 
 ### W15.1 GPU-driven renderer design · design · after W14.1, W07.1, W15.0, W11.5 (B5, B8)
 
@@ -110,6 +111,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 |---|---|
 | Q15.1 | Baseline GPU is the RTX 4070. Frame budget stays the proposed 16.6 ms at 1440p until the owner states otherwise. |
 | Q12.2 | Shared with S12: RDNA3 and Ada Lovelace class, mesh shaders and ray query required. W15.0 records the feature matrix against that class only. |
+| Q12.2a | Owner, 2026-12-15: the engine never uses driver-ID, vendor or architecture allowlists or blocklists for device admission; admission is by feature check only. lavapipe passes or fails the same check. Parts outside the RDNA3 and Ada class that pass the check run with no guarantee (not tested, not supported); this is not a tier. Details: [GPU minimum spec](gpu-minimum-spec.md#5-owner-calls), [ADR-0015](../../decisions/adr/0015-gpu-minimum-spec.md). |
 | Q07.1 | Per-cell origin once S40 exists, fixed 1 km threshold until then. Large-world adoption is the primary focus, but small-scale games must run without the overhead: the design includes a fixed-origin project mode in which rebasing never triggers and the camera-relative path costs nothing beyond the double-precision storage. |
 | Q07.2 | Per-region offset first; the Jolt double-precision build is evaluated in W34.0. |
 | Q14.1 | Hint-only in the render graph v2 that W14.2 implements: passes declare queue affinity and the graph derives the barriers, but everything submits on the graphics queue. Async compute is enabled after a measurement, with no API change. Intended async-compute work once enabled: GI probe updates, SSAO and SSR denoise, particle simulation, next-frame cluster culling, VSM page allocation, froxel integration, light culling and atmosphere LUTs, overlapped with the shadow and depth passes that leave ALUs idle. |

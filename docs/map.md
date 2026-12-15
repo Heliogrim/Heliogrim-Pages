@@ -40,6 +40,7 @@
 | [Accel Lang (Design)](topics/accel-lang/accel-lang-design.md) | design | design record, written 2026-11-13, section 7 (SPIR-V backend, W11.2) added 2026-11-16 (work chunk W1 … | accel-lang |
 | [Accel Lang: Shader Language, IR, Pipeline Kinds, Variant Cache, JIT](topics/accel-lang/index.md) | hub | plan | accel-lang |
 | [Variant and Pipeline Cache (Design)](topics/accel-lang/pipeline-cache-design.md) | design | design accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended) | accel-lang |
+| [ISA Measurement Loop (Exploration)](topics/accel-lang/accel-isa-measurement-exploration.md) | exploration | exploration, phase 1 desk study and driver probe, waiting for owner review | accel-lang |
 | [Pipeline Kinds (Design)](topics/accel-lang/pipeline-kinds-design.md) | design | accepted as the base for Plan 1 (W12.1, owner 2026-12-08); Plan 1 merged 2026-12-10 as engine PR #42 … | accel-lang |
 | [Research: Accel Lang, Shader IR, Variants, Pipeline Cache](topics/accel-lang/research.md) | research | research | accel-lang |
 | [Work: Accel Lang, Pipeline Kinds, Variant Cache, JIT](topics/accel-lang/work.md) | work | plan | accel-lang |
@@ -225,6 +226,7 @@
 | [ADR-0012: Trunk-Based Development with Linear History](decisions/adr/0012-trunk-based-linear-history.md) | adr | accepted |  |
 | [ADR-0013: Versioned, Forward-Only Releases from Immutable Tags](decisions/adr/0013-versioned-forward-only-releases.md) | adr | accepted |  |
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](decisions/adr/0014-security-policy.md) | adr | accepted |  |
+| [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](decisions/adr/0015-gpu-minimum-spec.md) | adr | accepted |  |
 | [Architecture Decision Records](decisions/adr/README.md) | decisions |  |  |
 | [ADR-NNNN: Decision Title](decisions/adr/template.md) | decisions | accepted \| deprecated \| superseded by ADR-NNNN |  |
 | [Questions for the Owner](decisions/questions.md) | questions | plan |  |

@@ -186,6 +186,7 @@ nav:
           - Accel Lang (design): topics/accel-lang/accel-lang-design.md
           - Variant and pipeline cache (design): topics/accel-lang/pipeline-cache-design.md
           - Pipeline kinds (design): topics/accel-lang/pipeline-kinds-design.md
+          - ISA measurement loop (exploration): topics/accel-lang/accel-isa-measurement-exploration.md
       - Render graph and GPU-driven:
           - topics/render-graph-gpu-driven/index.md
           - Research: topics/render-graph-gpu-driven/research.md
@@ -327,6 +328,7 @@ nav:
       - "0012: trunk and linear history": decisions/adr/0012-trunk-based-linear-history.md
       - "0013: versioned releases": decisions/adr/0013-versioned-forward-only-releases.md
       - "0014: security policy": decisions/adr/0014-security-policy.md
+      - "0015: GPU minimum spec": decisions/adr/0015-gpu-minimum-spec.md
       - Template: decisions/adr/template.md
   - Sources:
       - sources/index.md

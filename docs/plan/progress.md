@@ -9,7 +9,7 @@ Legend per chunk, in page order (hover a dot for its id): <span class="hg-chunk 
 | Milestone | Systems | Chunks done | | In flight | Ready | Landed on `master` |
 |---|---|---|---|---|---|---|
 | [M1 Trustworthy core](#m1) | 13 | 30 / 76 | `▰▰▰▰▱▱▱▱▱▱` | 19 | 4 | 15 |
-| [M2 Render and world core](#m2) | 14 | 13 / 45 | `▰▰▰▱▱▱▱▱▱▱` | 7 | 2 | 5 |
+| [M2 Render and world core](#m2) | 14 | 14 / 45 | `▰▰▰▱▱▱▱▱▱▱` | 6 | 2 | 5 |
 | [M3 A beautiful world](#m3) | 17 | 7 / 88 | `▰▱▱▱▱▱▱▱▱▱` | 1 | 10 | 1 |
 | [M4 Living world and tools](#m4) | 16 | 1 / 68 | `▱▱▱▱▱▱▱▱▱▱` | 0 | 6 | 0 |
 | [M5 Connected](#m5) | 2 | 1 / 8 | `▰▱▱▱▱▱▱▱▱▱` | 0 | 1 | 0 |
@@ -47,7 +47,7 @@ Render and world core. Done when: see the [roadmap](roadmap.md#m2-render-and-wor
 | S12 Pipeline kinds | B | 2 / 4 | `▰▰▰▱▱▱` | – | <span class="hg-chunk done" title="W12.1 done"></span><span class="hg-chunk blocked" title="W12.4 blocked"></span> | <span class="hg-chunk done" title="W12.2 done"></span><span class="hg-chunk blocked" title="W12.3 blocked"></span> | 1 | blocked |
 | S13 Variant cache | B | 2 / 2 | `▰▰▰▰▰▰` | – | <span class="hg-chunk done" title="W13.1 done"></span> | <span class="hg-chunk done" title="W13.2 done"></span> | 0 | complete |
 | S14 Render graph v2 | B | 3 / 3 | `▰▰▰▰▰▰` | <span class="hg-chunk done" title="W14.0 done"></span> | <span class="hg-chunk done" title="W14.1 done"></span> | <span class="hg-chunk done" title="W14.2 done"></span> | 0 | complete |
-| S15 GPU-driven | B | 0 / 4 | `▱▱▱▱▱▱` | <span class="hg-chunk flight" title="W15.0 in flight"></span> | <span class="hg-chunk blocked" title="W15.1 blocked"></span> | <span class="hg-chunk blocked" title="W15.2 blocked"></span><span class="hg-chunk blocked" title="W15.3 blocked"></span> | – | in flight: [W15.0](../topics/render-graph-gpu-driven/work.md) |
+| S15 GPU-driven | B | 1 / 4 | `▰▰▱▱▱▱` | <span class="hg-chunk done" title="W15.0 done"></span> | <span class="hg-chunk blocked" title="W15.1 blocked"></span> | <span class="hg-chunk blocked" title="W15.2 blocked"></span><span class="hg-chunk blocked" title="W15.3 blocked"></span> | – | blocked |
 | S16 Materials v2 | B | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W16.1 blocked"></span> | <span class="hg-chunk blocked" title="W16.2 blocked"></span> | – | blocked |
 | S17 Virtual textures | B | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W17.1 blocked"></span> | <span class="hg-chunk blocked" title="W17.2 blocked"></span> | – | blocked |
 | S39 Input v2 | C | 1 / 5 | `▰▱▱▱▱▱` | <span class="hg-chunk done" title="W39.0 done"></span> | <span class="hg-chunk flight" title="W39.1 in flight"></span> | <span class="hg-chunk blocked" title="W39.2 blocked"></span><span class="hg-chunk blocked" title="W39.3 blocked"></span><span class="hg-chunk blocked" title="W39.4 blocked"></span> | – | in flight: [W39.1](../topics/input/work.md) |

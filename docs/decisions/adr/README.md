@@ -20,6 +20,7 @@ This repository is the home of the engine's ADRs. A record is written when the o
 | [0012](0012-trunk-based-linear-history.md) | Trunk-based development with linear history | <span class="hg-status accepted">accepted</span> | 2026-11-19 |
 | [0013](0013-versioned-forward-only-releases.md) | Versioned, forward-only releases from immutable tags | <span class="hg-status accepted">accepted</span> | 2026-11-19 |
 | [0014](0014-security-policy.md) | Security policy: private reports, latest release supported | <span class="hg-status accepted">accepted</span> | 2026-11-19 |
+| [0015](0015-gpu-minimum-spec.md) | GPU minimum spec, admitted by feature check | <span class="hg-status accepted">accepted</span> | 2026-12-15 |
 
 Records 0001 to 0011 were decided between 2026-11-04 and 2026-11-09 and recorded on 2026-11-16; the date column is the decision date.
 

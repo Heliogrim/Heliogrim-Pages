@@ -33,6 +33,7 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0012: Trunk-Based Development with Linear History](adr/0012-trunk-based-linear-history.md) | accepted |
 | [ADR-0013: Versioned, Forward-Only Releases from Immutable Tags](adr/0013-versioned-forward-only-releases.md) | accepted |
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
+| [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](adr/0015-gpu-minimum-spec.md) | accepted |
 
 ## Owner rulings (35 sections)
 
