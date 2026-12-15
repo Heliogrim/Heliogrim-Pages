@@ -61,6 +61,30 @@ Placement: `Editor.Import/{Translator,ImportPipeline,AssetFactory,ReimportPolicy
 
 - **Done when**: a live-linked camera moves the viewport; transforms stream for look development.
 
+### W49.6 Texture codecs: KTX reader, BCn decode and encode · execute · after W49.2 (no chunk exists yet for these pieces; proposed 2026-12-07)
+
+- **Goal**: the editor-only codec set the texture import needs. Rulings (owner 2026-12-07, D4 research (engine-checkout notes, not published)): drop gli, DDS and Compressonator; own minimal KTX1 and KTX2 reader with zlib (KTX is a rare source, keep the reader small); `bcdec` for BCn decode, wrapped with bounds checks and fuzzed; own BC4 and BC5 encoder; vendor `basis_universal` for the BC7 encoder (UASTC and BC6H are not offered). Supercompressed KTX2 (Zstd, ZLIB, BasisLZ, UASTC) stays refused with a diagnostic ([texture storage](../storage-streaming/texture-storage-design.md#14-owner-calls) call 20 (a)); no zstd is vendored now.
+- **Done when**: PNG, JPEG, TGA, EXR, HDR and plain BCn KTX1 and KTX2 import; BC4, BC5 and BC7 encode round trip within stated error; a supercompressed KTX2 gives a diagnostic; the licence read for `bcdec` and `basis_universal` is recorded.
+
+### W49.7 Import and reimport UI · execute · after W49.2, W49.3, W49.6, W42.1, W42.2, W42.3, W43.1, W43.10, W43.13
+
+- **Goal**: the import dialogs and reimport prompts of [editor UI design](../editor-ui/editor-ui-design.md#7-import-dialogs) section 7 on the pipeline of the [import pipeline design](import-pipeline-design.md). Rulings 2026-12-07 (audit C1 to C8, D1 to D8; rulings (engine-checkout notes, not published)) are binding.
+- **Dependencies** (owner 2026-12-07): (1) the UI reflow work: canvas migration of Reflow (W42.2) with the layout protocol and inputs (W43.1, W43.10), dialogs (W43.13); (2) a render system with every 2D primitive the screens need: primitive set (W42.1), canvas backend (W42.2), text and MSDF (W42.3). No chunk is named for "all screens' primitives"; W42.1 fixes the set, so the screen list here is an input to it (open dependency). Backend pieces are W49.6.
+- **Texture card** (C1 research (engine-checkout notes, not published) section 4):
+  - Storage dropdown, default Lossless. When the source encoding is supported internally, an extra entry "<Encoding> (Keep Source)" is offered and is the default. Named entries: Lossless, BC4, BC5, BC7. A project setting names the default encoding when Keep Source is unavailable.
+  - Mip filter dropdown: Box (default), Kaiser. Toggles: renormalise, alpha coverage. Mixed selections show `mixed`.
+  - Result line (stored form and origin), size estimate (raw exact, stored with `~`), and needs-a-look dots for lossy source, forced GPU decode, float32 HDR, NPOT, and a Keep Source without mips.
+  - Supercompressed KTX2 is refused with a diagnostic. No DDS.
+- **Model**: axis schema (up, forward, handedness, unit) through the shared `makeModelSchema()`; glTF settings schema with no orientation or unit fields; OBJ and other formats without metadata get the manual axis form (C7 and C8 research (engine-checkout notes, not published)) with an arbitrary axis orientation. `.blend` is out of scope.
+- **Reimport** (C4 scope (engine-checkout notes, not published)):
+  - First disk-change reimport shows the confirmation with "Don't show again". The suppression applies only to complete changes (every part maps to a known asset; nothing added, removed or renamed). Any other change asks again. Manual reimport and settings change stay in the context menu.
+  - The checkbox UI that sets `PartEntry.excluded` (Q5): excluded parts show unchecked and are not reported as added.
+  - The frost dot compares against schema defaults (no project-defaults store yet).
+  - `FontTranslator` emits its part key through the same path as other parts; the neutral scene has no font kind.
+  - Scan cost: a full translate per changed source is the shortcut; add a key-only fast path if scans of large sources stall.
+- **Audio**: in scope; its import menu follows the model import and is designed in a later step (D8). Referenced only; settings and open points stay in the C7 and C8 research section 4.
+- **Done when**: a texture, an OBJ and a glTF import through the dialogs with the stated defaults; a disk change prompts once, then respects "Don't show again" only for complete changes; an excluded part stays unchecked across reimport without an added-part report.
+
 ### W50.1 Plugin system design · design · after W09.1, W53.1
 
 - **Goal**: plugin package shape (source plus assets, built locally against the installed engine, user-editable), discovery and load in editor and game, dependency and version rules; the layering keeps room for a C-ABI tier without building it (Q50.1).

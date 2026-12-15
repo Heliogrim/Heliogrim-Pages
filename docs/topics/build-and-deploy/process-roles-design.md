@@ -439,7 +439,7 @@ A second `OrchestrationAdapter` implementation over the Agones C++ SDK, selected
 
 ## 9. Telemetry export seam to S04 (point 8)
 
-- S04 / W04.1 is not accepted; soft gate. Observability design names `Counter`, `Gauge`, `markFrame` and `ScopedSpan` in `Engine.Observability` and puts "OTLP export and server metrics (W04.3, behind S58)" out of its scope.
+- S04 / W04.1 is not accepted; soft gate. Observability design names `Counter`, `Gauge`, `markFrame`, `CoarseSpan` and `DetailSpan` in `Engine.Observability` and puts "OTLP export and server metrics (W04.3, behind S58)" out of its scope.
 - What this design needs from it, named only: gauges `server.health` and `server.stepPeriodUs`, counters `server.steps` and `server.tickOverruns`, a span per step (the step graph's existing marks), and an exporter interface the orchestration service can flush on shutdown.
 - W58.2 writes these values into the health file (8.2) only. When W04.1 is accepted, one follow-up commit registers them as `Gauge`/`Counter`. OTLP export of spans and metrics is W04.3 (owner call 8 on the issue's "Blocked by S04").
 

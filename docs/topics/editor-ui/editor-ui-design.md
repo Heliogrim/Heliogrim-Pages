@@ -207,6 +207,7 @@ Mockup: import-v4 (A group form, B container queue, C OBJ manual axis, D naming 
 - Left: file list with a filter box and chips with counts (All, Color, Normal, ORM, Check); chips select a group. Ctrl/Shift multi-select. Files grouped under "Detected by name" by name stem, unmatched files last. Each row shows a usage badge (COLOR, NORMAL, USAGE?, NPOT).
 - Right: "Editing 13 files · changes apply to the selection only". Fields with one value across the selection show it; differing fields show `mixed`; picking a value overwrites all selected.
 - Sections: Kind (Single 2D, Array, Volume 3D, Cube); Usage as chips in groups Surface / Metal-Rough / Spec-Gloss / Shading / Other, with suffix text **not** on the chips but in their tooltip (**Decided**); "Gloss input → Roughness: Keep gloss | invert" for Metal/Rough materials; Size and mips (source extent, max extent, mip chain Full / Limit / None, mip filter); Encoding (color space, format, normal convention OpenGL +Y / DirectX −Y).
+- Storage default is lossless (2026-12-07); the mock values (BC5, Kaiser, "Result BC5") are placeholders pending research.
 - A preview card of the last clicked row: source, result, size on disk, asset name (from the project naming rule, editable per file).
 - Footer: "38 ready · 2 need a look", Cancel, "Import all 40", and the primary "Import 13 selected" (**Decided**: primary = "Import N selected" next to "Import all N").
 - *Builder default (Claude's call, not objected)*: grouping by name stem; the status dot means ready or needs a look (unclear usage, non-power-of-two extent); the primary imports the selection and leaves the rest in the dialog; "Import all" takes flagged files with their guessed values.
@@ -217,7 +218,7 @@ Mockup: import-v4 (A group form, B container queue, C OBJ manual axis, D naming 
 - Left: tree "Found in file · pick what to import": meshes, skeleton, animations, materials, embedded textures; cameras and lights ignored. Each item has a checkbox and, at the right, the asset type it becomes. Summary "Creates 13 assets · reuses M_Steel".
 - Right: orientation and scale (detected from the header: up axis file → engine with Convert / Keep, unit scale, pivot), parts (one asset / one per mesh / by hierarchy), processing (triangulate, normals, tangents MikkTSpace or from file, bake node transform), micropoly stand-in with an estimate, and info notes (skinned mesh: no geometry LODs, morph targets fall back).
 - Footer: Cancel queue, Skip file, "Import all remaining · 98" (uses defaults), primary "Import, next file".
-- **Decided**: a re-export with the same content reimports on its own; a dialog appears only when parts are added or missing.
+- **Decided** (2026-12-07): the first disk-change reimport shows the auto-reimport confirmation with "Don't show again"; suppression applies only to complete changes (every part maps to a known asset, nothing added, removed, renamed or refactored); otherwise the dialog shows again. Manual reimport and settings change via the context menu are always available.
 - *Builder default (Claude's call, not objected)*: click the type column to change what an item becomes (mesh to collision); an existing project material is reused by default; "Import all remaining" sends files it cannot settle to a review list at the end; collision and LOD parts match by name (`UCX_`, `_LOD1`) and fold into their mesh instead of becoming assets.
 
 ### 7.4 Formats without metadata (C)
@@ -363,16 +364,16 @@ Mockup: reimport-v2 (A modal, B setting, C tile menu, badges). Part C's form is 
 
 - Title "5 source files changed on disk", a line on what happens ("Assets keep their import settings; the asset browser updates as each one finishes"), Select all.
 - One row per asset with checkbox (section 5.4), preview, name, folder · source file · what changed, and a status chip:
-  - *same content*: reimports in place;
+  - *same content*: reimports in place once confirmed ("Don't show again" applies to complete changes only);
   - *parts changed · opens import*: a container with parts added or missing goes through its per-file import dialog;
   - *edits would be lost* (red): an asset with unsaved edits in an open tab starts unchecked.
-- Footer: "Don't ask again", Not now, primary "Reimport N".
+- Footer: "Don't show again" (complete changes only), Not now, primary "Reimport N".
 - Progress in a toast ("Reimporting 3 of 4…", what waits for a dialog); the asset browser refreshes per asset.
 - "Not now" leaves the assets marked in the asset browser until reimported or dismissed.
 
 ### 11.2 Setting (B)
 
-**Decided.** Editor › Assets & import › "When source files change on disk": Ask | Reimport | Mark outdated (full-width segment). "Don't ask again" sets it to Reimport. "Mark outdated" only badges the tile and never imports on its own. Assets with unsaved edits and containers with changed parts always ask; that cannot be turned off.
+**Decided.** Editor › Assets & import › "When source files change on disk": Ask | Reimport | Mark outdated (full-width segment). "Don't show again" sets it to Reimport for complete changes only (every part maps to a known asset, nothing added, removed, renamed or refactored); other changes show the dialog again. "Mark outdated" only badges the tile and never imports on its own. Assets with unsaved edits and containers with added, removed or refactored parts always ask; that cannot be turned off.
 
 ### 11.3 Badge: outdated
 
@@ -388,7 +389,7 @@ There is no hard "needs reimport" state: assets that stream from an external fil
 
 **Decided.** The tile context menu has "Import settings…", which opens the group import form (section 7.2) filled with the asset's stored values and its source path (with "changed on disk" when it did). Changing values and confirming reimports from the source.
 
-*Builder default (Claude's call, not objected)*: values changed from the project defaults get the frost dot; "Apply and reimport" is the only primary action; for a container asset it opens that file's page of the per-file queue instead; the menu order and shortcuts drawn (Open Enter, Rename F2, Duplicate Ctrl D, Reimport Ctrl R, Import settings…, Show source in Explorer, Add to favourites, Copy path Ctrl Shift C, Delete Del in red).
+*Builder default (Claude's call, not objected)*: values changed from the schema defaults get the frost dot (no project-defaults store yet; project defaults are future work); "Apply and reimport" is the only primary action; for a container asset it opens that file's page of the per-file queue instead; the menu order and shortcuts drawn (Open Enter, Rename F2, Duplicate Ctrl D, Reimport Ctrl R, Import settings…, Show source in Explorer, Add to favourites, Copy path Ctrl Shift C, Delete Del in red).
 
 ## 12. Left to the builder
 

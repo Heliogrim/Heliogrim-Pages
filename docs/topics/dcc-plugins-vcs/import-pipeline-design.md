@@ -23,13 +23,13 @@ Today none of that holds (section 4). This design replaces the internals of `Aut
 - Live GPU content replaced in place on reimport (call 4), which also fixes #315.
 - Fix #146, #149 and #362 as part of the new path.
 - An audited exit for assimp (call 8).
+- Audio import (owner, 2026-12-07). Its import menu follows the model import; the UI is not designed yet, and no audio translator is designed here.
 
 **Non-goals (this chunk)**
 
 - Scene, prefab or level hierarchies built from a glTF node tree. The `NeutralScene` keeps the hierarchy and the seam is named (section 15). W01.7 is not needed for asset references, which resolve by GUID inline (call 9 of W01.7).
 - The cooked runtime formats (W53.1), the micropoly cluster format (W18.1) and the animation runtime formats (W36.1). This page states what import writes and where those designs take over (section 11).
 - The live link (W49.4), USD, and DCC-side physics setups (#129 "left for later").
-- Audio import. No audio path is reachable from `AutoImportAction` today. The translator interface covers it, but no audio translator is designed here.
 
 **Anti-goals**
 
@@ -40,9 +40,9 @@ Today none of that holds (section 4). This design replaces the internals of `Aut
 ## 3. Constraints (rulings, as written)
 
 - **Q49.1**: FBX through ufbx only, no Autodesk SDK. glTF is the primary interchange format. Audit assimp's formats and drop it by default, unless a needed format has no other path. OBJ gets its own translator (W49.3). Format libraries are editor-only; the runtime never links them.
-- **Import UI** (accepted 2026-11-29/30): one-asset files join the group form; containers go to the per-file queue with "Import all remaining". Container reimport is automatic when content is unchanged, and shows a dialog when parts are added or missing. Import settings are stored with the asset; "Import settings…" reopens the prefilled form. Reimport consent modal with the setting Ask | Reimport | Mark outdated (risky cases always ask). Soft "outdated" badge where we store our own processed content; hard "needs reimport" for metadata-only assets that stream from an external container (superseded 2026-12-06: "outdated" only, UI 11.3). OBJ: manual axis and unit, remembered per folder. Naming rules at project scope. The asset browser refreshes as soon as an asset exists.
+- **Import UI** (accepted 2026-11-29/30): one-asset files join the group form; containers go to the per-file queue with "Import all remaining". The first disk-change reimport shows the auto-reimport confirmation with "Don't show again"; it is suppressed only for complete changes, and a dialog shows again when parts are added, removed or refactored (section 12.3). Import settings are stored with the asset; "Import settings…" reopens the prefilled form. Reimport consent modal with the setting Ask | Reimport | Mark outdated (risky cases always ask). Soft "outdated" badge where we store our own processed content; hard "needs reimport" for metadata-only assets that stream from an external container (superseded 2026-12-06: "outdated" only, UI 11.3). OBJ: manual axis and unit, remembered per folder. Naming rules at project scope. The asset browser refreshes as soon as an asset exists.
 - **Editor-tools decision 6**: replayable edits live in a layer stored with the asset; non-replayable edits (mesh topology) need a copy; source files are never overwritten; plus "Import and delete source".
-- **Textures** (W03.7, accepted): raw tiles, LZ4HC 9, chunked archive inside the asset's package, one package per source file until W03.10. Mips at import (linear-space box filter). RGB expanded to RGBA. Plain BCn KTX stays BCn; supercompressed KTX is refused. Legacy texture assets get a temporary read path plus batch reimport and convert.
+- **Textures** (W03.7, accepted): raw tiles, LZ4HC 9, chunked archive inside the asset's package, one package per source file until W03.10. Mips at import (linear-space box filter). RGB expanded to RGBA. Plain BCn KTX stays BCn; supercompressed KTX is refused. No legacy read path or batch reimport (section 16).
 - **Integrity**: no repeated crc checks on reads. Verify at boundaries.
 - **Unknown data** (Q01.4): a record or archive the reader does not understand loads, and its save is refused (`CommitError::eRefused`, SER0013 `save-refused`).
 - **Commit failures are values**; failed saves keep assets dirty and never crash.
@@ -194,7 +194,7 @@ The factory writes each archive through one generic `storeRecord<T>(asset)` (rep
 | `dependencies` | Project-relative paths of the other files the translator read |
 | `contentHash` | SHA-256 per file in the source set, plus size and mtime as the cheap pre-check |
 | `translator` | `{ id, version }` |
-| `settings` | The form values that differ from the project defaults (the frost dot, UI 11.4); defaults are not frozen into the record |
+| `settings` | The form values that differ from the schema defaults (the frost dot, UI 11.4); defaults are not frozen into the record. Project defaults (no store yet) are future work |
 | `partMap` | `PartKey → { AssetGuid, asset type, missing flag }` |
 | `overrides` | The replayable edit layer (decision 6): per part key, e.g. material slot → material GUID, LOD settings, a type change (mesh → collision), the user's rename |
 | `state` | `normal`, `sourceDeleted` ("Import and delete source"), `sourceMissing` |
@@ -272,11 +272,13 @@ The policy setting (Ask | Reimport | Mark outdated, editor level) applies to que
 
 | Class | Rule | UI |
 |---|---|---|
-| Same structure | Part key set unchanged | "same content" chip; reimports in place |
+| Same structure | Part key set unchanged | "same content" chip; confirmed like any other change, see below |
 | Parts changed | Keys added or missing | "parts changed · opens import"; **always asks** |
 | Edits would be lost | An asset of the source has unsaved edits in an open tab | red chip, row unchecked; **always asks** |
 
 The parts dialog is that file's page of the per-file queue, prefilled from the record. Added parts are checked by default; a missing part can be deleted, kept as is (stays on its stored content, flagged missing in the part map), or **mapped to an added part** so its GUID and overrides carry over a rename in the DCC (Proposal; the UI shows added and missing but no mapping control yet, section 19).
+
+The first disk-change reimport shows the auto-reimport confirmation with "Don't show again". Suppression applies only to complete changes: every part maps to a known asset, and nothing is added, removed, renamed or refactored. Any other change shows the dialog again. Manual reimport and a settings change via the context menu are always available.
 
 Mark outdated only sets the badge from the record comparison; nothing is imported.
 
@@ -310,7 +312,7 @@ All format libraries are editor-only (Q49.1 addendum). Licences checked 2026-12-
 | MikkTSpace (original C) | tangent recompute, matching the bakers (glTF spec names it) | zlib-style; no patent statement found | **Decided (owner, 2026-12-06)**: vendored, `Editor.Import` only |
 | Draco | `KHR_draco_mesh_compression` | Apache-2.0 library; no patent grant located | **Decided (call 6)**: not added; Draco files refused with a diagnostic |
 | spng, stb_image, tinyexr | image decoders (W03.7 `readSourceImage`) | BSD-2, MIT/PD, BSD-3 | Keep; editor-only once W03.7 removes load-time decoding |
-| gli | KTX legacy read path | MIT | Keep until the legacy path is removed (W03.7) |
+| gli | KTX read path | MIT | Keep for KTX reads; no legacy path (section 16) |
 
 **assimp audit.** Vendored with every default importer compiled in and linked into every bundle through `DEFAULT_LIBRARIES`.
 
@@ -319,9 +321,11 @@ All format libraries are editor-only (Q49.1 addendum). Licences checked 2026-12-
 | FBX | Yes (`FbxImporter`, `.fbx`) | ufbx `FbxTranslator` | Drop |
 | OBJ | Yes (`.obj`) | ufbx OBJ reader behind `ObjTranslator` (W49.3) | Drop |
 | glTF 1/2, GLB | Hinted in the transformer, rejected by `canImport` | `GltfTranslator` | Drop |
-| Collada, 3DS, PLY, STL, Blend, X, MD2/MD3/MD5, LWO, LWS, MS3D, IFC, B3D, AC, AMF, 3MF, OFF, Q3BSP, HMP, SMD, NFF, OGRE, OpenGEX, X3D, and the rest | No | none needed | Drop |
+| Collada, 3DS, PLY, STL, Blend (see below), X, MD2/MD3/MD5, LWO, LWS, MS3D, IFC, B3D, AC, AMF, 3MF, OFF, Q3BSP, HMP, SMD, NFF, OGRE, OpenGEX, X3D, and the rest | No | none needed | Drop |
 
-**Decided (call 8)**: delete assimp after W49.3. Order: W49.2 builds the new path with glTF; FBX and OBJ keep running through today's assimp path until W49.3 (Builder's call, builder check Q3). W49.3 adds FBX and OBJ through ufbx, removes assimp from runtime code (the legacy `StaticGeometryTransformer` stays as the temporary legacy read path, editor-side) and deletes the old `AutoImportAction` model branch; assimp leaves `DEFAULT_LIBRARIES` and `vendor/` once the legacy meshes are reimported. New format libraries (ufbx, the glTF parser, meshoptimizer) are linked only into the `Editor.Import*` bundles with `target_link_libraries`, never through `DEFAULT_LIBRARIES` (Builder's call, builder check Q6).
+`.blend` is out of scope for the first pipeline (owner, 2026-12-07); a Blender bridge/socket may come later, not mandatory.
+
+**Decided (call 8)**: delete assimp after W49.3. Order: W49.2 builds the new path with glTF; FBX and OBJ keep running through today's assimp path until W49.3 (Builder's call, builder check Q3). W49.3 adds FBX and OBJ through ufbx, removes assimp from runtime code, deletes the legacy `StaticGeometryTransformer` and the old `AutoImportAction` model branch; assimp leaves `DEFAULT_LIBRARIES` and `vendor/` in the same step. Legacy-generation assets are dropped, not read (section 16). New format libraries (ufbx, the glTF parser, meshoptimizer) are linked only into the `Editor.Import*` bundles with `target_link_libraries`, never through `DEFAULT_LIBRARIES` (Builder's call, builder check Q6).
 
 Finding outside this chunk: `DEFAULT_LIBRARIES` links every vendor library into every bundle (`cmake/CompileOptions.cmake:52-68`). Moving the image decoders out of the runtime needs per-bundle linking; that is a build-system issue, filed separately, not part of W49.2.
 
