@@ -13,6 +13,8 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 | Page | Status | Scope |
 |------|--------|-------|
 | [Reflow and uikit runtime](uikit-design.md) | <span class="hg-status design">design</span> accepted 2026-11-16 | W43.1: phases and phase-typed attributes, flat named slots, style cascade, polled-by-default bindings with pipes, cell-based contexts, virtualisation by extent, motion and layout transitions, tunnel and bubble events, world panels |
+| [Canvas: primitive set and tiled compute rasteriser](canvas-primitives-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-12-09 | Primitives the accepted editor screens need, mapped to #11 to #17, #26, #41; sort-middle compute pipeline with a per-tile command list and one uber shader; kind sort before binning; owner questions Q42.3 to Q42.6 |
+| [Canvas: uber-shader draft](canvas-uber-shader-draft.md) | <span class="hg-status exploration">exploration</span> 2026-12-09 | First ASL draft of the fine stage (not compiled): workgroup-uniform command walk, SDF evaluators, groups, clips, layers |
 | [Uikit: editor widget review](uikit-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-20 | W43.0: editor input widgets move to `Engine.Reflow.Uikit` almost as-is; `InputAsset` and `InputBindingProvider` stay editor; bench changes for #209 sorted |
 
 ## Target

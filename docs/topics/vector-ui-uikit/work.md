@@ -2,7 +2,7 @@
 
 **Systems** S42, S43 · **Issues** [#122](https://github.com/Heliogrim/Heliogrim-Engine/issues/122), [#123](https://github.com/Heliogrim/Heliogrim-Engine/issues/123); absorbed #10 to #17, #22, #25 to #37, #39, #41, #43, #44, #74 · **Track** D · **Milestone** M3 (start when S12 exists)
 **Status**: <span class="hg-status summary">plan</span>. Work breakdown for [Vector UI and uikit](index.md).
-**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01); [canvas primitives and tiled compute rasteriser](canvas-primitives-exploration.md) (2026-12-09).
 
 ## Cross-reference
 
@@ -61,11 +61,31 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
 
 - **Done when**: Arabic and Devanagari samples render correctly; small text uses hinted bitmaps, large text MSDF.
 
-### W42.4 Implement the tiled compute backend and run the acceptance comparison · execute · after W42.2
+### W42.4 Implement the tiled compute backend and run the acceptance comparison · execute · after W42.2, W42.6, W12.2
 
 - **Done when**: both backends render the current UI; frame times and a visual diff are recorded; the compute path ships or is closed by the failure criteria.
+- **Owner input (2026-12-08)**: the compute backend is an uber-shader: one shader fed by binned tiles, sorted by shape type (wavefront efficiency, fewer masked lanes) and by instance group (composed, merged or cut shapes). Device-generated commands are not needed for it; this supersedes the per-shape-type DGC routing of [pipeline kinds 7.3](../accel-lang/pipeline-kinds-design.md#73-vector-ui-as-the-reference-case), which stays as a deferred option.
+- **Stages (2026-12-09)**: [canvas primitives exploration, section 4](canvas-primitives-exploration.md#4-tiled-compute-rasteriser-recommended-setup): per-kind encoder streams, `bin_count`, `scan`, `bin_scatter`, `tile_sort` fused with `ptcl_build`, then the `fine` uber shader walking each tile's command list (kind branch uniform per workgroup), optional `composite`; dirty tiles via `vkCmdDispatchIndirect` (Q42.6, decided). ASL: B10 tile size, B6 for binning (B1 optional). First draft: [uber-shader draft](canvas-uber-shader-draft.md).
 
 ### W42.5 Animation values and the notification-card benchmark · execute · after W42.2
+
+### W42.6 Primitive set: records, ASL evaluators, goldens · execute · after W42.1
+
+- **Goal**: the primitive set of the [canvas primitives exploration](canvas-primitives-exploration.md#1-primitives-the-accepted-screens-need): rounded box (per-corner and elliptic radii, bulk-rect path), circle, ellipse, point, ring and arc, line with caps, polyline with joins, dashes, quadratic Bézier (exact) and cubic (flattened on the CPU, Q42.4 decided), open curve with filled area, triangle and convex polygon, closed path with non-zero and even-odd fill. One record format and one ASL evaluator library shared by the quad fragment shader and the tiled fine shader.
+- **Issues**: #12, #13, #14, #15, #16, #17; polygons and paths from #11.
+- **Done when**: every primitive has a golden on the quad backend through the GPU harness, including stroke, dash and cap variants; the editor screens' shapes in section 1 of the exploration all render.
+
+### W42.7 Composition: boolean groups, clip stack, opacity layers · execute · after W42.6
+
+- **Goal**: groups combined on signed distance (union, subtract, intersect, smooth union) and converted to coverage once; rounded-rect clip stack; opacity layers (depth 4). See [section 4.5](canvas-primitives-exploration.md#45-groups-clips-layers).
+- **Issues**: #11.
+- **Done when**: goldens for a knocked-out status icon (subtract), a union with a shared anti-aliased edge, nested rounded clips and a faded group; same goldens on both backends once W42.4 lands.
+
+### W42.8 Paint and effects: gradients, patterns, shadows, backdrop layer · execute · after W42.6
+
+- **Goal**: linear, radial and conic gradients (up to 8 stops); checker, hatch and grid patterns; analytic rounded-box shadow and erf glow for other shapes; inset border and focus ring; then the backdrop layer split with a blur pass (second step; v1 scrim is a plain dim, Q42.5 decided). See [section 4.6](canvas-primitives-exploration.md#46-effects).
+- **Issues**: #11, #13.
+- **Done when**: popup shadow, focus ring, accent bar, checker behind alpha and a gradient-filled plot match their mockups in goldens; backdrop step after the first one ships.
 
 ### W43.0 Review uncommitted editor widget work · explore · done
 
@@ -175,10 +195,12 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
 - **Goal**: Section 7 virtualiser for the asset browser, hierarchy and picker; keyed expansion and selection; table. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: a 100k-row asset list scrolls at full frame rate.
 
-### W43.13 Docking, dialogs, notifications · execute · after W43.7
+### W43.13 Docking, dialogs, notifications · execute · implemented, awaiting owner review (branch feat/shell-docking, unpushed)
 
 - **Goal**: Build the W43.5 shell; `SceneEditorView` on the dock tree. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: panels rearrange and the layout survives a restart; a confirm dialog and a toast work.
+- **Plan (2026-12-10)**: 14 tasks in the engine checkout (`docs/superpowers/plans/2026-12-10-shell-docking.md`, untracked); worktree `shell-docking`, branch `feat/shell-docking` off `master` `9c7cb2a81`, nothing committed yet. Planning calls for owner review: P1 layout file as YAML through rapidyaml under `%LOCALAPPDATA%\Heliogrim\Editor`; P2 dock drag on router pointer capture until the W43.9 drag state exists; P3 `KeyboardEvent` key widened to the SDL keycode (F6); P4 a UI tick queue for thread-safe posts; P5 "Reset layout?" as the confirm dialog, save results and failing bindings as toasts; P6 no header bar, named layouts or toast animation; P7 tear-out last and separable. Gaps found: no display enumeration, no window geometry setters, no UI-thread queue, no settings store.
+- **Timeline**: 2026-12-10 plan written and 7 plan reviews. 2026-12-10 executed (tasks 1 to 13, subagent-driven), whole-branch review (6 lenses) and all fix batches (correctness, tests, reuse and style) done; 158 commits on `master` `9c7cb2a81`, head `3f64a5677`, unpushed, no PR. Task 14 (owner editor run) pending. System page: [Editor shell](../../systems/uikit/index.md#editor-shell-w4313-unmerged).
 
 ### W43.15 Multi-window scene rendering · design · after W43.13
 
@@ -197,6 +219,15 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
 | Q42.1 | HarfBuzz, FreeType and ICU are acceptable text vendors, ICU with trimmed data. The design chunk records each licence (HarfBuzz old-MIT, FreeType FTL with its attribution clause or GPLv2, ICU Unicode licence) and each limitation (binary size, data trimming, platform builds) before adoption. |
 | Q42.2 | Full primitive list for day one, paths last; W42.1 first checks GitHub issues #12 to #17 for what each primitive is actually needed for and trims nothing without that check. |
 | Q43.1 | Semantic tree first, the Windows UI Automation provider planned as a later chunk; the design plans for it, but it is not a priority right now. |
+
+## Decisions (owner, 2026-12-09)
+
+| ID | Decision |
+|---|---|
+| Q42.3 | The shape-kind sort goes before binning: the encoder writes one stream per kind, so binning waves are uniform. Each tile's list is sorted by z (total key: z, then primitive index). Kind reordering inside a tile only for commuting runs, as a measured option. |
+| Q42.4 | Curves in v1: quadratic Béziers exact in the shader; cubic Béziers flattened on the CPU into polylines, tolerance by zoom. |
+| Q42.5 | No backdrop blur in v1: the modal scrim is a plain dim. The layer split with a blur pass is W42.8's second step. |
+| Q42.6 | The fine stage skips unchanged tiles by running over a compacted dirty-tile list through `vkCmdDispatchIndirect` (core Vulkan, not device-generated commands). |
 
 ## Questions for the owner
 

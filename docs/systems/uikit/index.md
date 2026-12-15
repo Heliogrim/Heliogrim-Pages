@@ -468,6 +468,18 @@ Key types and files:
 - **Who reads a context field?** `Cell::readers()` lists the recorded readers and their phases.
 - **Common signs**: a panel that never re-lays out after a size change wrote a member, not a slot. Styles that ignore hover belong to an atom that does not restyle on state changes (see the style recipe).
 
+## Editor shell (W43.13, unmerged)
+
+**Status**: implemented on engine branch `feat/shell-docking` (off `master` `9c7cb2a81`, head `3f64a5677`, unpushed, no PR); awaiting the owner editor run. Names below were checked against that branch, not against the commit this page is verified for; nothing was built or run for this section. The target is the [shell model](../../topics/vector-ui-uikit/uikit-design.md#shell-model-w435-2026-11-24); progress is on the [uikit work page](../../topics/vector-ui-uikit/work.md#w4313-docking-dialogs-notifications-execute-implemented-awaiting-owner-review-branch-featshell-docking-unpushed).
+
+- **Dock layout** (`Engine.Reflow.Uikit/Organism/Dock`): `DockTree` is the layout model. `DockArea` renders it from `Split` (resizable), `TabStack` (tabbed panels), `EdgeStripBar` (collapsed edge strips) and `DropMarkers` (drop targets while dragging). Dragging uses router pointer capture until the W43.9 drag state exists; a tab can be torn out into a secondary window. Ctrl+W closes the active tab in `DockArea`.
+- **`EditorShell`** (`Editor.UI.View/Shell`): owns panels and windows, `tearOut` into a secondary window and `retireSecondary`.
+- **Layout file**: `ShellLayout` is the per-project layout; `ShellLayoutFile` reads and writes `shell.yaml`. The write is atomic (temp file, then rename). An unreadable, invalid or older file is renamed to `shell.yaml.bad.bak` (`.v<N>.bak` for a newer version), a warning is posted and the layout is empty. Files over 4 MiB are not read.
+- **`WindowRestore`**: clamps saved window geometry to the current displays.
+- **Notifications** (`Engine.Reflow.Uikit/Organism/Notification`): `NotificationCenter` holds notices and history; `NotificationHost` shows them as `ToastCard`s per window. `StatusFooter` (`Editor.UI.View/Shell`) is the footer bar.
+- **Dialogs** (`Organism/Dialog/Dialog.hpp`): `showDialog` / `closeDialog` with a `DialogSpec`; `confirmDialog` builds the confirm form.
+- **Keys**: Ctrl+W (close tab, `DockArea`); Ctrl+Shift+S "Save all" is an existing action in `Editor.UI.Service/Input/InputServiceInit.cpp`.
+
 ## Limits and known issues
 
 - **No data bindings**: sources, pipes and bindings are W43.11; until then `DataWatcher` polls every attached attribute every frame and leaf writes mark by hand.
@@ -475,7 +487,7 @@ Key types and files:
 - **Drawing**: whole-window recording every fill; paint caching per repaint boundary and compose wait for the canvas (W42.2).
 - **Layout boundaries**: only a fixed `BoxLayout`; the ticker walk is O(n) every frame.
 - **Input**: hit testing ignores clip rectangles and has no transforms; only drop is routed for drag and drop (no drag source, enter, over or leave: W43.9); touch events are not routed; no text-input event, caret or selection (W43.8).
-- **Shell**: no docking, dialogs widget or notifications (W43.13); popups do not close on OS focus loss ([#251](https://github.com/Heliogrim/Heliogrim-Engine/issues/251)); `Window::setContent` detaches the current content when set again ([#252](https://github.com/Heliogrim/Heliogrim-Engine/issues/252)).
+- **Shell**: docking, dialogs and notifications exist only on the unmerged branch (see [Editor shell](#editor-shell-w4313-unmerged)); popups do not close on OS focus loss ([#251](https://github.com/Heliogrim/Heliogrim-Engine/issues/251)); `Window::setContent` detaches the current content when set again ([#252](https://github.com/Heliogrim/Heliogrim-Engine/issues/252)).
 - **Lists**: no virtualiser (W43.12); asset-browser scroll was reported broken ([#204](https://github.com/Heliogrim/Heliogrim-Engine/issues/204)).
 - **Accessibility**: no semantic tree (W43.4).
 - **In-game UI**: one `UISceneModel` per scene, no world panels or texture mode.
