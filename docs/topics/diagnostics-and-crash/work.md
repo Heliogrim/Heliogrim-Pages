@@ -9,7 +9,7 @@
 | Existing page | What it already settles | Still open or in tension |
 |---|---|---|
 | [Observability exploration](observability-exploration.md) | Goals (spans, histograms, memory, GPU timestamps, OTel), design points (fiber-local context, per-lane SPSC rings, inactive gate, rdtsc, macro-free API), the compile problems in the source sketches, three build tiers | Context location; buffer overflow policy; metered-run mode; capture format; which metrics go to OTLP |
-| [ADR placeholder: drop trace profiler](../../decisions/adr/0002-trace-profiler.md) | Drop the old profiler, stopwatch and macros; no direct replacement | Not yet removed: `Engine.Common/Profiling` and its macro still have 15 users (checked 2026-11-10); S04 is the replacement and W04.1 removes them |
+| [ADR placeholder: drop trace profiler](../../decisions/adr/0002-trace-profiler.md) | Drop the old profiler, stopwatch and macros; no direct replacement | Removed on `master` (`e94c6680e`, Q-008); S04 is the replacement |
 | [Fiber scheduler exploration](../concurrency-fibers/fiber-scheduler-exploration.md) | `FiberContext` in the control block is the likely home of the current span | Owned by S02 W02.1; S04 consumes it |
 | [Audio runtime design](../audio/audio-runtime-design.md) | Keeps only a profiling hook | The hook must be the S04 span API |
 | `Engine.Accel.Lang/Ir/Diagnostic.hpp` | A working diagnostic with spans for ASL | Becomes the first migration to the engine-wide type, not a second type |
@@ -32,7 +32,7 @@ Tension: the topic page puts `Engine.Diagnostics` below `Engine.Logging`; the ex
 | `Diagnostic` | `{ code, severity, message: arena string, primary: Location, labels: InlineVector<Label, 2>, notes, fixes }`. Constructed through a builder; the success path of `Result<T, Diagnostic>` allocates nothing. Move only. Superseded by the [design](diagnostics-design.md) 4.5: one boxed `Data`, deep copy (ASL copies modules with warnings), no arena. |
 | `Fix` | `{ title, edits: variant<TextEdit[], RecordEdit[]>, applicability: MachineApplicable / MaybeIncorrect / HasPlaceholders }`. |
 | `DiagnosticSink` | `emit(Diagnostic&&)`; implementations: collecting sink (compiler, importer), log sink, editor panel sink. |
-| `Span` | `{ id, parent, name: static string, lane, begin, end }`. `ScopedSpan` RAII with a token so capture toggles mid-scope stay balanced. Inactive gate: one relaxed load, `[[unlikely]]` branch. Name metadata through a string-literal NTTP or `consteval`, checked on clang-cl (the exploration's compile problem). |
+| `Span` | `{ id, parent, name: static string, lane, begin, end }`. `ScopedSpan` RAII with a token so capture toggles mid-scope stay balanced (superseded by the [design](observability-design.md) 5.2: `CoarseSpan` and `DetailSpan`, tier in the name). Inactive gate: one relaxed load, `[[unlikely]]` branch. Name metadata through a string-literal NTTP or `consteval`, checked on clang-cl (the exploration's compile problem). |
 | `TraceRing` | Per-worker SPSC ring, pre-allocated at init; overflow policy from Q04.2; drained by a Background-lane task into the trace writer. |
 | `Counter<T>`, `Gauge<T>`, `Histogram` | Registered once by static id; relaxed stores; histograms aggregated off the hot path. |
 | `TraceWriter` | Binary frame-tagged file; reader in the editor and in CI (percentiles). OTLP exporter is a separate target behind a build flag. |
@@ -71,18 +71,26 @@ Placement: `Engine.Diagnostics/{Code,Location,Diagnostic,Sink}.hpp`, `Engine.Obs
 - **Done when**: every ASL message follows the [design](diagnostics-design.md) section 5 wording rules (lower-case, no trailing period, names in single quotes, no compiler jargon such as `ir`, lanes or waves); new golden tests pin the rendered text of each code; the code docs (S64) and the editor only ever show the final wording.
 - **Why now**: W05.2 kept the old messages byte-identical so the migration could be checked against the old output. Rewording before W05.3 means storage and importer diagnostics follow the rules from the start.
 
-### W05.3 Migrate storage, importers, serialisation; editor rendering · execute · after W05.2, S43 panel (editor part may wait)
+### W05.3 Migrate storage, importers, serialisation · execute · done 2026-12-15 (PR [#421](https://github.com/Heliogrim/Heliogrim-Engine/pull/421) merged, on `master`)
 
-- **Done when**: storage and importer failure paths return diagnostics (no silent `return {}`), the editor shows one import diagnostic with a fix button.
+- **System page**: [Diagnostics](../../systems/diagnostics/index.md#storage-import-and-serialisation)
+- **Done when**: storage and importer failure paths return diagnostics (no silent `return {}`); a mesh primitive with no material gives an `IMP` warning with an `AssetPath` and a machine-applicable fix that assigns the default material, and the fix applies to the import record in a test. The editor part moved to W05.5 (owner, 2026-12-09).
+- **Plan (2026-12-09)**: `docs/superpowers/plans/2026-12-09-diagnostics-migration.md` in the engine checkout (untracked), nine tasks; replaces the W05.3 outline of the 2026-11-13 plan. Drift since that outline: `STO`, `SER`, `IMP`, `RG` and `EDT` tables already exist, the truncated-archive `SER` diagnostic with `ByteOffset` is built, and `Engine.Resource.Import` is an empty stub (the importers live in `Editor.Import`). Remaining: `RecordEdit` in `Fix`; `STO` codes plus `toDiagnostic` for the storage guard errors, used where boot and shader reads dropped failures; a diagnostic sink for translators (glTF skipped primitives and texture slots); `IMP0015 material-missing` with the default-material fix and its applier on the import record; removing the stub; `STO` and `SER` render goldens.
+- **Depends on W49.2**: the stored override takes effect only once `ResolveMaterials` and the `AssetFactory` override path (W49.2 tasks 9 and 12) land.
 
-### W04.1 Span API, fiber context and ring buffer contract · design · in review (written 2026-12-03, waiting for owner acceptance; [design](observability-design.md), plan `docs/superpowers/plans/2026-12-03-observability.md`)
+### W05.5 Editor diagnostics panel, fix button, code links · execute · after W05.3, S43 panel, W49.2 import service
+
+- **Done when** (issue #87 editor acceptance): the editor shows import and storage diagnostics in a panel with the code linking to its explanation page (`codeDocsBase` + `slugOf`); `eMachineApplicable` fixes apply with one click, `eMaybeIncorrect` after a confirm, `eHasPlaceholders` as text; applying the `IMP0015` fix assigns the default material on reimport.
+- **Why split** (owner, 2026-12-09): no diagnostics panel exists yet, and the editor import route through the new pipeline (W49.2 task 14) has not landed.
+
+### W04.1 Span API, fiber context and ring buffer contract · design · done 2026-12-09 (accepted by the owner; rulings folded in: retail spans, labels, scheduler edge, named module in `hg::engine::obs`; [design](observability-design.md), plan `docs/superpowers/plans/2026-12-03-observability.md`)
 
 - **Goal**: span API without macros, inactive gate, ring buffer and overflow policy, trace file format, tiers.
 - **Inputs**: exploration sections 2 to 4; `FiberContext` from W02.1; a micro-benchmark of the gate on this machine (part of the chunk).
 - **Output**: `architecture/observability-design.md` with measured gate and span cost; plan.
 - **Questions**: Q04.1, Q04.2, Q04.3.
 
-### W04.2 Implement spans, counters, trace writer, viewer import · execute · after W04.1, W02.2
+### W04.2 Implement spans, counters, trace writer, viewer import · execute · in progress (started 2026-12-09, branch `feat/observability`)
 
 - **Done when**: a frame trace with fiber lanes opens in the chosen viewer; CI computes frame-time percentiles from the file; the audio design's hook compiles against the API.
 
@@ -118,6 +126,11 @@ Placement: `Engine.Diagnostics/{Code,Location,Diagnostic,Sink}.hpp`, `Engine.Obs
 | Q04.3 | Metered runs belong to S59, not S04. Scope as the owner states it: pre-determined, pre-coded or recorded runs with a deterministic time source, checkpointed, compared within tolerance bands rather than bit-perfect, for end-to-end visual and performance regression checks (for example repeating a fixed run after a shader or material change). S04 contributes the trace file and percentiles, S26 the image comparison, S61 the scene fixtures. |
 | Q05.2 | Fixes carry text edits in the first version (ASL source, text-form assets). The `Fix` edit variant stays open for record edits once S01 provides record paths. |
 | Q06.2 | Crash dumps stay in a local database. Next iteration attaches them to the project's bug and crash reports (issue flow); an upload path is a possible later step, so the design keeps the seam. |
+| Q05.3 | (2026-12-09) `Fix` gains a record-edit kind now (`RecordEdit { AssetPath at; String value }`, a second list beside the text edits); LSP emits text edits only. Revises Q05.2. |
+| Q05.4 | (2026-12-09) Storage keeps its typed error signatures; a `toDiagnostic(error, location)` helper converts at the sites that report. W05.3's editor part becomes W05.5. |
+| Q05.5 | (2026-12-09, agent ruling; owner confirmed for now 2026-12-15) The default-material guid is injected (`Opt<AssetGuid>` on `StepContext` and `ImportPipeline::run`; `Validate` always warns, attaches the `IMP0015` fix only when a guid is given) instead of linking `Editor.Assets.Default` into `Editor.Import`. The W49.2 import service passes `assets::materials::default_brdf_guid`. Cost if wrong: one parameter to remove. |
+| Q05.6 | (2026-12-09, agent ruling; owner confirmed for now 2026-12-15) Import record override key `material` is the per-mesh default for primitives naming no material (a primitive without a material has no slot number, so `slot:<n>` cannot express it). Cost if wrong: one key rename in `Validate`, plus the doc. |
+| Q05.7 | (2026-12-09, agent ruling; owner confirmed for now 2026-12-15) Override values are typed by key: `material` and `slot:<n>` parse as guids with the strict non-throwing decoder, other keys stay strings; `applyFix` is all-or-nothing. Cost if wrong: one helper move. |
 | Q06.1 | In-house crash handler. "Crashpad" in earlier notes was a generic phrase for the need, not Google's library; nothing is vendored. [ADR placeholder](../../decisions/adr/0008-in-house-crash-handler.md). |
 
 Batches 1 and 2 closed for this page. [ADR placeholders](../../decisions/adr/README.md): diagnostics at boundaries, in-house crash handler.

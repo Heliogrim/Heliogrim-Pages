@@ -1,9 +1,9 @@
 # Diagnostics
 
-**Status**: <span class="hg-status design">experimental</span>
+**Status**: <span class="hg-status design">experimental</span>. W05.3 (storage, import, serialisation) merged into `master` 2026-12-15 (PR [#421](https://github.com/Heliogrim/Heliogrim-Engine/pull/421), `57b36318c`).
 **Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) (`master`), 2026-12-05: the API, the code tables and their counts, the users, the sinks, the tests, and every snippet that links `f4ed2f8db`. First written against [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350) (the head of `feat/wip`, 2026-11-16, on `master` since 2026-11-24); links into `a7252c7f` stay where the text describes code that has not changed since. The LSP and render rules were rechecked against the tests only, not line by line against `Lsp.cpp` and `Render.cpp`.
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.Diagnostics` (type, codes, renderer, LSP JSON, sinks, `propagate`; C++ module `import Engine.Diagnostics;`), `Engine.Logging` (`LogSink`, `logDiagnostics`). Users at `f4ed2f8db`: `Engine.Accel.Lang` (`ASL`), `Engine.Accel.Compile`, `Engine.Storage.Package` (`STO`), `Engine.Serialization` (`SER`), `Engine.Graphics.RenderGraph` (`RG`) and `Editor.Action` (`EDT`), plus editor boot and scene actions that collect and log. Tests: `Engine.Diagnostics.Test`, `Engine.DiagnosticCodes.Test`, and the diagnostic tests in `Engine.Accel.Lang.Test`.
-**Related**: [Diagnostics design](../../topics/diagnostics-and-crash/diagnostics-design.md) (accepted; section 5 has the wording rules), [work page](../../topics/diagnostics-and-crash/work.md) (W05.2 PR [#188](https://github.com/Heliogrim/Heliogrim-Engine/pull/188), W05.4 PR [#190](https://github.com/Heliogrim/Heliogrim-Engine/pull/190)), issue [#87](https://github.com/Heliogrim/Heliogrim-Engine/issues/87), caret defects [#189](https://github.com/Heliogrim/Heliogrim-Engine/issues/189), [Accel compiler integration](../accel/compiler.md).
+**Related**: [Diagnostics design](../../topics/diagnostics-and-crash/diagnostics-design.md) (accepted; section 5 has the wording rules), [work page](../../topics/diagnostics-and-crash/work.md) (W05.3 [chunk](../../topics/diagnostics-and-crash/work.md#w053-migrate-storage-importers-serialisation-execute-done-2026-12-15-pr-421-merged-on-master), W05.2 PR [#188](https://github.com/Heliogrim/Heliogrim-Engine/pull/188), W05.4 PR [#190](https://github.com/Heliogrim/Heliogrim-Engine/pull/190)), issue [#87](https://github.com/Heliogrim/Heliogrim-Engine/issues/87), caret defects [#189](https://github.com/Heliogrim/Heliogrim-Engine/issues/189), [Accel compiler integration](../accel/compiler.md).
 
 ## Purpose
 
@@ -11,7 +11,7 @@ A diagnostic is a failure report good enough to fix the problem from: a stable c
 
 It is built for failure paths at system boundaries. A `Diagnostic` costs one pointer on the success path and one heap object when it is created. Inner code keeps its own small error enums and converts at the boundary.
 
-What it does not do yet: five code tables exist (ASL, package storage, serialisation, render graph, editor actions), but importers and the editor panel (design migration rows 5 to 8, chunk W05.3) are not migrated; the editor only collects diagnostics and logs them. There is no language server; the LSP JSON is only produced, never sent.
+What it does not do yet: the editor diagnostics panel, the fix button and code links (W05.5), and the production import service that calls the pipeline (W49.2). Import, storage and serialisation report diagnostics (see [Storage, import and serialisation](#storage-import-and-serialisation)). There is no language server; the LSP JSON is only produced, never sent.
 
 ### When to use it, and when not
 
@@ -322,7 +322,7 @@ struct TextEdit { SourceSpan range; String replacement; };
 struct Fix { String title; Vector<TextEdit> edits; Applicability applicability; };
 ```
 
-Only text edits exist; record edits for binary assets wait for record paths (S01). The engine has no code that applies a fix. At `f4ed2f8db` two ASL sites offer one: `declare '<name>' with 'let'` for "cannot borrow immutable", and ``write `f32(a)` `` for `implicit-conversion` (machine-applicable when the operand is a name, `eHasPlaceholders` otherwise). The first is applied by a helper inside `IrDiagnosticTest.cpp` (edits sorted back to front by `begin`) and the result recompiles clean, also when the `const` sits in an included module (`BorrowImmutableInIncludeFixesTheInclude`).
+`Fix` has a second list, `Vector<RecordEdit> recordEdits` with `RecordEdit { AssetPath at; String value; }` (Q05.3); the LSP export emits text edits only and skips a code action when a fix has record edits and no text edits (a text-less suggestion keeps its title-only action). The only applier outside tests is `applyFix` for import records, below. At `f4ed2f8db` two ASL sites offer a fix: `declare '<name>' with 'let'` for "cannot borrow immutable", and ``write `f32(a)` `` for `implicit-conversion` (machine-applicable when the operand is a name, `eHasPlaceholders` otherwise). The first is applied by a helper inside `IrDiagnosticTest.cpp` (edits sorted back to front by `begin`) and the result recompiles clean, also when the `const` sits in an included module (`BorrowImmutableInIncludeFixesTheInclude`).
 
 ### Result at boundaries, and `propagate`
 
@@ -518,13 +518,31 @@ rtk .\dist\Debug\amd64-windows\Heliogrim-Engine.DiagnosticCodes.Test.exe --gtest
 | a module warning does not show up in a unit test | `Module::warnings` is not logged by `parseModule`; only `resolveStageIr` logs it (through `LogSink`). In a test, read `mod.warnings` directly |
 | `Failed to key pipeline for effect '...'; it is not retried.` | the pipeline cache could not build the shader key; the compose diagnostics were logged just before it ([Accel compiler](../accel/compiler.md#debugging)) |
 
+## Storage, import and serialisation
+
+W05.3, merged 2026-12-15 (PR [#421](https://github.com/Heliogrim/Heliogrim-Engine/pull/421), 18 commits, `57b36318c`). Decisions: Q05.3 (record edits), Q05.4 (typed storage signatures), and Q05.5 to Q05.7 in the [work page](../../topics/diagnostics-and-crash/work.md#decisions-2026-11-08) (agent rulings, owner confirmed for now 2026-12-15).
+
+**Code tables.** Append-only: add the next number, never reuse or renumber. `ASL` 1 to 76 (see above), `STO` 1 to 10 (7 access denied or locked, 8 io failed, 9 invalid request, 10 out of memory are new), `SER` 17, `IMP` 1 to 16 in `Editor.Import/Diagnostic/Codes.hpp` (`IMP0003 part-invalid`, `IMP0013 record-unreadable`, `IMP0014 record-read-only`, `IMP0015 material-missing`, `IMP0016 record-path-unknown` among them), `RG` 22, `EDT` 2.
+
+**Storage boundary.** `StorageSystem` keeps its typed error signatures (Q05.4). `toDiagnostic(error, location)` in `Engine.Storage.System` converts at the sites that report; `CommitError` splits by kind: refused is the `SER` save-refused code, `eLocked` and `eAccessDenied` are `STO0007`, the rest `STO0008`. `readTextViaStorage(system, scheme, path)` returns `Result<Opt<String>, diag::Diagnostic>`: `Ok(None)` for an absent file (callers try the next candidate), an error diagnostic for a real failure. Boot and shader reads (`RenderInit`, `IrIntermediate`) log a candidate's storage error only when no candidate succeeds.
+
+**Import.** Translators get a diagnostic sink. The glTF translator reports skipped primitives and texture slots as `IMP0003` warnings. `Validate` warns `IMP0015 material-missing` once per mesh (not per primitive) with an `AssetPath` location and, when the caller injects a default-material guid (`Opt<AssetGuid>` on `StepContext` and `ImportPipeline::run`), a `MachineApplicable` fix with one `RecordEdit` assigning it. A mesh whose record already has a `material` override is skipped. The editor-side caller is meant to pass `assets::materials::default_brdf_guid`; no production caller of `run` exists yet (W49.2).
+
+**Record overrides and `applyFix`.** `applyFix(ImportRecord&, const Fix&)` in `Editor.Import/Record/ApplyFix.hpp` is all-or-nothing: every record path is validated before any write. Override keys are `material` (the per-mesh default for primitives naming no material) and `slot:<n>`; their values are typed as guids, parsed with the strict non-throwing guid decoder (now in `Engine.Common`, shared with `LevelAsset`); an unparsable guid is an error before any write; other keys stay strings. The record's source url is compared after the same UTF-8 normalisation on both sides, never throwing. A read-only record (`record_.readOnly`) refuses with `IMP0014`; an unknown path gives `IMP0016`; record state (`eSourceDeleted`, `eSourceMissing`) does not block a fix.
+
+**Serialisation.** A truncated archive reports `SER` with `ByteOffset`, whose blob now names the archive (the url), with the field path in a note when non-empty; it falls back to the field path when the url is empty. Render goldens pin `STO` and `SER`.
+
+The empty `Engine.Resource.Import` bundle is removed (the importers live in `Editor.Import`).
+
+**Not built yet.** Editor diagnostics panel, fix button and code links (W05.5). Production import service calling the pipeline, and `ResolveMaterials` plus the `AssetFactory` override path that make the stored override take effect (W49.2). The `IMP0015` fix therefore only edits the record today.
+
 ## Limits and known issues
 
-- **Partly migrated.** At `f4ed2f8db` package storage, serialisation, the render graph and editor actions report diagnostics; importers and the editor panel still log strings, throw or return `{}` (W05.3). `ActorPath` has no producer; `propagate` has no engine caller.
+- **Partly migrated.** Package storage, serialisation, the render graph, editor actions, storage guard errors, import and `SER` byte offsets report diagnostics (W05.3, `57b36318c`); the editor panel, fix button and code links wait for W05.5. `ActorPath` has no producer; `propagate` has no engine caller.
 - **Not every compiler log is a diagnostic.** The layout clash in `StageComposer` and `"Ir stage skips profile '...' modules without ir"` in `StageIr` go to `Logger` directly.
 - **Single-line LSP ranges.** `SourceSpan` has no end line, so the LSP range ends on the start line at `column + length` (a `shortcut:` in `Lsp.cpp`). Fix edits that span lines get the same treatment.
 - **LSP uris are file names.** `SourceSpan::file` is the ASL module or include name (`M`, `shared/math.asl`), not a `file://` uri. A language server has to map it.
-- **No fix applier in the engine.** Only a test helper applies edits.
+- **Text edits have no applier in the engine.** Only a test helper applies them; `applyFix` handles record edits on the import record only.
 - **Parser annotation names are not all quoted** (`@spec`, `@when`, `@tess_ctrl`, ...), so some sibling messages disagree on quoting; left open after W05.4.
 - **The misspelled-key compile failure is checked on clang-cl only**, not on MSVC `cl`.
 - **`LogSink` has no capture hook.** `LogSinkTest` only checks that each severity path runs; it cannot assert what was logged.
