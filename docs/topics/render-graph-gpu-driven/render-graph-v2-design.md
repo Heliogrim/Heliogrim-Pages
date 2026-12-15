@@ -329,6 +329,8 @@ The owner requires this design to carry the whole next-generation approach: comp
 | Depth peeling and other iterative passes | A **repeat group**: a pass group run `n` times with ping-pong resources (`b_.repeat(n, [](ref<GroupBuilder>, u32 i) {...})`). `n` fixed per compile (a setting; changing it recompiles, as any setting) is unrolled at compile, so barriers, lifetimes and aliasing stay static. A data-dependent count uses a fixed upper bound and GPU early-out through zero-count indirect work (section 7) | W14.2 (unrolled repeat with a test), consumers later |
 | Experiments | Shapes and blocks are C++ and selected per renderer name and settings; an experiment is another shape or block set, not a branch in the engine shape | W14.2 (registry) |
 
+**Note (2026-12-08):** the repeat-group row is narrowed by owner rulings 4 and 13 of the [pipeline kinds design](../accel-lang/pipeline-kinds-design.md#72-multi-round-work) (proposed). In its first version a repeat group is used only where the round count follows from known sizes. Data-dependent depth uses a loop inside one workgroup; a fixed upper bound that always records every round is called a bad pattern there. The owner ruling wins over this proposal ([precedence](../../decisions/index.md#which-one-wins)). Acceleration structures are imported only in W12.1; graph-owned allocation is W15.1 (ruling 14, [section 9](../accel-lang/pipeline-kinds-design.md#9-acceleration-structure-resource-kind)).
+
 Resource kinds in v2: image, buffer, acceleration structure (declared, not allocated until W12.1). Pass kinds: graphics, compute, transfer, present, ray tracing (declared; recording of ray-tracing passes is W12.1's).
 
 ## 13. Migration (W14.2)

@@ -16,7 +16,7 @@ Skipped: Q18.2 (mesh shaders required, closed by ruling), Q18.3 (128 KiB page, r
 |---|---|---|---|---|
 | Meshlet and cluster library | meshoptimizer 1.3 (MIT) | METIS (Apache-2.0) as quality comparison arm; in-house builder only for a measured gap | nv_cluster_builder / nv_cluster_lod_builder as reading material | DirectXMesh (Windows-centric, no grouping/simplify); unlicensed or GPL partitioners |
 | Cluster LOD structure | Monotonic group hierarchy, group-merged bounds ([Nanite](../../sources/research-siggraph-2019-2023.md#nanite-deep-dive), `clusterlod.h`) | Local-to-group cuts per level (vk_lod_clusters layout) | Voxel clusters for foliage | CPU-walked DAG, Batched Multi-Triangulation |
-| Meshlet size and mesh-shader path | 64 v / 124-128 t start point | Up to 128 v / 256 t (AMD ceiling) | none | Compute-only tier (ruled out by Q18.2) |
+| Meshlet size and mesh-shader path (*Amended 2026-12-10: for micropolygons visibility is compute-first, see [frame architecture position](#frame-architecture-position-2026-12-10)*) | 64 v / 124-128 t start point | Up to 128 v / 256 t (AMD ceiling) | none | Compute-only tier (ruled out by Q18.2) |
 | Software raster | Per-cluster classification, shared 64-bit visibility target at stage 3 | Warp de-dup of atomics; CuRast staged rule | Persistent-thread queues | Per-triangle classification, full software pipelines |
 | Compressed geometry | meshopt `encodeMeshlet` for disk/memory index data | Kuth et al. strip codec as research reference | DGF (AMD hardware format) | Mlakar et al. as input (listed only) |
 | Streaming and ray tracing | Level-by-level indirect dispatch; fixed coarse cut for BLAS | CLAS builds from selected cut | `VK_NV_cluster_acceleration_structure` successor | Work graphs (D3D12 only) |
@@ -133,6 +133,65 @@ Owner asked for vendor tables including licences. Everything below was read from
 | NVIDIA vk_lod_clusters [7] | 2025-26 sample | full via report | Can | Open reference for GPU traversal and streaming |
 | `VK_NV_cluster_acceleration_structure` proposal | Khronos | full via report | Revisit | Trigger: cross-vendor VK_EXT |
 | Patel. CLAS preview | DirectX blog 2026 | full via report | Revisit | Cross-vendor in D3D12, tradeoffs documented |
+
+## Frame architecture position (2026-12-10)
+
+**Status**: owner-agreed position (2026-12-10). It narrows the rows above and the mesh-shader wording of Q18.2 for the micropolygon path. Items marked *not verified* were not checked against a source.
+
+### Visibility is compute-first
+
+- **Micropolygons** go through the compute software rasteriser. The hardware rasteriser shades in 2x2 quads (at least 4 invocations per 1-px triangle) and has a fixed per-triangle setup rate. Mesh shaders change only the front end, so they do not help micropolygons.
+- The software rasteriser gives full control of precision: fixed-point edge functions, a chosen subpixel precision, exact coverage, and a direct 64-bit `{depth, id}` atomic max.
+- **Hardware path** (large triangles; the cluster threshold is to be measured: Nanite about 32 px per edge, owner thesis 2-4 px per triangle) starts as indirect draws with a vertex shader that pulls its own vertices (cluster id and vertex id, read from the geometry pool by buffer device address; [pool design G4](../render-graph-gpu-driven/geometry-pool-addressing-design.md)).
+- Mesh shaders on the hardware path are a measured option later: per-triangle culling and vertex reuse, compared against the vertex shader on RDNA3 and Ada.
+- Claim, *not verified*: Nanite's PC hardware path originally used vertex shaders; mesh shaders came later as an option.
+- **Mesh + task** (pipeline-kinds [plan 2](../accel-lang/pipeline-kinds-design.md#16-execution-split)) is off the micropolygon critical path. It stays a pipeline kind in the minimum spec for non-cluster consumers (procedural geometry, strands, particles) and as the measured hardware-path option.
+- **#98 order**: culling, then the compute software raster, then the 64-bit visibility target, then a vertex-pulling hardware path. This needs only the compute kind, indirect draws and 64-bit buffer atomics.
+
+### Culling and forward progress
+
+- Culling is multi-pass per cluster-DAG level with indirect dispatch and ping-pong buffers, plus two-pass occlusion.
+- No cross-workgroup persistent threads. Opt-in only, behind a vendor allow-list and a measured gain. Karis 2026-02: on PC, Nanite cluster culling no longer uses persistent threads; consoles still do. This supersedes the "Revisit" cell for persistent-thread queues in the table above.
+- Neither the Vulkan nor the D3D12 specification guarantees forward progress across workgroups (Vulkan-Docs issue #2233; Karis 2026-02). It is guaranteed within a workgroup.
+
+### Split-dice (W18.8)
+
+- Compute-only; its output goes to the software rasteriser. Dicing is compute, rasterisation is always software.
+- Iterative splitting runs inside one workgroup per patch, as a shared-memory queue with workgroup barriers. This is safe because forward progress is guaranteed within a workgroup. Only oversized patches use the global multi-pass split.
+- Reference: Karis, ["Nanite + Reyes"](https://graphicrants.blogspot.com/2026/02/nanite-reyes.html), 2026-02-06. Screen rectangles are clamped to 64 px; Karis notes this "may force" adding hardware raster.
+
+### Facts with dates
+
+"SS" = search summary only, not read at the source.
+
+| Fact | Date | Source quality |
+|---|---|---|
+| D3D12 work graphs retail: Agility SDK 1.613 (SM 6.8); AMD RDNA3+ and NVIDIA Ampere+; Intel unconfirmed | 2024-03-11 | SS |
+| D3D12 mesh nodes: preview only (1.715 preview, 2024-07); the 1.716 preview changelog says mesh nodes are disabled. No later source checked | 2025-01 | SS |
+| Vulkan: `VK_AMDX_shader_enqueue` is provisional, AMD experimental drivers only; no cross-vendor work-graph extension | mid-2026 | SS |
+| `VK_EXT_device_generated_commands` ratified with mesh-draw tokens; a compute dispatch token is not verified | 2024-09 | not verified (dispatch token) |
+| Epic GDC 2024 work-graph talk "Nanite GPU Driven Materials" covers material shading, not culling | 2024 | SS |
+| An empty `ExecuteIndirect` costs about 0.2 us | n/a | SS |
+
+### Open checks
+
+- 64-bit image atomics (`VK_EXT_shader_image_atomic_int64`) on RDNA3 and Ada, via gpuinfo.
+- The DGC compute dispatch token.
+- D3D12 mesh-node retail status in 2025-26.
+- A real patent search (Epic and AMD techniques).
+- Measurements: the SW/HW threshold, and mesh against vertex shader on the hardware path.
+
+### Quality and performance goals
+
+The owner will add goals here. One line each: goal, how it is measured, status. Keep the list flat so it can grow.
+
+| Goal | Measure | Status |
+|---|---|---|
+| Crack-free LOD transitions | The same LOD rule for every cluster; check seams in the harness | risk, tracked |
+| 64-bit target depth/id bit split | Fix the split against scene limits (depth precision, cluster and triangle id range) | risk, tracked |
+| Masked and alpha-tested materials | Need a programmable software raster path; design in W18.5 | risk, tracked |
+| SW/HW crossover threshold | Measured per hardware class | open |
+| Mesh against vertex shader on the hardware path | Measured on RDNA3 and Ada | open |
 
 ## Tension with rulings
 

@@ -102,10 +102,14 @@ Specification dependencies (from knowledge, not verified; to be checked against 
 | Depth target | existing engine | format `D32_SFLOAT` | not verified | not verified | not verified | not verified | fixed, `src/Engine.Graphics/Inc.hpp:12`, no check | same, no check |
 | Queues | Q14.1 (graphics queue only) | a graphics queue family | n/a | n/a | n/a | n/a | first match, `Device.cpp:478` area | first match, `Device.cpp:550` area |
 | Work graphs | Q12.1, [accel-lang.md:154](../accel-lang/work.md) (enum only) | none | n/a | n/a | n/a | n/a | n/a | n/a |
+| Device-generated commands | Q12.3 (owner, 2026-12-08: required feature, added after this page was written) | `VK_EXT_device_generated_commands` | not verified (NVIDIA support since launch 2024, version not traced) | not verified (AMD Windows driver 25.8.1, 2025-08, per AMD release notes) | not verified | not verified | not enabled | not enabled |
+
+*Amended 2026-12-10 (owner): mesh and task stay in the minimum spec, but the micropolygon path does not depend on them; it needs compute, indirect draws and 64-bit atomics first (the 64-bit image atomics check on RDNA3 and Ada is an open check; the DGC compute dispatch token is not verified). See [micropolygon position](../micropolygon/research.md#frame-architecture-position-2026-12-10).*
 
 Notes:
 
 - `maintenance4` (required in 1.3 (from knowledge, not verified against the specification)), `maintenance5`, `maintenance6` and `VK_EXT_descriptor_buffer` have no need in the plan today. G33043 and G51900 show them true. G24407 (Windows RX 7600) shows maintenance4 but not 5 or 6.
+- **Note (2026-12-08):** the [pipeline kinds design, section 11](../accel-lang/pipeline-kinds-design.md#11-device-features) (proposed) now has needs for two of these. `VK_EXT_device_generated_commands` depends on `VK_KHR_maintenance5` or `VK_KHR_extended_flags` (`vk.xml`, read 2026-12-08), and `LocalSizeId` for W11.5 B10 needs `maintenance4` enabled. The device-generated-commands row above also needs the compute bit of `supportedIndirectCommandsShaderStagesPipelineBinding`; the extension alone does not guarantee it. The specification dependencies marked "from knowledge" on this page (`VK_KHR_acceleration_structure` needs deferred host operations, buffer device address and descriptor indexing; `VK_KHR_ray_query` needs SPIR-V 1.4) match `vk.xml` as read that day. Until this page is accepted, features are enabled when present and nothing is rejected (owner ruling 10 there).
 - Device selection checks no vendor ID and no device type in either revision. Discrete is only a headless preference (`Device.cpp:134` master, `:149` #343).
 - #343 also reads `samplerAnisotropy` at runtime (`Device.cpp:426`).
 - Descriptor indexing is not required by core 1.2 or 1.3 (from knowledge, not verified against the specification). The startup check has to test it.

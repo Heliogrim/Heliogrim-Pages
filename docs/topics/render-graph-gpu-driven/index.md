@@ -14,8 +14,11 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 |------|--------|-------|
 | [Render graph v2](render-graph-v2-design.md) | <span class="hg-status design">design</span> accepted 2026-11-25 | Effect blocks in declarative C++, demand-driven graph with shape hysteresis, views and write versions, derived barriers, memory aliasing, one-of switches and diverge zones, fiber recording; next-generation carry (W14.1) |
 | [Rendering composition](rendering-composition-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-11-24 | The owner's picture of the rendering system: engine shape, effect blocks, materials, demand-driven graph, graph-owned resources, optimiser; per work package (W14.1, W16.1 and others) |
+| [Rendering core](rendering-core-exploration.md) | <span class="hg-status exploration">exploration</span> 2026-12-09 | Stage-by-stage methods for the frame (culling to post), per-area recommendations from nine research reports, experiments, tensions with rulings, owner questions R1 to R15 |
 | [GPU Minimum Spec (Feature Matrix)](gpu-minimum-spec.md) | <span class="hg-status exploration">exploration</span> written 2026-12-03, waiting for owner review | |
 | [Large-World Coordinates](large-world-design.md) | <span class="hg-status design">design</span> draft 2026-12-03, waiting for owner acceptance | |
+| [Queue lanes, async graphs and host access](queue-lanes-host-access-design.md) | <span class="hg-status design">design</span> exploration 2026-12-09, revised after review, waiting for owner review | Graphics and async-compute lanes with derived timeline waits and ownership transfers, compute-only graphs exchanging buffers via ready values, host write and readback as access kinds; zero cost when unused; chunks C1 to C8 (C2, C5, C6 split), questions QL1 to QL14 |
+| [Geometry pool addressing](geometry-pool-addressing-design.md) | <span class="hg-status design">design</span> draft 2026-12-09, waiting for owner acceptance | Replaces the 52 GiB and 4 GiB sparse geometry buffers (blocks `maintenance4`, B10) by clamping the legacy pool (G0) and building a fixed 128 KiB page pool on plain slab buffers beside it, page-id addressing, vertex pulling; options A to D, chunks G0 and G2 to G6, owner questions 10.1 to 10.5 |
 
 ## Target
 
