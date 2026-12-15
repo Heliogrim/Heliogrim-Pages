@@ -1,6 +1,6 @@
 # ISA Measurement Loop (Exploration)
 
-**Status**: exploration, phase 1 desk study, written 2026-12-15, waiting for owner review. Work chunk [W11.7](work.md). Nothing was downloaded, installed or run; every tool claim comes from the sources in section 7 and is marked "not verified" where no primary source was read. Context: [Accel Lang design](accel-lang-design.md) section 7.3 (reference downgrades, "each ships only after measurement shows gain, W11.7"), 7.7 (`spirv-opt` recipes) and section 11 (W11.6 value-range facts, "measure whether range facts enable optimisations"). Owner ruling 2026-11-17: the Build tier ships the `spirv-opt` performance recipe; any other list is judged by GPU run time and ISA statistics, not size or optimiser time.
+**Status**: exploration, phase 1 desk study, written 2026-12-15, phase 1 accepted (owner, 2026-12-16). Work chunk [W11.7](work.md). Nothing was downloaded, installed or run; every tool claim comes from the sources in section 7 and is marked "not verified" where no primary source was read. Context: [Accel Lang design](accel-lang-design.md) section 7.3 (reference downgrades, "each ships only after measurement shows gain, W11.7"), 7.7 (`spirv-opt` recipes) and section 11 (W11.6 value-range facts, "measure whether range facts enable optimisations"). Owner ruling 2026-11-17: the Build tier ships the `spirv-opt` performance recipe; any other list is judged by GPU run time and ISA statistics, not size or optimiser time.
 
 ## 1. Result in short
 
@@ -129,6 +129,11 @@ Checked against the working tree 2026-12-15 (clice index plus `catalog/api`); no
 A recipe beats another on a shader if it lowers VGPR (or raises occupancy) without raising spills, or lowers instruction count at equal VGPR; ties go to the cheaper recipe. Result table per vendor; run-time confirmation from W26.4.
 
 ## 5. Open points (owner calls)
+
+**Ruled (owner, 2026-12-16)**: 1 yes (settled by the three-layer ruling). 2 yes; each tool's licence is read before its first use. 3 no RADV now; Windows driver statistics plus the ISA text parser; RADV when Linux CI exists. 4 skip Intel. 5 all engine shaders on every run; the headline table shows the heavy set, ranked by SPIR-V words on the first run and by VGPR from the second run on. 6 empty plus single toggles; full cross product behind a flag for one named shader. 7 disabled test in `Engine.Accel.Compile.Test`. 8 fix the "none" column through the Dev tier; the SPIR-V size test stays device-free and shares the compose helper. 9 only none, performance and size in the first round.
+
+Original calls, kept for reference:
+
 
 1. **Loop device path**: in-engine executable properties as the loop, RGA as manual cross-check. Default: yes. Alternative: RGA as the loop (AMD only, EULA driver).
 2. **Proprietary tools as manual helpers** (RGP, Nsight Graphics, Intel GPA): allowed for developers, never required, never in CI, never redistributed. Default: yes. Their full licence texts still have to be read before first use.
