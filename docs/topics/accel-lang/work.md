@@ -97,6 +97,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 | B7 | Workgroup memory reuse across phases (a non-goal of the region-borrow design, [section 4](accel-lang-design.md#4-region-borrows)) | `WorkgroupMemoryExplicitLayoutKHR` | W18.5 |
 | B8 | Buffer device addresses (typed pointers into buffers) | `PhysicalStorageBuffer64` | W15.1, if its GPU tables use them |
 | B9 | User generics, specialised per use like the region helpers | none; resolved in the IR | none; on demand |
+| B10 | `local_size` from a specialisation constant, plus the workgroup-size policy (author fixes the size, or the engine picks it from device properties, system signals and measured occupancy; designed with W11.7) | `LocalSizeId` (needs the `maintenance4` feature enabled, VUID-RuntimeSpirv-LocalSizeId-06434; W12.2 enables it, owner 2026-12-08) or a `WorkgroupSize`-decorated specialisation constant; checked against the specification sources 2026-12-08, see [pipeline kinds 7.4](pipeline-kinds-design.md#74-workgroup-size-owner-2026-12-08) | the UI renderer, via W12.2 *Amended 2026-12-09: not in Plan 1; ships with B10 (see ruling 19).* |
 
 - **Not here**: work graphs stay an enum value (Q12.1); revisit when an EXT or KHR extension exists (only `VK_AMDX_shader_enqueue` as of 2026-11).
 - **Output**: one section per item in `accel-lang-design.md`, written when the item's consumer is next; the implementation goes into the consumer's execute chunk or a small execute chunk of its own.
@@ -116,27 +117,41 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Output**: `architecture/accel-isa-measurement-exploration.md`; a repeatable measurement command.
 - **First question (owner, 2026-11-17)**: does the shipped `spirv-opt` performance recipe beat no optimisation and the size recipe on GPU run time and ISA statistics, per vendor, on the heavy engine shaders (`brdf.fs`, `gbuffer.fs`, the BRDF generators)? Timing comes from W26.4.
 
-### W12.1 Pipeline kinds design · design · after W11.2 (interfaces), W14.1 (graph nodes), W11.5 (B4 for ray tracing)
+### W12.1 Pipeline kinds design · design · done 2026-12-08 (design approved by the owner as the start for Plan 1)
 
-- **Goal**: compute, mesh and task, ray-tracing (SBT), work-graph placeholder across `Accel.Compile`, `Accel.Pipeline`, `Driver.Vulkan`; first consumers in order (sky LUT, particles, mesh test, ray-query shadow).
-- **Output**: `architecture/pipeline-kinds-design.md`; plan.
+- **Goal**: compute, mesh and task, ray query, work-graph placeholder across `Accel.Compile`, `Accel.Pipeline`, `Driver.Vulkan`; first consumers in order (the vector UI renderer, particles, mesh test, ray-query shadow; [design ruling 8](pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise)). The ray-tracing pipeline and SBT are W12.4.
+- **Output**: [Pipeline kinds design](pipeline-kinds-design.md) (proposed, not accepted, 2026-12-08); plan.
 - **Questions**: Q12.1, Q12.2 (shared with S15 minimum spec).
+- **Scope (owner, 2026-12-08)**: compute, mesh and task, ray query and the work-graph enum value. The ray-tracing pipeline and its SBT move to W12.4, because they wait for W11.5 B4 and no first consumer needs them. W12.1 leaves room for pipelines that combine several modules ([design 6.1](accel-lang-design.md)).
+- **Contract (owner, 2026-12-08, Q16.6)**: a pass requests `(pipeline kind, block stage template, material function set)` and `Accel.Compile` links them; one material yields several pipelines, one per consuming pass (visibility raster, shadow depth, material resolve, forward for translucency, later ray-tracing hit groups). The kind follows from the domain, the closure and coverage analysis, the deformation tier, the geometry source and the consuming pass; the material author never picks it.
+- **Device-generated commands (owner, 2026-12-08, Q12.3)**: W12.1 designs indirect-bindable pipelines (shared pipeline layout, fixed bindless set and push-constant block) and an indirect execution set object in `Accel.Pipeline` and `Driver.Vulkan`, for `VK_EXT_device_generated_commands`. Where DGC is used is W15.1's call, after a measurement against the per-material indirect dispatch loop.
 - **Owner input (2026-11-24)**: which stages and pipeline kind a material needs is derived from the blocks it reaches; the owner names AMDX shader enqueue as a targeted approach, which is in tension with Q12.1. See [tensions](../render-graph-gpu-driven/rendering-composition-exploration.md#tensions-with-existing-pages), Q12.3 and Q16.6.
 
-### W12.2 Implement compute and indirect dispatch · execute · after W12.1
+### W12.2 Implement compute and indirect dispatch · execute · done 2026-12-10 (engine PR [#426](https://github.com/Heliogrim/Heliogrim-Engine/pull/426) merged, on `master`, `18eab97e1`)
 
-- **Done when**: a compute pass (sky LUT) runs through the render graph with an indirect dispatch in a harness test.
+- **Goal** (owner, 2026-12-08, refocused): the compute pipeline kind end to end (`Accel.Pipeline` type, `Driver.Vulkan` creation, kind in cache key and `BackendRequest`, compute `linkVk` parity with graphics), render-graph compute passes with direct and indirect dispatch, barrier chains with known sizes, `maintenance4` with a one-field feature record (ruling 24) and the `PassPipelineDesc` change. See [execution split](pipeline-kinds-design.md#16-execution-split). *Amended 2026-12-09: not in Plan 1; ships with B10 (see ruling 19).*
+- **Done when**: a synthetic compute smoke test (known input, output compared with CPU-computed values), an indirect-dispatch chain and a known-size barrier chain run through the render graph and the pipeline cache in harness tests, on the owner's machine first. The build list is [design 16.1](pipeline-kinds-design.md#161-plan-1-build-list-reviewer-call-from-the-code-at-774ea199f).
+- **Moved (2026-12-10)**: `maintenance4` and the one-field feature record are not in the merged Plan 1; they moved to W11.5 B10 (ruling 19 amendment) and are unblocked by geometry-pool design chunks G0 and G2.
+- **Deferred (owner, 2026-12-08)**: DGC (indirect-bindable pipelines, execution set, preprocess buffer, execute command, sub-routing and swap tests) is not part of this chunk and has no code here. AMD RX 9070 XT, driver 2.0.416, reports empty pipeline-binding and shader-binding stages; Ada not checked. The design stays in [pipeline kinds section 8](pipeline-kinds-design.md#8-device-generated-commands).
 
-### W12.3 Implement mesh and ray-query pipelines · execute · after W12.2, W15.0 (minimum spec), W11.5 (B2, B3)
+### W12.4 Ray-tracing pipeline and SBT design · design · after W12.1, W11.5 (B4)
 
-- **Done when**: a mesh-shader test and a ray-query shadow test pass in the harness on a capable GPU and skip with a recorded reason on lavapipe.
+- **Goal** (owner, 2026-12-08, split from W12.1): the ray-tracing pipeline kind, shader groups and the SBT layout from the interface, on top of the multi-module room W12.1 leaves. Written when a ray-tracing consumer is next.
+- **Output**: section in `pipeline-kinds-design.md`; plan.
 
-### W13.1 Variant and pipeline cache design · design · after W11.3
+### W12.3 Implement mesh and ray-query pipelines · execute · after W12.2, W11.5 (B2, B3)
+
+- **Amended 2026-12-10 (owner)**: plan 2 is off the micropolygon critical path. The #98 order (culling, compute software raster, 64-bit visibility target, vertex-pulling hardware path) needs only the compute kind, indirect draws and 64-bit buffer atomics. Mesh + task stays for non-cluster consumers and as the measured hardware-path option. See [micropolygon position](../micropolygon/research.md#frame-architecture-position-2026-12-10).
+- **Goal** (owner, 2026-12-08): mesh and task, ray query, the acceleration-structure resource kind and the static test builder, after W11.5 B2 and B3 are accepted and implemented. See [execution split](pipeline-kinds-design.md#16-execution-split).
+- **Done when**: a mesh-shader test and a ray-query shadow test pass in the harness on a capable GPU and skip with a recorded reason on lavapipe; the AS resource kind and the test builder exist. This chunk also adds the mesh, acceleration-structure and ray-query enables and the per-test skip helper, each with its first test ([ruling 24](pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise)).
+
+### W13.1 Variant and pipeline cache design · design · done 2026-11-27 (design accepted by the owner, Q13.2-Q13.7)
 
 - **Goal**: `VariantKey`, disk cache, pipeline library, async compile and swap, permutation control hook for S16, measurement of first-use hitches.
 - **Owner, 2026-11-16**: shipped games compile variants at runtime; the permutation set between geometry, materials and effects cannot be known at cook time, since game code may change material assignments and parameters. While a variant compiles on the client, a generalised (uber) shader of the material class is served and swapped out when the variant is ready; the generalisation comes from W16.1's merge and uber-shader analysis. The compile path used at runtime is the minimal Build tier of W11.2; heavier checks never run there.
 - **Output**: `architecture/pipeline-cache-design.md`; plan.
 - **Questions**: Q13.1.
+- **Open (2026-12-10)**: Q13.1 (pipeline library) waits on a first-use hitch measurement with the W13.2 counter.
 - **Owner input (2026-11-24)**: prototype unification ([materials](../render-graph-gpu-driven/rendering-composition-exploration.md#materials-proposal)) reduces the number of variants and dispatches; it meets variant deduplication and the uber fallback here.
 
 ### W13.2 Implement the cache · execute · done 2026-12-04 (merged with render graph v2, PRs #364 and #343; branch PR #293)
@@ -161,6 +176,8 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 | Q12.1 | Reserve the work-graph pipeline kind as an enum value, no code. |
 | Q12.2 | Minimum spec is RDNA3 and Ada Lovelace class. Mesh shaders and ray query are required features, together with descriptor indexing and 64-bit atomics. If a backport to older hardware is ever needed, it is done later as its own work; no optional tiers are designed in now. |
 | Q13.1 | Pipeline library: design for it now, implement after a measured first-use hitch. |
+| Q12.3 | (2026-12-08, owner) No change to Q12.1: work graphs stay an enum value until a cross-vendor extension exists. Unification's merged dispatch lists are shaped so a work-graph backend can take them later. `VK_EXT_device_generated_commands` is adopted as the GPU-driven tool for pipeline selection on the GPU: it joins the minimum spec (W15.0), W12.1 designs indirect-bindable pipelines and execution sets, W15.1 decides where it is used after a measurement. DGC is not a work-graph replacement (no dynamic expansion). |
+| W12.1 scope | (2026-12-08, owner) W12.1 covers compute, mesh and task, ray query and the work-graph enum; the ray-tracing pipeline and SBT are W12.4 after B4. |
 | Q60.1 | S60 closes now with the gate recorded; it reopens on evidence from W60.1. Scope note from the owner: the JIT idea also covered runtime data restructuring and graph optimisation, for example re-compacting data layouts or re-optimising a graph for the shape in use, so W60.1 includes a data-layout candidate next to the code candidates. |
 
 ## Questions for the owner

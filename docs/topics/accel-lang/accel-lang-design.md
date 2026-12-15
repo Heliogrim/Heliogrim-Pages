@@ -636,6 +636,8 @@ Named only; those chunks design it.
 - **W12.1 / W12.3, the mesh pipeline kind**: reads `InterfaceDesc.stage`, `workgroupSize`, `meshOutput` and `payloadSize`; decides which stage sequences are a mesh pipeline; checks the limits of 9.8 against the running device; enables `VK_EXT_mesh_shader` with `taskShader` and `meshShader` (the minimum-spec startup check W15.0); records draws with the mesh-task draw commands, including indirect.
 - **W18.6, the micropolygon mesh path**: the first engine shaders in these stages. It chooses the payload type (meshlet ids), the per-primitive data the visibility resolve needs, and `output = triangles`.
 
+**Note (2026-12-08):** who enables `VK_EXT_mesh_shader` is refined by owner ruling 10 of the [pipeline kinds design](pipeline-kinds-design.md#11-device-features): W12.2 enables it when present, W15.0 adds only the startup rejection. The mesh pipeline itself is in [pipeline kinds 5.2](pipeline-kinds-design.md#52-mesh-task-optional).
+
 ### 9.10 Tests
 
 **Lang** (`Engine.Accel.Lang.Test`, a new `IrMeshTest.cpp` beside `IrComputeTest.cpp` and `IrGeometryTest.cpp`; a new file needs a CMake reconfigure):
@@ -894,6 +896,8 @@ Named only; those chunks design it. Ray query has no pipeline kind of its own: i
 4. **The flag policy of shadow rays** (W19.4): terminate on first hit and opaque, or a candidate loop for alpha-tested geometry.
 5. **Device extensions and features**: `VK_KHR_ray_query`, `VK_KHR_acceleration_structure` and its dependency `VK_KHR_deferred_host_operations`; features `rayQuery`, `accelerationStructure`, and `bufferDeviceAddress` for building structures. `Device.cpp` on master enables none of them (extensions `:25-33`; features `:230` and `:251-256`: Vulkan 1.0 features, `multiview`, `shaderInt8`, `separateDepthStencilLayouts`). Proposal, as in 8.8 item 7: the minimum-spec startup check W15.0 enables them and rejects a device without them.
 6. **Building, updating and synchronising the structures** (rebuild or refit per frame, barriers before the trace): not language facts.
+
+**Note (2026-12-08):** item 5's proposal is superseded by owner rulings 6 and 10 of the [pipeline kinds design](pipeline-kinds-design.md#11-device-features): W12.1 owns these features, W12.2 enables them when present, and W15.0 adds only the startup rejection. In item 1, `bindTypeOf` is now `bindTypeOfClass` in `Engine.Accel.Pipeline/PipelineArtifact.hpp` (moved by W13.2); see [pipeline kinds 5.3](pipeline-kinds-design.md#53-ray-query-a-feature-not-a-kind).
 
 ### 10.9 Tests
 

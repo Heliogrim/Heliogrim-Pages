@@ -127,6 +127,8 @@ Per frame, for each pass, `resolve(handle)` returns:
 - **Fallback contract** (to W16.1): the uber shader produces the same outputs and interface ids as its variants. Its `BindLayout` may differ, so binding (N1) follows the resolved pipeline, never the effect.
 - **Engine passes** without a material class have no uber shader. They are pre-warmed when the graph compiles and skipped until ready (Q13.3).
 
+**Note (2026-12-08):** for indirect-bindable entries the fallback's `BindLayout` may not differ, because every pipeline of an indirect execution set uses the one contract layout (owner rulings 12 and 15, [pipeline kinds design 10](pipeline-kinds-design.md#10-cache-integration), proposed). A swap inside an execution set is not implicit either: it is a queued set write ([pipeline kinds 8.2](pipeline-kinds-design.md#82-indirect-execution-set)). For direct use this section stands.
+
 ## 6. Permutation control hook for S16 (Proposal)
 
 ```cpp

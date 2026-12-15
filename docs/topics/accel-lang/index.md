@@ -14,6 +14,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 |------|--------|-------|
 | [Accel Lang](accel-lang-design.md) | <span class="hg-status design">design</span> record 2026-11-13 | Intent, layer and binding rules, IR part list, region-borrow rules and reserved names of the shader toolchain, moved from the engine-side specs |
 | [Variant and Pipeline Cache](pipeline-cache-design.md) | <span class="hg-status design">design</span> accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended) | |
+| [Pipeline Kinds](pipeline-kinds-design.md) | <span class="hg-status design">design</span> accepted as the base for Plan 1 (owner 2026-12-08); Plan 1 merged 2026-12-10 (PR #426) | Compute, mesh and task, ray query, work-graph enum; dispatch model; DGC execution sets; acceleration-structure resource kind; cache key |
 
 ## Target
 
@@ -48,7 +49,7 @@ ASL is the only shader source in the engine. Its IR compiles directly to SPIR-V 
 ### S12 All pipeline kinds
 
 - `Accel.Pipeline` gains compute, mesh and task, ray-tracing (shader binding table layout as an IR interface) and a placeholder for work graphs. The driver gets the matching pipeline creation and dispatch commands; the render graph (S14) learns compute and indirect nodes.
-- First consumers in order: a compute pass (sky LUT, S21), the particle simulation (S24), a mesh-shader test (S18 prerequisite), a ray-query shadow (S19 optional tier).
+- First consumers in order: a compute pass (a synthetic smoke test; the sky LUT was dropped by the owner on 2026-12-08, [pipeline kinds ruling 20](pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise)), the particle simulation (S24), a mesh-shader test (S18 prerequisite), a ray-query shadow (S19 optional tier).
 
 ### S13 Variant and pipeline cache
 
