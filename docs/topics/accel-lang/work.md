@@ -102,7 +102,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Not here**: work graphs stay an enum value (Q12.1); revisit when an EXT or KHR extension exists (only `VK_AMDX_shader_enqueue` as of 2026-11).
 - **Output**: one section per item in `accel-lang-design.md`, written when the item's consumer is next; the implementation goes into the consumer's execute chunk or a small execute chunk of its own.
 - **Done when**: never as a whole; each item is closed when its consumer runs on it.
-- **Result**: B5 written ([accel-lang-design.md section 8](accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)), in review. B2 written ([section 9](accel-lang-design.md#9-w115-b2-task-and-mesh-stages)), in review. B3 written (section 10), in review.
+- **Result**: B5 written ([accel-lang-design.md section 8](accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)); B5 accepted 2026-12-15 (owner), all eight owner calls as the defaults. B2 written ([section 9](accel-lang-design.md#9-w115-b2-task-and-mesh-stages)), in review. B3 written (section 10), in review. B2 and B3 are still in review.
 
 ### W11.6 Value-range analysis (Deep tier) · design · in review 2026-12-03 (after W11.3)
 
@@ -115,6 +115,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 - **Goal**: per-variant ISA statistics (registers, instruction count, occupancy) of the engine shaders from an offline ISA compiler, plus RGP captures, as the gate for every IR-level optimisation (reference downgrades of design 7.3, the Q11.3 semantic passes, `spirv-opt` choices). The tool's licence is checked against the no-licensed-software rule first.
 - **Output**: `architecture/accel-isa-measurement-exploration.md`; a repeatable measurement command.
+- **Result (2026-12-15)**: phase 1 written ([ISA measurement loop](accel-isa-measurement-exploration.md)), in review. Owner ruling 2026-12-15: three layers (static gate, W26.4 time, hand captures); the page's nine owner calls stay open. Phase 2 not started.
 - **First question (owner, 2026-11-17)**: does the shipped `spirv-opt` performance recipe beat no optimisation and the size recipe on GPU run time and ISA statistics, per vendor, on the heavy engine shaders (`brdf.fs`, `gbuffer.fs`, the BRDF generators)? Timing comes from W26.4.
 
 ### W12.1 Pipeline kinds design · design · done 2026-12-08 (design approved by the owner as the start for Plan 1)
