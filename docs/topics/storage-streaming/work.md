@@ -193,15 +193,30 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Consumers**: W17.1 virtual texturing, W40 cell streaming, W18 micropolygon pages, audio.
 - **Owner (2026-12-05)**: the design needs a revision whenever a use case is added; it is highly sensitive to what each consumer provides.
 
-### W08.1 Memory model design · design · after W04.1
+### W03.16 Simplify the resource loader chain · design · after W03.7 T7, W49.3, with W03.15
+
+- **Goal**: shrink the template-composed loader chain (`Engine.Resource/Loader/LoaderChain.hpp`: cache, feedback, transformer, source loader as nested meta templates) once its old feeds are gone: the legacy importers (texture importer after W03.7 T6, assimp geometry after W49.3) and the per-format texture transformers (W03.7 T7 moves textures to layouts and the chunk reader).
+- **Open (owner 2026-12-07)**: how flat it gets is not decided. Texture and mesh streaming (W03.15 pipes, W17.1 virtual textures, W40 cells, W18 pages) decide which stages stay composable; the design checks each consumer before removing a stage.
+- **Done when**: a design lists every remaining loader per asset type, which stages it keeps and why, and the removal order; the implementing chunk deletes the unused template stages with no change in load behaviour (existing loader and Gpu tests green).
+
+### W08.1 Memory model design · design · done (design accepted 2026-12-10; [design](memory-model-design.md); plan `docs/superpowers/plans/2026-12-10-memory-model.md` in the engine checkout)
 
 - **Goal**: tracked allocator, tags, arenas, budget diagnostics, reporting into spans and headless telemetry.
 - **Inputs**: `pmr` arenas in render commands, `Engine.Common` allocators.
-- **Output**: `architecture/memory-model-design.md`; plan.
+- **Output**: [memory model design](memory-model-design.md); plan (after acceptance).
 - **Questions**: Q08.1.
 
-### W08.2 Implement `Engine.Memory` and adopt in render commands, storage, cells · execute · after W08.1
+### W08.2 Implement `Engine.Memory` and adopt in render commands, storage, cells · execute · done for render and reflow (merged 2026-12-15, PR #438)
 
+- **Scope (owner, 2026-12-10)**: the first pass adopts render recording and reflow only ([design](memory-model-design.md) section 11); storage, cells, reactor and tasks follow in later chunks.
+
+- **Result**: PR [#438](https://github.com/Heliogrim/Heliogrim-Engine/pull/438), merged 2026-12-15 (24 commits, tip `5bc5d7b8a`); it references [#90](https://github.com/Heliogrim/Heliogrim-Engine/issues/90) and does not close it. System page: [Memory](../../systems/memory/index.md).
+  - `Engine.Memory`: `PagePool` (64 KiB pages, retention by EMA, grace and decay, per-tag stats and snapshot), `Arena<Domain>`, `Bump` (large requests become arena-owned spans), `Allocator` concept and `Alloc` adapter, `ArenaVector`, `Tag::eRender`.
+  - Render: `render::RenderAllocator` (per-slot frame arenas), `RecordingBump` for recording; commands allocate with no virtual call (checked in the linked RelWithDebInfo binary: 38 direct calls); barrier and attachment arrays are trailing bytes in the command arena; per-slot scratch in the Executor, descriptor writer kept per recording worker, device limits cached.
+  - Reflow: the command buffer keeps its capacity across reset; `UiInputs` rings are kept per target. Scheduler: `Fiber::watchDepth` and `WatchScope`.
+  - Gate: `Engine.Memory.Gate` counting `operator new` hook, built only in a RelWithDebInfo gate tree (`HELIOGRIM_ALLOC_GATE=ON`, `dist/allocgate`). The AllocGate 100-frame test passes with 0 watched allocations per frame for scene and UI (quads only, no font registry in the test); before the fixes 21 and 7. Steady frames make 0 upstream page requests.
+  - Covers [#374](https://github.com/Heliogrim/Heliogrim-Engine/issues/374), #375, #376, #377, #327, #379; exemptions tracked in #432.
+  - Not done: trace counters (plan task 14) wait for PR #424; texture budgets, the editor idle report and the game-module ownership rule from #90 are later chunks; the UI gate's text path is open; clang-tidy not run.
 - **Done when**: memory per subsystem is reported in the trace and in headless telemetry.
 
 ### W40.1 World partition design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](world-partition-design.md), plan `docs/superpowers/plans/2026-12-03-world-partition.md`)

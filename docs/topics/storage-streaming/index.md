@@ -2,7 +2,7 @@
 
 **Systems**: S03, S08, S17, S40 · **Track** A, B, C · **Milestone** M1 to M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../../sources/research-runtime.md) sections 2 and 3 (DirectStorage Xbox doc and UE5 large-world docs verified; the rest unverified). The [storage exploration](storage-exploration.md) records the Windows backend gap.
-**Built**: [Storage](../../systems/storage/index.md), [Package commits](../../systems/package-commits/index.md) (system pages: how to use what exists).
+**Built**: [Storage](../../systems/storage/index.md), [Package commits](../../systems/package-commits/index.md), [Memory](../../systems/memory/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
 
@@ -16,6 +16,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 | [Storage engine](storage-exploration.md) | <span class="hg-status exploration">exploration</span> | Async I/O, batching, Windows backend |
 | [Texture Storage and Sub-Region Reads](texture-storage-design.md) | <span class="hg-status design">design</span> W03.7, accepted 2026-12-05 (owner calls 1 to 23, section 14) | Chunked texture archives of 64 KiB tiles, a chunk table per archive, positional sub-region reads |
 | [World Partition](world-partition-design.md) | <span class="hg-status design">design</span> Proposal, draft 2026-12-03, waiting for owner acceptance | |
+| [Memory Model](memory-model-design.md) | <span class="hg-status design">design</span> W08.1, accepted 2026-12-10; W08.2 merged 2026-12-15 | `Engine.Memory`: typed allocators, page pool, lifecycle arenas and bump allocators, retention with decay, per-domain counters and zero-allocation gate |
 
 ## Target
 

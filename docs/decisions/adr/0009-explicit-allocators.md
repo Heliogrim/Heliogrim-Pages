@@ -12,6 +12,8 @@ Memory per subsystem must be reported in traces and headless telemetry. The ques
 
 Explicit tagged allocators and arenas are the tracking mechanism. A global `operator new` hook exists in debug builds only, to find untagged allocations; it never ships in Playtest or Release tiers.
 
+**Amendment (owner, 2026-12-10, W08.1)**: the hook may also be compiled into a dedicated verification build (a RelWithDebInfo tree with `HELIOGRIM_ALLOC_GATE=ON` and iterator debugging off) that runs the zero-allocation gate. The hook and its callback are paid for only in that target; standard Debug, Playtest, Release and shipped builds are unchanged.
+
 ## Alternatives Considered
 
 ### Global `operator new` override everywhere
