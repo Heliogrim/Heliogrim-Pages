@@ -2,6 +2,8 @@
 
 **Status**: design, written 2026-12-03, **accepted by the owner 2026-12-09**, rulings folded in (section 2) (work chunk [W04.1](work.md), issue [#86](https://github.com/Heliogrim/Heliogrim-Engine/issues/86)). Builds on the [observability exploration](observability-exploration.md) sections 2 to 4, the [scheduler waitables design](../concurrency-fibers/scheduler-waitable-design.md) section 7 (fiber control block) and the [research page](research.md). The implementation plan (W04.2) lives untracked in the engine checkout: `docs/superpowers/plans/2026-12-03-observability.md`. Measurement spike: branch `spike/observability-gate` (`bcb386ce3`, not for merge).
 
+What is built, and how to use it: [observability system page](../../systems/observability/index.md).
+
 Markers: **Decided** = owner ruling (quoted). **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 
 ## 1. Intent

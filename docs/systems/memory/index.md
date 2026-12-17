@@ -47,7 +47,7 @@ The AllocGate 100-frame test passes with 0 watched allocations per frame for sce
 ## Limits and known issues
 
 - The UI gate covers quads only; the gate test has no font registry, so the text path is open.
-- Trace counters wait for PR #424 (`Engine.Observability`). Stats are plain atomics until then.
+- Trace counters: `Engine.Observability` publishes `mem.<tag>.<field>` gauges while a capture runs, see [observability](../observability/index.md).
 - Texture budgets, the editor idle report and the game-module ownership rule from #90 are later chunks.
 - Gate exemptions are tracked in [#432](https://github.com/Heliogrim/Heliogrim-Engine/issues/432). clang-tidy has not been run on the module.
 

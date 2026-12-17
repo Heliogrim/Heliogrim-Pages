@@ -100,6 +100,7 @@ nav:
           - Reference measurements: systems/scheduler/benchmarks.md
       - Storage: systems/storage/index.md
       - Memory: systems/memory/index.md
+      - Observability: systems/observability/index.md
       - Package commits: systems/package-commits/index.md
       - Diagnostics: systems/diagnostics/index.md
       - Actors: systems/actors/index.md

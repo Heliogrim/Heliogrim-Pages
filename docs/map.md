@@ -17,6 +17,7 @@
 | [Systems](systems/index.md) | system |  |  |
 | [Memory](systems/memory/index.md) | system | implemented for render recording and reflow; PR #438, merged 2026-12-15 (24 commits, tip `5bc5d7b8a` … |  |
 | [Micropoly Renderer](systems/micropoly-renderer/index.md) | system | planned |  |
+| [Observability (tracing)](systems/observability/index.md) | system | implemented for spans, counters, the trace file, capture control, the `Heliogrim-Tool.Trace` convert … |  |
 | [Package commits](systems/package-commits/index.md) | system | implemented (Windows; merged 2026-11-28) |  |
 | [Reactors: A Guide for Game Code (W02.18)](systems/reactors/guide.md) | system | guide, written 2026-11-29 for readers who were not part of the design |  |
 | [Reactors](systems/reactors/index.md) | system | experimental (core only: registration, build pass, record path, barrier; no stage runner, no schedul … |  |

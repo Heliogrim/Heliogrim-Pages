@@ -2,7 +2,7 @@
 
 **Systems**: S04, S05, S06 · **Track** A · **Milestone** M1
 **Status**: <span class="hg-status summary">plan</span>. Research from [tooling](../../sources/research-tooling.md) section 6 (Crashpad and MiniDumpWriteDump pages verified) and [editor and quality](../../sources/research-editor-quality.md) section 8 (unverified). The [observability exploration](observability-exploration.md) holds the span design discussion.
-**Built**: [Diagnostics](../../systems/diagnostics/index.md) (system pages: how to use what exists).
+**Built**: [Observability (tracing)](../../systems/observability/index.md), [Diagnostics](../../systems/diagnostics/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
 ## Pages
