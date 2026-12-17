@@ -347,8 +347,8 @@ Named only; W15.1 designs it. What the language needs W15.1 to declare:
 3. The binding flags of runtime arrays: partially bound, update after bind, variable descriptor count. Pipeline-layout facts, not language facts.
 4. Where runtime arrays live: an `OpTypeRuntimeArray` needs no variable descriptor count, since a fixed upper bound with partially bound works. Only if W15.1 chooses a variable descriptor count does Vulkan require the array to be the highest binding of its set (valid usage of `VkDescriptorSetLayoutBindingFlagsCreateInfo`), and then the layout pass places it last (owner call 8.10 #5); W15.1 says whether it pins that set.
 5. How a shader learns the live count (a push constant or a table header), since `len` is not defined (8.4).
-6. Whether GPU tables reach buffers through arrays of buffer descriptors or through buffer device addresses. That choice decides between a later B5 extension (buffer arrays) and B8; B5 does not make it.
-7. Device features: `runtimeDescriptorArray`, `shaderSampledImageArrayNonUniformIndexing`, `shaderStorageImageArrayNonUniformIndexing`, `descriptorBindingPartiallyBound`, `descriptorBindingVariableDescriptorCount` and the update-after-bind features. `shader*ArrayDynamicIndexing` is not listed: `Device.cpp:230` already enables all Vulkan 1.0 features. For the listed ones `Device.cpp` on master (`:253-255`, only `shaderInt8` and `separateDepthStencilLayouts` of the newer features) enables none. Proposal, no source yet: the minimum-spec startup check (W15.0) enables them and rejects a device without them; W15.0 or W15.1 confirms this.
+6. Whether GPU tables reach buffers through arrays of buffer descriptors or through buffer device addresses. That choice decides between a later B5 extension (buffer arrays) and B8; B5 does not make it. *Amended 2026-12-17: decided by [geometry pool addressing 10.2](../render-graph-gpu-driven/geometry-pool-addressing-design.md) (owner, 2026-12-09): buffer device addresses; see section 12.*
+7. Device features: `runtimeDescriptorArray`, `shaderSampledImageArrayNonUniformIndexing`, `shaderStorageImageArrayNonUniformIndexing`, `descriptorBindingPartiallyBound`, `descriptorBindingVariableDescriptorCount` and the update-after-bind features. `shader*ArrayDynamicIndexing` is not listed: `Device.cpp:230` already enables all Vulkan 1.0 features. For the listed ones `Device.cpp` on master (`Device.cpp:277-280` on master `18ae70934`, only `shaderInt8` and `separateDepthStencilLayouts` of the newer features) enables none. Proposal, no source yet: the minimum-spec startup check (W15.0) enables them and rejects a device without them; W15.0 or W15.1 confirms this.
 
 ### 8.9 Tests
 
@@ -376,7 +376,7 @@ Owner, 2026-12-15: calls 1 to 8 are accepted as the defaults.
 1. **The marking is written by the author and checked; the emitter decorates from the marking only.** Default: yes. Alternative: inferred silently from the analysis (no keyword), which puts the analysis on the Build-tier path and hides the cost. Note: 7.4 already puts the uniformity check in the Dev tier, so silent inference would mean changing 7.4, a settled section.
 2. **Spelling and placement**: `nonuniform(expr)`, valid only directly as a descriptor array index. Default: yes. Alternative: a GLSL-like marker on any value that propagates through locals.
 3. **Severity**: a missing marking is an error, a provably needless one a warning. Default: yes.
-4. **Buffer descriptor arrays in B5.** B5 covers arrays of textures, samplers and storage images. Arrays of uniform or storage buffer blocks are not B8 (buffer device addresses), but W15.1 chooses between them and B8 (8.8 item 6, 8.12). Default: buffer descriptor arrays are left out of B5 until W15.1 chooses. Alternative: add them now, before a consumer asks.
+4. **Buffer descriptor arrays in B5.** B5 covers arrays of textures, samplers and storage images. Arrays of uniform or storage buffer blocks are not B8 (buffer device addresses), but W15.1 chooses between them and B8 (8.8 item 6, 8.12). Default: buffer descriptor arrays are left out of B5 until W15.1 chooses. Alternative: add them now, before a consumer asks. *Amended 2026-12-17: decided by [geometry pool addressing 10.2](../render-graph-gpu-driven/geometry-pool-addressing-design.md) (owner, 2026-12-09): buffer device addresses; see section 12.*
 5. **Runtime arrays and the last binding of a set.** Section 2 says, verbatim: "Set, binding and location numbers are assigned after merge by the layout pass, never authored." and "**Layout** trades unused slots against extra layouts and sets with a weighting function (configurable weights), deterministic for equal input." An `OpTypeRuntimeArray` needs no variable descriptor count: a fixed upper bound with partially bound works, so B5 adds no constraint to the layout pass by itself. The constraint "a runtime descriptor array is the highest binding of its set, at most one per set" applies only if W15.1 chooses a variable descriptor count. Default: no constraint now; the layout pass adds it when W15.1 chooses that count; the weights stay as they are.
 6. **No escape hatch** for an index the author knows is uniform but the analysis cannot prove (no `uniform(x)` assertion). Default: none; mark it `nonuniform`, which is correct and at worst slower. Revisit with B6's subgroup-uniform values.
 7. **Writable storage-buffer reads are lane-dependent** (8.6). The pass today: "storage reads are uniform when their index operands are (checked by the eIndex operands)" (`Uniformity.cpp:69`). Default: a storage-buffer read is uniform only when the binding is read-only; a writable one is lane-dependent, in the shared walk. Alternative: keep the pass as is and state the gap: an index read from a buffer the same dispatch writes passes unmarked, which is undefined behaviour. Owner clarification, 2026-12-15: this covers only indices read from a writable storage-buffer binding. Read-only bindings at a uniform index stay uniform. Per-invocation scratch (locals, function memory) follows the stored value's uniformity.
@@ -400,7 +400,7 @@ Owner, 2026-12-15: calls 1 to 8 are accepted as the defaults.
 ### 8.12 Left for later
 
 - Subgroup-uniform indices and hand-written waterfall loops: B6.
-- Arrays of buffer descriptors, or typed pointers instead: decided by the W15.1 design, then a B5 extension or B8 (owner call 8.10 #4).
+- Arrays of buffer descriptors, or typed pointers instead: decided by the W15.1 design, then a B5 extension or B8 (owner call 8.10 #4). *Amended 2026-12-17: decided by [geometry pool addressing 10.2](../render-graph-gpu-driven/geometry-pool-addressing-design.md) (owner, 2026-12-09): buffer device addresses; see section 12.*
 - Image atomics: ASL has none (atomics take only storage buffers or workgroup variables, `Typecheck.cpp:1401-1404`; `Engine.Accel.Lang` emits no `OpImageTexelPointer`). When a later feature adds them, the access chain result and the `OpImageTexelPointer` result carry `NonUniform` too.
 - `len` of a runtime descriptor array, and range facts on its indices: W11.6, with the bound from 8.8 item 2.
 - Input attachment and texel buffer arrays, combined image samplers: no consumer.
@@ -414,7 +414,7 @@ Unverified:
 - the SPIR-V specification section numbers in the primary sources list;
 - whether `spirv-val` checks the `*Indexing` capabilities;
 - whether the `spirv-opt` performance recipe keeps `NonUniform` (the Compile test of 8.9 checks it);
-- whether SPIR-V 1.5 made SPV_EXT_descriptor_indexing core. The unified specification's appendix 4.36 *Changes from Version 1.4* should name it; one fetch on 2026-12-03 did not reach that part of the page. The "no `OpExtension`" of 8.7 rests on it;
+- whether SPIR-V 1.5 made SPV_EXT_descriptor_indexing core. The unified specification's appendix 4.36 *Changes from Version 1.4* should name it; one fetch on 2026-12-03 did not reach that part of the page. The "no `OpExtension`" of 8.7 rests on it; *Amended 2026-12-17: closed. Read 2026-12-17 at https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html, appendix 4.36 "Changes Version 1.4": "Extensions Incorporated SPIR-V 1.5: SPV_KHR_8bit_storage, SPV_EXT_descriptor_indexing, ...".*;
 - whether `ViewIndex` is dynamically uniform within an invocation group (the pass treats `view_index` as uniform, `Builtin.hpp:82`).
 
 ## 9. W11.5 B2: task and mesh stages
@@ -1459,3 +1459,275 @@ Default: B. Until the ruling, the plan writes the codes as placeholders. Under e
 
 - **PR #343** (render graph v2, `feat/render-graph-v2`, `e3db167a0`, not merged) changes files cited here: `StageIr.cpp` (492 lines changed; the cited line numbers will move), `StageIr.hpp` (adds `pipelineKeyOf`, replaces `appendBindLayout` with `artifactOf`), `Variant.hpp` (`ResolvedPipeline` gains `vertexOffsets`; `Resolved` and `contentHash` unchanged; 6 lines added at line 30 and 2 at line 75, so the cited `Variant.hpp:46`, `:69-74` and `:122` move), `Module.hpp` (adds `BindClass::eAccelerationStructure` and `StorageAccess`; 10 lines added at line 30, so every cited `Module.hpp` line moves) and adds `Toolchain.hpp` (`accelToolchainVersion = 2`) and `Engine.Accel.Storage/Cache/ArtifactStore`. It does not touch `Tier.hpp`, `Uniformity.*` or `Typecheck.cpp`. Gate: the plan re-reads the attach point (11.3) and the cited `Module.hpp` and `Variant.hpp` lines on master after #343 merges; the cache key adds `accelToolchainVersion` then; owner call 14 option C waits for it.
 - Not verified: the exact build target name mapping (11.13); prior art beyond search snippets (11.11); glslang and Slang licences.
+
+## 12. W11.5 B8: buffer device addresses
+
+**Status**: Proposed (W11.5 B8, 2026-12-17); owner rulings 2026-12-17 recorded in 12.10, all "for now" (provisional). Work chunk [W11.5](work.md) item B8. This section adds to sections 1 to 11 and changes none of them. It follows the structure of section 8. Every point marked "(Proposal)" is not built.
+
+**What B8 is now.** The author-facing surface is an **address table**: `addr_table<T, N>`, a member of a block, holding `N` device addresses of `T`. Shaders hold `u32` indices or per-table typed `handle<tbl>` values and never an address. There are no pointer values, locals or parameters in ASL. The pointer type stays inside the IR (`ePointer`, 12.4) as the lowering target. This is owner call 1, option C (12.10).
+
+**Basis (settled, not reopened):**
+
+- **B8 happens.** [Geometry pool addressing 10.2](../render-graph-gpu-driven/geometry-pool-addressing-design.md#102-buffer-addresses-or-buffer-arrays-for-the-slab-table), ruled by the owner on 2026-12-09 as recommended: shaders reach slabs "through `u64` device addresses (ASL W11.5 B8)", not an array of storage-buffer descriptors. That ruling is unchanged: one descriptor, `u64` entries, no descriptor per slab. Its why ends: "Measure with M4 before locking it." M4 (same page, section 8): "GPU time of the cluster pass with page addressing versus a direct storage buffer, RGP and Nsight; target within 2 %."
+- So 8.8 item 6, 8.10 #4 and 8.12 (lines 350, 379, 403: "W15.1 chooses between them and B8") are stale. The choice was made by geometry pool 10.2, not by W15.1. Section 8 stays as accepted; a later mechanical pass updates those lines. 8.10 #4's default (no buffer descriptor arrays in B5) is unaffected.
+- [ADR-0015](../../decisions/adr/0015-gpu-minimum-spec.md) and [GPU minimum spec 3.2](../render-graph-gpu-driven/gpu-minimum-spec.md#32-features-the-rulings-require) require `bufferDeviceAddress`, `shaderInt64` and `shaderBufferInt64Atomics`. Ruling 24 of the [pipeline kinds design](pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise): "A feature or extension is enabled only in the change that adds its first user and test."
+- 8.12, last bullet: "`NonUniform` on non-descriptor operands (for example, a lane-dependent pointer under B8): with B8." Under option C a lane-dependent address does not exist in author code; see 12.6 and open check 12.15. 10.13: "`OpConvertUToAccelerationStructureKHR` (structure from a 64-bit address): with B8." See 12.11 item 3.
+- Engine principle: no untyped pointers in logic code. An author never holds an address; the one integer escape is `address_of` (call 2).
+- Why not `VK_EXT_descriptor_heap` for the slab table: 10.2 chose addresses. The heap extension (Vulkan 1.4.340, January 2026) is not in ADR-0015, descriptors keep a per-buffer range limit, and its support is not verified on every driver (AMD on Windows). The author surface of option C does not depend on the lowering, so a later lowering to the heap stays possible.
+
+Primary sources, all read 2026-12-17: SPIR-V specification (unified), 2.16.1 *Universal Validation Rules* (the *Physical storage buffer* rules), 2.18.2 *Aliasing*, 2.18.3 *Null pointers*, 3.2.3 *Addressing Model*, 3.2.25 *Memory Operands* (`Aligned`), appendix 4.36 *Changes from Version 1.4*; the extension [SPV_KHR_physical_storage_buffer](https://github.khronos.org/SPIRV-Registry/extensions/KHR/SPV_KHR_physical_storage_buffer.html) (validation rules, issues 3 to 6); Vulkan specification (KhronosGroup/Vulkan-Docs, `main`): appendix *Vulkan Environment for SPIR-V* (VUID-StandaloneSpirv-None-04635, OpTypeRuntimeArray-04680, None-04686, PhysicalStorageBuffer64-04708, -04709, -04710, -06314, VUID-RuntimeSpirv-PhysicalStorageBuffer64-06315, -11819, None-10148, subgroupSize-10149, None-04745, section *Buffer Indexing Calculations*), chapter *Resources* (`vkGetBufferDeviceAddress`, VUID-vkGetBufferDeviceAddress-bufferDeviceAddress-03324, VUID-VkBufferDeviceAddressInfo-buffer-02601, the capture and replay notes), chapter *Memory* (`VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT` and its note), chapter *Features* (`bufferDeviceAddressCaptureReplay`, `vertexPipelineStoresAndAtomics`); the Vulkan sample [buffer_device_address](https://docs.vulkan.org/samples/latest/samples/extensions/buffer_device_address/README.html) (tool behaviour). For the option comparison: GLSL_EXT_buffer_reference, HLSL proposal 0010 (`vk::BufferPointer`), the Slang user guide (pointers, `DescriptorHandle<T>`), gpuweb issue 4168 (search summaries only).
+
+Engine facts are read from `master` at `18ae70934` with `git show master:<path>`.
+
+### 12.1 What the specs require
+
+The requirements of the lowering target. Authors hold no pointers, so the rules about pointer variables, pointer decorations and pointers in stage interfaces do not reach author code; they are kept under 12.14 for option A.
+
+- **Addressing model.** `OpMemoryModel PhysicalStorageBuffer64 <memory model>` makes pointers in the `PhysicalStorageBuffer` storage class 64-bit physical pointers; every other storage class stays logical (3.2.3). Vulkan allows only `Logical` or `PhysicalStorageBuffer64` (04635). Capability `PhysicalStorageBufferAddresses`. SPIR-V 1.5 incorporated SPV_KHR_physical_storage_buffer (appendix 4.36), so the 1.6 target of 7.1 needs no `OpExtension`. The same list names SPV_EXT_descriptor_indexing, which closes the 8.13 check on that extension.
+- **No variables.** `OpVariable` must not use `PhysicalStorageBuffer` (2.16.1). A pointer is a value: loaded from memory, built by `OpConvertUToPtr`, or derived by an access chain. The IR pointer of 12.4 is such a value and never a variable.
+- **Alignment.** Every load and store through a physical pointer carries the `Aligned` memory operand (04708), a power of two (3.2.25) and a multiple of the size of the largest scalar in the pointed-to type (06314). At run time the pointer must be at least that aligned (06315). Vulkan treats `Aligned` as a minimum alignment (extension, issue 3).
+- **Layout.** Composites in `PhysicalStorageBuffer` are explicitly laid out (extension, 2.16.2). A runtime array is valid only as the last member of a `Block` struct in `StorageBuffer` or `PhysicalStorageBuffer` (04680). An access chain into a `RowMajor` matrix may only feed `OpLoad` or `OpStore` (04709).
+- **Null and conversion.** A load or store through a null pointer is undefined behaviour (2.18.3), so freed entries hold a sink address and not null (12.7). `OpConvertPtrToU` and `OpConvertUToPtr` take a 64-bit integer (04710).
+- **Atomics** may take a `PhysicalStorageBuffer` pointer (04686). `UniformMemory` semantics cover `PhysicalStorageBuffer` (extension). Coherent and volatile access needs the Vulkan memory model (extension, issue 6).
+- **Offsets are 32-bit.** Implementations may compute byte offsets within a buffer in 32-bit arithmetic, which limits access chains to 4 GB from the base; access chain indices are signed, so a stride-1 index reaches 2 GB. The base plus offset add is 64-bit (*Buffer Indexing Calculations*).
+- **Host side.** The memory a shader reaches must belong to a buffer created with `VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT` (11819, 02601). `vkGetBufferDeviceAddress` needs the `bufferDeviceAddress` feature, and the buffer must be sparse or bound completely and contiguously to one memory object (03324). Memory bound to such a buffer is allocated with `VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT`; the specification's note says setting it "is not expected to reduce performance on any known implementation" and applications may set it on every allocation.
+- **Robustness.** `robustBufferAccess` bounds accesses through descriptors only; an address carries no range (from knowledge, not verified; the Vulkan sample says "a raw pointer has no idea of how much memory is safe to access"). This is why the tables carry the bound (12.3, 12.7).
+- **Push blocks.** Indexing an array in a push constant block needs a constant index (VUID-RuntimeSpirv-None-04745; `maintenance12` lifts it, Vulkan 1.4.367).
+
+### 12.2 Surface syntax and grammar
+
+One new block-member type, one typed handle, two builtins (`view<U>(place)` and `address_of(place)`) and the result type `as_address`. The `<T>` spelling is the one 7.2 shares with `bitcast<T>` and B9. No lexer keyword (as 10.10 #1 chose for ray query), so no keyword collision check applies.
+
+```
+type-name += "addr_table" "<" pointee "," count ">"     // block member only; count is a power of two
+           | "handle" "<" table-name ">"                // typed per table
+pointee    = type-name                                  // sized plain data, 12.3
+```
+
+```
+struct GeometryPage { u32[4] header; u32[32764] words; }          // 128 KiB; the real format is W18.1's
+struct GeoTables    { addr_table<GeometryPage[2048], 64> slabs; } // one entry per 256 MiB slab
+
+@input (mode = bind, id = "geometry.slabs", class = storage) GeoTables tables;   // attributes illustrative
+
+fn vertexWord(page: u32, word: u32) -> u32 {
+    return tables.slabs[page >> 11u][page & 2047u].words[word];   // table load, then Aligned load
+}
+
+fn vertexVec(page: u32, k: u32) -> f32vec4 {
+    return view<f32vec4>(tables.slabs[page >> 11u][page & 2047u].words[k]);   // one wide load, B8-1
+}
+```
+
+- **Placement.** An `addr_table<T, N>` is a member of a uniform block, a read-only storage block, or a push block. It is not a new binding class. A table is read-only in a shader (`NonWritable` on the block member), except a writer table (below).
+- **Index.** A table is indexed by a `u32` or by a `handle<tbl>`. A handle is a 4-byte field written by the host, typed per table, and never built from a `u32` in a shader. It arrives with the first consumer that stores indices in GPU data; the slab table indexes with computed `u32` values (`page >> 11u`) and needs none. A table index is not a pointer: `tables.slabs[i]` is a place root, as a B5 indexed binding is a root (section 8).
+- **Places.** A place below a table entry is an ordinary place chain (`.field`, `[i]`). There is no dereference operator, no pointer local, parameter, return value or struct field, and no arithmetic on addresses.
+- **`view<U>(place)`** (B8-1, ruled B). Reads a `U` that spans several consecutive words of the sized pointee (`f32vec4` from four `u32` words) as one wide load. The place must be aligned to `U` by layout, and the whole `U` must lie inside the pointee. Measured against plain `u32` words in M4.
+- **`address_of(place)`** (call 2). Read-only. Returns an `as_address` (a `u64`-sized value) for a place reached through a table entry. For fixed-function consumers only: `accelerationStructureReference` of a TLAS instance and DGC streams (12.11). There is no inverse: an integer never becomes an address or a handle.
+- **Writer tables** (B8-4, ruled A). A table may be written only by a pass that declares itself a writer (12.8). Writer tables are frame-transient: rebuilt in full every run, read only within the graph that built them, indexed by `u32`, with no handles and no generations. A writer may store only entries copied from a table of the same pointee, `address_of(place)` with a place of the pointee type, or the sink address (12.7); never an integer. `address_of` sources are persistent imports only. For a TLAS and for DGC the "table" is the instance buffer or the command stream itself, written by the pass that builds it.
+
+### 12.3 Type rules and errors
+
+| Rule | Error |
+|---|---|
+| A pointee `T` is sized plain data: a scalar other than `bool`, a vector, a matrix, a struct of plain data, or a sized array of plain data. Not: `bool`, textures, samplers, images, regions, `ray_query`, `acceleration_structure`, runtime arrays, tables, handles (B8-2). | `ASL0096 invalid-pointee` |
+| A pointee is smaller than 2^31 bytes in its std430 layout, so every access chain stays inside the 32-bit offset range of 12.1. | `ASL0096 invalid-pointee` |
+| `N` is a power of two and at least 1. | `ASL0096 invalid-pointee` |
+| An `addr_table` is a member of a uniform, read-only storage or push block. Not a local, parameter, field of a pointee, workgroup variable, stage input or output, forward binding, mesh output or spec constant. A push-block table has `N = 1` or only constant indices (04745). | `ASL0097 table-placement` |
+| A write, an atomic or a `&mut` borrow through a place reached through a table, outside a pass declared as writer for a pointee of that table (a read-only table is `NonWritable`). | `ASL0098 write-through-read-table` (the builder reuses the existing read-only denial code if one exists for `Access::eRead` bindings; then ASL0098 is not added, as ASL0081 in 8.4) |
+| `handle<tbl>(x)` or an address built from an integer; `bitcast` to or from a table entry, handle or `as_address`; a handle used on another table. | `ASL0099 address-from-integer` |
+| A table entry or an `addr_table` used as a value (`let p = tables.slabs[i]`, passed, returned or compared). | existing `ASL0033 type-mismatch` |
+| `view<U>(place)` where `U` does not fit inside the pointee at that place or is not aligned to its layout. | existing `ASL0033 type-mismatch` |
+| `address_of(x)` where `x` is not a place reached through a table entry. | existing `ASL0039 not-borrowable` |
+| An atomic on a place reached through a table. Today the typecheck accepts atomics only on storage buffers or workgroup variables (`Typecheck.cpp:1401-1404`, quoted in 8.9); B8 extends that rule to places reached through a writable table. | accepted; through a read-only table: `ASL0098` |
+| Two `&mut` borrows, or a `&mut` and a `&` borrow, rooted at a table, when a table index step is the only difference (12.5). | existing borrow conflict code (section 4), both places |
+
+Proposed codes, after ASL0095 (11.8). Owner call 23 of 11.14 applies unchanged: the numbers stay dense only if B5, B2, B3 and W11.6 land first.
+
+| Code | Key | Summary | Severity |
+|---|---|---|---|
+| ASL0096 | `invalid-pointee` | table pointee not sized plain data, 2 GiB or larger, or a bad `N` | error |
+| ASL0097 | `table-placement` | `addr_table` outside a block member, or a push-block table with a dynamic index | error |
+| ASL0098 | `write-through-read-table` | write, atomic or `&mut` through a read-only table | error (conditional, see above) |
+| ASL0099 | `address-from-integer` | handle or address built from an integer | error |
+
+All four are Build tier: they guard valid SPIR-V (ASL0096, ASL0097) or the type rules (ASL0098, ASL0099).
+
+### 12.4 IR representation
+
+- **Types**: `TypeKind::eAddrTable` (element, count) and `TypeKind::eHandle` (table id) are author-visible. `TypeKind::ePointer` (pointee, access) is **internal**: it is built only by the lowering of a table access, has size 8, and has no ASL spelling. It never appears in a block layout, a function signature or an `OpVariable`. Interned like every other type; part of the content hash.
+- **Expressions**: `view` and `address_of` are builtins, not new expression kinds. A place reached through a table is the existing `eIndex` or `eField` chain whose base is a table-typed field; the typechecker marks the table step, as it marks a B5 indexed root.
+- **Interface**: `InterfaceDesc` per entry point lists, per table the entry point uses, (block id, member path, `T`, access). The render graph needs it for 12.8. The table is the reached set of the entry point.
+- **Layout**: a table is `N` `u64` entries in std430, 8 bytes each, placed like a `u64` array; a handle is a 4-byte field. Generations are not in the block (12.9). The block layout is identical in the Dev and Build tiers.
+- **Reference lowering** (7.3): a reference rooted at a table is passed as the table root plus the path's dynamic indices, like a global root. Every access rebuilds the address from the root, so a write is visible at once through any other access.
+
+### 12.5 Aliasing and region borrows
+
+- **Borrows rooted at tables.** Section 4's disjointness by construction applies within one root. A table index step never proves disjointness: `t[i]` and `t[j]` may hold the same address, and two tables may hold addresses into one buffer. Borrows through table entries where at least one side writes are rejected unless the places differ by field path below the same entry expression, naming both places. Two reads never conflict (section 4). This is owner call 4, simplified for C: there are no pointer variables or parameters to decorate.
+- **Table against binding.** A borrow reached through a table and one rooted at a binding are disjoint by contract: memory reached through a table is never also bound as a storage or uniform binding of the same pipeline when either side writes it. The render graph checks the contract from the declaration of 12.8.
+- **Decorations.** The internal `ePointer` is never in an `OpVariable`, so no `AliasedPointer`, `RestrictPointer`, `Aliased` or `Restrict` decoration is emitted. Accesses are access chains on a converted value with `Aligned`. Whether a driver profits from a `Restrict`-like fact here is open check 12.15, measured in W11.7.
+- **Downgrades** (7.3) apply to table roots only under the same proof: no write through any table in the module.
+
+### 12.6 Uniformity and `NonUniform`
+
+- **Table loads** follow 8.5 as a B5-shaped indexed root: the entry is uniform when the index is uniform. A table in a uniform block is uniform by 8.10 #7's rule for that block; a storage table at a uniform index likewise. A read below an entry is uniform when the entry and every index are uniform and the module writes nothing through any table. A write may hit the same memory; other dispatches cannot race, because the reached-set declaration of 12.8 puts barriers between them.
+- **`NonUniform`** (call 5): none on reached memory, pending open check 12.15. VUID-RuntimeSpirv-None-10148 and subgroupSize-10149 ask for `NonUniform` on "the operand resource (e.g. pointer or sampled image operand)" when "the resource through which memory is accessed is not uniform". For a table access the resource is the block that holds the table, not the address (10148 and 10149 name the resource, and the resource is the block; docs.vulkan.org/spec/latest/appendices/spirvenv.html). So a divergent index into a uniform or storage table needs no marking, and a table index never needs one. Whether the rule reaches the memory behind a loaded address is open check 12.15; if it does, the fallback is `nonuniform` written by the author on the index and checked with ASL0077 and ASL0080, as in 8.6.
+- **Push-block tables** need `N = 1` or a constant index (04745; `maintenance12` lifts it). `N = 1` in a push block is the per-pass base address: the descriptor-heap specification recommends "a device address stored in push data".
+- **Dev perf hint** (Proposal): a divergent index into a uniform-block table gets a hint, because it serialises the load.
+- A B5 descriptor index read through a table follows the rules above; where it is lane-dependent it needs `nonuniform` as any other (8.6).
+
+### 12.7 Lowering to SPIR-V
+
+**Module**: when the feature walk finds a table, `OpMemoryModel PhysicalStorageBuffer64 GLSL450` replaces `Logical GLSL450` (`SpirvEmitter.cpp:76`) and `PhysicalStorageBufferAddresses` is declared. A module without tables stays `Logical`. The GLSL450 memory model stays: ASL has no coherent or volatile access, and atomics keep device scope, relaxed (`SpirvFunctions.cpp:401-402`), as for storage buffers.
+
+**Table block member**: `N` `u64` entries in std430, loaded with `NonWritable` (a writer table drops it, 12.2). The entry is converted by an internal `OpConvertUToPtr` to `OpTypePointer PhysicalStorageBuffer <T laid out>`; the pointee gets its `Offset` and `ArrayStride` decorations from the layout pass (7.5), also when the table sits in a std140 uniform block. There is no generated `Block` wrapper: a `Block` is required only for a runtime array (04680), which B8 excludes (B8-2). `Int64` is already emitted (`SpirvTypes.cpp:195`).
+
+**Access** `tables.slabs[page >> 11u][page & 2047u].words[word]`:
+
+```
+%e   = OpLoad %u64 %slabEntryPtr                         ; table entry, NonWritable block
+%s   = OpConvertUToPtr %ptrPsbSlab %e
+%w   = OpAccessChain %ptrPsbU32 %s %pageIdx %c1 %word
+%v   = OpLoad %u32 %w Aligned 4
+```
+
+- **`Aligned`** on every `OpLoad` and `OpStore` through a physical pointer: the std430 base alignment of the loaded or stored type. A `view<U>` load uses the alignment of `U`. Member offsets and array strides are multiples of it, so the place is as aligned as its own type whenever the entry is aligned to its pointee (the host contract of 12.9). This meets 06314. Matrices in a pointee are column-major only (04709 then never applies).
+- **Safety in the Build tier** (B8-5). Freed entries hold a **sink address**: a zeroed buffer of at least `sizeof(T)`, not null. A table has `N` entries, a power of two (12.3); unused entries hold the sink address, and the lowering masks every table index and handle index with `N - 1`: one `AND`, no branch, no generation load. A dynamic index into a sized pointee array is masked (power-of-two size, one `AND`) or clamped with `umin` (otherwise); the mask or clamp is removed where W11.6 proves the range (B8-5; estimate, measured in M4). A stale or out-of-range index reads the sink or a valid entry, never an unmapped address.
+- **Dev tier** (B8-3, ruled C for now). Adds checks: entry equal to the sink (freed, reported as "freed"), index against the declared bound `N`, alignment of the entry, and, for a `handle<tbl>`, the generation from the side buffer of 12.9. On failure the load gives zero and a fault word with the access's source id goes to a debug buffer owned by the render graph (S14). Section 7.4 makes the tier a compile option and Dev already emits different SPIR-V, so a Dev-only check adds no cache-key dimension beyond what 7.4 needs. The variant key of section 2 does not list the tier; that is an existing gap, and the key must include the tier for that reason.
+- **Fault writes from the vertex stage** need `vertexPipelineStoresAndAtomics`, which is not in ADR-0015 (the feature's text names vertex, tessellation and geometry stages; see open check 12.15). The feature is enabled for Dev only, or vertex stages zero the load without a fault write.
+- **Handles**. A handle packs `ceil(log2 N)` index bits and the remaining bits of the `u32` as generation: a table of 256 entries has 8 index bits and 24 generation bits. `N` is a power of two, which fixes the format; growth means a new table type and re-issued handles, so tables are sized generously (storage tables especially). The Build tier takes the index with the `AND` and loads no generation.
+- **Atomics** take the access chain into the pointee as their pointer operand, with the existing scope and semantics.
+
+**Capabilities and features** come from the feature walk (7.5), never from the author: `PhysicalStorageBufferAddresses` on any table. 8- and 16-bit members of a pointee need the same storage capabilities as in a storage block. A uniform-block table enables `uniformBufferStandardLayout` with the first uniform table (ruling 24; a required feature of Vulkan 1.2, 12.15), because the 8-byte entry stride is std430 and std140 would pad each entry to 16 bytes, and is capped by `maxUniformBufferRange` (minimum 16 KiB, so 2048 entries) and by the 4 KiB cap of `bindUniformData` ([queue lanes and host access](../render-graph-gpu-driven/queue-lanes-host-access-design.md), line 47). `PhysicalStorageBuffer64` appears only in modules that use it.
+
+**`spirv-val`** checks the layout and the `Aligned` presence (04708); it cannot check runtime alignment (06315) or validity of an address. **`spirv-opt`** runs on the Build tier (7.7); the Compile test checks that `Aligned` and the masks survive it.
+
+### 12.8 Seam to the render graph
+
+Buffers reached through addresses are invisible to the graph's access tracking: compile step 9 derives barriers "per resource use: stage and access masks from the pass kind and the interface entry" ([render graph v2, section 6](../render-graph-gpu-driven/render-graph-v2-design.md#6-compile)), and an address is not an interface entry. Without a declaration a write through a table in one pass and a read in the next have no barrier, and a buffer only an address reaches has no recorded lifetime.
+
+What a pass must declare: every buffer its effect may reach through tables, with read or read-write access, as a **resource set** ([4a](../render-graph-gpu-driven/render-graph-v2-design.md#4a-vocabulary-additions-from-the-review-2026-11-25-proposal): "An imported, externally owned set (all BLASes, a bindless table) with one access declaration for the whole set"). ASL supplies the check input: the per-table `InterfaceDesc` entries of 12.4. A pass whose effect reaches tables but declares no reached set, or declares read where the shader writes, fails the contract check (W11.4) naming the pass and the entry point. The same declaration lets the graph check the binding contract of 12.5.
+
+- **Table as an interface entry.** The table block is an entry in both the writer and the reader, so ordinary barriers order them. The reader's reached set is the union of the sets its tables name.
+- **Writer tables are transient** (B8-4). The graph owns a writer table as a transient resource with aliased memory, rebuilt in full each run, readable only within the graph that built it. No extra barrier beyond the ordinary one.
+- **Debug buffer.** The graph provides the per-pass fault buffer of 12.7 in the Dev tier (S14).
+
+Owner of the mechanism: render graph v2 (S14), as resource sets of 4a. This section does not design it. **Gate**: resource sets are a (Proposal) and not built. The first B8 consumer needs S14 resource sets; the chunk that builds them is not named (W15.1 or the geometry-pool G4 execute chunk must name it).
+
+### 12.9 Host side and device features
+
+- **Feature**: `bufferDeviceAddress` is enabled by the change that adds its first user and test (ruling 24). Two candidates: the acceleration-structure resource kind (pipeline kinds, section 11, reviewer call: enabled together with `accelerationStructure`) and B8's first consumer (12.11). Whichever lands first enables it; the minimum-spec startup check already rejects a device without it. On master `Device.cpp` enables no `Vulkan12Features` bit beyond `shaderInt8`, `separateDepthStencilLayouts` and `timelineSemaphore` (`Device.cpp:277-280`); `shaderInt64` is on where supported through the core 1.0 set (`Device.cpp:253`, `:258`). Other gates follow the same ruling: `uniformBufferStandardLayout` with the first uniform table, `vertexPipelineStoresAndAtomics` with the first Dev vertex fault write.
+- **Buffers**: a buffer a shader reaches through an address is created with `VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT` (11819). Only those buffers get the bit. One **sink buffer** (zeroed, at least the largest `sizeof(T)` of any table, suitably aligned) exists per device.
+- **Memory**: memory bound to such a buffer is allocated with `VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT`. (Proposal) Once the feature is on, the allocator sets the bit on every buffer memory allocation, as the specification's note allows, so pooled memory blocks shared by several buffers never need a second pool; textures keep their allocations as they are.
+- **Typed host tables**: the C++ side writes entries only through a typed table wrapper (an `AddressTable<T, N>`-like type holding `VkDeviceAddress` values; name and bundle are the builder's), which asserts the alignment of 12.7 and is never built from a raw integer. The wrapper also asserts that the buffer behind the address covers the whole pointee (`offset + sizeof(T) <= buffer size`); without it the bound of B8-2 is not real. The host struct that mirrors a pointee or a table is checked against the layout pass's offsets, as today's block mirrors are.
+- **Generations** (Proposal). Generations are host-only and live in an S14 Dev-only side buffer keyed (table id, index), so the table block layout is identical in both tiers.
+  - **Trigger.** A generation is bumped only when a freed index is reused for a new allocation, and the host bumps it on the write that publishes the new entry. A content change, a re-stream or a rebinding of the same buffer does not bump.
+  - **Free.** Free writes the sink address into the entry in the next upload. The index is not returned to the free list at once: its release is deferred to the `RetireQueue` ([frame safety design](../engine-loop/frame-safety-design.md), ~:53 tag rule, ~:63-71 `defer` and `extract`), which runs it only when its tag is complete. The free list is FIFO, which stretches generation wrap.
+  - **Order.** The table write for a free is queued before `defer()`, and the frame begin and end guard (~:71) covers the window.
+  - **Queues**. Retire is graphics-queue only (frame safety ~:53, ~:65). Index release and buffer destruction use the per-queue tag of frame safety 5.3 (Proposal, not built). Until it is built, the contract check rejects table use on non-graphics lanes.
+  - **What this is.** Generations are a Dev diagnostic for handles that outlive a free inside GPU data. Correctness rests on retire plus the sink.
+  - **Gap.** A stale S18 page id after eviction is invisible to table generations (the id is a computed `u32`, not a handle); W18.7 owns a page-level check.
+- **Capture and replay**: the engine does not enable `bufferDeviceAddressCaptureReplay` and sets no capture-replay flag. A capture tool does that itself (Vulkan sample: "Applications do not have to do anything here"; the *Resources* chapter note: a tool "will add the `VK_BUFFER_CREATE_DEVICE_ADDRESS_CAPTURE_REPLAY_BIT` flag to all buffers that use `VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT`"). Where the driver lacks the feature, the sample warns that "tools like RenderDoc will mask out the `bufferDeviceAddress` feature", so under such a tool the engine's startup check rejects the device. Owner call 7.
+
+### 12.10 Owner calls
+
+Owner rulings of 2026-12-17. All are "for now" (provisional) and can be reopened with a consumer as justification. Alternatives considered are listed in each entry.
+
+1. **Call 1: surface. Ruled C (v3): address tables.** `addr_table<T, N>` is a block member; shaders hold `u32` indices or typed per-table `handle<tbl>` values; no pointer values, locals or parameters; `ePointer` stays internal. Geometry-pool ruling 10.2 is unchanged: one descriptor, `u64` entries, no descriptor per slab. Why: a shader that never holds an address cannot forge, copy or leak one; the table is exactly the reached set the graph needs; the compiler needs none of the pointer aliasing analysis. Alternatives: A (author pointers), B (field-only `ref<T>`), D (descriptor-shaped binding lowered to addresses).
+
+   | | A: `ptr<T>` and `ptr_mut<T>` values | B: `ref<T>` as block or pointee field only | C: address table (ruled) | D: `T[N]` binding, lowered to addresses |
+   |---|---|---|---|---|
+   | Covers | G4, W15.1 records, B3 through `u64`, DGC through `u64(p)`, linked structures | G4, W15.1 records (8-byte refs), linked structures through fields; DGC needs `address_of` | G4 exactly; W15.1 through handles; B3 as a table of structures; DGC and TLAS through `address_of` | G4 only; fails only for typed handles (it has none); a GPU pass cannot publish addresses |
+   | Cost | G4: one table load, a 64-bit add, one global load; W15.1 8-byte field, no hop | as A | G4 same code; W15.1 4-byte field plus one dependent, mostly uniform table load per hop (estimate, measured in W15.2) | as C, descriptor limits apply |
+   | Stability | a wild or stale address is a device loss; addresses copy into GPU data | addresses only in typed fields | the shader holds no address; sink, mask, generation in Dev | as C |
+   | Compiler | all of the pointer aliasing and uniformity work (roots by expression, `AliasedPointer` and `Restrict` on variables and parameters, forward pointers) | no pointer variables or parameters; roots are place paths | `table[h]` is a B5-shaped indexed root; 8.5 unchanged; 7.3 global-root lowering | a layout pass only |
+   | Precedent | Slang `Ptr<T>`; HLSL `vk::BufferPointer` (allows `u64` construction, forbids `==`) | GLSL `buffer_reference` (looser) | none for addresses; Slang `DescriptorHandle<T>` for descriptors; `vk_lod_clusters` per-group address table | WGSL has no device addresses (gpuweb 4168, post-V1) |
+
+   Upgrade paths (Proposal): B's field `ref<T>` if W15.2 finds the hop costly; A, author-facing, only for a consumer that chases pointers through locals.
+2. **B8-1: wide loads. Ruled B: typed `view<U>(place)`.** Reads a multi-word `U` inside a pointee as one wide load. Why: it needs no pointer, stays typed, and the compiler can prove alignment. Measured in M4 against plain `u32` words (estimate, measured in M4). Alternatives: A (plain `u32` words only; several loads), C (a wide pointer cast; needs author pointers).
+3. **B8-2: pointee sizes. Ruled B for now: sized pointees only.** `span<T>` (address and count) later, if a consumer (W15.1) needs variable-size pointees. Why: the first consumer has a fixed slab size (geometry pool 10.1), the bound is free at run time, and W11.6 gets its declared bound (7.10). Alternatives: A (runtime arrays, no bound anywhere), C (`span<T>` now, 8 more bytes per entry).
+4. **B8-3: checks. Ruled C for now: Dev checks plus the Build sink and mask.** Dev checks null (the sink), index against the declared bound, alignment, and the generation of a handle; on failure the load gives zero and a fault word goes to a debug buffer owned by the render graph (S14). Cost: a compare and a branch per access, Dev only (estimate, measured in the B8 execute chunk; no work-chunk id yet, W11.5 names it). Why: an address fault is a device loss with no location; in Dev it becomes a logged source line and Build stays one `AND`. Alternatives: A (nothing at run time; no location), B (Dev check without handle generations), every-tier checks (a Build-tier cost).
+5. **Call 2: the integer escape. Ruled for now: no integer to address, ever.** `address_of(place)` is read-only and gives `as_address` (`u64`) for fixed-function consumers only: TLAS `accelerationStructureReference` and DGC. Why: no consumer needs to forge an address; arithmetic bugs cannot become wild pointers. Alternatives: both directions (any integer becomes an address), neither (no way to write TLAS or DGC data).
+6. **Call 4: aliasing. Ruled for now: the rule of 12.5, simplified for C.** No pointer variables or parameters; a table index step never proves disjointness; tables against bindings are disjoint by a contract the render graph checks. Why: sound under the contract and no decoration to get wrong. Alternatives: `Aliased` on everything (slower), author-written `restrict` (an unchecked promise; after W11.7 measures).
+7. **Call 5: `NonUniform`. Ruled for now: none on reached memory, pending open check 12.15.** A table index never needs a marking. Why: no driver loop is paid for a rule that, by the VUID wording, names the block and not the address. Alternatives: the author marks `nonuniform` on the index (the fallback if the check fails), the emitter decorates every access (over-decorates).
+8. **Call 7: capture tools. Ruled for now: the engine does nothing** (12.9) and records which minimum-spec drivers report `bufferDeviceAddressCaptureReplay` (open check). Why: tools handle it where the driver can, and a player's device never needs it. Alternatives: require the feature (narrows adoption), a descriptor-array fallback (contradicts 10.2).
+9. **B8-4: writer tables. Ruled A: frame-transient.** A writer table is rebuilt in full each run, read only within the graph that built it, indexed by `u32`, with no handles or generations; `address_of` sources are persistent imports only. Covers TLAS instances, CLAS and DGC; for a TLAS and for DGC the "table" is the instance buffer or the command stream itself. Cost: 8 bytes per entry the pass writes anyway, transient aliased memory, no extra barrier (estimate, measured in W19.4, W20.1 and the DGC execute chunk). Why: no stale address can survive a frame, so no generation protocol or deferred-free chain reaches GPU-written data. Alternatives: persistent writer tables (a buffer reachable through a writer table is freed only after the writer re-runs; handles and generations needed), no writer tables (no GPU-built TLAS).
+10. **B8-5: indices into sized pointees. Ruled A: lowering masks or clamps.** The Build lowering masks (power-of-two size, one `AND`) or `umin`-clamps (otherwise) dynamic indices into sized pointee arrays; removed where W11.6 proves the range (estimate, measured in M4). Why: it keeps Build memory safe at one instruction. Alternatives: no clamp (an out-of-range index reads past the pointee), a Dev-only check (Build unsafe).
+
+### 12.11 Seams to consumers
+
+Named only; each consumer designs its side.
+
+1. **Geometry-pool slab table** (first consumer). Chunk G4 of the [geometry pool design](../render-graph-gpu-driven/geometry-pool-addressing-design.md#7-migration-work-chunks-one-plan-each) follows the S18 schedule and names no work chunk. The earliest S18 chunk that reads pages is W18.2 (stage 1 meshlets in the page format of W18.1); the hardware path of W18.6 starts as vertex pulling. The table is `addr_table<GeometryPage[2048], 64>` indexed by `u32` (12.2). Streaming is a host free-list pop plus a host page-table write; shrink is a host patch; culling writes only the last-used `u32` per page (geometry pool :81, :101, :102). (Proposal) B8 is implemented in a small execute chunk of its own, run before the first of W15.2 (if W15.1 uses tables) and W18.2, as W11.5's output rule allows. M4 runs in G4; if it misses its 2 % target, the owner revisits 10.2, and this section stays as the language design.
+2. **W15.1 GPU tables** (designed next). W15.1 declares: which tables it uses and their pointee types and sizes (sized, B8-2, or a need for `span<T>`); which passes write tables (frame-transient, B8-4) and which only read; the reached sets per pass (12.8); whether it is the first user that enables `bufferDeviceAddress` (12.9). Its world-anchored caches ([large world design 9.2](../render-graph-gpu-driven/large-world-design.md)) are tables with handles or plain bindings by W15.1's choice; B8 adds no constraint. A GPU-side allocation that publishes persistent addresses needs option B of call 1.
+3. **B3 acceleration structures.** `OpConvertUToAccelerationStructureKHR` (10.13) is not exposed to authors. `address_of(place)` gives an `as_address`, which fills `accelerationStructureReference` of a TLAS instance (the instance buffer is the writer table of B8-4). A shader that picks a structure from a table would use a table of structures; none does yet. This replaces the typed field `as_address` and the builtin `acceleration_structure(a: as_address)` of the earlier draft; 10.13 stays accepted and its B8 hook is amended by this item.
+4. **DGC** (deferred, pipeline kinds ruling 18). The command stream is the writer table; addresses inside it come from `address_of` of persistent imports. Sequence-count and preprocess addresses are host-side `VkDeviceAddress` values.
+5. **RT hit data.** Hit attribute fetch is index-based (`instance_custom_index`, `geometry_index`, `primitive_index`, accel-lang-design :766), so it needs no table. The SBT is deferred to W12.4 (pipeline kinds :53).
+
+### 12.12 Tests
+
+**Lang** (`Engine.Accel.Lang.Test`, a new `IrAddrTableTest.cpp`; a new file needs a CMake reconfigure):
+
+- Parser: `addr_table<T, N>` in block members of every allowed block; `handle<tbl>` in fields and parameters; `view<U>(place)` and `address_of(place)`.
+- Typecheck: each ASL0096 case (`bool`, texture, region, `ray_query`, runtime array, a 2 GiB array, `N` not a power of two, a table as pointee); each ASL0097 case (local, parameter, stage output, forward binding, spec constant, push table with a dynamic index); ASL0098 (or the reused code) for a store, an atomic and a `&mut` borrow through a read-only table; ASL0099 for a handle or address from `u32` or `u64`, `bitcast`, and a handle on another table; a table entry used as a value is ASL0033; `view<U>` outside the pointee is ASL0033; `address_of(binding)` is ASL0039.
+- Borrows: `f(&mut t[i].x, &t[j].x)` rejected naming both; `f(&mut t[i].a, &t[i].b)` accepted; a table root against a binding root accepted.
+- References (`IrReferenceTest`): a helper taking a reference rooted at a table gets the table root and the dynamic indices as value parameters.
+- Uniformity (`IrUniformityTest`): an entry at a uniform index is uniform; a read below it is uniform with no table write in the module and lane-dependent with one; a lane-dependent index is lane-dependent; a divergent index into a uniform table needs no `nonuniform` (12.6).
+- SPIR-V emit (`IrSpirvEmitTest`): addressing model `PhysicalStorageBuffer64` only in modules with tables; `PhysicalStorageBufferAddresses`; the entry load is `NonWritable`; `OpConvertUToPtr` only on entries; `Aligned` with the std430 value of 12.7 on every load and store through a physical pointer (scalar 4, `f32vec3` 16, `u64` 8, a struct, a `view<f32vec4>` 16); `Offset` and `ArrayStride` on pointees; no wrapper `Block` struct; no `OpVariable` of `PhysicalStorageBuffer` class; the `AND` mask on every table index in the Build tier and the Dev checks and fault write in the Dev tier; `umin` on a non-power-of-two array; an atomic through a writable table; `spirv-val` passes on every case.
+- Golden diagnostics and `CodesTest`: the four codes, keys and wording.
+
+**Compile** (`Engine.Accel.Compile.Test`): one compute fixture reading through a slab table and writing through an atomic on a writer table, through `IrSpirvGate` in both tiers. The Build-tier module after `spirv-opt` keeps `Aligned` and the masks and passes `spirv-val`; the `InterfaceDesc` carries one (block id, member path, `T`, access) per table.
+
+**GPU** (`Engine.Graphics.Gpu.Test`, function tier, against pre-computed values):
+
+- Test: a buffer with `VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT` holding four `f32vec4` values `c[k] = (k / 4, 1 - k / 4, 0.25, 1)`, exact in f32. Its address goes into entry 1 of a two-entry `addr_table<f32vec4[4], 2>`, in a push block with a constant index (a second case uses a storage-block table). The fragment function writes `t[1][(x ^ y) & 3u]`. Expected raster `c[(x ^ y) & 3]`, absolute epsilon 0.
+- Free case: the host writes the sink address into the entry. Build tier: expected raster is the sink contents (zero), no fault. Dev tier: expected raster zero and one fault word.
+- What master can run: none of it. The function tier binds no descriptors (8.9), `Device.cpp` does not enable `bufferDeviceAddress`, and whether the function tier passes push constants is not checked. The test is written and skipped with that reason until the B8 execute chunk adds the feature, the buffer usage, the allocate flag and push constants to the harness.
+- What needs the owner's hardware: the positive test passes on any minimum-spec GPU. A wild address gives no reliable symptom, so no negative GPU test beyond the sink case is planned.
+
+### 12.13 Builder's calls
+
+- The type kind names (`eAddrTable`, `eHandle`, `ePointer`) and how the access flag is stored.
+- Whether ASL0098 is new or an existing read-only denial code is reused (12.3).
+- The spelling of `handle<tbl>` (member path or table-type name) and of the `address_of` result type.
+- Whether `address_of` accepts a place in a bound persistent import as well as one reached through a table (12.2 allows tables only).
+- The name and bundle of the host-side typed table wrapper and the sink buffer owner (12.9).
+- Where the feature walk adds the addressing model and capability, and how emit tests assert them (7.11).
+- How the typechecker marks the table step in the IR (12.4).
+- How the parser tells `view<U>(...)` from a comparison on a binding named `view` (one exists, 12.15), as for `bitcast<T>`.
+- The order of the plan tasks.
+
+### 12.14 Left for later
+
+- `span<T>` (address and count) and runtime-array pointees: B8-2, when a consumer needs them. Growable W15.1 tables need it or a new table type.
+- A field `ref<T>` (option B of call 1): if W15.2 finds the table hop costly.
+- **Author-facing pointers (option A)**, only for a consumer that chases pointers through locals. It would bring `ptr<T>`, `ptr_mut<T>`, `ptr_of`, `is_null` and `u64(p)`, and the pointer aliasing and uniformity rules the first draft had. Spec facts kept from the first draft: an `OpVariable` that holds a physical pointer carries exactly one of `AliasedPointer` and `RestrictPointer`, and an `OpFunctionParameter` of physical pointer type exactly one of `Aliased` and `Restrict` (extension, 2.16.1; 2.18.2); `OpPtrEqual`, `OpPtrNotEqual` and `OpPtrDiff` must not take physical pointers and `OpConstantNull` must not produce one (2.16.1), so `==` lowers through `OpConvertPtrToU`; stage `Input` and `Output` variables must not contain physical pointers (VUID-StandaloneSpirv-Input-09557); `OpTypeForwardPointer` for recursive pointees (VUID-StandaloneSpirv-OpTypeForwardPointer-04711); VUID-StandaloneSpirv-Base-07650.
+- A conversion from an integer to an address: never (call 2), unless a consumer justifies it.
+- Persistent writer tables with handles and generations (B8-4, alternative).
+- 64-bit atomics through tables or bindings (`shaderBufferInt64Atomics`, ADR-0015): ASL's atomics are 32-bit only (`Builtin.hpp:193-208`); that is its own item with its consumer (Q15.3, S18), not B8.
+- Coherent or volatile access and the Vulkan memory model: no consumer.
+- Author-written `restrict` (call 4): after W11.7 measures.
+- `NonUniform` marking on table indices: only if open check 12.15 fails (call 5).
+- 64-bit indexing (`VK_EXT_shader_64bit_indexing`): pointees stay below 2 GiB (12.3).
+- A lowering of tables to `VK_EXT_descriptor_heap` (basis): when it is on the minimum spec.
+
+### 12.15 Open checks
+
+Unverified:
+
+- Whether VUID-RuntimeSpirv-None-10148 and subgroupSize-10149 cover accesses through physical pointers ("accesses memory through any resource"). Call 5 rests on reading them as naming the block. A Khronos issue search, or glslang's behaviour for `buffer_reference` without `nonuniformEXT`, settles it.
+- Closed: `uniformBufferStandardLayout` is a required feature of Vulkan 1.2. Read 2026-12-17 in the registry source (KhronosGroup/Vulkan-Docs, `main`): the *Feature Requirements* section of `chapters/features.adoc` is generated (`include::{generated}/featurerequirements.adoc[]`) from `xml/vk.xml`, whose `VK_VERSION_1_2` entry has `<require comment="Feature requirements">` listing `<feature name="uniformBufferStandardLayout" struct="VkPhysicalDeviceVulkan12Features" />`. The rendered list ("If Vulkan 1.2 is supported, the following features must be supported") was not read; the HTML page exceeds the fetch limit. Ruling 24 still applies: it is enabled with the first uniform table (12.7).
+- **Mesh and task stages and `vertexPipelineStoresAndAtomics`: partly verified.** Read 2026-12-17 at https://docs.vulkan.org/spec/latest/chapters/features.html: the feature governs whether storage buffers and images support "stores and atomic operations in the vertex, tessellation, and geometry shader stages", and without it variables "used by these stages in shader modules must be decorated with the NonWritable decoration". Mesh and task stages are not named in that description, so the feature does not appear to gate them. Not checked: stage-specific VUIDs in the `VK_EXT_mesh_shader` chapter. Until checked, Dev fault writes in mesh and task stages are treated as allowed.
+- What drivers assume about aliasing for the access chains of 12.5 without a `Restrict` fact; W11.7's ISA statistics show whether it matters.
+- That `robustBufferAccess` does not cover physical pointers (12.1; the Vulkan section *Robust Buffer Access* was not read).
+- Whether uniform-block tables load faster than storage-block tables on NV and AMD (M4, W11.7 ISA); and whether `vk_lod_clusters`-style scattered addresses are host-computed.
+- The cost of the RT hop (W19.4, W20.1) and of the table hop (W15.2).
+- Descriptor heap support on AMD on Windows (basis).
+- Whether RenderDoc and Nsight Graphics capture buffer device addresses on the minimum-spec drivers, and which of them report `bufferDeviceAddressCaptureReplay` (call 7). Nsight's requirement is from knowledge, not verified.
+- Whether the GPU function tier can pass push constants (12.12).
+- Which chunk executes G4 (12.11 item 1); the S18 schedule names none.
+- Which chunk builds S14 resource sets (12.8 gate): not named; W15.1 or the geometry-pool G4 execute chunk must name it.
+- Geometry-pool M4 compares page addressing with a direct storage buffer, not addresses with buffer-descriptor arrays, so it does not test ruling 10.2 itself. Flagged to the owner; ruling unchanged.
+- Closed: `bufferDeviceAddress` is a required feature of Vulkan 1.3. Read 2026-12-17 at https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html, Features chapter, Feature Requirements: "If Vulkan 1.3 is supported, the following features must be supported: ... inlineUniformBlock, bufferDeviceAddress, ...".
+- Closed: whether a pointee needs a `Block` wrapper. No: a `Block` is required only for a runtime array (04680), which B8 excludes (12.7).
+- Closed: name collisions. Checked 2026-12-17 against the 34 `.asl` files under `assets/shader/**` (working tree; not tracked at `18ae70934`), `Engine.Accel.Lang`, `Engine.Accel.Lang.Test` and `Engine.Accel.Compile.Test` at `18ae70934`: `addr_table`, `address_of`, `as_address` and `handle` occur nowhere as ASL identifiers or builtin names. `view` is a block name (`shadow/shadowDir.vs.asl:1`, used as `view.cascadeViewProj`) and a `f32mat4` field of the camera blocks (`brdf.vs.asl`, `lighting.brdf.asl`, `sky.vs.asl`, `spec/defined.*.asl`, `IrSpirvGateTest.cpp:57`, `:96`). Both stay valid: builtin functions resolve only in call position (`Parser.Body.cpp:772`), and `Builtin.hpp` has no `view` or `handle`. A user `fn view` would be shadowed by the builtin (none exists). The parser must tell `view<U>(...)` from a comparison on a binding named `view`, as for `bitcast<T>` (12.13).

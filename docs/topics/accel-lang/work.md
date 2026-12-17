@@ -95,14 +95,14 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 | B5 | `nonuniform` marking on descriptor indices | `NonUniform` decoration, descriptor indexing | W15.1 (`BindlessSet`) |
 | B6 | Subgroup operations, with a stated reconvergence rule | `GroupNonUniform*`, maximal reconvergence | W15.2 (culling); guess, the W15.1 design names the first real user |
 | B7 | Workgroup memory reuse across phases (a non-goal of the region-borrow design, [section 4](accel-lang-design.md#4-region-borrows)) | `WorkgroupMemoryExplicitLayoutKHR` | W18.5 |
-| B8 | Buffer device addresses (typed pointers into buffers) | `PhysicalStorageBuffer64` | W15.1, if its GPU tables use them |
+| B8 | Buffer device addresses (typed pointers into buffers) | `PhysicalStorageBuffer64` | geometry-pool slab table (G4, [geometry pool addressing 10.2](../render-graph-gpu-driven/geometry-pool-addressing-design.md#102-buffer-addresses-or-buffer-arrays-for-the-slab-table)); W15.1 tables if they use them |
 | B9 | User generics, specialised per use like the region helpers | none; resolved in the IR | none; on demand |
 | B10 | `local_size` from a specialisation constant, plus the workgroup-size policy (author fixes the size, or the engine picks it from device properties, system signals and measured occupancy; designed with W11.7) | `LocalSizeId` (needs the `maintenance4` feature enabled, VUID-RuntimeSpirv-LocalSizeId-06434; W12.2 enables it, owner 2026-12-08) or a `WorkgroupSize`-decorated specialisation constant; checked against the specification sources 2026-12-08, see [pipeline kinds 7.4](pipeline-kinds-design.md#74-workgroup-size-owner-2026-12-08) | the UI renderer, via W12.2 *Amended 2026-12-09: not in Plan 1; ships with B10 (see ruling 19).* |
 
 - **Not here**: work graphs stay an enum value (Q12.1); revisit when an EXT or KHR extension exists (only `VK_AMDX_shader_enqueue` as of 2026-11).
 - **Output**: one section per item in `accel-lang-design.md`, written when the item's consumer is next; the implementation goes into the consumer's execute chunk or a small execute chunk of its own.
 - **Done when**: never as a whole; each item is closed when its consumer runs on it.
-- **Result**: B5 written ([accel-lang-design.md section 8](accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)); B5 accepted 2026-12-15 (owner), all eight owner calls as the defaults. B2 written ([section 9](accel-lang-design.md#9-w115-b2-task-and-mesh-stages)), in review. B3 written (section 10), in review. B2 and B3 are still in review.
+- **Result**: B5 written ([accel-lang-design.md section 8](accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)); B5 accepted 2026-12-15 (owner), all eight owner calls as the defaults. B2 written ([section 9](accel-lang-design.md#9-w115-b2-task-and-mesh-stages)), in review. B3 written (section 10), in review. B2 and B3 are still in review. B8 written ([section 12](accel-lang-design.md#12-w115-b8-buffer-device-addresses)), owner rulings 2026-12-17 (provisional).
 
 ### W11.6 Value-range analysis (Deep tier) · design · in review 2026-12-03 (after W11.3)
 
