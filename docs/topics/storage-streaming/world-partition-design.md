@@ -71,7 +71,7 @@ struct CellKey { CellCoord coord; LayerId layer; }; // the unit of package, owne
 [[nodiscard]] dvec3 cellOrigin(CellCoord coord_, f64 leafSize_) noexcept;            // cell centre, Y = 0
 ```
 
-- Positions are double. The grid takes `dvec3` (exists in `Engine.Common`) until W07.1's `WorldPosition` lands; then the signatures switch type (section 9). Cells are centred (owner ruling 2026-12-17, one convention with the [large-world design](../render-graph-gpu-driven/large-world-design.md) 4.4): leaf `k` is centred on `k * leafSize`, `cellOf` is `nearbyint(p / leafSize)` (ties to even, never `std::round`), and `cellOrigin` returns the cell centre (the name stays; 2.1, 9 and 3.3 use it). `-0.5 m` is leaf `0`, so objects spawned at the origin do not flip leaves on tiny negative values. Stored cells are sticky (they re-split only past half a leaf plus `cellMargin`, large-world 4.4); ownership keeps `ownershipMargin` (6.1).
+- Positions are double. The grid takes `dvec3` (exists in `Engine.Common`) until W07.1's `WorldPosition` lands; then the signatures switch type (section 9). Cells are centred (owner ruling 2026-12-17, one convention with the [large-world design](../render-graph-gpu-driven/large-world-design.md) 4.4): leaf `k` is centred on `k * leafSize`, `cellOf` is `nearbyint(p / leafSize)` (ties to even, never `std::round`), and `cellOrigin` returns the cell centre (the name stays; 2.1, 9 and 3.3 use it). `-0.5 m` is leaf `0`, so objects spawned at the origin do not flip leaves on tiny negative values. Cells stored for CPU bounds and each view's reference cell are sticky (they re-split only past half a leaf plus `cellMargin`, large-world 4.4); ownership keeps `ownershipMargin` (6.1).
 - `s32` at 256 m covers about ±5.5e8 km; no wider type is needed.
 - "Leaf" means the 2D column; "cell" means one leaf and one layer, `CellKey`. A leaf with only a surface layer has one cell.
 
@@ -173,6 +173,8 @@ Picking, per streaming source (4.2), in the residency pass:
 Server sources (interest, section 10) pick the same way; an interest source without a height (a region) selects all layers in its box.
 
 ## 4. Cell lifecycle
+
+GPU caches that are anchored in the world (acceleration structures, SDF volumes, radiance caches, shadow pages, probes) load and unload with this lifecycle; see the [world-anchored GPU caches](../render-graph-gpu-driven/large-world-design.md#92-world-anchored-gpu-caches-proposal-2026-12-17) rule in the large-world design.
 
 ### 4.1 States
 
@@ -437,7 +439,7 @@ W41.1 (packages design) is not started. Requirements this design puts on it, sta
 - R-S41.3: an edit is a delta on archives: add, drop, replace, applied as one all-or-nothing commit.
 - R-S41.4: the world manifest (7.2) is itself versioned content.
 - R-S41.5: archives carry a class tag (actors, render assets, physics, navigation) so a server skips render-only archives (section 10).
-- Cell package content (Proposal, 2026-12-17): positions are cooked relative to the cell (the centred offset) into the cell package, so stream-in copies offsets and does no split. Leaf == world cell makes this exact.
+- Cell package content (owner ruling 2026-12-17): cell packages keep absolute `f64` positions (large-world design section 11). The split into cell and offset happens at hydrate, after the fold: 5 vector ops per 4 doubles, negligible next to IO. Relocatable or duplicable cells would be their own feature (named only).
 - R-S41.6: a package can be removed (unregistered and its file deleted) as a crash-safe step after the manifest commit that drops its row (7.3 step 3). On `master` both removal overloads that would serve it are declared without a definition: `removeStorage(mref<ArchiveUrl>)` (`StorageSystem.hpp:99`) and `removeStorage(mref<PackageUrl>)` (`StorageSystem.hpp:105`).
 
 ### 7.2 What W40.2 builds on today's package code (Proposal)
@@ -523,14 +525,19 @@ namespace hg::engine::core {
 
 ## 9. Coordinates and origin (seam to W07.1)
 
-W07.1 (in review) defines `WorldPosition` and an origin policy seam in `Engine.Core`: "`CellOriginPolicy` (S40, later)" which "proposes the origin of the cell that holds the viewer [...] only when the viewer has left the current origin's cell by more than a margin". This design provides, named only:
+The [large-world design](../render-graph-gpu-driven/large-world-design.md) (W07.1, in review) fixes the seam:
+
+- **One cell size.** `leafSize == worldCellSize`: one power-of-two value per world, one source (2.2). Code never hard-codes 256; every function takes the size as a parameter.
+- **Centred cells.** Cell `k` is centred on `k * leafSize`; `cellOf` is `nearbyint(p / leafSize)` (2.1). The grid and the large-world split agree on every position.
+- **CPU positions are doubles.** The grid takes `dvec3` until W07.2 lands `WorldPosition`; then the signatures switch type (gate G-W07, section 15). Named only:
 
 ```cpp
-[[nodiscard]] dvec3 cellOrigin(CellCoord coord_, f64 leafSize_) noexcept;   // 2.1
+[[nodiscard]] dvec3 cellOrigin(CellCoord coord_, f64 leafSize_) noexcept;   // 2.1, the cell centre
 [[nodiscard]] CellCoord cellOf(ref<const dvec3> position_, f64 leafSize_) noexcept;
 ```
 
-The policy, its margin and the render origin stay in W07.1. The grid switches `dvec3` to `WorldPosition` when W07.2 lands (gate G-W07, section 15).
+- **No origin policy here.** Rendering has no origin (cell plus offset on the GPU). `OriginPolicy` is deferred to W34.1 with moving physics regions; this design does not define one.
+- **`prepareTransition(target)`** is W07.2's plain call with a `WorldPosition` target. It records the hint that the prefetch of 4.7 (priority class 3) reads.
 
 ## 10. Server role (S58)
 
