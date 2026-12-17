@@ -15,7 +15,7 @@
 
 Within a rank the newer item wins and the older one is marked superseded. Across ranks the higher rank holds even when the lower item is newer: apply the higher one and add a question to [questions for the owner](questions.md) naming both. Reasoning: [consolidation plan, 2.3](../guides/docs-consolidation-plan.md#23-decisions).
 
-## Architecture decision records (14)
+## Architecture decision records (15)
 
 | ADR | Status |
 |---|---|
@@ -35,12 +35,13 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 | [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](adr/0015-gpu-minimum-spec.md) | accepted |
 
-## Owner rulings (35 sections)
+## Owner rulings (37 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
 | Section | Topic |
 |---|---|
+| [1a. Owner ruling (2026-12-15)](../topics/accel-lang/accel-isa-measurement-exploration.md#1a-owner-ruling-2026-12-15) | accel-lang |
 | [11.1 Goal, rulings and settled text](../topics/accel-lang/accel-lang-design.md#111-goal-rulings-and-settled-text) | accel-lang |
 | [4. Rulings (Decided, owner 2026-12-08 unless dated otherwise)](../topics/accel-lang/pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise) | accel-lang |
 | [Ruling 44 (owner-ruled 2026-11-30): pooled actors get a handle table entry in front of their pools, as the first step · OWNER](../topics/actors-and-scene/acs-storage-exploration.md#ruling-44-owner-ruled-2026-11-30-pooled-actors-get-a-handle-table-entry-in-front-of-their-pools-as-the-first-step-owner) | actors-and-scene |
@@ -63,6 +64,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [2. Rulings in force (verbatim)](../topics/quality-and-process/coding-standard-design.md#2-rulings-in-force-verbatim) | quality-and-process |
 | [1. Intent and rulings](../topics/quality-and-process/shader-perf-adapter-design.md#1-intent-and-rulings) | quality-and-process |
 | [1. Rulings (verbatim, Decided)](../topics/render-graph-gpu-driven/gpu-minimum-spec.md#1-rulings-verbatim-decided) | render-graph-gpu-driven |
+| [17. Rulings (2026-12-16, 2026-12-17)](../topics/render-graph-gpu-driven/large-world-design.md#17-rulings-2026-12-16-2026-12-17) | render-graph-gpu-driven |
 | [13a. Rulings and changes from the W14.2 run (merged 2026-12-04)](../topics/render-graph-gpu-driven/render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) | render-graph-gpu-driven |
 | [16.9 Owner decisions (2026-11-24)](../topics/render-graph-gpu-driven/render-graph-v2-design.md#169-owner-decisions-2026-11-24) | render-graph-gpu-driven |
 | [5. Tensions with rulings](../topics/render-graph-gpu-driven/rendering-core-exploration.md#5-tensions-with-rulings) | render-graph-gpu-driven |
@@ -77,7 +79,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [Owner decisions (2026-11-24)](../topics/vector-ui-uikit/uikit-design.md#owner-decisions-2026-11-24) | vector-ui-uikit |
 | [Owner decisions (2026-11-16)](../topics/vector-ui-uikit/uikit-design.md#owner-decisions-2026-11-16) | vector-ui-uikit |
 
-## Answered questions (149)
+## Answered questions (150)
 
 From the Decisions table on each work page. Search this page for an id such as `Q38.1`.
 
@@ -182,6 +184,7 @@ From the Decisions table on each work page. Search this page for an id such as `
 | Q62.1 | GitHub-hosted runners with lavapipe for unit and small automated tests, without stressing the runners. Evidenc … | [quality-and-process](../topics/quality-and-process/work.md#decisions-2026-11-08) |
 | Q15.1 | Baseline GPU is the RTX 4070. Frame budget stays the proposed 16.6 ms at 1440p until the owner states otherwis … | [render-graph-gpu-driven](../topics/render-graph-gpu-driven/work.md#decisions-2026-11-09) |
 | Q12.2 | Shared with S12: RDNA3 and Ada Lovelace class, mesh shaders and ray query required. W15.0 records the feature  … | [render-graph-gpu-driven](../topics/render-graph-gpu-driven/work.md#decisions-2026-11-09) |
+| Q12.2a | Owner, 2026-12-15: the engine never uses driver-ID, vendor or architecture allowlists or blocklists for device … | [render-graph-gpu-driven](../topics/render-graph-gpu-driven/work.md#decisions-2026-11-09) |
 | Q07.1 | Per-cell origin once S40 exists, fixed 1 km threshold until then. Large-world adoption is the primary focus, b … | [render-graph-gpu-driven](../topics/render-graph-gpu-driven/work.md#decisions-2026-11-09) |
 | Q07.2 | Per-region offset first; the Jolt double-precision build is evaluated in W34.0. | [render-graph-gpu-driven](../topics/render-graph-gpu-driven/work.md#decisions-2026-11-09) |
 | Q14.1 | Hint-only in the render graph v2 that W14.2 implements: passes declare queue affinity and the graph derives th … | [render-graph-gpu-driven](../topics/render-graph-gpu-driven/work.md#decisions-2026-11-09) |

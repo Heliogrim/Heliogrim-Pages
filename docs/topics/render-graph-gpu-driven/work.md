@@ -38,14 +38,14 @@ flowchart LR
 | `PassDecl` | `{ name, kind, module: ref<InterfaceDesc>, extraUses (indirect args, readback), flags { asyncHint, persistent } }`; inputs and outputs come from the interface, never from hand-written lists. |
 | `GraphBuilder` | Collects `PassDecl`s and resource declarations; `compile(hash) -> ref<CompiledGraph>` cached by graph hash; culling of unused passes, topological order, synchronization2 barriers and layout transitions, transient aliasing by lifetime interval in a pooled heap, queue assignment with ownership transfers. Errors are `Diagnostic`s naming the passes. |
 | `CompiledGraph::execute` | Records each pass on a fiber into its own command buffer, submits in order; timeline semaphores complete into waitables for cross-queue and cross-frame waits. |
-| `GpuSceneTables` | SoA buffers: `Instance { cameraRelativeTransform: mat4x3f, cellId, materialIndex, geometryIndex, flags }`, `MaterialEntry { paramOffset, featureBits }`, `GeometryEntry { meshletRange, bounds, cone }`, `Light`. Persistent mapped upload rings; dirty ranges from the mirror. |
+| `GpuSceneTables` | SoA buffers: `Instance { int3 cell, float3 offset, materialIndex, geometryIndex, flags }` (camera-relative position computed on the GPU by the ASL built-in function `cameraRelative`), `MaterialEntry { paramOffset, featureBits }`, `GeometryEntry { meshletRange, bounds, cone }`, `Light`. Persistent mapped upload rings; dirty ranges from the mirror. |
 | `CullingPipeline` | Instance frustum and HZB pass, meshlet cone and bounds pass, indirect argument buffer; two-pass occlusion with the previous frame's HZB. |
 | `VisibilityBuffer` | `R32G32_UINT` or 64-bit `{ instance id, triangle id }`; classification pass bins pixels into per-material tile lists; resolve per permutation computes barycentrics and analytic derivatives. Deferred or forward output per Q15.2. |
 | `BindlessSet` | One descriptor set with runtime arrays for sampled images, storage buffers, samplers; `nonuniformEXT` indexing expressed in ASL. |
-| `WorldPosition` | `dvec3`; `Transform { WorldPosition translation; quatf rotation; vec3f scale }`; `getUniverseTransform` folds translation in double. |
-| `CameraOrigin` | Current render origin (double); the mirror rebuilds camera-relative floats when the camera moves beyond the threshold from Q07.1; aligned to cell origins (S40). |
+| `Transform` | `Transform { Location(dvec3) translation; Rotator rotation; vec3f scale }`, translation parent-relative; `getUniverseTransform` folds translation in double. |
+| Per-view camera | Camera cell plus float offset per view, passed to `cameraRelative`; no rebasing in rendering (the CPU never rebuilds camera-relative floats). |
 
-Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, `Engine.Graphics.Scene.Gpu/Tables.hpp`, `Engine.Graphics.Render.Culling/`, `Engine.Graphics.Render.Visibility/`, `Engine.Math/{DVec3,WorldPosition,Transform}.hpp`. Tests: graph compile tests without a device (barrier derivation on fixtures), harness tests for culling and visibility, a 100 km origin test.
+Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, `Engine.Graphics.Scene.Gpu/Tables.hpp`, `Engine.Graphics.Render.Culling/`, `Engine.Graphics.Render.Visibility/`, `Engine.Math/{DVec3,Transform}.hpp` (math split later as `Engine.Math`). Tests: graph compile tests without a device (barrier derivation on fixtures), harness tests for culling and visibility, a 100 km origin test.
 
 ## Work chunks
 
@@ -55,17 +55,17 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Output**: `systems/render-graph.md` filled from the template.
 - **Result**: [Render graph system page](../../systems/render-graph/index.md), first written 2026-11-16 against `a7252c7f`, re-verified on `master` `67dfe30b` (the modules conversion moved `RenderTarget` to `Engine.Graphics.Render`, `Graphics` to `Engine.Graphics.Core` and `SubPass` to `Engine.Graphics.RenderGraph`; behaviour unchanged). New section [What v2 keeps](render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page): keep the compile/runtime split, gather-before-record phases, resource descriptions, imported targets, the command buffer and translator, the renderer registry; replace links and visitors, the semaphore chain, per-pass fence waits, pass-owned textures; delete the `rep` adapter; open for W14.1: the data-dependent node types. No engine change.
 
-### W07.1 Large-world coordinates design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](large-world-design.md))
+### W07.1 Large-world coordinates design · design · in review (written 2026-12-03, owner rulings recorded 2026-12-16, awaiting acceptance; [design](large-world-design.md))
 
-- **Goal**: `Engine.Math` split, `WorldPosition`, `Transform` change, `getUniverseTransform`, camera-relative scene, rebasing policy, a fixed-origin project mode for small-scale games (Q07.1), consumers list (physics, audio, navigation, picking, gizmos).
+- **Goal**: `Transform` change (`Location` as dvec3, `Rotator` kept), `getUniverseTransform`, per-instance cell plus offset with camera-relative evaluation through an ASL built-in function, no rebasing in rendering, math split later as `Engine.Math` (C10/C11), a fixed-origin project mode for small-scale games (Q07.1), consumers list (physics, audio, navigation, picking, gizmos).
 - **Inputs**: `HierarchyComponent`, `Engine.Math.Test`, UE5 LWC docs (verified).
 - **Output**: `architecture/large-world-design.md`; plan.
 - **Questions**: Q07.1, Q07.2.
-- **Result**: [Large-world design](large-world-design.md): double `WorldPosition`, a 48-byte `Transform`, a double fold, a camera-relative render scene with origin-policy rebasing, a fixed-origin project mode, consumers and a W07.2 step order; the serialisation step is open as Q-017.
+- **Result**: [Large-world design](large-world-design.md), in review: double `WorldPosition`, a 48-byte `Transform`, a double fold, GPU instance data as `int3` cell plus `float3` offset with the camera-relative position computed per frame by an ASL built-in (no rebase machinery), a compiled-out cell part for small games, consumers and a W07.2 step order. The 15 owner rulings are recorded 2026-12-16 (section 17 of the design) and await acceptance; Q-017 is ruled B (one registered step `0 -> 1`).
 
 ### W07.2 Implement double world positions · execute · after W07.1
 
-- **Done when**: a test world 100 km from the origin renders without jitter; transforms fold translation in double; `Engine.Math` is its own bundle.
+- **Done when**: a test world 100 km from the origin renders without jitter, shown by differential tests that store no reference data (no golden video, ruling 12); transforms fold translation in double. `Engine.Math` becomes its own bundle in the module-splits run (#75), not in W07.2 (rulings 10 and 11).
 
 ### W14.1 Render graph v2 design · design · done 2026-11-25
 

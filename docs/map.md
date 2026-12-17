@@ -37,10 +37,10 @@
 
 | Page | Type | Status | Topic |
 |---|---|---|---|
+| [ISA Measurement Loop (Exploration)](topics/accel-lang/accel-isa-measurement-exploration.md) | exploration | exploration, phase 1 desk study, written 2026-12-15, phase 1 accepted (owner, 2026-12-16) | accel-lang |
 | [Accel Lang (Design)](topics/accel-lang/accel-lang-design.md) | design | design record, written 2026-11-13, section 7 (SPIR-V backend, W11.2) added 2026-11-16 (work chunk W1 … | accel-lang |
 | [Accel Lang: Shader Language, IR, Pipeline Kinds, Variant Cache, JIT](topics/accel-lang/index.md) | hub | plan | accel-lang |
 | [Variant and Pipeline Cache (Design)](topics/accel-lang/pipeline-cache-design.md) | design | design accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended) | accel-lang |
-| [ISA Measurement Loop (Exploration)](topics/accel-lang/accel-isa-measurement-exploration.md) | exploration | exploration, phase 1 desk study and driver probe, waiting for owner review | accel-lang |
 | [Pipeline Kinds (Design)](topics/accel-lang/pipeline-kinds-design.md) | design | accepted as the base for Plan 1 (W12.1, owner 2026-12-08); Plan 1 merged 2026-12-10 as engine PR #42 … | accel-lang |
 | [Research: Accel Lang, Shader IR, Variants, Pipeline Cache](topics/accel-lang/research.md) | research | research | accel-lang |
 | [Work: Accel Lang, Pipeline Kinds, Variant Cache, JIT](topics/accel-lang/work.md) | work | plan | accel-lang |
@@ -147,9 +147,9 @@
 | [Shader performance adapter design](topics/quality-and-process/shader-perf-adapter-design.md) | design | design | quality-and-process |
 | [Work: Quality and Process](topics/quality-and-process/work.md) | work | plan | quality-and-process |
 | [Geometry Pool Addressing (Design)](topics/render-graph-gpu-driven/geometry-pool-addressing-design.md) | design | design, draft 2026-12-09, owner-proxy review 2026-12-09 (accept with changes, folded in), all owner  … | render-graph-gpu-driven |
-| [GPU Minimum Spec (Feature Matrix)](topics/render-graph-gpu-driven/gpu-minimum-spec.md) | exploration | exploration, written 2026-12-03, waiting for owner review | render-graph-gpu-driven |
+| [GPU Minimum Spec (Feature Matrix)](topics/render-graph-gpu-driven/gpu-minimum-spec.md) | exploration | accepted (owner, 2026-12-15) | render-graph-gpu-driven |
 | [Render Graph v2, GPU-Driven Rendering and Large-World Coordinates](topics/render-graph-gpu-driven/index.md) | hub | plan | render-graph-gpu-driven |
-| [Large-World Coordinates (Design)](topics/render-graph-gpu-driven/large-world-design.md) | design | design, draft 2026-12-03, waiting for owner acceptance | render-graph-gpu-driven |
+| [Large-World Coordinates (Design)](topics/render-graph-gpu-driven/large-world-design.md) | design | design, drafted 2026-12-03, rewritten for the owner rulings of 2026-12-16 (render approach E, calls  … | render-graph-gpu-driven |
 | [Queue Lanes, Async Graphs and Host Access (Design)](topics/render-graph-gpu-driven/queue-lanes-host-access-design.md) | design | design exploration, draft 2026-12-09, revised 2026-12-09 after an owner-proxy review (accepted with  … | render-graph-gpu-driven |
 | [Render Graph v2 (Design)](topics/render-graph-gpu-driven/render-graph-v2-design.md) | design | **implemented, merged into `master` 2026-12-04 (PRs #364 and #343; split because GitHub's rebase-mer … | render-graph-gpu-driven |
 | [Rendering Composition (Exploration)](topics/render-graph-gpu-driven/rendering-composition-exploration.md) | exploration | exploration | render-graph-gpu-driven |
