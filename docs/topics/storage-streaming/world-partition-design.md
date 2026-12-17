@@ -67,23 +67,24 @@ inline constexpr LayerId surfaceLayer { 0u };
 struct CellCoord { s32 x; s32 z; };                 // leaf column
 struct CellKey { CellCoord coord; LayerId layer; }; // the unit of package, ownership and state
 
-[[nodiscard]] CellCoord cellOf(ref<const dvec3> position_, f64 leafSize_) noexcept; // floor, not truncation
-[[nodiscard]] dvec3 cellOrigin(CellCoord coord_, f64 leafSize_) noexcept;            // min corner, Y = 0
+[[nodiscard]] CellCoord cellOf(ref<const dvec3> position_, f64 leafSize_) noexcept; // nearbyint, centred cells
+[[nodiscard]] dvec3 cellOrigin(CellCoord coord_, f64 leafSize_) noexcept;            // cell centre, Y = 0
 ```
 
-- Positions are double. The grid takes `dvec3` (exists in `Engine.Common`) until W07.1's `WorldPosition` lands; then the signatures switch type (section 9). `floor` handles negative coordinates (`-0.5 m` is leaf `-1`).
+- Positions are double. The grid takes `dvec3` (exists in `Engine.Common`) until W07.1's `WorldPosition` lands; then the signatures switch type (section 9). Cells are centred (owner ruling 2026-12-17, one convention with the [large-world design](../render-graph-gpu-driven/large-world-design.md) 4.4): leaf `k` is centred on `k * leafSize`, `cellOf` is `nearbyint(p / leafSize)` (ties to even, never `std::round`), and `cellOrigin` returns the cell centre (the name stays; 2.1, 9 and 3.3 use it). `-0.5 m` is leaf `0`, so objects spawned at the origin do not flip leaves on tiny negative values. Stored cells are sticky (they re-split only past half a leaf plus `cellMargin`, large-world 4.4); ownership keeps `ownershipMargin` (6.1).
 - `s32` at 256 m covers about ±5.5e8 km; no wider type is needed.
 - "Leaf" means the 2D column; "cell" means one leaf and one layer, `CellKey`. A leaf with only a surface layer has one cell.
 
 ### 2.2 Leaf size: one constant per world (Proposal, owner call 1)
 
 - `leafSize` is a setting of the world (stored in the world manifest, section 7.2), default **256 m** (Q40.1). Code never hard-codes 256; tests run with 64 m and 256 m.
+- `leafSize == worldCellSize` of the [large-world design](../render-graph-gpu-driven/large-world-design.md) (W07.1 option E, owner call 13): one value per world, one source, a power of two, default 256 m. The GPU receives it per world; a product by a power of two stays exact whatever the value. The 64 m test applies to both.
 - Changing it after content exists is a re-partition: every actor is re-bucketed and every cell package rewritten. That is an editor tool, not a runtime switch. W40.2 builds only the setting and the fixed-at-creation rule.
 - What decides the final size (Q40.1: "forest and cave interiors decide the final size") is measured in W40.2 on two synthetic scenes, a dense forest with tree villages and a cave hall (section 14.3): actors and bytes per leaf, groups per leaf, activation time per group at p50/p99/max, IO requests per leaf, and resident bytes at the load radius. The constraint from section 13 (terrain and navmesh tiles divide the leaf) stays.
 
 ### 2.3 The quadtree index (Proposal)
 
-The quadtree is implicit in the integer coordinates: node `(level, x >> level, z >> level)`, level 0 = leaf. It is sparse: only nodes with content exist.
+The quadtree is implicit in the integer coordinates: node `(level, x >> level, z >> level)`, level 0 = leaf (parent = index >> 1). It works on integer cell indices; with centred cells the node bounds in metres gain a `-leafSize/2` term. Engine-internal. It is sparse: only nodes with content exist.
 
 ```cpp
 struct CellAggregate {
@@ -294,6 +295,44 @@ flowchart LR
 - Re-read path (my call): a group that must hydrate again (Deactivating back to Activating, 4.1) is one IO batch under the cell's tag. Until W03.10 the batch reads the whole package, validates it as in 4.2 and keeps only that group's bytes; after G-W03.10 it reads that group's archive alone. Then the group is hydrated. A cell back from Unloaded reads normally.
 - Why: keeping bytes doubles the memory of every active cell for a case (fast return to a cell being deactivated) that one package read covers (one 256 KiB group read after W03.10).
 
+### 4.7 Fast travel and overflight (Proposal, owner calls 22 and 23)
+
+Owner ruling (2026-12-16): fast-travel and overflight scenarios belong in this design. W07.1 settled two things this section relies on and does not change: the GPU stores per instance an int3 cell and a float3 offset and computes the camera-relative position per frame (C1 = E, no render-origin rebase); a jump beyond `teleportDistance` (8 km, tuned by measurement) may cost one accepted hitch frame, and a plain call `prepareTransition(target)` (no callback) hints a teleport (C4). The CPU keeps doubles (section 9).
+
+**Speed classes (estimates).**
+
+| Class | Speed | Example |
+|---|---|---|
+| walk | about 5 m/s | player on foot |
+| vehicle | about 40 m/s | ground vehicle |
+| flight | about 150 m/s | flying vehicle |
+| fast travel | about 1,000 m/s | fast-travel flight over the world |
+
+Distance-radius streaming (4.3) reacts to where the viewer is. It starts a cell only after the cell enters `loadRadius`. That works while the IO and the stage keep up with the cells that enter per second; at flight speed they do not.
+
+**Cells-per-second budget (estimates; W40.2 measures them).** A viewer moving straight across a disc of `loadRadius` R sees a front of 2R / `leafSize` leaf columns and passes v / `leafSize` rows per second. New cells per second is about (2R / `leafSize`) × (v / `leafSize`). With `leafSize` 256 m and an assumed R of 1,024 m (front of 8 cells):
+
+| Class | Rows per second | New cells per second |
+|---|---|---|
+| walk | 0.02 | 0.2 |
+| vehicle | 0.16 | 1.3 |
+| flight | 0.59 | 4.7 |
+| fast travel | 3.9 | 31 |
+
+Against 4.4: `cellBytesInFlight` (1 MiB start value, owner call 20) and the 32-request cap bound reads per second by IO latency, and `activationBudget` (1 ms per step placeholder) bounds hydrate per second. At 31 cells per second and one package of roughly 256 KiB to 1 MiB each, the read volume is 8 to 31 MiB/s and the stage must publish a cell every other step. W40.2 measures bytes per cell, read latency and hydrate time per cell; until then these are estimates only. Walk and vehicle fit the budgets as designed; flight is the open case; fast travel does not fit without 4.7 below.
+
+**Velocity-aware prefetch (Proposal).** `prepareTransition` carries a direction and speed as a hint, still a plain call without a callback: `prepareTransition(target)` for a teleport, and `prepareTransition(direction, speed)` for a flight. It feeds a `StreamingSource` of `priorityClass` 3 (prefetch, 4.3), shaped as a corridor: a box along `direction`, `prefetchLookahead` seconds × `speed` long and `corridorWidth` wide, starting at the viewer. Cells in the corridor go to LoadedInactive only (`target` eLoaded), never Active. The hint is renewed by the caller; when the direction changes by more than `corridorTurnAngle`, or the hint is not renewed for `prefetchLookahead`, the prefetch source is removed and its Requested and Loading cells are cancelled by 4.3 (cells already loaded follow normal hysteresis). Prefetch ranks below the player viewer (class 0) in the priority order, so it never delays the near radius. An unknown hint is harmless: with no hint, 4.3 applies unchanged.
+
+**Far field: HLOD or impostor representation (Proposal, named "far-field proxy").** A cell seen from altitude, or passed at speed above `farFieldSpeed`, is shown by a merged proxy (HLOD or impostor) of its actors and is not hydrated. Only cells inside `activeRadius` are fully hydrated and activated. The proxy is a render and bounds-only artifact; it carries no actors, physics or gameplay state, so it has no ownership or border rule (section 6). Its data is a cell-level artifact next to the package (7.1); a cell without a proxy falls back to the fallback below. Generating proxies is not designed here: it stays in section 19 (merged multi-actor proxies) and its own work item, with the existing research trigger "a W40.2 flythrough showing far-cell cost".
+
+**Moving physics region (seam to W34.1).** At speed the Jolt physics region (Q07.2, per-region origins) must follow the viewer or the vehicle, or the actor leaves its region. Regions and their moves are owned by W34.1. This design names only the seam: the streaming source's `position` and `velocity` (from the hint) are readable by the region owner, and a cell becomes Active before the region that contains the vehicle needs its colliders. Region creation, move rules and handover are W34.1.
+
+**When the budget is exceeded (Proposal, owner call 22).** If the prefetch cannot keep up, the stage never drops below 4.3's rules; the viewer outruns the cells. Options, to be combined by the game, not chosen by the engine:
+
+1. Speed clamp: the game limits viewer speed to what the measured budget sustains (a gameplay choice, the engine publishes the sustainable speed).
+2. Fade or load screen: a fast-travel jump uses `prepareTransition` and a fade; the engine reports when the arrival cells are resident.
+3. Lower-detail arrival: the viewer arrives with far-field proxies and the near cells hydrate behind it, nearest first, accepting pop-in.
+
 ## 5. Activation barrier, handles and identity
 
 ### 5.1 Which domain a cell's actors live in (Proposal, owner call 2)
@@ -398,6 +437,7 @@ W41.1 (packages design) is not started. Requirements this design puts on it, sta
 - R-S41.3: an edit is a delta on archives: add, drop, replace, applied as one all-or-nothing commit.
 - R-S41.4: the world manifest (7.2) is itself versioned content.
 - R-S41.5: archives carry a class tag (actors, render assets, physics, navigation) so a server skips render-only archives (section 10).
+- Cell package content (Proposal, 2026-12-17): positions are cooked relative to the cell (the centred offset) into the cell package, so stream-in copies offsets and does no split. Leaf == world cell makes this exact.
 - R-S41.6: a package can be removed (unregistered and its file deleted) as a crash-safe step after the manifest commit that drops its row (7.3 step 3). On `master` both removal overloads that would serve it are declared without a definition: `removeStorage(mref<ArchiveUrl>)` (`StorageSystem.hpp:99`) and `removeStorage(mref<PackageUrl>)` (`StorageSystem.hpp:105`).
 
 ### 7.2 What W40.2 builds on today's package code (Proposal)
@@ -639,11 +679,13 @@ Not decided here. Every point where this design depends on them:
 19. **`PersistentActorRef` as a public reference type.** What: a guid-keyed reference that follows reloads (5.4). Recommendation: add it, and on part 1 let its fallback scan cover resident cell members and the level-persistent sets of loaded levels. Why: under rulings 46 and 52 it is the only way to follow an actor across a reload (call 5), and level-persistent targets must resolve again too.
 20. **Start values `maxResidentCells` and `cellBytesInFlight`.** What: two limits the plan fixed (4.4, 5.1). Recommendation: `maxResidentCells` 3,072 (leaves about 1,000 of the 4,095 process-wide domains to other universes and level hints); `cellBytesInFlight` 1 MiB, counted per request (half of the 2 MiB `IoLimits` budget). Why: both leave room for the other users of the domain ids and of the IO budget.
 21. **Streaming-source API and callers.** What: who calls `World::addSource` / `updateSource` (8.2). Recommendation: the editor viewport for its camera, game code through `hg::AddStreamingSource` / `UpdateStreamingSource` / `RemoveStreamingSource`, S56 for interest; no automatic source. Why: the engine does not know which camera or player matters; the owner of a view does.
+22. **Behaviour when the viewer outruns the budget (4.7).** What: at flight or fast-travel speed the new cells per second exceed the IO and hydrate budgets (4.4). Recommendation: speed clamp by the game for flight, fade or load screen for fast travel (`prepareTransition` then fade), lower-detail arrival with far-field proxies as the engine default when proxies exist; the engine reports whether the arrival cells are resident. Why: the budgets stay hard (rulings 50, 52), and the choice depends on the game's design, so the engine gives mechanisms and not one policy.
+23. **Velocity-aware prefetch and far-field proxy (4.7).** What: whether `prepareTransition` carries direction and speed, and whether a far-field proxy replaces hydration of cells that are only flown over. Recommendation: yes to both: a plain-call hint feeding a `priorityClass` 3 corridor source (loaded, never active), and a proxy per cell with generation left to its own work item. Why: distance radius alone cannot keep up beyond vehicle speed; prefetch is cheap to cancel, and proxies avoid the cost of hydrating cells nobody reaches.
 
 ## 18. Builder's calls
 
 - Names: `CellStreamer` (or another non-Service name), `PersistentActorRef`, `CellIndex`, `World`, the stage identifier string.
-- Start values: `layerMargin` (4 m), `connectionHops` (2), `streamMargin` (half a leaf), `minResidentSteps` (one second), `ownershipMargin` (8 m). (The cell share of the `IoLimits` byte budget and `maxResidentCells` are owner call 20.)
+- Start values: `layerMargin` (4 m), `connectionHops` (2), `streamMargin` (half a leaf), `minResidentSteps` (one second), `ownershipMargin` (8 m), `prefetchLookahead` (10 seconds), `corridorWidth` (one `activeRadius` each side of the heading, so two times), `corridorTurnAngle` (20 degrees), `farFieldSpeed` (100 m/s), all measured in W40.2 (4.7). (The cell share of the `IoLimits` byte budget and `maxResidentCells` are owner call 20.)
 - Where the generator for the synthetic 10 km² world lives (test helper in `Heliogrim.Test`, proposed).
 - The spy used to count package commits and asset requests in 14.1.
 
