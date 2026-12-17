@@ -1,8 +1,8 @@
 # Fibers and Workers
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7), 2026-12-05, for Recipes, Reference, task types and batches, submission, the worker loop, park and wake (the tree wake rule of W02.15), limits and tests; fibers and cancellation last verified at [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16; worker setup and lanes at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), 2026-11-19 (the setup call and `autoWorkerCount` are unchanged at `f4ed2f8db`)
-**Modules**: `Engine.Scheduler` ([`CompScheduler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/CompScheduler.cpp), [`Process/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Process/Schedule.cpp), [`Worker/Worker`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Worker/Worker.cpp), [`Fiber/Fiber`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Fiber.cpp), [`Fiber/FiberPool`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/FiberPool.cpp), [`Fiber/Park`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Park.cpp), [`Task/Task`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Task/Task.hpp))
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7), 2026-12-05, for Recipes, Reference, task types and batches, submission, the worker loop, park and wake (the tree wake rule of W02.15), limits and tests; fibers and cancellation last verified at [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16; worker setup and lanes at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), 2026-11-19 (the setup call and `autoWorkerCount` are unchanged at `f4ed2f8db`); the fiber pool and the worker loop at [`bdb7e327b`](https://github.com/Heliogrim/Heliogrim-Engine/tree/bdb7e327b4b2186a4c039a394971cd7cf0db6238), 2026-12-17 (PR [#459](https://github.com/Heliogrim/Heliogrim-Engine/pull/459))
+**Modules**: `Engine.Scheduler` ([`CompScheduler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/CompScheduler.cpp), [`Process/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Process/Schedule.cpp), [`Worker/Worker`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Worker/Worker.cpp), [`Fiber/Fiber`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Fiber.cpp), [`Fiber/FiberPool`](https://github.com/Heliogrim/Heliogrim-Engine/blob/bdb7e327b4b2186a4c039a394971cd7cf0db6238/src/Engine.Scheduler/Fiber/FiberPool.cpp), [`Fiber/Park`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Park.cpp), [`Task/Task`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Task/Task.hpp))
 **Related**: [worker policy design](../../topics/concurrency-fibers/worker-policy-design.md) (PR [#181](https://github.com/Heliogrim/Heliogrim-Engine/pull/181)), [waitables design](../../topics/concurrency-fibers/scheduler-waitable-design.md) section 6.2 (the park handshake), [lane policy design](../../topics/concurrency-fibers/lane-policy-design.md) (PR [#208](https://github.com/Heliogrim/Heliogrim-Engine/pull/208)), [lanes and priority](lanes.md), [fiber scheduler exploration](../../topics/concurrency-fibers/fiber-scheduler-exploration.md)
 
 How a task gets from `exec` onto a worker, what the worker does with the fiber afterwards, and how idle workers park and wake. Part of the [fiber scheduler](index.md); waiting on things is on the [waitables page](waitables.md), the frame stages on the [task graph page](task-graph.md).
@@ -20,7 +20,7 @@ How a task gets from `exec` onto a worker, what the worker does with the fiber a
 | `Batch`, `BatchState`, `BatchCount` | an indexed batch: `fn(index, count)` for every part, run by up to one shard task per worker; `BatchCount::eAuto` (0) is one part per worker ([`Task/Batch.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Task/Batch.hpp)) |
 | `Lane` | `eFrame`, `eInteractive`, `eBackground`, highest first; `eInherit` is a request resolved at creation and never queued ([lanes](lanes.md)) |
 | `Fiber` | control block: Win32 fiber handle, parent (the worker fiber to return to), task, schedule, bound `BoostCell` (`boost`), `ParkNode`, cancellation token, `sliceStart` |
-| `FiberPool` | ring buffer of reusable fibers, shared by all workers |
+| `FiberPool`, `FiberPool::Local` | idle fibers: one owner-only free list per worker (`Local`) in front of one bounded global overflow pool behind a `SpinMutex` |
 | `ParkNode` | the fiber's (or plain thread's) entry in a wait queue; its `state` decides who re-queues a parked task |
 
 ## Recipes
@@ -211,9 +211,11 @@ const_cast<ptr<task::TaskDelegate>>(task_)->lane() = Lane::eFrame;
 
 ## The worker loop
 
-`Worker::handle` ([`Worker.cpp` L121-L203](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Worker/Worker.cpp#L121-L203)) is the whole worker. Trimmed to the essentials (asserts and the debug hook removed):
+`Worker::handle` ([`Worker.cpp` L81-L227](https://github.com/Heliogrim/Heliogrim-Engine/blob/bdb7e327b4b2186a4c039a394971cd7cf0db6238/src/Engine.Scheduler/Worker/Worker.cpp#L81-L227)) is the whole worker. Trimmed to the essentials (asserts and the debug hook removed):
 
 ```cpp
+fiber::FiberPool::Local fibers { *worker->_fiberPool }; // owner-only; spills into the shared pool when handle returns
+
 while (not worker->_interrupt.load(std::memory_order::acquire)) [[likely]] {
 	// Load the epoch before the pop, so a push ordered after the pop moves it and the wait returns
 	const auto epoch { schedule->epoch() };
@@ -225,7 +227,7 @@ while (not worker->_interrupt.load(std::memory_order::acquire)) [[likely]] {
 
 		launcher.self = task->fiber();
 		if (launcher.self == nullptr) {
-			launcher.self = pool.acquire();
+			launcher.self = fibers.acquire();
 			launcher.self->task = task;
 			launcher.self->boost = nullptr;
 			launcher.self->schedule = schedule;
@@ -256,7 +258,7 @@ while (not worker->_interrupt.load(std::memory_order::acquire)) [[likely]] {
 		} else {
 			launcher.self->cancellation.reset();
 			launcher.self->boost = nullptr;
-			pool.release(std::move(launcher.self));
+			fibers.release(std::move(launcher.self));
 		}
 
 	} else {
@@ -273,7 +275,7 @@ After the switch returns there are three cases:
 
 | Fiber state after the switch | Meaning | Worker action |
 |---|---|---|
-| `task == nullptr` | the body finished (the launch pad clears `task` and yields) | release the fiber to the pool |
+| `task == nullptr` | the body finished (the launch pad clears `task` and yields) | release the fiber into this worker's free list |
 | `task != nullptr`, node `eIdle` | plain `yield()` or a `checkpoint()` yield | push the task back |
 | `task != nullptr`, node armed | the fiber parked on a waitable | exchange the node to `eParked`; if the completer already set `eWoken`, push the task back now, otherwise leave it to `unpark` |
 
@@ -283,10 +285,10 @@ Both re-queue paths (here and in `unpark`) use `pushBoostable(task, fiber->boost
 
 ## Fibers
 
-- **Creation**: `FiberPool::acquire` first tries the ring buffer (`acquireReuse`), then `new Fiber` with `CreateFiber(default_fiber_stack_size(), &FiberLaunchPad::launch, fiber)`. `default_fiber_stack_size()` is 4096 bytes on MSVC; Win32 takes that as the initial commit, the reserve is the executable default.
+- **Creation**: `FiberPool::Local::acquire` pops the newest fiber from the worker's free list. An empty list first refills a batch of 32 from the global pool under one lock; only when both are empty does `acquireNew` create a fiber: `new Fiber` with `CreateFiber(default_fiber_stack_size(), &FiberLaunchPad::launch, fiber)`. `default_fiber_stack_size()` is 4096 bytes on MSVC; Win32 takes that as the initial commit, the reserve is the executable default.
 - **Running**: `FiberLaunchPad::launch` loops: run `task->delegate()`, set `task = nullptr`, `yield()` back to the parent. When the fiber is reused for the next task, the loop runs again.
 - **Suspended**: a task that yields or parks keeps its fiber (`TaskDelegate::fiber()`); the next pop of that task switches to the same fiber, on whichever worker popped it. **A fiber can resume on a different OS thread.**
-- **Release**: `FiberPool::release` puts the fiber back into the ring, or destroys it if the ring is full or another thread is releasing at that moment. The ring holds `hardware_concurrency() * 4` fibers.
+- **Release**: `FiberPool::Local::release` pushes the fiber onto the free list of the worker that finished it (not necessarily the one that created it), without a lock or atomic. A full list (64) first spills its oldest half to the global pool in one locked batch; what the global cap (default native threads * 64) cannot keep is destroyed outside the lock. When `Worker::handle` returns, its `Local` spills everything; `CompScheduler::destroy` joins all workers before the pool destroys its fibers. Idle fibers are never trimmed: at most the global cap plus 64 per worker stay alive. A fiber bound to a task still parked at shutdown is not destroyed.
 - **Who am I**: `fiber::self::current()` returns the running task's `Fiber`, or `nullptr` on a plain thread and on a worker's own root fiber (it was converted with `ConvertThreadToFiber(nullptr)`). The waitables use this to choose the fiber or the thread path.
 
 ## Park and wake
@@ -384,6 +386,8 @@ Tests (`Heliogrim-Engine.Scheduler.Test`):
 - `Batch.cpp`: every index once, count 0 is auto, a dropped handle still completes, await from a fiber, shards use several workers, the `parallelFor` caller takes part, `parallelFor` from a plain thread, auto count with `sliceOf`, one worker runs all, shards inherit the lane. `Engine.Async.Test/Batch.cpp`: `hg::await(batch)` later, nested `parallelFor` on one worker.
 - `Schedule.cpp`: pop order Frame, Interactive, Background, FIFO inside a lane, nothing promoted by time, `queued()` counts every lane, push bumps epoch and queued, `waitForWork` returns on push and on a moved epoch, `wakeAll` releases every waiter.
 - `Park.cpp`: `fiber::self::current()` on threads and in tasks, the two orders of the park handshake (`UnparkBeforeWorkerParkedRunsOnce`, `UnparkAfterWorkerParkedRunsOnce`), plain yield still reschedules.
+- `FiberPool.cpp`: one fiber reused by a local list, spill and refill in batches, the global cap destroys the excess, an 8-thread cross-worker release stress run, and a scheduler run that creates at most two fibers per worker for 2000 non-yielding tasks.
+- Model: [`Fiber/FiberPool.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/bdb7e327b4b2186a4c039a394971cd7cf0db6238/src/Engine.Scheduler/Fiber/FiberPool.tla) (`FiberPool.cfg`: 3 workers) covers cross-worker release, spill and refill, a worker leaving its loop with tasks parked, the drain and `tidy`. Invariants: every fiber in exactly one place, both bounds, every idle fiber destroyed at shutdown. Its header lists four mutations (no drain, spill keeps all, refill copies, tidy without join), each caught.
 - `Cancellation.cpp`, `test.cpp` (`RuntimeTest.PrioritySorting`: Interactive before Background with one worker).
 - Lane policy tests (`LanePolicy.cpp`, `LaneResolution.cpp`, `LaneSlice.cpp`, `LaneBoost.cpp`) are listed on [lanes](lanes.md#verification).
 - Model: [`Process/Schedule.tla`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Process/Schedule.tla) with three configurations (`Schedule.cfg`, `ScheduleNoHold.cfg`, `ScheduleCascade.cfg`) covers push with the tree wake rule, pop with floor, Frame and reserve claim, leave, roll, epoch, bounded park with the Frame-push guard, the two-wake cascade and stop, with a Frame and one lower lane. `Schedule.cfg` (2 workers, a task that holds its worker) passes completely; the other two finished only their safety runs within 15 minutes. Any change to the order "load epoch, pop, wait" or to who wakes on push must be re-checked there. Its header lists the mutations and the configuration each needs: (i) no wake on a worker push and (j) park ignoring an in-flight Frame push must deadlock, (c) no cascade must deadlock under the cascade bounds, (e) and (h) must break `OneFloorTurn` and `ReserveHeld`; (k) wake on every push passes by design, and (a), (b), (d), (f), (g) belong to the earlier model and were not re-run.
