@@ -172,7 +172,7 @@ Plan 1 builds rows (a), (b1) for compute, (c1) and (c2); the mesh commands of (b
 
 The DGC facts used here (Deferred with (b2) and (b3)): the sequence count is `min(maxSequenceCount, *sequenceCountAddress)` when the address is set; `maxSequenceCount` is the exact count otherwise *(DGC proposal)*. That is the "recorded cap" of ruling 4: the CPU records a bound, the GPU decides how many run, and sequences past the count do not run. `maxSequenceCount` must not be zero and must not exceed `maxIndirectSequenceCount` or the count the preprocess size was queried with *(spec, VUID-VkGeneratedCommandsInfoEXT-maxSequenceCount-10246, -11067)*.
 
-There is no `vkCmdDispatchIndirectCount`, core or extension *(spec: `vk.xml` has no such command)* (ruling 4). A (b2) case that runs one pipeline can also be one indirect dispatch over a flattened group range, where the shader maps its group id to a work item. W15.4 measures which one wins where both apply.
+There is no `vkCmdDispatchIndirectCount`, core or extension *(spec: `vk.xml` has no such command)* (ruling 4). A (b2) case that runs one pipeline can also be one indirect dispatch over a flattened group range, where the shader maps its group id to a work item. W15.8 measures, W15.4 decides, where both apply.
 
 ### 7.2 Multi-round work
 
@@ -190,7 +190,7 @@ The UI renderer's tiled backend (`Engine.Canvas.Render.Tiled`, [vector UI work](
 
 1. **Bin** (a): one dispatch over the shape list writes, per shape type, a tile list and a `VkDispatchIndirectCommand`, and one DGC sequence per non-empty shape type.
 2. **Fine raster** (b3): one DGC execute over an execution set holding one pipeline per shape type (fill, stroke, SDF text, gradient, image). The push constant carries the tile list offset.
-3. **Without DGC** (the W15.4 comparison): one `vkCmdDispatchIndirect` per shape type, each with a zero count when that type has no tiles.
+3. **Without DGC** (the W15.8 comparison): one `vkCmdDispatchIndirect` per shape type, each with a zero count when that type has no tiles.
 
 The UI target is not multiview. The proposal says "the view mask of an active rendering pass must be zero" for a DGC execute *(DGC proposal)*; the specification narrows it to executes that use an execution set *(spec, VUID-vkCmdExecuteGeneratedCommandsEXT-None-11062)*. A compute execute records outside any rendering scope (8.5), so the rule only matters for later DGC draws.
 
@@ -240,7 +240,7 @@ The policy is designed in W11.5 with W11.7. W12.1 only carries the chosen size a
 - The size comes from `vkGetGeneratedCommandsMemoryRequirementsEXT` for (execution set, commands layout, `maxSequenceCount`, `maxDrawCount`). "If the size returned is zero, the preprocessing step can be skipped for this layout"; with a non-zero size the preprocess address must be set *(spec, VUID-VkGeneratedCommandsInfoEXT-preprocessAddress-11063)*.
 - After any set update the requirement must be queried again for commands that use the changed state *(DGC proposal)*. **Proposal:** the requirement is cached per set generation; a change re-queries it on the host before recording.
 - **Proposal:** the preprocess buffer is a transient graph buffer whose size rule reads the cached requirement. The content is opaque and must not be copied or reused across executes without barriers *(DGC proposal)*. One execute needs its own buffer: its contents "must not have been previously used to record another `vkCmdExecuteGeneratedCommandsEXT`" *(spec, VUID-vkCmdExecuteGeneratedCommandsEXT-preprocessAddress-11142)*. The buffer needs `VK_BUFFER_USAGE_2_PREPROCESS_BUFFER_BIT_EXT` *(spec, -preprocessAddress-11069)*, a `VkBufferUsageFlags2` bit, and is passed by device address. The sequence and count buffers need the indirect-buffer usage and are passed by device address too *(spec, -indirectAddress-12407, -sequenceCountAddress-11072)*. So graph buffers used here need device-address usage and `bufferDeviceAddress` enabled (section 11).
-- **No explicit preprocess in W12.1.** Without a separate preprocess step, synchronisation is automatic *(DGC proposal)*. An explicit `vkCmdPreprocessGeneratedCommandsEXT` needs the new `COMMAND_PREPROCESS` stage and access bits *(DGC proposal)* and identical bound state in a state command buffer. It waits for a measurement in W15.4.
+- **No explicit preprocess in W12.1.** Without a separate preprocess step, synchronisation is automatic *(DGC proposal)*. An explicit `vkCmdPreprocessGeneratedCommandsEXT` needs the new `COMMAND_PREPROCESS` stage and access bits *(DGC proposal)* and identical bound state in a state command buffer. It waits for a measurement in W15.8, decided in W15.4.
 
 ### 8.4 Graph declaration
 

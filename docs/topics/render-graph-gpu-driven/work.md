@@ -105,10 +105,26 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 ### W15.4 GPU culling and draw generation design · design · after W15.1
 
-- **Goal**: second part of the split GPU-driven design (see W15.1). Views (main, shadow, view groups); instance culling, then cluster culling with a two-phase HZB; draw generation by indirect draws or device-generated commands, decided after a measurement; vertex pulling first and mesh shaders measured; raster bins (geometry-effect variants of Q15.2, masked, deformation tiers, bound contract; the bin count as a budget); the LOD hook for S18 (W18.3), the per-instance camera-relative option (measured in W15.2) and async hints (Q14.1).
-- **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.2 plan (with W15.1).
+- **Goal**: second part of the split GPU-driven design (see W15.1). Views, view groups, shadow views and multi-view batching, and the `GpuDrivenPush` fields; static blocks, the escaped list and the cull-node contract that the dynamic-instance hierarchy (W15.7) fills; bounds with R4 and `boundGrow`, and the layer test; two-phase HZB including its build; item reservation, the expansion pass, the visible-item list, the overflow and sentinel rule and the item bit split; draw records, draw granularity and `drawBase`; raster bins (geometry-effect variants of Q15.2, masked, Q16.10 tier variants, mirrored, the bin count as a budget); commands and the count split; the vertex fetch mode on the legacy pool (fixed-function, u32 decode, or `scalarBlockLayout` with an ASL packing item and an ADR-0015 amendment); the DGC decision rule for raster and shading bins (W15.5 consumes it) and DGC preprocess; naming the chunk that runs the mesh-task measurement; the B6 first user; the LOD hook for S18 (W18.3); async hints (Q14.1); the per-instance camera-relative switch point. The dynamic hierarchy is not part of W15.4 except the cull-node contract (split ruled by the owner 2026-12-19, S1 = A).
+- **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.2 plan (with W15.1). The owner round runs after W15.8 reports.
 - **Questions**: Q16.10 (deformation tiers, shared with W16.1, W18.1 and W18.5), R4 of the [rendering core exploration](rendering-core-exploration.md) (bound contract). Q15.2 and Q15.4 are decided inputs.
 - **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement. See [layers](rendering-composition-exploration.md#layers-proposal) and the decided Q15.4 (one render path) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
+
+### W15.7 Dynamic-instance culling hierarchy design · design · after W15.4, W15.8
+
+- **Goal** (accepted 2026-12-19): a per-frame GPU-built culling hierarchy over dynamic (moving) instances for the owner's density goal (massive density of static and moving entities, [gpu-driven-design 14.0 item 3](gpu-driven-design.md)), ids unchanged, filling the cull-node contract of W15.4. Bounded by pipeline-kinds ruling 13: the round count follows from known sizes, a data-dependent depth is a loop inside one workgroup, or the levels are fixed. Game-facing policies: cell size, rebuild or refit cadence.
+- **Output**: a section of [gpu-driven-design.md](gpu-driven-design.md); the W15.9 plan.
+
+### W15.8 GPU-driven culling and draw measurement spike · explore · after W15.1
+
+- **Goal** (accepted 2026-12-19): a standalone Vulkan harness, optimized build only, on the owner's RX 9070 XT (RDNA4). It measures the candidates the W15.4 draft names: (a) flat instance cull at 100k and 1M instances with 0, 10 and 50 % moving share; (b) HZB build at 1440p and 4K, plus the second-phase overhead; (c) `drawIndexedIndirectCount` at 1M draws with `instanceCount = 1` against instanced batches; (d) the cost of N mostly-empty per-bin count draws; (e) fixed-function fetch against u32-decode pulling on 52 B vertices (scalar only if W15.4 keeps it); (f) optional: visibility-buffer overhead at low density, for W15.5. Not measurable here: RTX 4070 and Ada, the RDNA3 floor (RX 7600), DGC execution-set switches (pipeline-kinds ruling 18). Calls decided on these numbers stay "for now" with a named re-measure point.
+- **Output**: numbers in [research.md](research.md) (or a page linked from it); runs before the W15.4 and W15.7 owner rounds.
+
+### W15.9 Implement the dynamic-instance culling hierarchy · execute · after W15.2, W15.7
+
+- **Goal** (accepted 2026-12-19): the hierarchy of W15.7 on W15.2's culling.
+- **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9).
+- **Plan**: written after W15.7 is accepted.
 
 ### W15.5 Visibility-buffer classification, resolve and light culling design · design · after W15.1
 
