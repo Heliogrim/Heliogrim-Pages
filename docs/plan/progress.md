@@ -11,7 +11,7 @@ Legend per chunk, in page order (hover a dot for its id): <span class="hg-chunk 
 | [M1 Trustworthy core](#m1) | 13 | 30 / 76 | `▰▰▰▰▱▱▱▱▱▱` | 19 | 4 | 15 |
 | [M2 Render and world core](#m2) | 14 | 14 / 45 | `▰▰▰▱▱▱▱▱▱▱` | 6 | 2 | 5 |
 | [M3 A beautiful world](#m3) | 17 | 7 / 88 | `▰▱▱▱▱▱▱▱▱▱` | 1 | 10 | 1 |
-| [M4 Living world and tools](#m4) | 16 | 1 / 68 | `▱▱▱▱▱▱▱▱▱▱` | 0 | 6 | 0 |
+| [M4 Living world and tools](#m4) | 16 | 2 / 68 | `▱▱▱▱▱▱▱▱▱▱` | 0 | 5 | 0 |
 | [M5 Connected](#m5) | 2 | 1 / 8 | `▰▱▱▱▱▱▱▱▱▱` | 0 | 1 | 0 |
 | [M6 Single shard](#m6) | 2 | 0 / 4 | `▱▱▱▱▱▱▱▱▱▱` | 0 | 0 | 0 |
 
@@ -90,7 +90,7 @@ Living world and tools. Done when: see the [roadmap](roadmap.md#m4-living-world-
 | S29 Multi-level bounded effects | C | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W29.1 blocked"></span> | <span class="hg-chunk blocked" title="W29.2 blocked"></span> | – | blocked |
 | S31 Fluids | C | 0 / 6 | `▱▱▱▱▱▱` | <span class="hg-chunk ready" title="W31.0 ready"></span><span class="hg-chunk blocked" title="W31.4 blocked"></span> | <span class="hg-chunk blocked" title="W31.1 blocked"></span> | <span class="hg-chunk blocked" title="W31.2 blocked"></span><span class="hg-chunk blocked" title="W31.3 blocked"></span><span class="hg-chunk blocked" title="W31.5 blocked"></span> | – | ready: [W31.0](../topics/ocean-fluids/work.md) |
 | S33 Procedural | C | 0 / 5 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W33.1 blocked"></span> | <span class="hg-chunk blocked" title="W33.2 blocked"></span><span class="hg-chunk blocked" title="W33.3 blocked"></span><span class="hg-chunk blocked" title="W33.4 blocked"></span><span class="hg-chunk blocked" title="W33.5 blocked"></span> | – | blocked |
-| S34 Physics v2 | C | 0 / 5 | `▱▱▱▱▱▱` | <span class="hg-chunk ready" title="W34.0 ready"></span> | <span class="hg-chunk blocked" title="W34.1 blocked"></span> | <span class="hg-chunk blocked" title="W34.2 blocked"></span><span class="hg-chunk blocked" title="W34.3 blocked"></span><span class="hg-chunk blocked" title="W34.4 blocked"></span> | – | ready: [W34.0](../topics/physics-cloth/work.md) |
+| S34 Physics v2 | C | 1 / 5 | `▰▱▱▱▱▱` | <span class="hg-chunk done" title="W34.0 done"></span> | <span class="hg-chunk blocked" title="W34.1 blocked"></span> | <span class="hg-chunk blocked" title="W34.2 blocked"></span><span class="hg-chunk blocked" title="W34.3 blocked"></span><span class="hg-chunk blocked" title="W34.4 blocked"></span> | – | blocked |
 | S35 Cloth and soft body | C | 0 / 3 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W35.1 blocked"></span> | <span class="hg-chunk blocked" title="W35.2 blocked"></span><span class="hg-chunk blocked" title="W35.3 blocked"></span> | – | blocked |
 | S36 Animation | C | 0 / 6 | `▱▱▱▱▱▱` | <span class="hg-chunk ready" title="W36.0 ready"></span> | <span class="hg-chunk blocked" title="W36.1 blocked"></span> | <span class="hg-chunk blocked" title="W36.2 blocked"></span><span class="hg-chunk blocked" title="W36.3 blocked"></span><span class="hg-chunk blocked" title="W36.4 blocked"></span><span class="hg-chunk blocked" title="W36.5 blocked"></span> | – | ready: [W36.0](../topics/animation/work.md) |
 | S37 Navigation | C | 1 / 5 | `▰▱▱▱▱▱` | <span class="hg-chunk done" title="W37.0 done"></span> | <span class="hg-chunk blocked" title="W37.1 blocked"></span> | <span class="hg-chunk blocked" title="W37.2 blocked"></span><span class="hg-chunk blocked" title="W37.3 blocked"></span><span class="hg-chunk blocked" title="W37.4 blocked"></span> | – | blocked |

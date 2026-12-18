@@ -236,6 +236,7 @@ nav:
           - topics/physics-cloth/index.md
           - Research: topics/physics-cloth/research.md
           - Work packages: topics/physics-cloth/work.md
+          - Jolt build options and job bridge (exploration): topics/physics-cloth/physics-exploration.md
       - Animation:
           - topics/animation/index.md
           - Research: topics/animation/research.md

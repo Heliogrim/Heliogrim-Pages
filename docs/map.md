@@ -133,6 +133,7 @@
 | [Research: Particles and Foliage](topics/particles-foliage/research.md) | research | research | particles-foliage |
 | [Work: Particles and Foliage](topics/particles-foliage/work.md) | work | plan | particles-foliage |
 | [Physics and Cloth](topics/physics-cloth/index.md) | hub | plan | physics-cloth |
+| [Jolt Build Options and Job Bridge (Exploration)](topics/physics-cloth/physics-exploration.md) | exploration | exploration | physics-cloth |
 | [Research: Physics v2 and Cloth](topics/physics-cloth/research.md) | research | research | physics-cloth |
 | [Work: Physics v2 and Cloth](topics/physics-cloth/work.md) | work | plan | physics-cloth |
 | [Procedural Generation](topics/procedural-generation/index.md) | hub | plan | procedural-generation |

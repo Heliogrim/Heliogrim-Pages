@@ -35,7 +35,7 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 | [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](adr/0015-gpu-minimum-spec.md) | accepted |
 
-## Owner rulings (37 sections)
+## Owner rulings (38 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
@@ -60,6 +60,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [Answered by rulings](../topics/input/input-v2-design.md#answered-by-rulings) | input |
 | [1. Intent and rulings](../topics/materials-post/post-processing-design.md#1-intent-and-rulings) | materials-post |
 | [10.2 The upscaler seam (Ruling Q23.2)](../topics/materials-post/post-processing-design.md#102-the-upscaler-seam-ruling-q232) | materials-post |
+| [2. Settled rulings the work stayed inside](../topics/physics-cloth/physics-exploration.md#2-settled-rulings-the-work-stayed-inside) | physics-cloth |
 | [2. Rulings in force](../topics/quality-and-process/ci-design.md#2-rulings-in-force) | quality-and-process |
 | [2. Rulings in force (verbatim)](../topics/quality-and-process/coding-standard-design.md#2-rulings-in-force-verbatim) | quality-and-process |
 | [1. Intent and rulings](../topics/quality-and-process/shader-perf-adapter-design.md#1-intent-and-rulings) | quality-and-process |

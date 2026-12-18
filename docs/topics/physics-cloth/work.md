@@ -40,10 +40,11 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
 
 ## Work chunks
 
-### W34.0 Jolt build-option decisions and job-bridge spike · explore · after W02.2
+### W34.0 Jolt build-option decisions and job-bridge spike · explore · done 2026-12-18
 
+- **Result**: [Jolt build options and job bridge exploration](physics-exploration.md). By the 10% rule double precision is accepted: median step cost +1.4% (8 threads), +5.3% (1 thread) and +1.2% (12 threads) on the pile, at most +2.7% on the static-heavy scene; peak working set up to +14%; one quiet single-thread round passed 10% (+11.1%). The deterministic option costs nothing beyond turning FMA off (about 1%) and changes no result against FMA off on clang-cl; cross-platform determinism is untested. `FiberJobSystem` runs a full `PhysicsSystem::Update` with the thread pool's state hash, costs 6 to 8% idle, and is 2 to 2.4 times slower on short steps under background load (cause not found). Seven owner calls and two unnumbered ADR drafts (section 12) wait for the owner; a follow-up on more seeds at one thread is pending.
 - **Goal**: measure `JPH_DOUBLE_PRECISION` and `CROSS_PLATFORM_DETERMINISTIC` cost on a test scene; prototype `FiberJobSystem`; draft two ADRs.
-- **Output**: `architecture/physics-exploration.md` with numbers; ADR placeholders.
+- **Output**: `physics-exploration.md` with numbers; ADR drafts in section 12 of that page.
 - **Questions**: Q34.1 (answered by numbers unless the owner overrides).
 
 ### W34.1 Physics v2 design · design · after W34.0, W07.1, W40.1
@@ -51,6 +52,14 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
 - **Goal**: wrapper layer, worlds per cell group, components, shape factory, query service, deterministic profile, server scope with the adaptive body tiers (Q34.2).
 - **Output**: `architecture/physics-v2-design.md`; plan (shapes and queries first, then characters, vehicles, ragdolls).
 - **Questions**: Q34.2, Q34.3.
+- **Inputs from W34.0** ([exploration](physics-exploration.md), sections 8, 10 and 11):
+    - Temp allocator: a 4096-body pile needs one 113,246,208-byte block, and Jolt aborts the process when the allocator is too small (the stage creates 10 MiB per tick today). Size it from scene limits, make it and the job system persistent members of `PhysicsTickStage`, and add a malloc fallback with a diagnostic.
+    - Bridge: wire `FiberJobSystem` behind the wrapper with Jolt's `JobSystemThreadPool` selectable as the reference until the S2-under-load gap is explained.
+    - Lifetime and stop rule: destroy the job system before the scheduler stops; no `Update` in flight at stop; `::hg::panic` in the destructor and `WaitForJobs` needs a scheduler "stopped" query that does not exist yet.
+    - Contact buffers per worker slot (ruling 5.2k): the bridge has no worker-slot index and no `ContactListener` test on fibers; contact callbacks must not suspend.
+    - Trace one S2 step under load with the worker trace view and count the delay between a frame job being queued and a worker picking it up (lane policy, W02.14).
+    - Repeat the deciding pair on the engine's shared-library build, which uses `/Ob1`; the spike used a static library with `/Ob2`.
+    - Determinism flags per compiler for W34.4: on clang-cl the Jolt option adds no `-ffp-contract=off` and no `/fp:precise`, and FMA changes results.
 
 ### W34.2 Implement job bridge, shapes, queries, double positions · execute · after W34.1, W07.2
 

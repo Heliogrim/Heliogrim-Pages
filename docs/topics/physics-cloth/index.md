@@ -5,6 +5,14 @@
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
 
+## Pages
+
+Explorations, designs and reviews for this topic. The [map](../../map.md) lists every page with its type.
+
+| Page | Status | Scope |
+|------|--------|-------|
+| [Jolt build options and job bridge](physics-exploration.md) | <span class="hg-status exploration">exploration</span> written 2026-12-18, waiting for owner review | W34.0 spike: cost of double precision and of the deterministic option, `FiberJobSystem` on the fiber scheduler, seven owner calls, two ADR drafts |
+
 ## Target
 
 - **Physics v2**: Jolt integrated fully (shapes, constraints, characters, vehicles, heightfields, soft bodies), precision and determinism decided and configured, the job system bridged to the fiber scheduler, large-world positions, server simulation islands per cell, deterministic mode for replay.
