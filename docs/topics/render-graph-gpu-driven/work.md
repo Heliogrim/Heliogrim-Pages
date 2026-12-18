@@ -83,6 +83,12 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Done when**: the existing passes run as declarations; validation layer reports no synchronisation errors; transient memory drops measurably.
 - **Owner input (2026-11-24)**: the graph allocates its own resources with a stable, delayed release; the two-generation cache that already exists is unwired, see the [reality check](rendering-composition-exploration.md#current-code-reality-check). BRDF-IBL is the owner's example of a block that is skipped when no material uses it.
 
+### W14.3 Implement host read (queue lanes C3) · execute · after W14.2
+
+- **Goal** (accepted 2026-12-18, from [W15.1 section 17](gpu-driven-design.md#17-left-for-later-and-row-changes-applied-2026-12-18)): chunk C3 of the [queue lanes and host access design](queue-lanes-host-access-design.md#8-migration-one-plan-per-chunk): `Access::eHostRead`, `readback()` for buffers and images, the readback ring at adoption, the `eWhenReadbackSlotFree` run policy, the `FrameResult` readback list, the host barrier and `ReadbackProbe`; `SceneGpu::readImage` and `IblHelpers` move to it. Consumers: the Dev overflow counters (W15.2), editor picking (W44.3), virtual-texture and page feedback (W18.7); C7 (test migration) follows it. It needs a single lane only.
+- **Output**: code on its own branch; section in the render graph system page.
+- **Done when**: the tests that read back today read back by awaiting the frame's timeline value, with no `waitIdle` (queue lanes C3 done-when).
+
 ### W15.0 Decide the GPU minimum spec · explore · done 2026-12-15 (accepted by the owner; [page](gpu-minimum-spec.md))
 
 - **Goal**: record the feature matrix for the decided minimum spec (RDNA3 and Ada Lovelace, mesh shaders and ray query required, Q12.2 and Q15.1) in #95 and on the site; no optional tiers.
@@ -90,34 +96,43 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Result**: [GPU minimum spec](gpu-minimum-spec.md): feature matrix for RDNA3 and Ada Lovelace (RTX 4070, RX 7600, lowest Ada part, lavapipe) with sources, status on `master` and #343; gap: no feature that the rulings or their dependencies require (mesh, ray query, acceleration structures, buffer device address, descriptor indexing, 64-bit atomics) is enabled on either, where "required" means named by a ruling or design, not checked at startup (`shaderInt64` and `multiDrawIndirect` are enabled only when supported, through the core 1.0 feature struct, and not checked); conflicts with the #95 text and stale Questions rows listed; unnumbered ADR draft and #95 text draft. Owner calls 1 to 9 open (call 1 may already be settled by accel-lang-design.md:145).
 - **Result (2026-12-15)**: accepted by the owner. Owner calls OC1 to OC9 ruled: Vulkan 1.3; no driver version floor; admission by feature check only (full section 3.2 set, message names the missing feature); parts outside the RDNA3 and Ada class that pass run with no guarantee (not tested, not supported), not a tier; Mesa 24.1.0 or later for lavapipe; mesh stability recorded as a risk; `shaderBufferInt64Atomics` and `shaderInt64` in the startup check, image atomics with QSG.16. Recorded as [ADR-0015](../../decisions/adr/0015-gpu-minimum-spec.md).
 
-### W15.1 GPU-driven data contracts and binding design · design · after W14.1, W07.1, W15.0, W11.5 (B5, B8)
+### W15.1 GPU-driven data contracts and binding design · design · done 2026-12-18 (accepted by the owner, several calls for now; [design](gpu-driven-design.md))
 
 - **Goal**: first part of the split GPU-driven design (owner ruling 2026-12-18; parts: W15.1, W15.4, W15.5). GPU tables (instance with cell and offset and basis encoding, geometry, material slot as boundary only, light, skinned and deformed bounded by W36.1) with live counts; ID contract (instance, visible-cluster and triangle id widths) and the visibility-buffer payload (2x32 now, 64-bit at S18 stage 3); the previous-frame record; light data under large-world ruling 22; the geometry source for W15.2 (legacy clamped sparse pool or page pool G3/G4) with its B8 consequence, and the B8 seams (TLAS instance buffer, DGC); the TLAS from the instance table and graph-owned acceleration-structure allocation (pipeline-kinds ruling 14); `BindlessSet` and the push-constant block that replace W12.2's test-only indirect-bindable layout (pipeline-kinds ruling 12), reconciled with render graph N1; the scene mirror's change stream, dirty ranges, persistent scatter upload and readback declarations; the render graph 4a vocabulary (resource sets, views, write versions, `previous()`, buffer size rules) and the chunk that builds it; the device features whose first user is W15.2.
-- **Output**: `gpu-driven-design.md` (sections for this part; the old `architecture/gpu-driven-design.md` path is stale); the W15.2 plan is written after W15.4 is accepted.
+- **Output**: [gpu-driven-design.md](gpu-driven-design.md) (sections for this part; the old `architecture/gpu-driven-design.md` path is stale); the W15.2 plan is written after W15.4 is accepted.
 - **Questions**: QSG.16 (with W18.5; recommended: 2x32 until S18 stage 3, then one 64-bit target; see [visibility buffer](../../sources/research-open-topics.md#visibility-buffer)).
+- **Result**: [design](gpu-driven-design.md) written 2026-12-18, accepted by the owner 2026-12-18. All owner calls OC1 to OC10 ruled (OC2, OC4 with QSG.16 = yes, OC5, OC6, OC7, OC9 and OC10 "for now"; OC3 = B' with the owner's density goal handed to W15.4 as a dynamic-instance culling seam; OC6 = A with both legacy pool buffers clamped to `min(maxBufferSize, maxStorageBufferRange, 2 GiB)` on all vendors; OC7 = A with the rename rule and the last-reader retire tag; OC9 amends the TLAS sentence of large-world ruling 17 for now). No B8 for W15.2 (u32 indices); the first B8 consumer is the TLAS (W15.6). The new work ids W11.8, W12.5, W02.21, W14.3, W18.9, W18.10, W18.11 and W15.6 were accepted 2026-12-18 and exist as rows. Part 2 (W15.4) and part 3 (W15.5) are open.
 
 ### W15.4 GPU culling and draw generation design · design · after W15.1
 
 - **Goal**: second part of the split GPU-driven design (see W15.1). Views (main, shadow, view groups); instance culling, then cluster culling with a two-phase HZB; draw generation by indirect draws or device-generated commands, decided after a measurement; vertex pulling first and mesh shaders measured; raster bins (geometry-effect variants of Q15.2, masked, deformation tiers, bound contract; the bin count as a budget); the LOD hook for S18 (W18.3), the per-instance camera-relative option (measured in W15.2) and async hints (Q14.1).
-- **Output**: sections of `gpu-driven-design.md`; the W15.2 plan (with W15.1).
+- **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.2 plan (with W15.1).
 - **Questions**: Q16.10 (deformation tiers, shared with W16.1, W18.1 and W18.5), R4 of the [rendering core exploration](rendering-core-exploration.md) (bound contract). Q15.2 and Q15.4 are decided inputs.
 - **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement. See [layers](rendering-composition-exploration.md#layers-proposal) and the decided Q15.4 (one render path) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
 
 ### W15.5 Visibility-buffer classification, resolve and light culling design · design · after W15.1
 
 - **Goal**: third part of the split GPU-driven design (see W15.1). Classification and shading bins; resolve (barycentrics, derivatives, attribute fetch); the thin G-buffer (QSG.24, closure budget Q16.9, ownership Q14.8); the boundary of the uber shader per material class (R3) to W16.1; the material table boundary to W16.1; cell-aware shader functions (large-world 7.5, joint with W16.1); light culling (QSG.7, froxels or tiles with Z-binning; QSG.15 froxel slice shared with W21.1; the execute row that owns it is W15.3); virtual-texture feedback writes from resolve and forward (S17); the decal-list slot only (decals are W16.1); the forward-pass seam only (transparency W22.1, hair and water are owned elsewhere).
-- **Output**: sections of `gpu-driven-design.md`; the W15.3 plan is written after W16.1.
+- **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.3 plan is written after W16.1.
 - **Questions**: QSG.7, QSG.15, QSG.24, Q16.9; Q15.2 and Q15.3 as decided inputs (decided 2026-11-09, see the Decisions table below).
 - **Owner input (2026-11-24)**: intermediates such as the G-buffer belong to the system, not to materials (Q14.8). See [layers](rendering-composition-exploration.md#layers-proposal).
 
-### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W15.4, W14.2, W07.2, W11.5 (B6)
+### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W15.4, W14.2, W07.2, W11.5 (B5, B6)
 
+- **Scope (from [W15.1](gpu-driven-design.md#17-left-for-later-and-row-changes-applied-2026-12-18), accepted 2026-12-18)**: B5 for the `BindlessSet`, no B8 (u32 indices); GPU tables, size-class blocks, `scene::blockBounds` and the escaped list; flags and masks of OC10; scatter upload with the previous copy on the graphics lane; interim dirty marks; imported read-only resource sets (render graph 4a core; W11.8 adds reached sets and writer tables on it); the indexed-indirect, indirect-count and fill commands; the device features and limits of design section 13, including the storage-range gate and the clamp of both legacy pool buffers to `min(maxBufferSize, maxStorageBufferRange, 2 GiB)`; the ADR-0015 amendment of OC8.
 - **Done when**: a 1M-instance scene is culled and drawn by indirect draws; CPU submission time is near constant in instance count.
 
 ### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W15.5, W16.1 (material table layout)
 
+- **Scope (from W15.1, accepted 2026-12-18)**: the storage usage of the legacy buffers (if W15.2 did not add it), the fragment `PrimitiveId` gate of OC8, and the item-based resolve fetch.
 - **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness; light culling (W15.5) runs and feeds the resolve and forward passes.
 - **Plan**: written after W16.1 is accepted (W15.3 runs after W16.1).
+
+### W15.6 Implement GPU TLAS from the instance table · execute · after W15.2, W12.3, W11.5 (B3), W11.8
+
+- **Goal** (accepted 2026-12-18, from [W15.1 sections 9 and 10](gpu-driven-design.md#10-tlas-from-the-instance-table-and-graph-owned-acceleration-structures-proposal)): the BLAS builder for legacy meshes (BLAS policy of section 10), the `blasTable` address table, the `rt::instances` pass writing the frame-transient TLAS instance buffer (OC9 = A), graph-owned acceleration-structure allocation (pipeline kinds ruling 14), and the build-input, scratch and device-address buffer usages. The TLAS is the first B8 consumer in S15.
+- **Output**: code on its own branch; section in the render graph system page.
+- **Done when**: a TLAS built from the instance table of a test scene is traced by the ray-query test of W12.3 and matches a CPU-built reference; skipped with a recorded reason on lavapipe. Runs before W19.4.
 
 ## Decisions (2026-11-09)
 

@@ -43,7 +43,7 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 - **Questions**: Q18.1, Q18.3.
 - **Owner input (2026-11-24)**: micropolygon rendering is one of the engine effect blocks that brings its own passes and declared resources into the graph; see [per system and work package](../render-graph-gpu-driven/rendering-composition-exploration.md#per-system-and-work-package).
 
-### W18.2 Implement stage 1 · execute · after W18.1, W15.2
+### W18.2 Implement stage 1 · execute · after W18.1, W15.2, W18.9, W18.10
 
 - **Done when**: 10k instances of a 1M-triangle asset render through meshlets with GPU culling in budget; system page written.
 
@@ -67,6 +67,7 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 
 ### W18.7 Stage 4: page streaming · execute · after W18.6, W17.2, W03.4
 
+- **Scope (from W15.1, accepted 2026-12-18)**: G5 of the [geometry pool addressing design](../render-graph-gpu-driven/geometry-pool-addressing-design.md#7-migration-work-chunks-one-plan-each), the streaming hook (residency requests from culling feed the page pool, LRU eviction, budget from `VK_EXT_memory_budget` or a fixed setting); the page-feedback readback uses W14.3.
 - **Done when**: the same scene streams from a cold cache during a fly-through without a frame above budget.
 
 ### W18.8 Parametric surfaces: bound, split, dice · explore · after W18.6
@@ -100,3 +101,18 @@ Owner-agreed; full text, facts and open checks in [research](research.md#frame-a
 | Q18.1 | meshoptimizer vendored (algorithm library, MIT licence) or in-house meshlet builder? | W18.1 | Vendor meshoptimizer for the builder; simplification in-house in stage 2 if its simplifier proves insufficient |
 | Q18.2 | Mesh shaders: required, optional, or skipped for compute everywhere? | W18.5 | Optional; compute path is the baseline |
 | Q18.3 | Page size: equal to the storage chunk (64 KiB) or a multiple (e.g. 128 KiB)? | W18.1 | 128 KiB, two storage chunks |
+
+### W18.9 Implement the geometry page pool (geometry pool chunk G3) · execute · after W18.1
+
+- **Goal** (accepted 2026-12-18, [geometry pool addressing section 7](../render-graph-gpu-driven/geometry-pool-addressing-design.md#7-migration-work-chunks-one-plan-each), owner calls 10.1 to 10.5 ruled): the 128 KiB page allocator on plain slabs beside the legacy pool: free list (lowest slab first), page ids, slab base-address table, LRU array, pin flag, page migration for shrink. Page contents follow the page format of W18.1.
+- **Done when**: unit tests: allocate, free, pin, evict order, slab add, migrate-and-drop, no page id reuse while a frame in flight references it.
+
+### W18.10 Implement vertex-pulling addressing (geometry pool chunk G4) · execute · after W18.9, W11.8, W12.2
+
+- **Goal** (accepted 2026-12-18): vertex, mesh or compute shaders read vertices through page id and the slab table `addr_table<GeometryPage[2048], 64>` (B8, ruled 10.2). Needs B8's execute chunk W11.8 and the compute kind (W12.2); W12.3 only for a mesh variant. First consumer of B8 in the page pool; S15 does not wait for it (W15.2 draws from the legacy pool, OC6).
+- **Done when**: harness: a meshlet scene renders bit-equal through page addressing and through a direct buffer.
+
+### W18.11 Retire the legacy geometry pool (geometry pool chunk G6) · execute · after W18.6
+
+- **Goal** (accepted 2026-12-18): when the legacy indexed path is gone, delete the legacy sparse pool: translator, `GlobalResourcePool`, `SparseRangePooled`; W15.2's legacy draw-generation branch, its range gate and the 52 B vertex decode go with it. The throw-away share of W15.2 (estimate: under 10 %, measured in this chunk) is recorded.
+- **Done when**: legacy draw commands removed; tests green.

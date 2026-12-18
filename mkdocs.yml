@@ -199,6 +199,7 @@ nav:
           - Render graph v2 (design): topics/render-graph-gpu-driven/render-graph-v2-design.md
           - Queue lanes and host access (design): topics/render-graph-gpu-driven/queue-lanes-host-access-design.md
           - Geometry pool addressing (design): topics/render-graph-gpu-driven/geometry-pool-addressing-design.md
+          - GPU-driven renderer (design): topics/render-graph-gpu-driven/gpu-driven-design.md
       - Materials and post:
           - topics/materials-post/index.md
           - Research: topics/materials-post/research.md

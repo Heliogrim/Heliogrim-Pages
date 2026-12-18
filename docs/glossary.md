@@ -27,6 +27,9 @@ Async compute
 Authoritative
 :   State the server owns and every client must agree on: it collides, persists or matters to gameplay. Opposite of *cosmetic*. Classification applies to the state, not to the generator that produced it (Q33.1).
 
+BLAS
+:   Bottom-level acceleration structure: the ray-tracing structure built from one mesh's triangles. A *TLAS* instance references it. Built by the graph's acceleration-structure commands.
+
 Bounded effect volume
 :   An authored box or convex region with a priority that tells weather, audio reverb, GI and physics "inside here, different rules". The `LayerVolume` type (Q29.1).
 
@@ -256,6 +259,9 @@ Tier (sync)
 
 Time dilation
 :   A load-shedding policy where the cell's simulated time runs slower than real time for everyone in it; not the baseline (Q57.1).
+
+TLAS
+:   Top-level acceleration structure: the Vulkan ray-tracing structure (`VK_KHR_acceleration_structure`) over instances, each instance a transform, mask, flags and a reference to a *BLAS* (bottom-level acceleration structure, built from a mesh's triangles). Ray queries and ray tracing pipelines traverse it. In Heliogrim it is built per view group each frame from the instance table ([GPU-driven design OC9](topics/render-graph-gpu-driven/gpu-driven-design.md#oc9-tlas-instance-buffer-b8-4-against-large-world-ruling-17-decided-a-for-now-2026-12-18)), relative to the group's reference cell ([large-world design 9.2](topics/render-graph-gpu-driven/large-world-design.md#92-world-anchored-gpu-caches-proposal-2026-12-17)).
 
 Transvoxel
 :   A seam scheme that stitches voxel meshes of neighbouring LOD levels without cracks.
