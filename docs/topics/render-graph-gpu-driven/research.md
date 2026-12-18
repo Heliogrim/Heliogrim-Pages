@@ -4,7 +4,7 @@
 
 ## Scope
 
-Serves the open chunks: W07.1 (large-world design, Q07.1, Q07.2), W15.0 (GPU spec, Q12.2, Q15.1), W15.1 (GPU-driven renderer design: tables, culling, visibility buffer, bindless, light culling; Q15.2, Q15.3) and the execute chunks W07.2, W15.2, W15.3 that follow them.
+Serves the open chunks: W07.1 (large-world design, Q07.1, Q07.2), W15.0 (GPU spec, Q12.2, Q15.1), W15.1, W15.4 and W15.5 (GPU-driven renderer design: tables, bindless, culling, visibility buffer, resolve, light culling; Q15.2, Q15.3) and the execute chunks W07.2, W15.2, W15.3 that follow them.
 
 Deliberately skipped: W14.0 (done) and W14.1 (render graph v2 design, accepted 2026-11-25; evidence lives in [render-graph-v2-design](render-graph-v2-design.md) and [rendering-composition-exploration](rendering-composition-exploration.md)). Only the point where this page touches it is one line: the frame-graph literature (O'Donnell GDC 2017, Unreal RDG) was `listed` in the topic page and is not re-opened here. Meshlet/cluster LOD builders, software raster, VSM and GI are other topics; their existing evidence is linked, not repeated.
 
@@ -14,7 +14,7 @@ Much of the visibility-buffer, Nanite and light-culling evidence was already rea
 
 | Area | Should | Can | Revisit | Ignore |
 |---|---|---|---|---|
-| GPU culling pipeline (W15.1) | Instance frustum + HZB, cluster/meshlet culling, indirect args; two-pass occlusion with previous HZB | Cone backface culling per meshlet (Nanite found it not worth it); CPU pre-cull by quadtree | Persistent-thread culling (no Vulkan forward-progress promise) | Work graphs (D3D12 only); CPU-side per-draw culling |
+| GPU culling pipeline (W15.4) | Instance frustum + HZB, cluster/meshlet culling, indirect args; two-pass occlusion with previous HZB | Cone backface culling per meshlet (Nanite found it not worth it); CPU pre-cull by quadtree | Persistent-thread culling (no Vulkan forward-progress promise) | Work graphs (D3D12 only); CPU-side per-draw culling |
 | Draw submission | `vkCmdDrawIndexedIndirectCount` per pipeline bucket, per-draw data in storage buffers | Mesh-shader path with task-shader culling (required on min spec anyway) | Pure GPU pipeline switching | Pre-recorded command buffers |
 | Bindless (W15.1) | One big descriptor-indexing set (runtime arrays, `nonuniformEXT`) | `VK_EXT_descriptor_buffer` later | Descriptor heap extension | Slot-based or per-material sets |
 | Visibility buffer (Q15.2, Q15.3) | VB with material-classified compute resolve; analytic derivatives; 2x32 now, 64-bit atomic target with S18 | Resolve straight to lighting (forward from VB) for simple scenes | Uber-shader merging per material class (W16.1 measures) | Classic fat G-buffer as the default |
@@ -22,7 +22,7 @@ Much of the visibility-buffer, Nanite and light-culling evidence was already rea
 | Large-world coordinates (W07.1, Q07.1, Q07.2) | Double on CPU, camera-relative float on GPU, converted as early as possible | Per-region base offset for physics; Jolt double build (5 to 10 % cost) | Emulated DoubleFloat in shaders (only where unavoidable) | UE tile+offset (FLWC) scheme; double in GPU hot paths |
 | Render graph v2 (closed) | Design accepted; see linked design | n/a | Async compute after measurement (Q14.1) | n/a |
 
-## GPU culling and indirect draw  (Serves: W15.1, W15.2, Q15.1)
+## GPU culling and indirect draw  (Serves: W15.4, W15.2, Q15.1)
 
 - Haar and Aaltonen (Ubisoft, PS4-class hardware; slide text only, extracted locally, PDF landing noted): CPU quadtree coarse cull, batch by drawcall hash, then GPU instance cull (frustum and occlusion), cluster-chunk expansion, cluster culling (64-triangle clusters), one multi-draw indirect. Static triangle backface culling per cluster removed 10 to 30 percent of triangles; backface plus cluster bounds 20 to 40 percent; shadows 30 to 80 percent. They report about 75 percent of the previous AC pipeline cost with roughly 10x the objects, and measured speedups of up to 3.5x on the culling-heavy parts. Numbers are PS4 and 2015; direction transfers, magnitudes do not.
 - Two-phase occlusion: draw what was visible last frame (or the best occluders), build the depth pyramid, test the rest, draw newly visible. Their slides give a culling pass total of 2.3 ms. Correction (2026-12-09, [visibility report](../../sources/research-rendering-core-visibility.md)): the +2 percent and the 3.03 to 2.06 ms figures quoted here earlier belong to vertex-animation branching and the 8xMSAA trick in the same deck, not to two-phase culling; that report reads the 2.3 ms table as Xbox One with 250k moving objects, and names the scheme as test against the previous pyramid, draw, rebuild, retest (not "draw last frame's visible set first"). Nanite 2021 (full, reused) uses the same two-pass scheme on selected clusters with previous transforms and found cone backface culling not worth it (see [Nanite deep dive](../../sources/research-siggraph-2019-2023.md#nanite-deep-dive)). Consequence for the plan: `GpuSceneTables.Instance` needs a previous-frame transform.
@@ -51,7 +51,7 @@ Much of the visibility-buffer, Nanite and light-culling evidence was already rea
 | [8] Khronos. descriptor_buffer_basic sample | 2023+, docs.vulkan.org | full (sample page) | Revisit | Trigger: measured CPU cost of descriptor updates in the upload/mirror path, or driver coverage confirmed on both vendors |
 | [9] Khronos Vulkan Guide, descriptor chapters | n/a | listed | Revisit | Chapter pages not opened; read before W15.1 writes the bindless contract |
 
-## Visibility buffer, resolve and materials  (Serves: W15.1, W15.3, Q15.2, Q15.3)
+## Visibility buffer, resolve and materials  (Serves: W15.1, W15.5, W15.3, Q15.2, Q15.3)
 
 - Burns and Hunt 2013 (full, reused): 4-byte triangle plus instance id per sample against 20+ byte G-buffers. Still holds because bandwidth, not ALU, dominates; the modern successors are Nanite (64-bit atomic target, reused) and The Forge TVB 2.0.
 - Hable (Filmic Worlds, RTX 3070, 1080p, PIX, toy engine with Perlin-blended material): VB-generated G-buffer beat deferred at about 10 px triangles (3.85 to 2.96 ms) and about 1 px triangles (6.43 to 4.34 ms); at 2 triangles per mesh VB lost (2.19 versus 1.81 ms) because of about 0.32 ms of classification overhead. Quad utilisation is the main driver: 1 px triangles run material code about 4x per pixel in classic raster. Analytic derivatives with `SampleGrad` are viable; only about 5 to 10 percent of nodes lead to derivative sinks; parallax occlusion and refractive eye shaders are hard cases. Supports Q15.2 (VB into a thin G-buffer). It is a toy engine, so magnitudes do not transfer; the fixed overhead is a point against the low-poly case, which interacts with the baseline GPU.
@@ -67,7 +67,7 @@ Much of the visibility-buffer, Nanite and light-culling evidence was already rea
 | [12] Confetti. The Forge TVB 2.0 | 2021 to 2026, GitHub (Apache-2.0) | abstract (README) | Can | Permissive code reference for triangle filtering and VB; Engel's I3D 2021 slides not opened |
 | [13] Schied, Dachsbacher. Deferred Attribute Interpolation | 2015, HPG | listed (reused) | Can | Analytic derivative basis; not reopened |
 
-## Local-light culling  (Serves: W15.1, QSG.7)
+## Local-light culling  (Serves: W15.5, QSG.7)
 
 Fully covered by the [local-light culling entry](../../sources/research-open-topics.md#local-light-culling): Olsson 2012 (clusters, GTX 480), Persson 2013 (64 px tiles, 16 slices, near slice), Drobot 2017 (Z-binning, PS4: tiled 9.00 to 7.65 ms). Read in full by that agent. Verdict inputs here: **Should** Drobot tiles + Z-bin (exact per-pixel depth from the VB), **Can** Olsson/Persson froxels (also serve fog and transparents), **Revisit** Geffroy's Doom Eternal hybrid (listed). Not re-fetched.
 
@@ -99,8 +99,8 @@ Closed by the accepted [design](render-graph-v2-design.md). One-line summary of 
 
 ## Gaps
 
-- Haar/Aaltonen text extracted only from slide fragments; per-pass timings and the HZB build details were not read in order. Wihlidal GDC 2016 and Engel's I3D 2021 / GDC 2023 talks not opened (mirror 404/403). Needed before W15.1 writes the culling pass layout.
-- No measurement of the Heliogrim target: culling cost for 1M instances on RTX 4070, visibility-buffer overhead at low triangle density, HZB build cost. Needs a spike in the W15.1 design or the GPU harness.
+- Haar/Aaltonen text extracted only from slide fragments; per-pass timings and the HZB build details were not read in order. Wihlidal GDC 2016 and Engel's I3D 2021 / GDC 2023 talks not opened (mirror 404/403). Needed before W15.4 writes the culling pass layout.
+- No measurement of the Heliogrim target: culling cost for 1M instances on RTX 4070, visibility-buffer overhead at low triangle density, HZB build cost. Needs a spike in the W15.4 design (culling, HZB), the W15.5 design (visibility-buffer overhead) or the GPU harness.
 - Bindless: Vulkan Guide descriptor chapters and `VK_EXT_descriptor_buffer` driver coverage not verified; `nonuniformEXT` cost on RDNA3 versus Ada unmeasured.
 - Rebasing threshold (Q07.1): no source gives a measured threshold for streaming cells; needs a 100 km test in W07.2. Jolt double precision needs measurement in W34.0 on the project's workload.
 - Hi-Z two-phase details from a peer-reviewed source (e.g. Hill and Collin, GPU Pro 2011) not opened.

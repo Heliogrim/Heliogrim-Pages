@@ -55,13 +55,13 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Output**: `systems/render-graph.md` filled from the template.
 - **Result**: [Render graph system page](../../systems/render-graph/index.md), first written 2026-11-16 against `a7252c7f`, re-verified on `master` `67dfe30b` (the modules conversion moved `RenderTarget` to `Engine.Graphics.Render`, `Graphics` to `Engine.Graphics.Core` and `SubPass` to `Engine.Graphics.RenderGraph`; behaviour unchanged). New section [What v2 keeps](render-graph-v2-design.md#appendix-a-what-v2-keeps-from-the-v1-system-page): keep the compile/runtime split, gather-before-record phases, resource descriptions, imported targets, the command buffer and translator, the renderer registry; replace links and visitors, the semaphore chain, per-pass fence waits, pass-owned textures; delete the `rep` adapter; open for W14.1: the data-dependent node types. No engine change.
 
-### W07.1 Large-world coordinates design · design · in review (written 2026-12-03, owner rulings recorded 2026-12-16, awaiting acceptance; [design](large-world-design.md))
+### W07.1 Large-world coordinates design · design · done 2026-12-17 (accepted by the owner; written 2026-12-03, owner rulings recorded 2026-12-16; [design](large-world-design.md))
 
 - **Goal**: `Transform` change (`Location` as dvec3, `Rotator` kept), `getUniverseTransform`, per-instance cell plus offset with camera-relative evaluation through an ASL built-in function, no rebasing in rendering, math split later as `Engine.Math` (C10/C11), a fixed-origin project mode for small-scale games (Q07.1), consumers list (physics, audio, navigation, picking, gizmos).
 - **Inputs**: `HierarchyComponent`, `Engine.Math.Test`, UE5 LWC docs (verified).
 - **Output**: `architecture/large-world-design.md`; plan.
 - **Questions**: Q07.1, Q07.2.
-- **Result**: [Large-world design](large-world-design.md), in review: double `WorldPosition`, a 48-byte `Transform`, a double fold, GPU instance data as `int3` cell plus `float3` offset with the camera-relative position computed per frame by an ASL built-in (no rebase machinery), a compiled-out cell part for small games, consumers and a W07.2 step order. The 15 owner rulings are recorded 2026-12-16 (section 17 of the design) and await acceptance; Q-017 is ruled B (one registered step `0 -> 1`).
+- **Result**: [Large-world design](large-world-design.md), accepted by the owner 2026-12-17: double `WorldPosition`, a 48-byte `Transform`, a double fold, GPU instance data as `int3` cell plus `float3` offset with the camera-relative position computed per frame by an ASL built-in (no rebase machinery), a compiled-out cell part for small games, consumers and a W07.2 step order. The 15 owner rulings are recorded 2026-12-16 (section 17 of the design) and were accepted 2026-12-17; Q-017 is ruled B (one registered step `0 -> 1`).
 
 ### W07.2 Implement double world positions · execute · after W07.1
 
@@ -90,20 +90,34 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Result**: [GPU minimum spec](gpu-minimum-spec.md): feature matrix for RDNA3 and Ada Lovelace (RTX 4070, RX 7600, lowest Ada part, lavapipe) with sources, status on `master` and #343; gap: no feature that the rulings or their dependencies require (mesh, ray query, acceleration structures, buffer device address, descriptor indexing, 64-bit atomics) is enabled on either, where "required" means named by a ruling or design, not checked at startup (`shaderInt64` and `multiDrawIndirect` are enabled only when supported, through the core 1.0 feature struct, and not checked); conflicts with the #95 text and stale Questions rows listed; unnumbered ADR draft and #95 text draft. Owner calls 1 to 9 open (call 1 may already be settled by accel-lang-design.md:145).
 - **Result (2026-12-15)**: accepted by the owner. Owner calls OC1 to OC9 ruled: Vulkan 1.3; no driver version floor; admission by feature check only (full section 3.2 set, message names the missing feature); parts outside the RDNA3 and Ada class that pass run with no guarantee (not tested, not supported), not a tier; Mesa 24.1.0 or later for lavapipe; mesh stability recorded as a risk; `shaderBufferInt64Atomics` and `shaderInt64` in the startup check, image atomics with QSG.16. Recorded as [ADR-0015](../../decisions/adr/0015-gpu-minimum-spec.md).
 
-### W15.1 GPU-driven renderer design · design · after W14.1, W07.1, W15.0, W11.5 (B5, B8)
+### W15.1 GPU-driven data contracts and binding design · design · after W14.1, W07.1, W15.0, W11.5 (B5, B8)
 
-- **Goal**: GPU tables and upload rings, culling pipeline, visibility buffer, classification and resolve (geometry-effect variants before the visibility pass, Q15.2), bindless set, the mirror's dirty tracking, feedback buffer slot for S17.
-- **Output**: `architecture/gpu-driven-design.md`; plan.
-- **Questions**: Q15.2, Q15.3 (recommended: 2x32 until S18 stage 3, then one 64-bit target per QSG.16; see [visibility buffer](../../sources/research-open-topics.md#visibility-buffer)).
-- **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement; intermediates such as the G-buffer belong to the system. See [layers](rendering-composition-exploration.md#layers-proposal) and the open Q15.4 (one render path or several) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
+- **Goal**: first part of the split GPU-driven design (owner ruling 2026-12-18; parts: W15.1, W15.4, W15.5). GPU tables (instance with cell and offset and basis encoding, geometry, material slot as boundary only, light, skinned and deformed bounded by W36.1) with live counts; ID contract (instance, visible-cluster and triangle id widths) and the visibility-buffer payload (2x32 now, 64-bit at S18 stage 3); the previous-frame record; light data under large-world ruling 22; the geometry source for W15.2 (legacy clamped sparse pool or page pool G3/G4) with its B8 consequence, and the B8 seams (TLAS instance buffer, DGC); the TLAS from the instance table and graph-owned acceleration-structure allocation (pipeline-kinds ruling 14); `BindlessSet` and the push-constant block that replace W12.2's test-only indirect-bindable layout (pipeline-kinds ruling 12), reconciled with render graph N1; the scene mirror's change stream, dirty ranges, persistent scatter upload and readback declarations; the render graph 4a vocabulary (resource sets, views, write versions, `previous()`, buffer size rules) and the chunk that builds it; the device features whose first user is W15.2.
+- **Output**: `gpu-driven-design.md` (sections for this part; the old `architecture/gpu-driven-design.md` path is stale); the W15.2 plan is written after W15.4 is accepted.
+- **Questions**: QSG.16 (with W18.5; recommended: 2x32 until S18 stage 3, then one 64-bit target; see [visibility buffer](../../sources/research-open-topics.md#visibility-buffer)).
 
-### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W14.2, W07.2, W11.5 (B6)
+### W15.4 GPU culling and draw generation design · design · after W15.1
+
+- **Goal**: second part of the split GPU-driven design (see W15.1). Views (main, shadow, view groups); instance culling, then cluster culling with a two-phase HZB; draw generation by indirect draws or device-generated commands, decided after a measurement; vertex pulling first and mesh shaders measured; raster bins (geometry-effect variants of Q15.2, masked, deformation tiers, bound contract; the bin count as a budget); the LOD hook for S18 (W18.3), the per-instance camera-relative option (measured in W15.2) and async hints (Q14.1).
+- **Output**: sections of `gpu-driven-design.md`; the W15.2 plan (with W15.1).
+- **Questions**: Q16.10 (deformation tiers, shared with W16.1, W18.1 and W18.5), R4 of the [rendering core exploration](rendering-core-exploration.md) (bound contract). Q15.2 and Q15.4 are decided inputs.
+- **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement. See [layers](rendering-composition-exploration.md#layers-proposal) and the decided Q15.4 (one render path) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
+
+### W15.5 Visibility-buffer classification, resolve and light culling design · design · after W15.1
+
+- **Goal**: third part of the split GPU-driven design (see W15.1). Classification and shading bins; resolve (barycentrics, derivatives, attribute fetch); the thin G-buffer (QSG.24, closure budget Q16.9, ownership Q14.8); the boundary of the uber shader per material class (R3) to W16.1; the material table boundary to W16.1; cell-aware shader functions (large-world 7.5, joint with W16.1); light culling (QSG.7, froxels or tiles with Z-binning; QSG.15 froxel slice shared with W21.1; the execute row that owns it is W15.3); virtual-texture feedback writes from resolve and forward (S17); the decal-list slot only (decals are W16.1); the forward-pass seam only (transparency W22.1, hair and water are owned elsewhere).
+- **Output**: sections of `gpu-driven-design.md`; the W15.3 plan is written after W16.1.
+- **Questions**: QSG.7, QSG.15, QSG.24, Q16.9; Q15.2 and Q15.3 as decided inputs (decided 2026-11-09, see the Decisions table below).
+- **Owner input (2026-11-24)**: intermediates such as the G-buffer belong to the system, not to materials (Q14.8). See [layers](rendering-composition-exploration.md#layers-proposal).
+
+### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W15.4, W14.2, W07.2, W11.5 (B6)
 
 - **Done when**: a 1M-instance scene is culled and drawn by indirect draws; CPU submission time is near constant in instance count.
 
-### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W16.1 (material table layout)
+### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W15.5, W16.1 (material table layout)
 
-- **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness.
+- **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness; light culling (W15.5) runs and feeds the resolve and forward passes.
+- **Plan**: written after W16.1 is accepted (W15.3 runs after W16.1).
 
 ## Decisions (2026-11-09)
 
@@ -129,5 +143,5 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 | Q14.1 | Async compute from the first version or hint-only later? | W14.1 | Hint-only; queue assignment designed in, enabled after measurement |
 | Q14.2 | Recording granularity: one primary command buffer per pass, or secondaries merged per queue? | W14.1 | Primary per pass; measure |
 | Q15.1 | Baseline GPU for budgets: name a concrete card and a frame budget. | W15.0 | RTX 2070 or RX 6600 class, 16.6 ms at 1440p |
-| Q15.2 | Visibility buffer resolve into a G-buffer (deferred) or shade directly (forward from VB)? Decides S16, S20, S22 shapes. | W15.1 | Resolve into a thin G-buffer; transparency stays forward |
-| Q15.3 | Visibility buffer format: 64-bit atomics required (software raster later) or 2x32 now and 64-bit only for S18? | W15.1 | 2x32 for hardware raster; 64-bit path added in S18 |
+| Q15.2 | Visibility buffer resolve into a G-buffer (deferred) or shade directly (forward from VB)? Decides S16, S20, S22 shapes. | W15.5 | **Decided 2026-11-09 (owner)**: resolve into a thin G-buffer; transparency stays forward |
+| Q15.3 | Visibility buffer format: 64-bit atomics required (software raster later) or 2x32 now and 64-bit only for S18? | W15.5 | **Decided 2026-11-09 (owner)**: 2x32 for hardware raster; 64-bit path added in S18 |

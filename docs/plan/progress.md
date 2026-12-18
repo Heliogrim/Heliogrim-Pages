@@ -9,7 +9,7 @@ Legend per chunk, in page order (hover a dot for its id): <span class="hg-chunk 
 | Milestone | Systems | Chunks done | | In flight | Ready | Landed on `master` |
 |---|---|---|---|---|---|---|
 | [M1 Trustworthy core](#m1) | 13 | 30 / 76 | `▰▰▰▰▱▱▱▱▱▱` | 19 | 4 | 15 |
-| [M2 Render and world core](#m2) | 14 | 14 / 45 | `▰▰▰▱▱▱▱▱▱▱` | 6 | 2 | 5 |
+| [M2 Render and world core](#m2) | 14 | 15 / 47 | `▰▰▰▱▱▱▱▱▱▱` | 5 | 3 | 5 |
 | [M3 A beautiful world](#m3) | 17 | 7 / 88 | `▰▱▱▱▱▱▱▱▱▱` | 1 | 10 | 1 |
 | [M4 Living world and tools](#m4) | 16 | 2 / 68 | `▱▱▱▱▱▱▱▱▱▱` | 0 | 5 | 0 |
 | [M5 Connected](#m5) | 2 | 1 / 8 | `▰▱▱▱▱▱▱▱▱▱` | 0 | 1 | 0 |
@@ -41,13 +41,13 @@ Render and world core. Done when: see the [roadmap](roadmap.md#m2-render-and-wor
 
 | System | Track | Done | | Explore | Design | Execute | Landed | Now |
 |---|---|---|---|---|---|---|---|---|
-| S07 Large world | A | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk flight" title="W07.1 in flight"></span> | <span class="hg-chunk blocked" title="W07.2 blocked"></span> | – | in flight: [W07.1](../topics/render-graph-gpu-driven/work.md) |
+| S07 Large world | A | 1 / 2 | `▰▰▰▱▱▱` | – | <span class="hg-chunk done" title="W07.1 done"></span> | <span class="hg-chunk ready" title="W07.2 ready"></span> | – | ready: [W07.2](../topics/render-graph-gpu-driven/work.md) |
 | S09 Reflection v2 | A | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk flight" title="W09.1 in flight"></span> | <span class="hg-chunk blocked" title="W09.2 blocked"></span> | – | in flight: [W09.1](../topics/serialization-and-reflection/work.md) |
 | S11 ASL SPIR-V | B | 5 / 8 | `▰▰▰▰▱▱` | <span class="hg-chunk ready" title="W11.7 ready"></span> | <span class="hg-chunk done" title="W11.2 done"></span><span class="hg-chunk ready" title="W11.5 ready"></span><span class="hg-chunk flight" title="W11.6 in flight"></span> | <span class="hg-chunk done" title="W11.0 done"></span><span class="hg-chunk done" title="W11.1 done"></span><span class="hg-chunk done" title="W11.3 done"></span><span class="hg-chunk done" title="W11.4 done"></span> | 4 | in flight: [W11.6](../topics/accel-lang/work.md) |
 | S12 Pipeline kinds | B | 2 / 4 | `▰▰▰▱▱▱` | – | <span class="hg-chunk done" title="W12.1 done"></span><span class="hg-chunk blocked" title="W12.4 blocked"></span> | <span class="hg-chunk done" title="W12.2 done"></span><span class="hg-chunk blocked" title="W12.3 blocked"></span> | 1 | blocked |
 | S13 Variant cache | B | 2 / 2 | `▰▰▰▰▰▰` | – | <span class="hg-chunk done" title="W13.1 done"></span> | <span class="hg-chunk done" title="W13.2 done"></span> | 0 | complete |
 | S14 Render graph v2 | B | 3 / 3 | `▰▰▰▰▰▰` | <span class="hg-chunk done" title="W14.0 done"></span> | <span class="hg-chunk done" title="W14.1 done"></span> | <span class="hg-chunk done" title="W14.2 done"></span> | 0 | complete |
-| S15 GPU-driven | B | 1 / 4 | `▰▰▱▱▱▱` | <span class="hg-chunk done" title="W15.0 done"></span> | <span class="hg-chunk blocked" title="W15.1 blocked"></span> | <span class="hg-chunk blocked" title="W15.2 blocked"></span><span class="hg-chunk blocked" title="W15.3 blocked"></span> | – | blocked |
+| S15 GPU-driven | B | 1 / 6 | `▰▱▱▱▱▱` | <span class="hg-chunk done" title="W15.0 done"></span> | <span class="hg-chunk blocked" title="W15.1 blocked"></span><span class="hg-chunk blocked" title="W15.4 blocked"></span><span class="hg-chunk blocked" title="W15.5 blocked"></span> | <span class="hg-chunk blocked" title="W15.2 blocked"></span><span class="hg-chunk blocked" title="W15.3 blocked"></span> | – | blocked |
 | S16 Materials v2 | B | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W16.1 blocked"></span> | <span class="hg-chunk blocked" title="W16.2 blocked"></span> | – | blocked |
 | S17 Virtual textures | B | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W17.1 blocked"></span> | <span class="hg-chunk blocked" title="W17.2 blocked"></span> | – | blocked |
 | S39 Input v2 | C | 1 / 5 | `▰▱▱▱▱▱` | <span class="hg-chunk done" title="W39.0 done"></span> | <span class="hg-chunk flight" title="W39.1 in flight"></span> | <span class="hg-chunk blocked" title="W39.2 blocked"></span><span class="hg-chunk blocked" title="W39.3 blocked"></span><span class="hg-chunk blocked" title="W39.4 blocked"></span> | – | in flight: [W39.1](../topics/input/work.md) |

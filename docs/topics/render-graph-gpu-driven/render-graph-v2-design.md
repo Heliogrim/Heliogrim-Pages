@@ -26,7 +26,7 @@ v2 makes the graph own the frame. Engine developers declare a fixed **shape** an
 - No material system. Prototypes, instances, the node vocabulary and unification are W16.1; this design defines only the boundary (section 10).
 - No async compute submission. Queue affinity is declared and barriers are derived for it, but everything submits on the graphics queue until a measurement says otherwise (Decided, Q14.1).
 - No work graphs (Q12.1 unchanged).
-- No GPU-driven scene, culling or visibility buffer. Those are W15.1; this design must carry them.
+- No GPU-driven scene, culling or visibility buffer. Those are W15.1, W15.4 and W15.5; this design must carry them.
 
 **Anti-goals** (failure even if it works)
 

@@ -76,8 +76,8 @@
 | Q14.1 | Async compute from the first version or hint-only? | Hint-only | W14.1 |
 | Q14.2 | One primary command buffer per pass, or secondaries merged per queue? | Primary per pass | W14.1 |
 | Q15.1 | Baseline GPU and frame budget? | RTX 2070 or RX 6600 class, 16.6 ms at 1440p | W15.0 |
-| Q15.2 | Visibility buffer into a G-buffer, or shade directly? | Thin G-buffer; transparency forward | W15.1 |
-| Q15.3 | Visibility buffer 64-bit now or 2x32 until S18? | 2x32 now | W15.1 |
+| Q15.2 | Visibility buffer into a G-buffer, or shade directly? | Thin G-buffer; transparency forward | W15.5 |
+| Q15.3 | Visibility buffer 64-bit now or 2x32 until S18? | 2x32 now | W15.5 |
 | Q16.1 | Fixed layer set or open layer stack? | Fixed set | W16.1 |
 | Q16.2 | glTF, OpenPBR, or both as canonical parameter names? | glTF canonical, OpenPBR mapping | W16.1 |
 | Q22.1 | Moment OIT planned or only on failure of weighted blended? | On failure only | W22.1 |
@@ -224,7 +224,7 @@ Raised 2026-11-22 by the [SIGGRAPH 2026](../sources/research-siggraph-2026.md) a
 | QSG.21 | Should terrain import real-world elevation data (DEM, GeoTIFF) as a base for authoring? | No for the first release; noise and authored macro shapes go into the erosion bake | S27, S33 |
 | QSG.22 | Should the material system have surface blend layers with inheritance from a material library (dirt over concrete), separate from the fixed lobe set of Q16.1? | Yes, as a later S16 feature behind the open-stack seam; W16.1 records the seam | W16.1 |
 | QSG.23 | Decals as a system: G-buffer decals that blend against the surface below, with a height channel? | Yes, scoped in W16.1, implemented after W16.2 (recommended change: see [decals](../sources/research-open-topics.md#decals)) | W16.1, S15 |
-| QSG.24 | Should the thin G-buffer (Q15.2) reserve space for a second (specular) normal? | No; forward path for the few materials that need it, revisit after the W16.1 bit budget | W15.1, W16.1 |
+| QSG.24 | Should the thin G-buffer (Q15.2) reserve space for a second (specular) normal? | No; forward path for the few materials that need it, revisit after the W16.1 bit budget | W15.5, W16.1 |
 | QSG.25 | Cosmetic, render-only deformation (footprints, tracks) separate from the replicated S28 brush-op log? | Not for the first release; record as a gap | S28, S16 |
 | QSG.26 | Should geometry that never goes through import (procedural, editor-generated, runtime-deformed) have a path into the S18 software rasteriser without meshlets and a DAG, as in the thesis, or always go through the hardware path? | Hardware path only; revisit if procedural micro-detail appears | W18.5 |
 

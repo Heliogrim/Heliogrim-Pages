@@ -231,7 +231,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 
 - **Done when**: camera fly-over of a 10 km² grid loads and unloads cells within budget; `ActorRef` resolves to `None` while unloaded; a cell edit writes only its delta; server role activates cells without a GPU (S58 for the last item).
 
-### W17.1 Virtual texture design · design · after W03.3, S15 W15.1 (feedback pass)
+### W17.1 Virtual texture design · design · after W03.3, S15 W15.1, W15.5 (feedback pass)
 
 - **Goal**: page table, feedback, request priority, transcode, residency integration, software indirection first.
 - **Output**: `architecture/virtual-texture-design.md`; plan.

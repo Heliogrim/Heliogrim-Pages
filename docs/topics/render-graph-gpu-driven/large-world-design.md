@@ -248,7 +248,7 @@ The ASL built-in is the single hook for spaces that are not flat. Each case chan
 
 CPU physics, audio and navigation use the same space model. None of these is built in W07.2.
 
-Shaders that need an absolute world position (triplanar, world-space noise, wind) need cell-aware variants that take `(cell, local position)`, for example noise wrapped per cell (Proposal, 2026-12-17). Named only; owned by W15.1 and the materials work (W16.1).
+Shaders that need an absolute world position (triplanar, world-space noise, wind) need cell-aware variants that take `(cell, local position)`, for example noise wrapped per cell (Proposal, 2026-12-17). Named only; owned by W15.5 and the materials work (W16.1).
 
 ## 8. Origins and transitions
 
@@ -273,7 +273,7 @@ Under E rendering has no origin, so there is nothing for an `OriginPolicy` to mo
 | Networking and replication quantisation | named only | | | W56.1 |
 | Animation root motion | float local delta | where root motion is applied to the actor | `WorldPosition + fvec3(delta)`; deltas never accumulate in float world space | animation work (S30 area) |
 | Editor fly camera (builder's call) | `WorldPosition` | `Viewport.cpp:172-173`, `:677-678`; `EditorSceneViewportPanel.cpp:101` | the float delta is widened, as for root motion | W07.2 |
-| Culling and bounds | `{ int3 cell, float3 min, float3 max }` | render scene AABBs (`staticAabbPool`); CPU spatial queries | same representation on CPU and GPU (7.3); local `Bounding` on `HierarchyComponent` is unchanged | W07.2 (render AABBs); W15.1 (GPU culling); [bounding volumes](../actors-and-scene/bounding-volumes.md) for CPU queries |
+| Culling and bounds | `{ int3 cell, float3 min, float3 max }` | render scene AABBs (`staticAabbPool`); CPU spatial queries | same representation on CPU and GPU (7.3); local `Bounding` on `HierarchyComponent` is unchanged | W07.2 (render AABBs); W15.4 (GPU culling); [bounding volumes](../actors-and-scene/bounding-volumes.md) for CPU queries |
 
 ### 9.1 Consumers at 100 km (Proposal, 2026-12-17)
 
@@ -505,7 +505,7 @@ Not yet verified: the float step numbers and the shader field list (section 12) 
 - GPU double emulation: not planned; the cell split avoids it (#89).
 - `OriginPolicy`, moving and multiple physics regions: W34.1. Jolt double-precision build: measured in W34.0, which runs before W34.1; W34.1 may become unnecessary; Q34.1 (double precision if the cost is at most 10%) is answered by the W34.0 numbers; the choice is a per-project build option (ruling 19).
 - GPU table layout at scale: W15.1.
-- Shader paths that need an absolute position (triplanar, world-space noise, wind): cell-aware variants, W15.1 and W16.1 (7.5).
+- Shader paths that need an absolute position (triplanar, world-space noise, wind): cell-aware variants, W15.5 and W16.1 (7.5).
 - Distorted spaces (curvature, portals, wrap-around, pocket spaces): named in 7.5, not built.
 - Rotation as a quaternion (`quatf`, work page code design table): rotation stays `Rotator`; a change is its own work.
 - Networking quantisation of `WorldPosition`: W56.1.

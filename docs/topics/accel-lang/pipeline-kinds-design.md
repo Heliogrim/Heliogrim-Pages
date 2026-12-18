@@ -25,7 +25,7 @@ The roadmap needs more. The vector UI renderer needs compute. The micropolygon p
 
 - The ray-tracing pipeline and its SBT (W12.4).
 - Work-graph code. `eWorkGraph` is an enum value only.
-- Where DGC is used in the scene renderer (W15.1).
+- Where DGC is used in the scene renderer (W15.4).
 - The GPU TLAS from the instance table and BLAS policy (W15.1, W18, Q16.10).
 - Language items: atomics memory order, subgroups (B6), workgroup scratch reuse (B7). They stay in W11.5.
 - Material analysis that picks the kind (W16.1).
@@ -51,7 +51,7 @@ The roadmap needs more. The vector UI renderer needs compute. The micropolygon p
 ## 4. Rulings (Decided, owner 2026-12-08 unless dated otherwise)
 
 1. **Scope.** W12.1 covers compute, mesh and task, ray query and the work-graph enum value. The ray-tracing pipeline and SBT are W12.4, after W11.5 B4. W12.1 leaves room for pipelines that combine several modules.
-2. **Q12.1, Q12.3.** Work graphs stay an enum value with no code until a cross-vendor extension exists. `VK_EXT_device_generated_commands` is adopted and required (minimum spec). W12.1 designs indirect-bindable pipelines (shared pipeline layout, fixed bindless set and push-constant block) and an indirect execution set object in `Accel.Pipeline` and `Driver.Vulkan`. Where DGC is used is W15.1's call after a measurement. DGC is not a work-graph replacement.
+2. **Q12.1, Q12.3.** Work graphs stay an enum value with no code until a cross-vendor extension exists. `VK_EXT_device_generated_commands` is adopted and required (minimum spec). W12.1 designs indirect-bindable pipelines (shared pipeline layout, fixed bindless set and push-constant block) and an indirect execution set object in `Accel.Pipeline` and `Driver.Vulkan`. Where DGC is used is W15.4's call after a measurement. DGC is not a work-graph replacement.
 3. **Q16.6.** A pass requests `(pipeline kind, block stage template, material function set)`; `Accel.Compile` links them; one material yields one pipeline per consuming pass. The kind follows from domain, closure and coverage analysis, deformation tier, geometry source and consuming pass; the author never picks it. The first consumers are engine-authored without materials, so the material slot is a seam only (W16.1 fills it).
 4. **Dispatch model.** (a) Single forward execution with known order and sizes: direct dispatch. (b) GPU-driven, any mix of: dynamic group counts (indirect dispatch sized by an earlier shader); dynamic dispatch count (no core dispatch-indirect-count; DGC sequence count with a recorded cap); dynamic sub-routing (DGC execution sets pick the pipeline per sequence, for example UI shape types after binning). (c) Multi-round dependent work, the algorithm picks: a loop inside one workgroup (the owner's REYES: one workgroup per Bezier patch, stack-based depth-first, N+k memory); a barrier chain of dispatches with ping-pong buffer pairs as a graph resource; persistent threads allowed as opt-in but not preferred (no forward-progress guarantee in Vulkan; the owner crashed GPUs with them). A CPU-preset maximum round count that always runs full is a bad pattern.
 5. **Language items stay in W11.5**: atomics memory order (new item; ASL atomics have none today), subgroups (B6), workgroup scratch reuse (B7).
@@ -172,7 +172,7 @@ Plan 1 builds rows (a), (b1) for compute, (c1) and (c2); the mesh commands of (b
 
 The DGC facts used here (Deferred with (b2) and (b3)): the sequence count is `min(maxSequenceCount, *sequenceCountAddress)` when the address is set; `maxSequenceCount` is the exact count otherwise *(DGC proposal)*. That is the "recorded cap" of ruling 4: the CPU records a bound, the GPU decides how many run, and sequences past the count do not run. `maxSequenceCount` must not be zero and must not exceed `maxIndirectSequenceCount` or the count the preprocess size was queried with *(spec, VUID-VkGeneratedCommandsInfoEXT-maxSequenceCount-10246, -11067)*.
 
-There is no `vkCmdDispatchIndirectCount`, core or extension *(spec: `vk.xml` has no such command)* (ruling 4). A (b2) case that runs one pipeline can also be one indirect dispatch over a flattened group range, where the shader maps its group id to a work item. W15.1 measures which one wins where both apply.
+There is no `vkCmdDispatchIndirectCount`, core or extension *(spec: `vk.xml` has no such command)* (ruling 4). A (b2) case that runs one pipeline can also be one indirect dispatch over a flattened group range, where the shader maps its group id to a work item. W15.4 measures which one wins where both apply.
 
 ### 7.2 Multi-round work
 
@@ -190,7 +190,7 @@ The UI renderer's tiled backend (`Engine.Canvas.Render.Tiled`, [vector UI work](
 
 1. **Bin** (a): one dispatch over the shape list writes, per shape type, a tile list and a `VkDispatchIndirectCommand`, and one DGC sequence per non-empty shape type.
 2. **Fine raster** (b3): one DGC execute over an execution set holding one pipeline per shape type (fill, stroke, SDF text, gradient, image). The push constant carries the tile list offset.
-3. **Without DGC** (the W15.1 comparison): one `vkCmdDispatchIndirect` per shape type, each with a zero count when that type has no tiles.
+3. **Without DGC** (the W15.4 comparison): one `vkCmdDispatchIndirect` per shape type, each with a zero count when that type has no tiles.
 
 The UI target is not multiview. The proposal says "the view mask of an active rendering pass must be zero" for a DGC execute *(DGC proposal)*; the specification narrows it to executes that use an execution set *(spec, VUID-vkCmdExecuteGeneratedCommandsEXT-None-11062)*. A compute execute records outside any rendering scope (8.5), so the rule only matters for later DGC draws.
 
@@ -240,7 +240,7 @@ The policy is designed in W11.5 with W11.7. W12.1 only carries the chosen size a
 - The size comes from `vkGetGeneratedCommandsMemoryRequirementsEXT` for (execution set, commands layout, `maxSequenceCount`, `maxDrawCount`). "If the size returned is zero, the preprocessing step can be skipped for this layout"; with a non-zero size the preprocess address must be set *(spec, VUID-VkGeneratedCommandsInfoEXT-preprocessAddress-11063)*.
 - After any set update the requirement must be queried again for commands that use the changed state *(DGC proposal)*. **Proposal:** the requirement is cached per set generation; a change re-queries it on the host before recording.
 - **Proposal:** the preprocess buffer is a transient graph buffer whose size rule reads the cached requirement. The content is opaque and must not be copied or reused across executes without barriers *(DGC proposal)*. One execute needs its own buffer: its contents "must not have been previously used to record another `vkCmdExecuteGeneratedCommandsEXT`" *(spec, VUID-vkCmdExecuteGeneratedCommandsEXT-preprocessAddress-11142)*. The buffer needs `VK_BUFFER_USAGE_2_PREPROCESS_BUFFER_BIT_EXT` *(spec, -preprocessAddress-11069)*, a `VkBufferUsageFlags2` bit, and is passed by device address. The sequence and count buffers need the indirect-buffer usage and are passed by device address too *(spec, -indirectAddress-12407, -sequenceCountAddress-11072)*. So graph buffers used here need device-address usage and `bufferDeviceAddress` enabled (section 11).
-- **No explicit preprocess in W12.1.** Without a separate preprocess step, synchronisation is automatic *(DGC proposal)*. An explicit `vkCmdPreprocessGeneratedCommandsEXT` needs the new `COMMAND_PREPROCESS` stage and access bits *(DGC proposal)* and identical bound state in a state command buffer. It waits for a measurement in W15.1.
+- **No explicit preprocess in W12.1.** Without a separate preprocess step, synchronisation is automatic *(DGC proposal)*. An explicit `vkCmdPreprocessGeneratedCommandsEXT` needs the new `COMMAND_PREPROCESS` stage and access bits *(DGC proposal)* and identical bound state in a state command buffer. It waits for a measurement in W15.4.
 
 ### 8.4 Graph declaration
 

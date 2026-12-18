@@ -36,7 +36,7 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 
 ## Work chunks
 
-### W18.1 Stage 1 design: meshlets and page format · design · after W15.1
+### W18.1 Stage 1 design: meshlets and page format · design · after W15.1, W15.4
 
 - **Goal**: comparison table of meshlet builder options (Q18.1); meshlet build at import, page format, hardware raster through S15's culling, measurement plan per stage on the baseline GPU. The comparison scores builders as the stage-2 split step too ([Nanite](../../sources/research-siggraph-2019-2023.md#nanite-deep-dive)).
 - **Output**: `architecture/micropolygon-design.md` part 1; plan.

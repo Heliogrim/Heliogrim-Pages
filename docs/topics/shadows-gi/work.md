@@ -38,7 +38,7 @@ Placement: `Engine.Graphics.Shadow/{CascadeSet,ContactShadowPass,VirtualShadowMa
 
 ## Work chunks
 
-### W19.1 Shadows design · design · after W15.1
+### W19.1 Shadows design · design · after W15.4
 
 - **Goal**: VSM architecture as the target (Q19.1), CSM on the culling pipeline as the first step, contact shadows, ray-query tier (required hardware); replacement of `ShadowDirPass`.
 - **Output**: `architecture/shadows-design.md`; plan.
