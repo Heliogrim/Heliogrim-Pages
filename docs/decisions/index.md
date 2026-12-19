@@ -63,7 +63,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [2. Settled rulings the work stayed inside](../topics/physics-cloth/physics-exploration.md#2-settled-rulings-the-work-stayed-inside) | physics-cloth |
 | [2.1 Owner rulings of 2026-12-19](../topics/physics-cloth/physics-exploration.md#21-owner-rulings-of-2026-12-19) | physics-cloth |
 | [7.9 Ruling](../topics/physics-cloth/physics-exploration.md#79-ruling) | physics-cloth |
-| [10. Owner rulings (2026-12-19)](../topics/physics-cloth/physics-v2-design.md#10-owner-rulings-2026-12-19) | physics-cloth |
+| [10. Owner rulings (2026-12-19 and 2026-12-20)](../topics/physics-cloth/physics-v2-design.md#10-owner-rulings-2026-12-19-and-2026-12-20) | physics-cloth |
 | [2. Rulings in force](../topics/quality-and-process/ci-design.md#2-rulings-in-force) | quality-and-process |
 | [2. Rulings in force (verbatim)](../topics/quality-and-process/coding-standard-design.md#2-rulings-in-force-verbatim) | quality-and-process |
 | [1. Intent and rulings](../topics/quality-and-process/shader-perf-adapter-design.md#1-intent-and-rulings) | quality-and-process |

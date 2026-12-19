@@ -33,8 +33,8 @@ Bundles:
 
 | Bundle | Holds | Sees Jolt |
 |---|---|---|
-| `Engine.Physics` | seam types below, `Physics` module, settings | no |
-| `Engine.Physics.Jolt` | `FiberJobSystem`, `PhysicsTempAllocator`, world and shape implementations, layer hooks, contact and activation listeners, debug renderer bridge | yes; Jolt stays textual and precedes imports in these TUs only |
+| `Engine.Physics` | plain seam value types (handles, `BodyDesc`, event and query records), `Physics` module, settings | no |
+| `Engine.Physics.Jolt` | `PhysicsWorld`, `ShapeFactory` and `PhysicsBackend` (declared here behind headers without `JPH::`, owner ruling O5), `FiberJobSystem`, `PhysicsTempAllocator`, layer hooks, contact and activation listeners, debug renderer bridge | yes; Jolt stays textual and precedes imports in these TUs only |
 | `Engine.Physics.Scene` | `PhysicsSceneSystem`, models, `PhysicsQueryService` | no (after migration) |
 | `Engine.Physics.Schedule` | stages | no |
 
@@ -82,7 +82,7 @@ Width source: a project setting `physicsWidth` (0 = automatic). Automatic is `cl
 
 ## 6. Precision and the physics origin (P7)
 
-- **Precision** is a per-project build option `HELIOGRIM_PHYSICS_DOUBLE_PRECISION` in `cmake/Options.cmake`, propagated to Jolt as `DOUBLE_PRECISION` (large-world ruling 19). Guidance in the option's doc string: float for close-range games (about 5 km from the physics origin), double to about 1,000 km, an origin per region beyond. `CROSS_PLATFORM_DETERMINISTIC` stays off and FMA stays on (C8) until W34.4.
+- **Precision** is a per-project build option `HELIOGRIM_PHYSICS_DOUBLE_PRECISION` in the root `Options.cmake` (default ON, owner ruling O6, 2026-12-20), propagated to Jolt as `DOUBLE_PRECISION` (large-world ruling 19). Guidance in the option's doc string: float for close-range games (about 5 km from the physics origin), double to about 1,000 km, an origin per region beyond. `CROSS_PLATFORM_DETERMINISTIC` stays off and FMA stays on (C8) until W34.4.
 - **Origin (ruled for now): one origin per world, set at creation, no in-place rebase.** `PhysicsWorld` takes `origin: WorldPosition` at creation (from the spawn point or first viewer, ruling 19). Positions cross the seam as `WorldPosition` and become origin-relative backend positions (`RVec3`) inside `Engine.Physics.Jolt` only.
 - `OriginPolicy` enum, decided once at boot (large-world calls 3 and 4): `eFixed` (one world per region, its origin never moves; implemented first) and `ePerRegion` (worlds per region beyond the precision range, bodies handed over explicitly between worlds; reuses the per-cell-group worlds).
 - **Room for dynamic origins.** The owner expects games that need a moving origin. The design keeps that open: the origin is a world property read through one call (`PhysicsWorld::origin()`), conversions happen only at the seam, nothing outside `Engine.Physics.Jolt` stores backend positions, and the accumulator, events and queries carry handles and `WorldPosition`. A later `eMoving` policy would shift a world at a step boundary (every body moved once; a jump beyond `teleportDistance` is one accepted hitch frame, large-world call 4). Not designed further now.
@@ -122,7 +122,7 @@ Level 3 (design target): every body has a tier.
 
 The Jolt debug renderer and the engine's bridge to it compile only into roles with a GPU (editor and client). The vendored Jolt build turns `DEBUG_RENDERER_IN_DEBUG_AND_RELEASE` on only for those roles; the server role builds without it. The bridge lives in `Engine.Physics.Jolt` behind a build guard and draws through the engine's debug draw path. The engine has no build-role option in CMake yet; the role switch is added with the first split build (W34.2 adds the physics side, the owning build chunk names the role option). Until then the debug renderer stays on as today.
 
-## 10. Owner rulings (2026-12-19)
+## 10. Owner rulings (2026-12-19 and 2026-12-20)
 
 | ID | Call | Ruling |
 |---|---|---|
@@ -134,6 +134,10 @@ The Jolt debug renderer and the engine's bridge to it compile only into roles wi
 | P6 | Temp allocator | Own `TempAllocator` subclass: persistent, sized from limits, malloc fallback with diagnostic |
 | P7 | Physics origin | For now: origin per world, no rebase; keep room for dynamic origins |
 | P8 | Tier-switch spike | First task of W34.2 |
+| O1 | `WorldPosition` missing on master (W07.2 not landed) | W34.2 adds the accepted W07.1 subset; W07.2 builds on it (2026-12-20) |
+| O2 | Width cap verification | TLA+ model plus stress test (2026-12-20) |
+| O5 | Where backend classes are declared | `Engine.Physics.Jolt`, headers without `JPH::` (2026-12-20) |
+| O6 | Double precision default | ON (2026-12-20) |
 
 ## 11. Tests and verification
 
@@ -146,7 +150,7 @@ The Jolt debug renderer and the engine's bridge to it compile only into roles wi
 | Seam | no `JPH::` in headers outside `Engine.Physics.Jolt` (a check in the gate) | W34.2 |
 | Large world | a body 100 km out simulates cleanly in the double build | W34.2 (done-when) |
 | Tier switch | spike, then tests: handle survives, events resolve across a switch | W34.2 |
-| Concurrency | the bridge adds no primitive (`JoinCounter`, `Signal` only). The scheduler worker slot and the stopping query are reads of existing state. If either changes park, wake or pop logic, the `verifying-concurrency` workflow applies (TLA+ beside the source, Relacy, stress test); as designed it does not | W34.2 |
+| Concurrency | the in-flight width cap (counter plus ready list) is a counting protocol: TLA+ model and stress test per `verifying-concurrency` (owner ruling O2, 2026-12-20); otherwise only `JoinCounter` and `Signal`. The scheduler worker slot and the stopping query are reads of existing state. If either changes park, wake or pop logic, the `verifying-concurrency` workflow applies (TLA+ beside the source, Relacy, stress test); as designed it does not | W34.2 |
 | Real load | re-check under real scene load with the engine profiler or external profilers (ruled): job pickup delay per step in the worker trace view, background throughput at 8 and 24 workers with the in-flight cap, and whether the 6 to 40 ms stalls appear at the automatic width or only at width equal to the hardware threads | after W34.2 |
 | Engine build | repeat the deciding double-against-float pair on the engine's shared-library build (`/Ob1`) on an optimized build | W34.2 |
 
