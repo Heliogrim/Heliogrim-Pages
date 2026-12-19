@@ -12,6 +12,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 | Page | Status | Scope |
 |------|--------|-------|
 | [Jolt build options and job bridge](physics-exploration.md) | <span class="hg-status exploration">exploration</span> written 2026-12-18, waiting for owner review | W34.0 spike: cost of double precision and of the deterministic option, `FiberJobSystem` on the fiber scheduler, seven owner calls, two ADR drafts |
+| [Physics v2 wrapper layer](physics-v2-design.md) | <span class="hg-status design">design</span> written 2026-12-19, owner calls P1 to P8 ruled | W34.1: seam types with Jolt behind them, `FiberJobSystem` with width cap, stop rule, temp allocator, physics origin per world, body tiers, debug renderer per role, verification |
 
 ## Target
 

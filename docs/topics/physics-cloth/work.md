@@ -49,8 +49,10 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
 
 ### W34.1 Physics v2 design · design · after W34.0, W07.1, W40.1
 
+- **Result** (2026-12-19): [Physics v2 design](physics-v2-design.md). Owner calls P1 to P8 ruled 2026-12-19 (section 10 of the design): engine types at the seam with Jolt behind it at compile time, Jolt's thread pool as test reference only, the bridge caps in-flight tasks at the physics width (for now), panic stop rule with a scheduler stopping query, dense worker slot for contact buffers, own temp allocator with fallback, origin per world without rebase (for now), tier-switch spike moved to W34.2. Plan not written yet.
+
 - **Goal**: wrapper layer, worlds per cell group, components, shape factory, query service, deterministic profile, server scope with the adaptive body tiers (Q34.2).
-- **Output**: `architecture/physics-v2-design.md`; plan (shapes and queries first, then characters, vehicles, ragdolls).
+- **Output**: `physics-v2-design.md`; plan (shapes and queries first, then characters, vehicles, ragdolls).
 - **Questions**: Q34.2, Q34.3.
 - **Inputs from W34.0** ([exploration](physics-exploration.md), sections 8, 10 and 11):
     - Temp allocator: a 4096-body pile needs one 113,246,208-byte block, and Jolt aborts the process when the allocator is too small (the stage creates 10 MiB per tick today). Size it from scene limits, make it and the job system persistent members of `PhysicsTickStage`, and add a malloc fallback with a diagnostic.
@@ -62,6 +64,8 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
     - Determinism flags per compiler for W34.4: on clang-cl the Jolt option adds no `-ffp-contract=off` and no `/fp:precise`, and FMA changes results.
 
 ### W34.2 Implement job bridge, shapes, queries, double positions · execute · after W34.1, W07.2
+
+- **First task**: spike the body tier switch (Q34.2, moved from W34.1 by owner call P8): switch cost per body, contact events across a switch, a 10k-body switch burst against the step budget.
 
 - **Done when**: Jolt update runs on fibers with the fan-out visible in the trace; no callback touches ACS from a Jolt thread; a body 100 km out simulates cleanly; query service serves picking.
 

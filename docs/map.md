@@ -134,6 +134,7 @@
 | [Work: Particles and Foliage](topics/particles-foliage/work.md) | work | plan | particles-foliage |
 | [Physics and Cloth](topics/physics-cloth/index.md) | hub | plan | physics-cloth |
 | [Jolt Build Options and Job Bridge (Exploration)](topics/physics-cloth/physics-exploration.md) | exploration | exploration | physics-cloth |
+| [Physics v2: Wrapper Layer with Jolt Behind It (Design)](topics/physics-cloth/physics-v2-design.md) | design | design | physics-cloth |
 | [Research: Physics v2 and Cloth](topics/physics-cloth/research.md) | research | research | physics-cloth |
 | [Work: Physics v2 and Cloth](topics/physics-cloth/work.md) | work | plan | physics-cloth |
 | [Procedural Generation](topics/procedural-generation/index.md) | hub | plan | procedural-generation |

@@ -239,6 +239,7 @@ nav:
           - Work packages: topics/physics-cloth/work.md
           - Jolt build options and job bridge (exploration): topics/physics-cloth/physics-exploration.md
       - Animation:
+          - Physics v2 wrapper layer (design): topics/physics-cloth/physics-v2-design.md
           - topics/animation/index.md
           - Research: topics/animation/research.md
           - Work packages: topics/animation/work.md
