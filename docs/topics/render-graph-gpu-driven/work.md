@@ -109,6 +109,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.2 plan (with W15.1). The owner round runs after W15.8 reports.
 - **Questions**: Q16.10 (deformation tiers, shared with W16.1, W18.1 and W18.5), R4 of the [rendering core exploration](rendering-core-exploration.md) (bound contract). Q15.2 and Q15.4 are decided inputs.
 - **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement. See [layers](rendering-composition-exploration.md#layers-proposal) and the decided Q15.4 (one render path) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
+- **Result**: draft written 2026-12-19 ([design, section 18](gpu-driven-design.md)), revised the same day after an adversarial review; owner calls OC11 to OC21 (OC14, OC15, OC17 to OC20 decidable now; OC11, OC12, OC13, OC16, OC21 pending W15.8); row changes proposed in 18.18; owner round after W15.8; owner rounds 1 to 3 on 2026-12-19: OC11 to OC21 ruled (OC11, OC12, OC13, OC16, OC19, OC21 for now, pending W15.8).
 
 ### W15.7 Dynamic-instance culling hierarchy design · design · after W15.4, W15.8
 

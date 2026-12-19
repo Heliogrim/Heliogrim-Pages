@@ -77,6 +77,9 @@ Delay compensation
 Deterministic
 :   Produces bit-identical results for identical inputs. Scope (a): only with the same binary. Scope (b): across machines built with the same compiler. Heliogrim requires (b) only for action evaluation in the simulation bundles (Q59.1).
 
+DGC
+:   Device-generated commands (`VK_EXT_device_generated_commands`): the GPU writes command sequences that a command buffer executes. See [pipeline kinds, section 8](topics/accel-lang/pipeline-kinds-design.md#8-device-generated-commands).
+
 DirectStorage
 :   Microsoft's storage API that streams compressed data to the GPU and decompresses it there (GDeflate). The IOCP backend is shaped so a DirectStorage backend can slot in later (Q03.2).
 

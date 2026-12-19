@@ -35,7 +35,7 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 | [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](adr/0015-gpu-minimum-spec.md) | accepted |
 
-## Owner rulings (42 sections)
+## Owner rulings (44 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
@@ -68,6 +68,8 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [11.3 Push-constant block and the indirect-bindable layout (ruling 12)](../topics/render-graph-gpu-driven/gpu-driven-design.md#113-push-constant-block-and-the-indirect-bindable-layout-ruling-12) | render-graph-gpu-driven |
 | [14.0 Rulings (2026-12-18)](../topics/render-graph-gpu-driven/gpu-driven-design.md#140-rulings-2026-12-18) | render-graph-gpu-driven |
 | [OC9. TLAS instance buffer: B8-4 against large-world ruling 17 (Decided A for now, 2026-12-18)](../topics/render-graph-gpu-driven/gpu-driven-design.md#oc9-tlas-instance-buffer-b8-4-against-large-world-ruling-17-decided-a-for-now-2026-12-18) | render-graph-gpu-driven |
+| [18.12 Per-instance camera-relative switch point (ruling 21) (Proposal)](../topics/render-graph-gpu-driven/gpu-driven-design.md#1812-per-instance-camera-relative-switch-point-ruling-21-proposal) | render-graph-gpu-driven |
+| [18.15.0 Rulings (2026-12-19)](../topics/render-graph-gpu-driven/gpu-driven-design.md#18150-rulings-2026-12-19) | render-graph-gpu-driven |
 | [1. Rulings (verbatim, Decided)](../topics/render-graph-gpu-driven/gpu-minimum-spec.md#1-rulings-verbatim-decided) | render-graph-gpu-driven |
 | [17. Rulings (2026-12-16, 2026-12-17)](../topics/render-graph-gpu-driven/large-world-design.md#17-rulings-2026-12-16-2026-12-17) | render-graph-gpu-driven |
 | [13a. Rulings and changes from the W14.2 run (merged 2026-12-04)](../topics/render-graph-gpu-driven/render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) | render-graph-gpu-driven |

@@ -1,6 +1,6 @@
 # GPU-Driven Renderer (Design)
 
-**Status**: design, part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
+**Status**: design. Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
 
 Markers: **Decided** = owner ruling, quoted with its source. **(Proposal)** = this page's call, open until the owner accepts the page. **Owner call** = section 14, with a recommendation. **Builder's call** = left to the implementer (section 15). **(verified)** = read in the engine code or an accepted page. **(spec)** = checked on docs.vulkan.org on 2026-12-18 (by the review of this page or by this revision), with the section or VUID. **(inference)** = follows from verified facts, not checked on its own. **(from knowledge, not verified)** = a hardware or specification claim not checked against a source. **(calc)** = arithmetic from the numbers on this page. Numbers that are guesses are marked "(estimate, measured in Wxx.y)".
 
@@ -60,14 +60,14 @@ Three properties drive every choice below, in this order: frame time and stabili
 | `InstancePrevious` | same layout as `InstanceTransform` | 64 / 48 | instances | GPU copy in `scene::scatter` on the first move since the last draw (6) |
 | `InstanceStamps` | `u32` scene update serial of the last transform write | 4 | instances | `scene::scatter` (6) |
 | `InstanceRefs` | `geometry`, `materialBase`, `flags`, `deform` (16 B); plus `layerMask`, `customData[2]`, reserved under OC10 = B (32 B) | 16 or 32 (OC10) | instances | host delta, rarely |
-| `InstanceBlocks` | `{ int3 cell, float3 min, float3 max }`, `first u32`, `count u32`, `flags u32`, pad | 48 | blocks (4.4) | host on allocation; bounds of static blocks by `scene::blockBounds` (4.4) |
+| `InstanceBlocks` | `int3 cell`, `first u32`, `float3 min`, `count u32`, `float3 max`, `flags u32` (order corrected 2026-12-19 so std430 needs no padding, 18.4) | 48 | blocks (4.4) | host on allocation; bounds of static blocks by `scene::blockBounds` (4.4) |
 | `EscapedInstances` | `u32` instance id | 4 per entry | escaped static instances (4.4) | host |
 | `Geometry` | header plus legacy or cluster payload (4.5) | 64 | meshes (device-wide) | host at load |
 | `MaterialSlots` | boundary only: `u32` index in, W16.1 content out (4.5) | W16.1 | material instances | host |
 | `WorldLights` | `int3 cell`, `float3 offset`, shape and radiometry (7) | 64 | lights | host delta |
 | `ViewLights` | per view group, positions relative to the group's reference cell (7) | 64 | lights per group | GPU pass on change |
 | `DeformRefs` | tier, current and previous data index, bound growth (4.7) | 16 | deformed instances | host and W36 passes |
-| `Views` | per view, current and previous view data, layer masks, `lastDrawnSerial` (6, OC10) | 256 (estimate, measured in W15.2) | views | host per frame (upload arena) |
+| `Views` | per view, current and previous view data, layer masks, `lastDrawnSerial` (6, OC10) | 256 (estimate, measured in W15.2; Part 2 fields raise it to about 512, 18.3) | views | host per frame (upload arena) |
 | `SceneCounts` | high-water marks and live counts of each table | 64 | 1 | host per frame |
 
 The split is by access group (AoSoA by use, 4.3). Each table is one ordinary storage-buffer binding indexed by `u32`; there are fewer than 16 tables, so no buffer descriptor array and no B8 is needed for them (section 9).
@@ -606,14 +606,32 @@ A variant that puts `layerMask` in the large-world record's reserved word costs 
 - CPU or GPU conversion for `ViewLights` if light counts stay small (section 7 proposes GPU).
 - The API for the game-requested respawn compaction of the dynamic pool, and for the teleport mark.
 
+**Part 2**
+
+- Names: `CullNode`, `NodeInstanceIds`, `CullClasses`, `GeometryCullClass`, `SlotBins`, `SlotIndex`, `DrawRecord`, the passes `cull::prepare`, `cull::nodes`, `cull::instances`, `cull::retest`, `cull::expandItems`, `cmd::scan`, `cmd::scatter` (or `cmd::seal`, `cmd::compact` with OC12 A or B), `hzb::build`; the settings `rasterBinBudget`, `cutOccluderMinSize`, `cutDistance`, `cutAngle`, `cameraRelativeMode`, `viewBudget`.
+- Cull workgroup size (64) and `inlineItemLimit` (8): starting values, measured in W15.2.
+- Where the legacy per-LOD screen-size thresholds live (18.6).
+- The Dev bound check of 18.5, the Dev uniqueness check of 18.4 and the sentinel item id of 18.8.
+- The `SlotIndex` hash (18.8); packing the pair entry to 16 B when the slot count allows it.
+- The grow and shrink hysteresis of OC19's size rule; the defaults of `cutDistance` and `cutAngle` (18.7).
+
 ## 16. Open checks
 
-- Vulkan, not verified: that `PrimitiveId` counts from zero per instance in a vertex pipeline; that `InstanceIndex` includes `firstInstance`; driver acceptance of the `MeshShadingEXT` capability in a vertex-pipeline fragment shader (both vendors, lavapipe).
+- Vulkan, not verified: that `PrimitiveId` counts from zero per instance in a vertex pipeline and that `InstanceIndex` includes `firstInstance` (both closed 2026-12-19, spec, see Part 2 below); driver acceptance of the `MeshShadingEXT` capability in a vertex-pipeline fragment shader (both vendors, lavapipe).
 - Device limits: RTX 4070 desktop limits (the RX 7600 and RTX 4070 Laptop reports are read: `maxStorageBufferRange` and UAB limits verified); descriptor sizes for the bindless memory estimate; whether `scalarBlockLayout` is in the ADR-0015 set.
 - Hardware: cache-line sizes (64 B AMD, 128 B with 32 B sectors NVIDIA); RTX 4070 bandwidth (504 GB/s); MDI throughput at 1M draws; AMD cost of push-constant data beyond user-data registers; update-after-bind pool cost on both vendors.
 - Nanite's `depth | item | triangle` packing (from memory).
 - B3 and B8: how a BLAS is spelled as the pointee type of `blasTable` so that `address_of(blasTable[g])` gives the structure's address (B8 12.11 item 3 names the use, not the type).
 - Whether the render graph carries buffer content on size-rule growth (section 4.1 assumes no).
+
+**Part 2**
+
+- Closed 2026-12-19 (spec, reference pages read 2026-12-19): `PrimitiveId` resets to zero between instances (`PrimitiveId`); `InstanceIndex` starts at the `firstInstance` member of the indirect command (`InstanceIndex`); cull mode and front face are core 1.3 dynamic state with no extra feature (`vkCmdSetCullMode`, VUID-vkCmdSetCullMode-None-08971; the pipeline lists the dynamic states).
+- Vulkan, not verified: `samplerFilterMinmax` support and its format list on the class (72.74 % of all devices on gpuinfo; the RX 7600 and RTX 4070 rows not read); the minimum of 65535 for `maxComputeWorkGroupCount` (18.2); that core Vulkan guarantees only basic subgroup operations in compute, and the subgroup operation coverage of the RX 7600, Ada and lavapipe (OC21); `shaderMaximalReconvergence` support; that a DGC sequence without an execution set runs on the RX 9070 XT driver (18.14).
+- SPD (OC13 B): the 12-mip, 4096x4096 limit is read (gpuopen.com); the hand-off (atomic counter, last workgroup) is read from the SPD repository README and the patent (read 2026-12-19); its memory-model needs (device-scope release and acquire, coherent level 5) are inference, and whether `ffx_spd.h` issues a device-scope barrier was not read. Patent US 11,915,337 B2: claims read on patents.google.com (first 100 K of 124 K characters) by us, not lawyers; that B appears to match the independent claims and D does not is our reading, not a legal opinion; no legal review, one web query, the foreign family and other vendors not searched; expiry from Google Patents status, not verified. Licence: the FidelityFX SDK's `docs/license.md` (read 2026-12-19) lists `ffx_spd.h` as MIT only under `Kits\Cauldron2\framework\shaders\fidelityfx\spd\` and the FSR3 frame generation and upscaler include paths; other files fall under AMD's default licence; the standalone GPUOpen-Effects/FidelityFX-SPD repository is MIT per the research note, not re-read; no patent grant in either. The release legal checklist carries one item for the whole HZB build (OC13). SPD's edge behaviour is from the SDK documentation read via a fork.
+- Large world: that the CPU bounds of 7.3 contain the GPU-derived bounds of deformed instances, which OC19's coarse bound relies on (18.5).
+- Render graph: per-mip storage views of a real image (only declaration-level tests).
+- Hardware: all W15.8 numbers (18.14) on RDNA4; Ada and the RDNA3 floor re-measured in W15.2.
 
 ## 17. Left for later and row changes (applied 2026-12-18)
 
@@ -638,16 +656,599 @@ Every dependency below names an existing W row or a new W id (one addressing sch
 
 ## 18. Part 2: culling and draw generation
 
-Written in W15.4. Seams W15.1 hands it:
+Written in W15.4, draft 2026-12-19, revised the same day after an adversarial review (findings B1 to B3, S1 to S19, N1 to N16 applied). Scope: the [W15.4 row](work.md) as narrowed on 2026-12-19 (owner ruling S1 = A). The dynamic-instance culling hierarchy is W15.7 (design) and W15.9 (execute); this part fixes only the cull-node contract it fills (18.4). Calls that depend on a number name their candidates, the number that decides and the W15.8 run that produces it (18.14); their recommendations are provisional, marked "pending W15.8". The owner round runs after W15.8 reports. Markers as in Part 1; "pending W15.8" = recommendation that a W15.8 number confirms or flips. Part 1 rulings (14.0), large-world section 17, B8 (accel-lang section 12), ADR-0015, the pipeline-kinds rulings and geometry pool 10.x are inputs and are not reopened.
 
-- Block cull then instance cull over `InstanceBlocks`, `InstanceTransform`, `InstanceRefs`; static blocks only (`noBlockCull` on dynamic blocks, the starting point only); the `EscapedInstances` list culled per instance; bounds derived per OC2; the layer test of OC10; two-phase HZB on the `previous()` history.
-- **Dynamic-instance culling hierarchy, owner density goal 2026-12-18** (Proposal): the owner expects a massive density of static and moving entities, so `noBlockCull` on dynamic blocks is only the W15.2 starting point (OC3 ruling). W15.4 fixes the cull-node contract; W15.7 designs the per-frame GPU-built hierarchy over dynamic instances (spatial binning or a refit hierarchy, ids unchanged) and W15.9 implements it; the cheapest step is GPU-recomputed dynamic block bounds. W15.2 measures culling cost with a high moving-instance share (estimate, measured in W15.2).
-- Draw records `{ instance, section, itemBase }`, one per drawn instance, passed by `firstInstance`; consecutive records for instanced draws; item reservation, the expansion pass and the overflow rule (section 5).
-- The vertex fetch mode (fixed-function or vertex pulling) on the legacy pool, and its storage-range fallback (section 8).
-- The commands of section 13 (indexed indirect with range check, indirect count split at `maxDrawIndirectCount`, fill); mesh-task indirect for the measured mesh option.
-- `Views` with current and previous view data, layer masks and `lastDrawnSerial`; view groups; `GpuDrivenPush` fields `view`, `viewGroup`, `pass`, `drawBase`.
-- Raster bins flip the front face for `mirrored` instances.
-- Per-instance camera-relative option (ruling 21) measured in W15.2 against the per-vertex default; deformation tiers' `boundGrow`.
+### 18.0 Seams from W15.1 (where each went)
+
+| Seam (Part 1, section 18 list of 2026-12-18) | Resolved in |
+|---|---|
+| Block cull, then instance cull over `InstanceBlocks`, `InstanceTransform`, `InstanceRefs`; `noBlockCull` on dynamic blocks; the `EscapedInstances` list; bounds per OC2; the layer test of OC10; two-phase HZB on `previous()` | 18.4, 18.5, 18.6, 18.7 |
+| Dynamic-instance culling hierarchy (owner density goal 2026-12-18) | cull-node contract 18.4; the hierarchy itself W15.7 and W15.9 (re-pointed 2026-12-19, 14.0 item 3) |
+| Draw records `{ instance, section, itemBase }`, consecutive records for instanced draws; item reservation, expansion pass, overflow rule | 18.8 |
+| Vertex fetch mode on the legacy pool and its storage-range fallback | 18.11 |
+| Commands of section 13; mesh-task indirect for the measured mesh option | 18.10 |
+| `Views`, view groups, `GpuDrivenPush` fields `view`, `viewGroup`, `pass`, `drawBase` | 18.3 |
+| Raster bins flip the front face for `mirrored` instances | 18.9 |
+| Per-instance camera-relative option (ruling 21); deformation tiers' `boundGrow` | 18.12, 18.5 |
+
+### 18.1 What exists (survey of `master` `5bb414f18`, 2026-12-19)
+
+| Area | Today | Cite |
+|---|---|---|
+| Views | one `SceneView` per render target, each target its own graph; sun shadows: 4 cascades drawn by 4 `beginRendering` loops in one pass, CPU draw loop per cascade, cascade index as push constant; no local-light shadows, no picking; multiview exists in the graph (record-time `maxViews`), its only user is the IBL cube | `Engine.Graphics.Scene/View/SceneView.hpp:18`; `Light/Shadow.hpp:8`; `DirectionalShadowPass.cpp:38-62`; `PassBuilder.hpp:13` |
+| Culling | none; `CameraFrustum` (6-plane sphere test) has no caller; no LOD selection | `Engine.Graphics/Camera/CameraFrustum.hpp` |
+| HZB, depth prepass | none; depth is written only by the forward material pass (`LessEqual`, front faces culled, CCW); `predepth` shaders are a placeholder | `DepthBlock.cpp:53`; `ForwardMaterialBlock.cpp:94-97` |
+| Vertex input | `vertex_t` 52 B (position f32x3 at 0, colour u8x3 at 12, uv f32x3 at 16, normal at 28, tangent at 40), one binding, stride 52, `u32` indices; buffers have no storage usage | `Engine.Graphics/Geometry/Vertex.hpp:24`; `GlobalResourcePool.cpp:35-52` |
+| Raster state | per effect `RasterState { culling, winding, depthCompareOp }`, static in the pipeline; no masked, mirrored, two-sided or skinned scene path | `Accel.Effect/FixedState.hpp:49-51`; `VkPipelineCompiler.cpp:334-335` |
+| Render graph | mip views, `previous()`, `repeat` with `PingPong`, `eIndirectRead`, `eSceneCount` size rules are built (declaration-level tests; per-mip storage views of a real image not verified at GPU level); queue hints recorded, every pass on the graphics queue | `NextGenFixtureTest.cpp:43`, `:99-136`; `GroupBuilder.hpp:13-37`; `Executor.cpp:578-636` |
+| Timing | timestamps only in a disabled benchmark (`GraphBenchTest.cpp:441`); no engine timestamp facility | survey section 8 |
+
+**Consequence (inference).** Everything in this part is new code; the render graph vocabulary it needs exists. W15.8 cannot use the engine (no indirect count, no culling), so it is a standalone harness (row W15.8).
+
+### 18.2 Frame shape (Proposal)
+
+Per graph (one render target), after `scene::scatter` and `scene::blockBounds` of Part 1. The draw-generation passes are shown for OC12 = C (18.8); with A or B, `cmd::scan` and `cmd::scatter` become `cmd::seal` and `cmd::compact`.
+
+```hg-diagram
+flowchart LR
+    PREP["cull::prepare<br/>fill counters"] --> N1["cull::nodes<br/>one pass per level"]
+    N1 --> I1["cull::instances<br/>phase 1, previous HZB"]
+    I1 --> C1["cmd::scan, cmd::scatter<br/>phase 1"]
+    C1 --> R1["raster bins<br/>phase 1"]
+    R1 --> H1["hzb::build"]
+    H1 --> I2["cull::retest<br/>phase 2, current HZB"]
+    I2 --> C2["cmd::scan, cmd::scatter<br/>phase 2"]
+    C2 --> R2["raster bins<br/>phase 2"]
+    R2 --> H2["hzb::build<br/>history for next frame"]
+    I2 --> X["cull::expandItems<br/>once, both phases"]
+    N1 --> S["shadow and single-phase views<br/>instances, scan, scatter, raster"]
+```
+
+- Views with a visibility buffer (main views, editor viewports) run two phases. Shadow views run one phase without HZB (OC20).
+- Every arrow is a resource version; the graph derives the barriers (render graph 4a). Indirect arguments are read with `eIndirectRead`.
+- `cull::expandItems` runs once, after phase 2, over the big-section list both phases append to (resolve is its only reader).
+- Culling and HiZ are engine shape (layer 1, owner 2026-11-24): no material can add, remove or require them; a material changes only which bin its sections land in (18.9).
+- **Indirect dispatch extent.** Every indirect dispatch whose group count comes from a GPU count writes 2D arguments (`x = min(n, 65535)`, `y = ceil(n / 65535)`), because `maxComputeWorkGroupCount` has a minimum of 65535 per dimension (from knowledge, not verified). The shader drops groups past `n`.
+
+### 18.3 Views, groups, shadow views and multi-view batching (Proposal; owner call OC11)
+
+**View record.** `Views[v]` (Part 1 section 6) gains the culling fields:
+
+| Field | Use |
+|---|---|
+| `frustum[6]` planes, relative to the view's camera position (the frame the bound reaches after the group conversion and the view's `cameraOffset` subtraction); a cascade's orthographic box with its near plane moved toward the light to the casters' extent; a spot light's shadow frustum; one cube face per point-light view | volume test of nodes and instances (view volumes below) |
+| `sphere` (centre relative to the view's camera position, radius) | range pre-test of local lights; radius infinite for camera views and cascades |
+| `distanceOrigin` (relative to the view's camera position) | origin of the distance cull: zero for camera views; for shadow views the camera of the view they serve (Proposal: shadow distance is measured from the viewer) |
+| `projScale`, `orthographic` flag, viewport extent | screen-size cull, LOD hook (18.6, 18.13) |
+| `kind` (`ePrimary`, `eShadow`, `eReflection`, `eEditor`), `phaseMode` (two-phase, single-phase), `depthCompare` | which passes run; `castShadow` filter for shadow kinds; the HZB reduction direction (18.7) |
+| `includeMask`, `excludeMask` | layer test (OC10) |
+| `cullDistanceScale`, `minScreenSizeScale`, `lodScale` | per-view scale of the cull-class policy (OC17) |
+| `historyValid` | HZB history usable (18.7) |
+| `hzbSlot` | index of the view's HZB history in the cull pass's set-1 image array, or none (18.7) |
+
+- **Size.** Part 1's current and previous view data are about 320 B, the layer masks included (Part 1's `Views`); the other fields above add about 172 B (calc; `includeMask` and `excludeMask` counted once, in Part 1), so the record is about 492 B, padded to 512 B (estimate, measured in W15.2). Part 1's 256 B estimate (4.1) is superseded.
+
+**View groups** are the groups of ruling 20 (one reference cell for views within 1 km; join below 1 km, leave above 1.5 km). Culling converts an instance's bound to the group's reference cell once with the built-in (large world 7.1); each view of the group then subtracts its own `cameraOffset` (3 adds) and tests against its camera-relative planes. Shadow cascades and local-light shadow views take the reference cell of the view they serve, so they are always in its group.
+
+**Multi-view batching and per-view eligibility (Proposal; owner call OC11).** Written for OC11's recommendation C; the other options are in OC11.
+
+- **Cull batch.** Up to 32 views of one view group with the same phase mode, contiguous in `Views` (`pass` carries the count). Each node and instance is read and converted once per batch and carries a 32-bit **view mask**: the batch views that may still see it. An instance tests only the views of its mask (a loop over the set bits) and emits into each passing view's outputs, which stay per view (OC12 C partitions, OC19 D bounds and caps).
+- **Conservative tests.** A node or instance test may keep a box the view cannot see and never drops one it can. The box is converted to the group's reference cell once per batch; each view subtracts its `cameraOffset` (3 adds), as under "View groups".
+
+| View kind | Volume tested | Box test per view (calc) |
+|---|---|---|
+| Primary, editor, reflection | frustum, 6 planes | centre-extent test, 6 planes x 2 dot products, about 50 operations |
+| Cascade | orthographic box, near plane moved toward the light to the scene's caster extent (a caster between the light and the box shadows into it) | the same plane test |
+| Spot light | range sphere, then the shadow frustum (the map's pyramid, which encloses the cone); a cone of 180° or more has no single enclosing frustum and needs a cube or a split into several views | box-sphere test, about 15 operations; planes only for boxes in range |
+| Point light | one view per cube face: range sphere, then the face's 90° frustum | as spot |
+
+A caster outside a light's range or cone cannot shadow a receiver the light reaches: the segment from the light to that receiver lies inside both (inference). An exact box-cone test would also trim the pyramid's corners outside the cone (at most 1 - π/4 of a cross-section, about 21 %, calc); it is not proposed unless run (a2) shows that the node stage matters. Node tests are cheap next to reads: a node is 48 B, one instance read is 96 B (`InstanceTransform` and `InstanceRefs` under OC10 B, calc).
+
+- **Distance at node level (extends 18.4).** Before the volume test, each (node, view) compares the distance from the view's `distanceOrigin` to the closest point of the box with the node's f16 distance times `cullDistanceScale`: `maxDistance` for camera views, `shadowMaxDistance` for shadow views. `scene::blockBounds` takes `shadowMaxDistance` over the block's casters only and writes -1 when it has none, so every shadow view rejects a node without casters. Size cull stays per instance (a node mixes sizes).
+- **Levels and mask narrowing (extends 18.4).** The walk has fixed levels (pipeline-kinds ruling 13): one `cull::nodes` pass per level reads the previous level's work list of `{ node, viewMask }` entries (8 B) and appends the next level's. A thread tests its entry's own node against each view of the entry's mask (the roots arrive with the full batch mask). If the narrowed mask is not 0: a `kInner` node reserves its child count in the next level's list with one `atomicAdd` and appends `{ child, mask }` per child, and the children are tested in the next pass; any other node (a static block, an escaped-list node, a dynamic-pool block, a W15.7 leaf) appends `{ node, mask }` to the leaf list. A root that is not `kInner` therefore goes to the leaf list in the first pass.
+  1. **Roots** start with the full batch mask: cell nodes (inner nodes over the static blocks of one W40 cell, `kInner`, 18.4), escaped-list nodes, dynamic-pool blocks (W15.2) and W15.7's roots.
+  2. **Inner levels**: W15.7's, if it has them (its obligations, 18.4).
+  3. **Leaves**: static blocks, escaped-list nodes, dynamic-pool blocks, W15.7's leaves. `cull::instances` runs per leaf entry.
+
+  A child's mask is its parent's mask AND the views the child passes. An entry whose mask is 0 is not appended, so none of its children or instances is read. `noBlockCull` nodes pass their mask on untested. Per view, the nodes and instances tested are those of a walk for that view alone; across the batch, each node and instance is read once. In OC11's scene a local light's bit survives in 2 of 64 cells and 84 of 3 516 static blocks (estimate, measured in W15.8). In W15.2 the dynamic pool is `noBlockCull`, so every bit of the batch reaches every dynamic instance; W15.7's levels remove that.
+- **Spatially compact blocks (Proposal, W15.2 host; refines the fill of 4.4, OC3 unchanged).** A hydrating cell fills its blocks in Morton order of the instance centres. Otherwise block bounds approach the cell's bound and rejection stops at the cell.
+- **Batching rule (host, per frame).** The grouping is a hint: a bad one costs speed, never correctness, because every test runs on the GPU against GPU bounds.
+  1. Keys: view group and phase mode; at most 32 views; the summed pair bound under the per-project cap of 18.8.
+  2. The views of one light stay in one batch (the cascades of one sun, the 6 faces of one point light).
+  3. Other views fill batches in order of overlap. For OC19's size bound the host already intersects each view's volume with CPU block or cell bounds; two views overlap by their shared candidates. A view disjoint from the rest costs its batch its root tests, its pair-list partition and the reads of its own instances, as it would alone; it only gains nothing. When the cap splits a batch, the split falls between the least-overlapping views, where it repeats the fewest reads.
+
+  The host's intersection does not seed GPU masks: correctness would then rest on CPU bounds containing GPU bounds, an open check (16).
+- **Phase mode stays a batch key.** Putting the main view's phase 1 into the shadow batch would save at most one read of its candidates: 424 K instances, 41 MB, about 0.06 ms at 640 GB/s (calc; bandwidth from knowledge, not verified). It would add every shadow partition to phase 1's pair-list peak (17 + 137 MB, 18.8) and tie shadow culling to phase 1's critical path, which blocks the Q14.1 shadow-culling lane (18.13).
+- **Targets.** Views of one target batch inside one graph; split screen into one target is one graph. Batching across targets (editor viewports in separate graphs) needs a shared multi-view frame, which the engine does not have (survey); no work item is intended for it now (18.17).
+
+**`GpuDrivenPush` fields** (Part 1, 11.3; the 32 B block is unchanged):
+
+| Field | Cull passes | Raster passes | Expansion, scan and scatter |
+|---|---|---|---|
+| `view` | first view of the batch | the view drawn | the view |
+| `viewGroup` | the batch's group | the view's group | the view's group |
+| `pass` | phase (1, 2) in bits 0-1, batch view count in bits 8-13 | bin id in bits 0-15, phase in bits 16-17 | phase |
+| `drawBase` | 0 | 0 on the vertex path (`firstInstance` carries the absolute draw record id) | first record of the range |
+| `flags` | `historyValid`, debug bits | `mirrored` bin bit for Dev checks | none |
+| `user[3]` | effect-defined | effect-defined | effect-defined |
+
+The mesh-task path has no `firstInstance` and one push per call, so its record base cannot come from `drawBase` inside one multi-draw; W18.6 defines it (through `DrawIndex` or a task payload).
+
+### 18.4 Static blocks, the escaped list and the cull-node contract (Proposal)
+
+**Cull node.** The culling consumes one flat list of leaf nodes. The record has the size of `InstanceBlocks` (4.1), with the fields ordered so that std430 needs no padding:
+
+```cpp
+struct CullNode {                     // 48 B under std430, = InstanceBlocks record
+    math::ivec3 cell; u32 first;      // first slot, or first entry of the id list with kIndirect
+    math::fvec3 min;  u32 count;      // bits 0-8: instances covered (<= 256); bits 16-31: f16 max cull distance
+    math::fvec3 max;  u32 flags;      // bits 0-4: noBlockCull, kIndirect, kEscapedList, kStatic, kInner;
+};                                    // bits 16-31: f16 max shadow cull distance
+```
+
+- **Inner nodes (extension of 2026-12-19 for OC11, Proposal).** With `kInner` set, `first` is the first entry of `NodeChildren` (a `u32` list of child node ids) and `count` bits 0-15 is the child count; the bound and both distances cover all children. The host writes one inner **cell node** per loaded W40 cell with static blocks, its children the cell's static blocks, on hydrate and unload; `scene::blockBounds` writes its bound and distances after the blocks' (one more dispatch over the dirty cells, known size). A cell is dirty when any of its child blocks is dirty or its child list changes (hydrate, unload, a block added or removed). W15.7 writes its own inner nodes into the GPU segment. Nodes form a forest: every node has at most one parent, so a leaf is reached at most once per batch.
+
+- **Segments.** The node list has a host segment (static blocks, cell nodes, escaped-list nodes and dynamic-pool blocks, count from the host) and a GPU segment (nodes written by a GPU pass, count in a GPU counter). The GPU segment's capacity is the dynamic-instance high-water mark, one leaf per instance in the worst case, because spatial leaves have no guaranteed minimum fill. A smaller capacity is allowed only if W15.7 guarantees a minimum leaf fill (W15.7 obligation). `cull::nodes` dispatches over the host count directly and over the GPU count by an indirect dispatch (pipeline kinds (b1)).
+- **Direct nodes** (`kIndirect` clear) cover slots `[first, first + count)`. Static blocks are direct nodes with GPU-computed bounds (4.4). Dynamic-pool blocks are direct nodes with `noBlockCull` in W15.2 (the starting point of OC3).
+- **Indirect nodes** (`kIndirect` set) cover `count` `u32` instance ids from `first` on. With `kEscapedList` the ids come from `EscapedInstances` (4.1); without it they come from `NodeInstanceIds`, the list W15.7's leaves write. The escaped list is one indirect node per 256 entries, with `noBlockCull`. W15.7's hierarchy writes indirect leaf nodes with real bounds into the GPU segment. Ids never change (OC3).
+- **Node distance.** `scene::blockBounds` writes the largest `maxDistance` and the largest `shadowMaxDistance` of the cull classes in the block as f16 (class 0 writes infinity). The f32-to-f16 conversion rounds toward +infinity, and a distance above 65504 m writes infinity, so a stored distance is never below the class distance it covers; a cell node's maximum over its children inherits this.
+- **Node refresh (Proposal; does not change OC17).** Node distances cache the cull classes, so a class change re-runs `scene::blockBounds` in the same frame, before `cull::nodes`: (a) a write to `CullClasses` or `GeometryCullClass` marks every static block and every cell node dirty for that frame (about 4 K blocks in the 18.15 scene, one known-size dispatch); (b) a `castShadow` flip, or any other change of an instance's flags, class or bound inputs, marks its block dirty; (c) a cell node is dirty when a child block is dirty or its child list changes. Dynamic-pool blocks are `noBlockCull` in W15.2 and need no refresh; W15.7's nodes follow the same rule (obligation (4)). `cull::nodes` rejects a node beyond its distance times the view's `cullDistanceScale` (camera distance for camera views, shadow distance for shadow views, from the view's `distanceOrigin`, 18.3); the instance test then applies each instance's own class (18.6). The shadow distance is taken over casters only, -1 for a node without casters (18.3). W15.7's leaves and inner nodes write the same fields.
+- **At most once (contract).** Every live instance is covered by exactly one emitted node per frame: a direct static block (which skips its escaped instances), the escaped list, a dynamic-pool block, or a W15.7 leaf. The escaped list and W15.7's leaves are disjoint (escaped static instances are not dynamic-pool instances). When W15.7's leaves exist in a frame, every dynamic-pool instance is in exactly one leaf and every dynamic-pool block is skipped in that frame (all or nothing per frame). Per view, an instance emits at most one LOD (18.6), so at most one record per (instance, section).
+- **Guards.** Every append checks `j < capacity`; on failure it adds to the Dev overflow counter and drops the draw, and never writes past its range. An append that also bumps a counter read later (OC12 C's `slotCount`) takes its list index first and bumps the counter only if the entry fits, so a dropped entry never counts (18.8). W15.2 adds two Dev checks: a uniqueness check (a per-view bit per instance set with `atomicOr`; a bit found already set counts a fault), and with OC12 = C a check in `cmd::scan` that a view's slot counts sum to the pairs written (`min(pairCursor, partition size)`; a mismatch counts a fault). Build keeps only the capacity guard.
+- **What the contract leaves to W15.7.** Inner levels, their build or refit, and the cadence. Under pipeline-kinds ruling 13 a GPU-built inner hierarchy has fixed levels, a level count that follows from known sizes, or a loop inside one workgroup (W15.7 row). The leaf format above is the only interface; a hierarchy that culls inner levels itself hands over only surviving leaves. **Batching obligations on W15.7 (OC11, Proposal):** (1) its inner levels are tested per batch, not per view: each level reads `{ node, viewMask }` entries, ANDs the mask with the views the child passes, and appends `{ child, viewMask }` only when the mask is not 0; its leaves come out as `{ leaf, viewMask }` in the same work list as the static leaves; (2) its node bounds are conservative for every view kind of 18.3 (frustum, ortho box, sphere), so the tests need nothing view-specific from W15.7; (3) its level count is known to the host before recording (ruling 13), or its inner walk is a loop inside one workgroup per root that writes leaf entries; (4) its inner nodes carry the distance fields, rounded up and refreshed as in "Node distance" and "Node refresh"; (5) it reports its inner nodes tested per batch view in Dev, for run (a2)'s metric on its own design.
+- **Instance-level skips.** Within a direct static block, instances with the `escaped` flag are skipped (they are culled through the escaped list, 4.4). Holes (dead slots) fail the `visible` flag test.
+- **Item culling on the legacy pool**: none below the section; a drawn section reserves all its items (section 5). Cluster culling is W18.1's, through the same node and instance stages with a cluster stage after them; the cluster stage takes the instance's surviving view mask from the instance test and tests each cluster against those views only, narrowing the mask again as the node levels do.
+
+**Work shape.** `cull::nodes` runs once per level of the batch's walk (18.3), one thread per entry of the level's input list (the host root list for the first level), and per set bit of the entry's mask tests the entry's node (distance, then the view volume); a passing `kInner` node appends its children `{ child, viewMask }` (8 B) to the next level's list, any other passing node appends itself to the leaf list (18.3), each list with its indirect dispatch arguments. Each list's capacity is the batch's node count at that level (a host bound: one entry per node, since the mask holds all views). With W15.2's two levels (cell nodes, then leaves) the lists for 4 K leaves are 32 KB per batch (calc). `cull::instances` runs one workgroup per node work entry (workgroup size 64, looping over up to 256 instances; Builder's call on the size, W11.5 B10 makes it a specialisation constant).
+
+### 18.5 Bounds, R4 and `boundGrow` (Proposal; owner call OC18)
+
+- The instance bound is derived on the GPU (OC2): the geometry's local box through the basis (Arvo, 4.6), then widened in world metres by `DeformRef::boundGrow` for deformed instances, or replaced by an override bound written by the tier owner.
+- **Bound contract per Q16.10 tier** (R4 of the [rendering core exploration](rendering-core-exploration.md), "culling correctness depends on it"):
+
+| Tier | Bound | Written by |
+|---|---|---|
+| Static | local box | import |
+| Bounded dynamic: vertex animation, displacement | declared maximum, author carries the risk; `boundGrow` | the material's declared bound, through W16.1's analysis |
+| Bounded dynamic: skinning | derived per frame (pose bounds) or a declared maximum per skeleton | W36.1 (tier owner) |
+| Detail-adding | the cluster bound includes the maximum displacement | S18 |
+| Large | override bound written by the tier owner's compute pre-pass | tier owner |
+
+- A Dev check (Builder's call) compares rasterised extents of deformed instances with their bound and reports instances that leave it; Build has no check.
+- The CPU bounds of large world 7.3 apply the same `boundGrow`, so a CPU bound contains the GPU-derived bound. OC19's coarse size bound relies on this (open check, 16).
+- **Ruled amendment (OC18, 2026-12-19):** where value-range analysis proves the range of a deformation (including graph-authored material inputs clamped with min/max), `boundGrow` is computed from that range and the author declares nothing; a declared maximum is required only where the range is unprovable because a runtime system can override it.
+
+### 18.6 Instance tests, distance and size cull, the layer test, the LOD hook (Proposal; owner call OC17)
+
+Order in `cull::instances` (cheapest reject first): `visible` flag (and `castShadow` for shadow views); layer test (`(layerMask & includeMask) != 0 && (layerMask & excludeMask) == 0`, OC10); derive the bound (OC2) and convert to the group reference; distance cull per view of the leaf's mask; volume test per view of the leaf's mask (18.3); screen-size cull; LOD hook; occlusion (18.7); emit per section (18.8).
+
+- **Cull classes (OC17, recommendation D).** Distance and size cull are game policy. A per-world `CullClasses` table holds `{ maxDistance, minScreenSize, shadowMaxDistance, lodBias }` per class (up to 256). A device-wide side table `GeometryCullClass` (one `u8` per geometry id, written at load or by the game) names each mesh's class. Class 0 is "never distance-culled, never size-culled". A view scales the table by its `cullDistanceScale` and `minScreenSizeScale` (quality settings, split screen). `InstanceRefs` and OC10's reserved word are not touched.
+- **Distance** is measured from the view's `distanceOrigin` (18.3) to the closest point of the converted bound, the same origin as the node test, so it is exact across cells (large world 7.1).
+- **Screen size** uses the bounding sphere's projected radius (`projScale`). Orthographic shadow views use the radius in texels.
+- **LOD hook (S18, W18.3).** A function `selectLod(geometry, projectedSize, view.lodScale, class.lodBias)` returns the one LOD index the emit step uses. For legacy meshes it picks from `GeometryEntry` `lodFirst`/`lodCount` by screen-size thresholds stored per LOD (Builder's call where they live, the section table has a `flags` word). W18.3 replaces the body for clusters (DAG cut); the hook's inputs and its place in the order are the contract. W18.3 needs no re-point (it reads this hook).
+- **Material slot of a LOD section (Proposal).** Section `k` of every LOD uses material slot `materialBase + k` (4.5): `k` is the section's material index within the geometry, the same across LODs. The importer checks that a LOD has no more sections than LOD 0 and keeps the material order.
+- **LOD cross-fade is excluded in W15.2 (Proposal).** A dithered LOD transition draws two LODs of one instance; the at-most-once rule (18.4) forbids it, so a legacy LOD switch pops. W18.3 owns the case. If W18.3 allows it, the rule becomes "at most two LODs per instance per view", and the pair bound of 18.8 counts the two largest LODs per instance.
+
+### 18.7 Two-phase HZB and its build (Proposal; owner call OC13)
+
+- **Phase 1** tests each instance that passed the frustum against the previous HZB: the current bound projected with the view's previous view-projection and previous reference cell (Part 1 section 6 holds both). Passing instances are emitted and drawn. Instances that fail only the HZB test go to the **retest list** (instance id, view mask; capacity: the instance high-water mark per batch, a host upper bound). The phase 1 test is a heuristic: it only defers, never drops.
+- **Why the current bound** (Nanite tests with previous transforms, [research](research.md)): the current bound is already derived for the frustum test, so phase 1 needs no second derivation and no `InstancePrevious` read. A moving instance tested at its current position against last frame's depth may be deferred to phase 2 or drawn in phase 1 by mistake; either way phase 2 keeps the result correct (inference). The previous-transform test is the recorded alternative.
+- **Phase 2** (`cull::retest`) tests the retest list with current bounds against the HZB built from phase 1's depth; passing instances are emitted and drawn. Correctness comes from phase 2: an instance rejected in phase 2 is occluded by depth drawn this frame (inference from the scheme in the [research](research.md), Haar and Aaltonen; Nanite 2021).
+- **Disocclusion** is phase 2's job: an instance hidden last frame and visible now fails phase 1 and passes phase 2, in the same frame.
+- **Invalid history** (`historyValid` false): first frame, a camera cut, an HZB extent change. A projection change or per-frame jitter does not invalidate history: phase 1 already reprojects with the previous view-projection, so TAA jitter and animated field of view keep phase 1. A cut is detected by an engine default (camera translation above `cutDistance` or rotation above `cutAngle` in one frame, per-world settings) and the game's `markCut` overrides it either way. With invalid history, phase 1 draws only instances whose projected size is above `cutOccluderMinSize` (per-world setting, game tool), and phase 2 tests the rest against the HZB those built. A reference-cell change does not invalidate history (previous view data converts it exactly, 7.4). The cost spike of a cut is bounded by the setting instead of drawing the whole frustum (estimate, measured in W15.2). Reprojecting the history across an extent change is a later refinement.
+- **HZB format.** `R32_SFLOAT`, farthest depth per texel. "Farthest" follows the view's `depthCompare`: the maximum for `Less` and `LessEqual` (depth 0 near, today's convention), the minimum for `Greater` and `GreaterEqual`. No reversed-Z ruling exists; the build reads the direction from the view, so a later reversed-Z does not invert the reduction silently.
+- **HZB sizing (Proposal: Vulkan mip sizes; the last texel absorbs an odd remainder).** Mip 0 is `ceil(w / 2) x ceil(h / 2)` of the depth extent, with depth reads past the edge clamped to the last texel. Levels 1 and up have Vulkan's sizes, `max(1, floor(size / 2))` per axis (spec, "Image Mip Level Sizing", read 2026-12-19): one image with a mip chain cannot hold ceil sizes. Texel `x` of level L+1 reduces texels `2x` and `2x + 1` of level L (the same in y); the last texel of an odd-sized level also reduces texel `2x + 2`, so its footprint is 3 wide (3 x 3 in a corner). An axis already at size 1 stays 1 and reads only texel 0. Every source texel lies in exactly one destination texel and no read leaves the level, so every level is conservative. Example at 1440p: level 4 is 80 x 45 and level 5 is 40 x 22, so the last row of level 5 reduces rows 42, 43 and 44 (calc). Levels: `floor(log2(max(w0, h0))) + 1` for mip 0 of `w0 x h0`, so 11 at 1440p and at 4K (calc). Size at 1440p: 1280 x 720 x 4 B x 4/3, about 4.9 MB per HZB; at 4K about 11.1 MB; two per view with history (calc). Every OC13 option uses this rule; SPD's own edge handling is not conservative for a farthest-depth HZB and is not reused: odd sizes drop the last row and column, and a texel made only of padding past the edge holds no real depth (zeros read past the edge do no harm inside a reduction that also has real texels: a max ignores them, and under a min with reversed Z they are conservative) (FidelityFX SDK SPD documentation, read via a fork, not verified in AMD's main repository). *Changed 2026-12-19 (OC13 rework): the draft used ceil sizes for every level, which a Vulkan mip chain cannot hold; its level formula was already the floor one.*
+- **The occlusion test.**
+  - Project the 8 corners of the converted bound to a screen rectangle in pixels of the depth target, and take the nearest depth of the corners.
+  - A bound that crosses the near plane is visible.
+  - Clamp the rectangle to `[0, extent - 1]` of the depth target first; this is conservative, because the part outside the target is not visible in this view. Then map with integer pixel coordinates: the texel of level L that holds pixel `p` is `min(max(p, 0) >> (L + 1), size(L) - 1)` per axis, where `size(L)` is the level's extent; the upper clamp is the absorb rule of the sizing bullet (calc). Without the lower clamp a bound crossing the left or top edge reads texel -1, which a robust read returns as 0 (the nearest depth), and the instance would be rejected by mistake. Normalised UVs drift at sizes that are not powers of two, so they are not used.
+  - Choose the smallest L at which the rectangle covers at most 2 x 2 texels, and read those 4 texels (`texelFetch`, or one `textureGather`, both core).
+  - The instance is occluded if its nearest depth is farther than all 4 texels.
+  - The cull passes use the unjittered view-projection and dilate the rectangle by one pixel (Proposal), so TAA jitter cannot make the test wrong.
+- **Build options (OC13).** Every option reads the depth target, writes the levels of the sizing bullet and reduces with the view's farthest-depth operator.
+  - A: one compute dispatch per level, a barrier chain whose round count follows from the known extent (pipeline-kinds (c2), allowed by ruling 13): 11 dispatches at 1440p and 4K (calc).
+  - D (Proposal): a two-dispatch tiled build. Round 1: one workgroup of 128 invocations per 64 x 64 depth tile writes levels 0 to 5 of its tile, through workgroup memory and `barrier()`. Round 2: one workgroup of 128 invocations reads level 5 and writes the remaining levels. 128 is Vulkan's minimum for `maxComputeWorkGroupInvocations` and for `maxComputeWorkGroupSize[0]` (from knowledge, not verified), so D needs no new admission limit; a 256-invocation variant is measured in W15.8 (b) and needs an ADR-0015 amendment for both limits only if it is materially faster. **Level hand-off (Proposal).** ASL has no `coherent` access, so an invocation cannot read back image stores of other invocations in the same dispatch: inside a round each level passes to the next through workgroup memory, and image stores are write-only. Round 2 reads level 5 from the image, made visible by the dispatch boundary, and stages level 6 onward in workgroup memory: at most 60 x 33 x 4 B = 7.9 KB at 8K (calc). Staging level 5 itself at 8K would need 120 x 67 x 4 B = 32 KB, above the 16 KB minimum, so round 2 reduces level 5 straight from the image into level 6. The dispatch boundary between the rounds is a graph barrier; no workgroup waits for another and no atomic is used. Rounds: `ceil(levels / 6)`, a count from the known extent, so (c2) under ruling 13; 2 at 1440p, 4K and 8K (calc). Round 2 is also a loop inside one workgroup over a known level count, the other form ruling 13 allows.
+  - D-q (Proposal): D with subgroup quad operations for the first reductions inside a workgroup. It needs `VK_SUBGROUP_FEATURE_QUAD_BIT` in `subgroupSupportedOperations` with compute in `subgroupSupportedStages`. OC21's admitted list (basic, vote, ballot, arithmetic) has no quad bit, so D-q extends the admission check (an ADR-0015 amendment and a new owner call, not a flip of OC21) and needs B6's quad operations in ASL. In compute a quad is four consecutive invocation indices, so the build maps invocations to 2 x 2 texel blocks (from knowledge, not verified). One code path (pipeline kinds section 3): the build ships LDS-only or quad-required, never query-and-branch.
+  - B: a single-pass downsampler in the style of AMD FidelityFX SPD ("up to 12 mip levels (maximum source texture size is 4096x4096)"; gpuopen.com, read 2026-12-19): D's two rounds in one dispatch. Each workgroup increments an atomic counter after its tile; the last workgroup to arrive builds the remaining levels and resets the counter. The hand-off needs device-scope release before the counter increment, acquire after it, and coherent access to level 5 (W11.5 atomics memory-order item, pipeline-kinds ruling 5; ASL has no coherent access today, accel-lang 12.14 "no consumer"). This hand-off appears to match the independent claims of AMD patent US 11,915,337 B2 as we read them (not lawyers, not a legal opinion; OC13); B is neither shipped nor built without legal review.
+  - C (a modifier on A or D, not a build of its own): the sampler reduction mode `MAX` or `MIN` (`samplerFilterMinmax`, core 1.2 feature, not required by 1.2 or 1.3: spec, Versions appendix): one sample per 2 x 2 in the build and in the occlusion test; the 3-wide footprints at odd edges need more samples: 2 for a 3 x 2 or 3 x 1 edge footprint, 4 for a 3 x 3 corner (calc). An ADR-0015 amendment, first user `hzb::build`. Its main saving is in the test, where `textureGather` is the core alternative.
+  - Tile ownership (D, D-q, B; Proposal). Round 1 runs one workgroup per texel of level 5 (the round's last level; the last level if there are fewer than 6). A workgroup owns the footprint of its level-5 texel under the sizing bullet's rule: an inner workgroup owns exactly a 64 x 64 depth tile; the last workgroup of a row or column owns up to 126 depth texels on that axis (calc), because the absorb rule hands it the odd remainders of every level. So every footprint stays inside one workgroup, no texel has two writers, and the edges are as conservative as A's. 1440p: level 5 is 40 x 22, so round 1 runs 880 workgroups and the bottom row owns 96 depth rows; round 2 reads 40 x 22 and writes levels 6 to 10 (20 x 11, 10 x 5, 5 x 2, 2 x 1, 1 x 1) (calc). 4K: level 5 is 60 x 33, round 1 runs 1980 workgroups, the bottom row owns 112 depth rows; round 2 reads 60 x 33 and writes 30 x 16, 15 x 8, 7 x 4, 3 x 2, 1 x 1 (calc). Two rounds hold up to 12 levels, which is any depth extent below 8192 per axis (8K: 12 levels, round 2 reads 120 x 67) (calc). How an edge workgroup stages its larger footprint in workgroup memory is W15.2's choice.
+  - Storage image views per dispatch: A 1; D at most 6; B 12 at 1440p (11 levels plus level 5 again as coherent). Vulkan's minimum `maxPerStageDescriptorStorageImages` is 4 (from knowledge, not verified); the class reports more (not verified), and the admission check gains the limit if it lacks it.
+  - ASL today (`Builtin.hpp`, read 2026-12-19) has what A and D need: `workgroup` variables, `barrier()`, `image_store`, storage image arrays (B5) and `sample_lod`, which with a nearest sampler at texel centres reads one texel. It has no `texelFetch`, `textureGather` or subgroup builtin; D-q needs B6's quad operations, B needs the atomics memory-order item and coherent access.
+- **Builds per frame.** Two per two-phase view (after phase 1 for phase 2; after phase 2 as next frame's history, so occluders drawn in phase 2 count next frame). One build is the cheaper option: the history then misses phase 2's occluders, which is conservative and only costs phase 2 work next frame. Decided by the build cost from W15.8 run (b).
+- **Binding (Proposal).** The HZB histories of a batch's views are a set-1 array of up to 32 sampled images that the cull pass declares as graph reads; `hzbSlot` indexes it. Set-0 bindless slots were the alternative; they would bring OC7's rename and retire rules for images that change on every resize.
+- **Per view kind.** Primary and editor views: two-phase. Shadow views (cascades, local lights): OC20. Reflection views: single phase until a consumer measures otherwise.
+
+### 18.8 Draw records, draw granularity, item reservation and the expansion pass (Proposal; owner calls OC12, OC19)
+
+**Record.** `DrawRecord { u32 instance; u32 section; u32 itemBase; }`, 12 B, array stride 12 under std430 (a struct of scalars, inference from the layout rules). `section` is the absolute index into `GeometrySection`. `itemBase` is `0xFFFFFFFF` in views without a visibility buffer (shadow views reserve no items).
+
+**Command slots (options B and C).** A command slot is keyed `(bin, geometry section, front face)` per (view, phase). An instance's sections can land in different slots: the bin comes from its material slot `materialBase + k` (per instance, 4.5) and the front face from its `mirrored` flag. The host keeps `SlotIndex`, a GPU-readable hash map from `(section, bin)` to a pair of slot ids (normal, flipped), rebuilt when a material binding or the first mirrored instance creates a key (Proposal; the hash is a Builder's call). The slot count per (view, phase) is the number of live keys, known on the host.
+
+**Granularity (OC12, pending W15.8 run (c)).** Three options:
+
+- **A: one command per drawn (instance, section)**, `instanceCount = 1` (Part 1's default wording). Commands and records sit in per-(view, phase, bin) ranges sized by the per-bin host bound. An instance counts in a bin with the largest section count any of its LODs has in that bin, so no LOD multiplier.
+- **B: host-laid-out slot ranges.** The host gives every slot key a record range sized by the number of live instances that can draw into it. The LOD is chosen on the GPU (18.6), so the host must count each instance under the sections of every LOD: the records are LOD-count times the pair bound (96 MB per view at 4 LODs, calc, 18.15). The host recounts on material bind, on a `mirrored` flip and on spawn or despawn. Emit writes `records[rangeBase_slot + j]` with `j = atomicAdd(slotCount[slot], 1)`; `cmd::seal` sets each phase 2 slot's `firstInstance = rangeBase_slot + phase1Count[slot]`; `cmd::compact` writes the non-empty slots of each bin densely.
+- **C: count, scan, scatter (recommended).**
+  - `cull::instances` and `cull::retest` append each visible (instance, section) to the **pair list** as `{ DrawRecord; u32 slot; u32 rank; }` (20 B). The pair list of a cull batch has one **partition per view** of the batch, laid out by the host and sized by that view's pair bound (OC19); the partition names the view, so a pair needs no view field (Proposal). A view field with one shared cursor needs the same size (the sum of the bounds) and makes the scatter filter by view.
+  - **Two atomics per pair, in this order** (contract): first `p = atomicAdd(pairCursor[view], 1)`; only if `p` fits the view's partition, `rank = atomicAdd(slotCount[phase][slot], 1)` and the pair is written at `p`. A dropped pair never counts in a slot, so a slot's `instanceCount` never covers an unwritten record (guard, 18.4).
+  - `cmd::scan` runs a prefix scan over the slots of the (view, phase). The slot count is known on the host, so the pass has a known size (ruling 13). It writes each slot's first record, the dense non-empty commands of each bin and each bin's counts (18.10). Phase 2's scan starts after phase 1's total, a GPU value it reads.
+  - `cmd::scatter` writes `records[slotFirst[slot] + rank] = record`, one thread per pair, no atomics.
+  - Memory: records sized by the pair bound with no LOD multiplier. No host-laid-out record ranges. The pair list is transient. Under OC11 B, C or D one cull dispatch emits into every view of its batch (for D, every view of one phase mode), so a batch needs the partitions of all its views at once: its pair list is the sum of the batch views' pair bounds. The graph aliases it across phases (phase 1's scatter consumes it before phase 2 culls) and across batches, not across the views of one batch. Example (calc, OC19 A assumptions): 17 MB for the main view's batch; 137 MB for a batch of 20 shadow views (4 cascades of 740 K pairs and 16 local lights of 243 K pairs).
+  - Pair-list mitigations (Proposal, measured in W15.8 (i)): 16 B pairs in views without a visibility buffer (no `itemBase`), 110 MB for that batch (calc); a per-project cap on a batch's summed pair bound that splits a shadow batch (cascades 59 MB, local lights 78 MB peak at 20 B, calc), at one more instance read per split; or a count-only cull followed by a second emitting cull, with no pair list, at one more cull pass.
+  - Cost: one scan and one scatter pass per (view, phase).
+- In B and C, each bin is one `drawIndexedIndirectCount` over its non-empty slots, each slot an instanced draw over consecutive records: the W25.1 pattern Part 1 section 5 keeps ("every drawn instance has its own draw record"). B and C issue at most as many commands as A.
+- `PrimitiveId` restarts at zero for each instance ("reset to zero between each instance drawn", spec, `PrimitiveId` reference page, read 2026-12-19), so the item mapping of section 5 holds per instance. `InstanceIndex` starts at the `firstInstance` member of the indirect command (spec, `InstanceIndex` reference page, read 2026-12-19), so it names the record.
+
+**Pair bound.** Per view, the number of live (instance, section) pairs it can emit, counting each instance with its largest LOD (one LOD per view, 18.6). How the host computes it per view without readback is OC19.
+
+**Item reservation.** Unchanged from section 5: one atomic add per emitted (instance, section) on the view's item counter, `k_s = ceil(indexCount / 3 / 128)` items; subgroup-aggregated if OC21 = A.
+
+**Expansion (Proposal; Part 1 Builder's call resolved).** The culling thread writes the `k_s` item entries itself when `k_s <= inlineItemLimit` (8, estimate, measured in W15.2). Larger sections append `{ record }` to a big-section list; `cull::expandItems` runs once after phase 2, one workgroup per entry (indirect dispatch), and writes `k_s` entries with 64 threads. So a 1M-triangle section (7813 items, section 5) is spread over a workgroup, and small sections cost no extra pass. The big-section list's capacity is a host bound: the number of the view's bound pairs whose `k_s` exceeds `inlineItemLimit` (computed with the pair bound, OC19).
+
+**Item entry bit split.** `ref = section index within the geometry (12 bits) | chunk (20 bits)` as Part 1 proposed: up to 4096 sections per geometry and 2^20 x 128 = 134 M triangles per section (calc). Kept (Builder's call confirmed).
+
+**Visible-item list size and overflow.** Per view with a visibility buffer, a host upper bound per OC19 (today's accepted wording is the sum of `k_s` over all live pairs; OC19 asks whether a per-view coarse bound replaces it). Example: 1M instances, 2 sections each, 11 items per section (the W15.8 scene of 18.14, sections of 250 to 2 500 triangles): 22 M items, 176 MB per such view under today's wording (calc); with 4 items per section, 8 M items and 64 MB (calc). Over the 2^25 cap at S18 stage 3: dropped draw plus counter and log (OC4). **Sentinel alternative** (recorded for Part 2): a Dev setting draws an over-budget section with a reserved sentinel item id (`0x1FFFFFF`) that resolve shades in a debug colour; Build keeps the dropped draw. Proposal: both, the sentinel as a Dev tool only.
+
+### 18.9 Raster bins (Proposal; owner call OC14)
+
+- **Bin key.** `{ vertex variant, fragment variant, cull mode, front face }` where vertex variant = geometry-effect variant of Q15.2 (materials with tessellation, displacement or other geometry effects get a separate geometry variant before the visibility buffer is written) times Q16.10 tier variant (static, bounded dynamic, skinned, large reading pre-pass positions); fragment variant = opaque (no fragment work beyond the payload write) or masked (alpha test, reads the material's opacity, `discard`); cull mode = back or none (two-sided); front face = normal or flipped for `mirrored` instances (negative determinant, 4.2).
+- **Front face and cull mode are dynamic state** (`vkCmdSetFrontFace`, `vkCmdSetCullMode` are "Provided by VK_VERSION_1_3"; with apiVersion 1.3 they need no extra feature, the pipeline lists `VK_DYNAMIC_STATE_CULL_MODE` and `VK_DYNAMIC_STATE_FRONT_FACE`: spec, `vkCmdSetCullMode` reference page, VUID-vkCmdSetCullMode-None-08971, read 2026-12-19). So `mirrored` and two-sided bins share the pipeline of their variant: they are separate count-draws, not separate pipelines.
+- **Which bin.** A host table `SlotBins[materialSlot] = { visBin u16, shadowBin u16 }`, written when a material instance is bound. Shadow bins collapse every opaque variant whose vertex stage is position-only into one bin.
+- **Order.** Opaque bins draw before masked bins in each phase, so masked fragments meet early depth from the opaque ones.
+- **Bin count is a budget.** The budget unit is the **count-draw**: one pipeline has up to 4 (front face x cull mode). The host knows which count-draws have no live slot key in a view and does not record them, at no readback cost. Only count-draws that are live but invisible in a frame cost an empty `drawIndexedIndirectCount` (and a pipeline bind when the pipeline changes). A per-project `rasterBinBudget` in count-draws per view and phase (default from W15.8 run (d); estimate 64) is checked when materials load; over budget, the editor reports which materials create bins, and the game's tools are: merge masked variants into an uber masked variant, merge tier variants by a tier switch in one vertex shader (W16.1's uber-shader analysis), or accept the cost. The engine does not merge on its own.
+- **DGC** (OC16): plain indirect per bin unless W15.8 (g) shows otherwise.
+
+### 18.10 Commands, the count split and the mesh-task chunk (Proposal)
+
+- Per bin and phase: `drawIndexedIndirectCount(commands, binOffset, counts, countOffset, maxDrawCount = binSlotCapacity, stride 20)`.
+- **Count split.** Above `maxDrawIndirectCount` (4294967295 on both reports read, gpu-minimum-spec 3.4) the translator records `n = ceil(binSlotCapacity / M)` calls with `M = maxDrawIndirectCount`. One count value cannot serve them all: call `i` needs `clamp(count - i * M, 0, M)`. So `cmd::scan` (or `cmd::compact` with A or B) writes one count per sub-range, and the translator points call `i` at count `i`. A test forces a small limit to exercise the split.
+- **Range check.** The factory checks on the CPU that `offset + maxDrawCount * stride` and every count offset lie inside their buffers. The GPU-written `firstIndex`, `indexCount` and `vertexOffset` come from `GeometrySection`, validated at load against the index and vertex buffer sizes; a Dev check in `cull::instances` asserts `section < sectionCount`.
+- **Fill.** `cull::prepare` resets the counters with `fillBuffer` (W15.2's command). The per-slot counts are their own `u32` arrays (one per phase), not the `instanceCount` fields inside the 20 B commands, so one fill zeroes them.
+- **Mesh-task indirect.** `drawMeshTasksIndirect[Count]` is added by **W18.6**, the chunk that runs the mesh-shader against vertex-pulling measurement (micropolygon amendment 2026-12-10). W15.8 does not measure it, and W15.2 does not add it. W18.6 also defines the mesh path's record base (18.3).
+
+### 18.11 Vertex fetch on the legacy pool (Proposal; owner call OC15)
+
+- **Options.** A: fixed-function vertex input, as today (stride 52, one binding). B: vertex pulling from the legacy buffers as `u32[]` with a manual decode of `vertex_t` (no feature, no language item). C: pulling with `scalarBlockLayout` (required only from Vulkan 1.4, optional in 1.2 and 1.3: spec, Versions appendix), which needs a new ASL packing value (ASL offers `std140` and `std430` only, asl.md) and an ADR-0015 amendment.
+- **Resolve decodes anyway.** W15.3's resolve fetches vertices by triangle (sections 5 and 8), and std430 cannot express `vertex_t` (section 8). So W15.3 needs the `u32[]` decode (or C) whatever OC15 picks. Proposal: W15.3 owns the decode as one shared helper; B's vertex shader would reuse it.
+- Pulling on the page pool comes with G4 (W18.10) for clusters ([micropolygon research](../micropolygon/research.md), "vertex pulling first" for the hardware path); the legacy pool is transitional (geometry pool 10.4, retired in G6).
+- **Consequence for storage usage** (Part 1 Builder's call resolved): with A, the legacy buffers gain storage usage in W15.3 (resolve fetches by triangle), not in W15.2.
+
+### 18.12 Per-instance camera-relative switch point (ruling 21) (Proposal)
+
+The culling already computes each drawn instance's origin relative to its group's reference cell. The per-instance option of ruling 21 writes it (12 B) beside the draw record so the vertex shader skips the per-vertex built-in. Ruling 21 describes the per-instance origin as rebuilt over frames; writing it each frame from the culling is a refinement of that option, and the default is unchanged. It is a per-project boot setting `cameraRelativeMode { perVertex, perInstance }` (one enum, like large world call 3), default `perVertex`. W15.2 measures both on one scene (vertices per drawn instance from 100 to 100 K, 1M instances); the switch point is the vertex count per instance above which `perInstance` wins (estimate, measured in W15.2). A runtime per-draw choice is not proposed: two vertex variants per bin double the bin count.
+
+### 18.13 Subgroups (B6), async hints (Q14.1), feature gates (Proposal)
+
+- **B6 first user: `cull::instances`** (W15.2), if OC21 = A. Subgroup ballot and arithmetic aggregate the atomics of the emit step: one `atomicAdd` per (subgroup, slot), one per (subgroup, view) for OC12 C's pair cursor (taken first, 18.8) and one per (subgroup, view) for item reservation, with subgroup prefix sums giving each thread its offset; foliage (many instances of one section in one node) is the case that needs it.
+- **One code path.** "No optional tiers (Q12.2): a feature is required or not used" (pipeline kinds section 3). Vulkan 1.1 guarantees only the basic subgroup operations in compute (from knowledge, not verified), so ballot and arithmetic are not guaranteed. The emit step therefore has exactly one form: subgroup-aggregated with the operations required in the admission check (OC21 = A, an ADR-0015 amendment and a new owner call, not a flip), or per-thread atomics with B6 unused (OC21 = B). A query-and-branch form is not proposed.
+- **Required operations if OC21 = A** (stage: compute only): `VK_SUBGROUP_FEATURE_BASIC_BIT`, `_VOTE_BIT`, `_BALLOT_BIT`, `_ARITHMETIC_BIT` in `subgroupSupportedOperations`, and `VK_SHADER_STAGE_COMPUTE_BIT` in `subgroupSupportedStages`. `shaderMaximalReconvergence` (B6's row names maximal reconvergence) is enabled only if W11.5's B6 reconvergence rule needs it, with `cull::instances` as its first user; `subgroupSizeControl` is not needed.
+- **Async hints.** No lanes exist (render graph 9.3; [queue lanes](queue-lanes-host-access-design.md) not built). The first `hzb::build` sits between phase 1 raster and phase 2 cull, on the critical path, so another queue would only add a hand-off. Only the history build (after phase 2) gets the compute-lane hint. Culling passes read scene tables and stay on the graphics lane until per-queue retire tags exist (Part 1 12.2 lane rule). Shadow-view culling of the next frame is the Q14.1 candidate after that.
+- **Feature gates (pipeline-kinds ruling 24).** W15.2 enables nothing beyond Part 1's list unless an owner call here picks it: `samplerFilterMinmax` only with OC13's C modifier (first user `hzb::build`); the subgroup quad bit only with OC13 = D-q (first user `hzb::build`); `scalarBlockLayout` only with OC15 = C; the subgroup operations of OC21 = A (first user `cull::instances`).
+
+### 18.14 Spike candidates for W15.8 (Proposal)
+
+Harness: standalone Vulkan, optimized build only (never Debug), RX 9070 XT (RDNA4), timestamps around each pass, median of 200 frames after 50 warm-up frames. Synthetic scene: instances in static blocks of 256 plus a dynamic pool, 2 sections per geometry, 1 000 distinct geometries of 500 to 5 000 triangles, about 30 % of instances in the frustum and half of those occluded by a wall of large occluders. Not measurable here: RTX 4070 and Ada, the RDNA3 floor, DGC execution-set switches (ruling 18). Single-pipeline DGC sequences are measurable on the RX 9070 XT, since the extension is present and a sequence without an execution set needs no pipeline-binding stages (from knowledge, not verified; the harness checks it first). Every call decided on these numbers stays "for now" with the re-measure point W15.2 on the baseline GPU. Each run feeds one call (or W15.7, W15.5).
+
+| Run | Candidates | Metric | Feeds | Parameters |
+|---|---|---|---|---|
+| (a) flat instance cull | per-instance cull over direct nodes, with `noBlockCull` dynamic blocks | ms per frame for `cull::nodes` plus `cull::instances` | W15.7 (need and shape of the hierarchy); OC3 starting point | 100 K and 1M instances; 0, 10 and 50 % moving share |
+| (a2) multi-view batching | OC11 A (per-view chain), B (flat batch), C (hierarchical batch with mask narrowing and the overlap rule), D (flattened (node, view)) | ms of `cull::nodes` plus `cull::instances` per batch; per view: nodes tested and instances read (atomic counters in the harness); MB read; pair-list peak | OC11; W15.7 | the scene of OC11 (900 K static in blocks of 256 and 32, 64 cells, 100 K `noBlockCull` dynamic); view sets: 1 main; main plus 4 overlapping cascades; plus 16 disjoint spot lights (1024²), once at OC19's 2 % reach and once at 25 m range; plus 32 views; C also with random grouping and with the main view in the shadow batch |
+| (b) HZB | OC13 A, D (LDS only, 128 invocations; a 256-invocation variant as a measured alternative), D-q (quad operations); the C modifier on the faster of A and D; one or two builds. B is not built (OC13) | ms per build and per round; D-q's speedup over D per build; for D, the gap between round 1's end and round 2's start timestamps (the bound on what B could save, inference); ms of phase 2 (`cull::retest` plus its raster); every level equal to a CPU reference (exact compare) | OC13 | 1440p and 4K depth; one odd extent (1917 x 1077) for the edge check |
+| (c) granularity | OC12 A (`instanceCount = 1`), B (host slot ranges), C (count, scan, scatter) | ms of emit, seal/compact or scan/scatter and raster; command processor time with an empty fragment shader; memory per view | OC12 | 1M drawn instances; 1, 10 and 1 000 instances per section; the decision mix (10 % of instances on unique sections, 60 % on sections shared by 10, 30 % foliage at 1 000 per section) |
+| (d) empty bins | N count-draws, mostly empty | ms per empty `drawIndexedIndirectCount` plus pipeline bind | OC14 `rasterBinBudget` default | N = 8, 32, 128, 512; 1 to 3 non-empty |
+| (e) vertex fetch | OC15 A against B (C only if the owner keeps it) | ms of the visibility raster | OC15 | 52 B vertices, 10 M and 100 M drawn triangles |
+| (f) optional | visibility-buffer overhead at low density | ms against a forward reference | W15.5 | 1440p, 2 to 50 triangles per mesh |
+| (g) DGC and flattened dispatch | raster bins: plain `drawIndexedIndirectCount` against single-pipeline DGC sequences, each with and without explicit preprocess; shading bins: per-bin indirect dispatch against one flattened indirect dispatch (pipeline kinds (b2)) | ms per bin set; ms of preprocess and whether it overlaps | OC16 | run (c) decision mix; 8, 32 and 128 bins |
+| (h) shadow views without occlusion | OC20 A without and with per-class `shadowMaxDistance`; B (previous-frame shadow HZB) if the run (b) code covers it | ms of shadow cull plus raster | OC20 | 1M instances; 4 cascades of 2048² and, reported separately, 16 local-light shadow views of 1024²; classes foliage 50 m, props 150 m, buildings unlimited |
+| (i) size bound | OC19 A (coarse bound) against C (exact) and the actual visible count | bound divided by visible pairs and items; MB per view | OC19 | 1M instances, 10 % dynamic; 1, 6 and 21 views (main, 4 cascades, 1 or 16 local lights) |
+| (j) emit aggregation | OC21 A (subgroup ballot and arithmetic) against B (per-thread atomics) | ms of the emit step | OC21 | 1M instances; 1 and 1 000 instances per section |
+
+Decision rules (thresholds are estimates for the owner to confirm):
+
+- OC11 takes C if it is faster than A and B on the 21-view set and not slower than A by more than 10 % on any set; B replaces C if the cell level saves less than 0.1 ms on the 21-view set with blocks of 32. Otherwise OC11 takes the fastest of A, B and D on the 21-view set; D replaces C only if it is faster than C by more than 10 %. The phase-mode key stays unless mixing saves more than 0.1 ms.
+- OC12 is decided on the decision mix: C unless A is faster by more than 10 % in emit plus compaction plus raster command time, and A's memory fits under OC19; B only if C's scatter costs more than 10 % and B's LOD-count memory fits under OC19.
+- OC13 takes D unless A is as fast or faster; D-q only if it saves more than 0.1 ms per build at 4K over D (it needs an amendment); the C modifier only if it saves more than 0.1 ms per frame at 4K (builds plus tests). If D's gap between rounds exceeds 0.1 ms at 4K, the owner decides whether a legal review of B is worth it; otherwise B stays closed.
+- OC14's default budget is the count-draw count whose empty cost stays under 0.1 ms per view and phase.
+- OC15 stays A unless B is faster by more than 10 %.
+- OC16 keeps plain indirect for raster bins unless single-pipeline DGC is faster by more than 10 % of the bin set's time; uses explicit preprocess only if it removes more than 0.1 ms from the critical path; flattens the shading dispatch if it is faster by more than 10 %.
+- OC19's defaults: the cap values come from (i); A is confirmed if its bound stays within 3x the visible count for the main view.
+- OC20: if A with classes costs more than 2 ms for 4 cascades, W19.1 must design B or C before CSM moves onto this culling. The same 2 ms rule applies to the 16 local-light views; above it, the shadow technique that owns local-light shadows (W19.1 or W19.3) must design B or C before they move onto this culling.
+- OC21 takes A if aggregation saves more than 0.1 ms per view at 1 000 instances per section.
+
+### 18.15 Owner calls (Part 2)
+
+Each call: what, options, comparison, recommendation, why. Calls marked "pending W15.8" are provisional until the run named. Memory figures use one scene (calc): 1M instances, 2 sections each, 4 LODs with the same section count, 12 B records, 8 B item entries, 11 items per section.
+
+#### 18.15.0 Rulings (2026-12-19)
+
+Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or new need can reopen it. Call text below unchanged.
+
+1. **OC11 = C, for now (2026-12-19).** Hierarchical batch with per-level view-mask narrowing and the host overlap rule, as recommended; stays subject to its W15.8 run (a2).
+2. **OC12 = C, for now (2026-12-19).** Count, scan, scatter, as recommended; stays subject to its W15.8 run (c).
+3. **OC13 = D, for now (2026-12-19).** Two-dispatch tiled build, LDS only, two builds per frame, as recommended; stays subject to its W15.8 run (b). Owner input: (b) must measure D-q (D with subgroup quad operations) for its speedup over D; D-q's ADR-0015 amendment is decided on that number.
+4. **OC14 = A (2026-12-19).** Exact bins; the default budget comes from W15.8 (d).
+5. **OC15 = A (2026-12-19).** Owner input: legacy fixed-function fetch is a temporary bridge; the engine moves fully to page-pool vertex pulling (G4, W18.10) later (see 18.17).
+6. **OC16 = A, for now (2026-12-19).** As recommended (B where W15.8 (g) shows the gain); stays subject to its W15.8 run (g). DGC added to the glossary.
+7. **OC17 = D (2026-12-19).** Per-mesh `GeometryCullClass`, so each geometry has its own distance and size policy.
+8. **OC18 = A (2026-12-19).** Owner input: the bound is computed where value-range analysis proves the range, including graph-authored material inputs clamped with min/max; an author declaration is required only where the range is unprovable (runtime overrides). See 18.5.
+9. **OC19 = D, for now (2026-12-19).** Cap defaults from W15.8 (i). Owner note: per-view filtering of entities by bounds is needed for performance anyway; local lights have cones or limited range; revisit when many-light shadow systems and GI or secondary bounces arrive.
+10. **OC20 = A (2026-12-19).** W15.2 policy; the W19.1 obligation stays pending W15.8 (h).
+11. **OC21 = A, for now (2026-12-19).** As recommended; stays subject to its W15.8 run (j).
+
+#### OC11. Multi-view batching and per-view eligibility (pending W15.8 run (a2)) (Decided C, 2026-12-19)
+
+- **What**: how the culling serves many views (main, cascades, local-light shadows, reflections) in one graph: which nodes and instances each view tests, where a view rejects a node before any instance is read, how views are grouped, and how this meets W15.7's levels (18.3, 18.4).
+- **Options**: A: one chain per view: the walk of 18.3 (cell nodes, W15.7 levels, leaves, instances) run per view. B: flat batch: every leaf tested against every batch view, instances of leaves with a mask read once per batch; no level above the leaves. C: hierarchical batch: the walk of 18.3 per batch with mask narrowing at each level, batches formed by the host's overlap rule (18.3). D: A flattened: each level one dispatch over the (node, view) pairs of all views of one phase mode.
+
+One scene for every row (calc): the 18.15 scene with 900 K static instances in 3 516 blocks of 256 in 64 loaded cells (55 blocks each) and 100 K dynamic instances in 391 `noBlockCull` blocks (W15.2). Views: main (two-phase, its own batch); 4 cascades and 16 spot lights of 1024² (one shadow batch of 20). Assumed reach (estimate, measured in W15.8 (a2)): main 26 cells, 36 % of blocks; a cascade 22 cells, 30 %, the 4 together 60 %; a spot light 2 cells, 84 blocks (OC19's 2 % plus block granularity), the lights disjoint from each other and inside the cascades' union. An instance read is 96 B; 640 GB/s (from knowledge, not verified).
+
+| | A: per-view chain | B: flat batch | C: hierarchical batch | D: flattened (node, view) |
+|---|---|---|---|---|
+| Eligibility per view | own walk: cells, then blocks of passed cells | all leaves; no cell level | as A, mask narrowed per level | as A |
+| Dynamic instances in W15.2 (all options) | every dynamic instance is eligible for every view of a batch (or every view, under A): the dynamic pool is `noBlockCull`, so there is no node-level rejection for it until W15.7's levels exist | as A | as A | as A |
+| Nodes tested: main / cascade / spot (calc) | 1 494 / 1 274 / 174 | 3 516 each | as A | as A |
+| Node tests per frame (calc) | 9.4 K | 74 K; 590 K with blocks of 32 | 9.4 K | 9.4 K |
+| Instances read: main / cascade / spot (calc) | 424 K / 370 K / 122 K, each with all 100 K dynamic | per batch: main 424 K; all 20 shadow views 640 K | as B | as A |
+| Instance reads per frame (calc) | 3.85 M, 370 MB, 0.58 ms of bandwidth; 1.94 M with W15.7 levels | 1.06 M, 102 MB, 0.16 ms; 0.96 M with W15.7 | as B | as A |
+| Conversions (built-in) | per instance read | per batch read | as B | as A |
+| Dispatches per frame (calc) | 63 (21 views x 3 levels) | 4 | 6, plus W15.7's levels per batch | 6 |
+| A small view disjoint from the rest | its own small walk | 3 516 leaf tests; its own instances read in the batch | as A for tests; its own instances read in the batch | as A |
+| Pair-list peak (18.8) | the largest view, 17 MB (views run one after another) | the batch sum, 137 MB for 20 shadow views; the cap of 18.8 splits | as B | as B |
+| Node work lists, 8 B entries (calc) | 31 KB per view, aliased across views | 31 KB per batch | 32 KB per batch | 635 KB for the shadow batch |
+| Meets W15.7 | its walk runs per view | its inner levels go unused, or it walks per view itself | its levels take and return `{ node, viewMask }` (obligations, 18.4) | its levels run over (node, view) pairs |
+| Complexity | lowest | mask loop | mask loop, cell nodes, host overlap rule | pair decode per level |
+| W15.8 (a2) measures | ms; nodes tested and instances read per view | as A | as A, plus the overlap rule against random grouping | as A |
+
+- **Recommendation**: C, pending W15.8 (a2). It is the best I know for views of one graph.
+- **Why**: C rejects per view at the cell and block levels before any instance is read: a spot light tests 174 nodes and its bit is dropped in 62 of 64 cells, so none of those cells' blocks or instances is touched for it; the main view and the cascades narrow the same way (calc, reach estimated). W15.7 meets the mask the same way: its inner levels take `{ node, viewMask }` and return narrowed leaves (obligations, 18.4), so dynamic instances gain the same per-view rejection once W15.7 lands; until then every dynamic instance is eligible for every view of its batch. Each view kind tests its own volume (frustum, ortho box, range sphere then frustum; table in 18.3), so the shared walk needs nothing view-specific. Second, reads: one read and one conversion per batch, 102 MB against A's 370 MB here (92 MB against 186 MB with W15.7, calc). B reads the same instances in this scene, but it tests every leaf for every view, which grows with leaves times views (590 K tests with blocks of 32, more with W15.7's fine leaves) and leaves W15.7's inner levels unused. A's real advantage is memory: its pair-list peak is one view's, not the batch's; the cap of 18.8 buys that back by splitting the batch at one more read of the overlap. Unverified: the reach fractions; how much of A's repeated reads the 64 MB last-level cache absorbs (from knowledge, not verified); the cost of 20 view tests per dynamic instance while the dynamic pool is `noBlockCull`.
+
+#### OC12. Draw granularity (pending W15.8 run (c)) (Decided C, 2026-12-19)
+
+- **What**: whether each drawn (instance, section) is its own indirect command or instances of one slot share a command, and how the records are laid out (18.8).
+- **Options**: A: one command per drawn instance-section, `instanceCount = 1`, per-bin ranges. B: host-laid-out record ranges per slot key, `cmd::seal` and `cmd::compact`. C: count, scan, scatter: a pair list, `cmd::scan` over the known slot count, `cmd::scatter`.
+
+One scene for every row (calc): one two-phase view of the 18.15 scene (2 M pairs, 4 LODs, exact bound) with the decision mix of 18.14 run (c) for how instances share sections (about 320 K distinct drawn sections).
+
+| | A | B | C |
+|---|---|---|---|
+| Commands (calc) | about 2 M | about 320 K, non-empty slots only | about 320 K, non-empty slots only |
+| Live slot keys per view (calc) | none | about 320 K for the drawn LOD, up to about 1.3 M with all 4 LODs (the GPU picks the LOD, so the host keys every LOD's sections); more where one section is in several bins (the bin follows each instance's material) | as B |
+| Slot structures per two-phase view (calc) | none | counts and firsts 16 B per key, commands 2 x 20 B per key: 18 MB at 320 K keys, 72 MB at 1.3 M | as B |
+| Records and commands per two-phase view (calc) | records once, 2 M x 12 B = 24 MB (phase 2 after phase 1's total, as C); commands per phase, because a count-draw's buffer offset is recorded on the host: 2 x 2 M x 20 B = 80 MB; 104 MB | records with the LOD multiplier: 4 x 2 M x 12 B = 96 MB | records 2 M x 12 B = 24 MB |
+| Transient memory (calc) | none | none | pair list 2 M x 20 B = 40 MB per view of the batch, aliased across phases and batches, not across the views of a batch (18.8) |
+| Host work | per-bin counts on change | per slot key and LOD: recount on material bind, `mirrored` flip, spawn, despawn; prefix sum | the live slot keys only |
+| Fits OC19's coarse bound | needs per-bin bounds per view | needs per-slot bounds per view | one bound per view |
+| Extra passes | none | `cmd::seal`, `cmd::compact` | `cmd::scan` (includes compaction), `cmd::scatter` |
+| Atomics per emitted pair | one (bin counter) | one (slot counter) | two (pair cursor first, then slot counter; 18.8) |
+| Failure mode of a wrong host count | dropped draw (guard) | dropped draw (guard); exact host bookkeeping needed | none on the layout (GPU-exact) |
+| Record order | arbitrary | grouped per slot | grouped per slot |
+| Worst case (all sections unique) | as now | command count of A | command count of A, plus scan and scatter |
+
+- **Recommendation**: C, pending W15.8 (c) on the decision mix (rule in 18.14).
+- **Why**: the argument for C is the command count: about 320 K commands against A's 2 M at the decision mix, and the count does not grow with instance density. C keeps B's command count at a quarter of B's record memory with 4 LODs and without B's host bookkeeping, whose errors drop draws. Its cost is one scan and one scatter per (view, phase), a measured number. Memory is not C's argument: per two-phase view C holds 42 to 96 MB persistent against A's 104 MB, and its one-view peak with the pair list is 82 to 136 MB (calc); with many views a batch adds the sum of its views' pair lists (18.8). Slot structures follow live keys, not visible sections; capping each bin's command capacity at the smaller of its keys and its pair bound (Proposal) is the first mitigation, and run (c) measures memory per view. A wins if 2 M commands cost less than C's extra passes on RDNA4.
+
+#### OC13. HZB build (pending W15.8 run (b)) (Decided D, 2026-12-19)
+
+- **What**: how the HZB of a two-phase view is built (18.7, "Build options") and how often. Shadow views are OC20. Owner input (2026-12-19): AMD FidelityFX SPD as faster than a per-level chain. Every option uses 18.7's sizing and edge rule; no AMD code is copied in any option (the build is ASL, written by us).
+- **Options**:
+  - A: per-level chain (c2), one dispatch per level, no workgroup memory, no new feature.
+  - D (Proposal): two-dispatch tiled build. Round 1 writes levels 0 to 5 per 64 x 64 depth tile through workgroup memory and `barrier()`; round 2, one workgroup, writes the rest. The dispatch boundary is the only cross-workgroup sync. Published builds that also avoid SPD's hand-off are multi-dispatch without a hand-off (Tavrin wgpu-depth-pyramid, 4 dispatches of at most 4 levels each; nepheline PR 59, 2 dispatches; both read 2026-12-19); neither uses D's 6 + 5 split.
+  - D-q (Proposal): D with subgroup quad operations for the first reductions. Needs the quad bit in the admission check (an ADR-0015 amendment beyond OC21's list; shuffle and clustered operations are not admitted either) and B6's quad operations in ASL.
+  - B: SPD-style single pass: D's two rounds in one dispatch, joined by an atomic counter and a last-workgroup hand-off. It appears to match the independent claims of AMD patent US 11,915,337 B2 as we read them (not lawyers; below); not built or shipped without legal review.
+  - C, a modifier on A or D (not a build of its own): sampler reduction `MIN` or `MAX` for the build reads and the occlusion test; ADR-0015 amendment for `samplerFilterMinmax`.
+  - Each build option with one or two builds per frame (18.7, "Builds per frame").
+
+| | A | D | D-q | B (SPD style) |
+|---|---|---|---|---|
+| Dispatches per build, 1440p and 4K | 11 (calc) | 2 (calc) | 2 | 1 |
+| Graph barriers inside a build | 10 | 1 | 1 | 0 |
+| Memory traffic per build at 1440p, 4 B depth, caches not counted | about 19.7 MB read, 4.9 MB written (calc) | about 14.8 MB read, 4.9 MB written (calc) | as D | as D |
+| Workgroup memory | none | 4 KB for an inner tile's level 0 (32 x 32 x 4 B); an edge workgroup owns up to 63 x 63 level-0 texels, 15.9 KB if staged at once (calc). Vulkan's minimum `maxComputeSharedMemorySize` is 16 KB (from knowledge, not verified), so the edge staging is W15.2's choice | as D | as D |
+| Device feature or language item | none | none (ASL has `workgroup`, `barrier()`, `image_store`, storage image arrays) | quad bit in `subgroupSupportedOperations`, compute stage: ADR-0015 amendment; B6 quad operations in ASL | W11.5 atomics memory order (pipeline-kinds ruling 5); coherent access (Vulkan memory model, not in ASL: accel-lang 12.14); a counter buffer cleared once |
+| Cross-workgroup memory model | dispatch boundary (graph barrier) | dispatch boundary | dispatch boundary | device-scope release before the counter increment, acquire after it, coherent reads of other workgroups' level 5 |
+| Ruling 13 | (c2), round count from the known extent | (c2) with 2 rounds, `ceil(levels / 6)`; round 2 is a loop inside one workgroup | as D | no chain; the hand-off waits for nothing, so no forward-progress question (inference) |
+| Conservative edges (18.7 rule) | per texel: clamp at mip 0, 3-wide footprint at odd edges | tile ownership: the last workgroup of a row or column owns the remainders | as D | as D; SPD's own edge code returns zero past the edge and drops odd rows (not conservative), so not reused |
+| Patent screening (not a legal opinion) | textbook: the patent names one pass per level as the conventional approach | outside independent claims 1, 8 and 15 as read: no completion count, no last active thread group; round 2 is its own dispatch (whether a broad reading of "indication" covers a dispatch boundary is an open question) | as D (LDS and wavefront reductions appear only in dependent claims 7, 12 and 19) | US 11,915,337 B2 (AMD; priority 2020-03-13, granted 2024-02-27, adjusted expiry 2041-04-05: Google Patents status, not verified, depends on maintenance fees; the foreign family was not searched): appears to match the independent claims as we read them (not lawyers) |
+| Licence screening | own code | own code | own code | own code; if SPD code were read or adapted: the FidelityFX SDK's `docs/license.md` (read 2026-12-19) lists `ffx_spd.h` as MIT only under `Kits\Cauldron2\framework\shaders\fidelityfx\spd\` and the FSR3 frame generation and upscaler include paths; every file not on the list falls under AMD's default licence (binary-only redistribution, no reverse engineering). A reference reading uses only those listed files or the older standalone GPUOpen-Effects/FidelityFX-SPD repository (MIT per the research note, not re-read). Neither licence grants patents |
+| Build cost | W15.8 (b) | W15.8 (b) | W15.8 (b) | not measured; W15.8 (b) bounds its saving over D |
+| Async | history build only (18.13) | as A | as A | as A |
+
+C applies to A or D and has no column of its own; see 18.7 "Build options".
+
+- **Only published numbers (not our GPU, not SPD code)**: Tavrin's wgpu-depth-pyramid (WGSL, RTX 4080 Laptop, Vulkan, clocks locked at 1500 MHz, synthetic `R32Float`, max reduction): a 4-dispatch fused build against one pass per level, 74 against 161 us at 1440p and 266 against 368 us at 4K (read 2026-12-19). About 0.1 ms saved per build at both sizes; the ratio rises from 0.46 to 0.72 with resolution. Nepheline PR 59 (RTX 3060 Ti, 4K Bistro): 2 dispatches instead of one per level took its second pyramid from 134 to 109 us; the first did not change, bound by the bandwidth of the first level (read 2026-12-19). Both compare a multi-dispatch build without a hand-off against one pass per level, not D's 6 + 5 split. No published number for B against a multi-dispatch build was found.
+- **Recommendation**: D (LDS only) with two builds, pending W15.8 (b). A stays if D is not faster; D-q only if it saves more than the threshold of 18.14 and the owner accepts the amendment; C only on its own number. B is excluded: not shipped and not built, even in the spike, unless a legal review clears US 11,915,337 B2 and W15.8 (b) shows its saving bound above the threshold.
+- **Why**:
+  - D needs nothing new and is allowed by ruling 13 twice over (2 rounds from the known extent; the tail is a loop in one workgroup). It removes 9 of A's 10 graph barriers and most small low-occupancy dispatches, which is where the published gain comes from; the full-resolution reads stay (estimate, measured in W15.8).
+  - B saves only what D spends at its one dispatch boundary: the last workgroup does the same tail work as D's round 2. W15.8 (b) measures that bound from D's timestamps, so the patented code is never needed to decide.
+  - Licence and patent: B's last-workgroup hand-off appears to match the independent claims of AMD's US 11,915,337 B2 as we read them (not lawyers), whoever writes the code; MIT gives no express patent grant, and a spike build may itself count as use (not a legal opinion). D, D-q and A have no completion count and no last active thread group, so as we read them they are outside the independent claims. Not a legal opinion; one web query only, no freedom-to-operate search, the foreign family and other vendors' patents (NVIDIA, Intel, Apple, others) not searched.
+  - Release: this screening is not enough to ship. The release legal checklist gets one item for the whole HZB build, whichever option ships (Proposal): a patent and licence review of `hzb::build` before the first release that contains it.
+  - D-q is a second device feature for a gain AMD claims without numbers; under narrow gates it waits for its own number. One code path: the build ships LDS-only or quad-required, never both.
+  - C's main saving is in the test, where `textureGather` is the core alternative; the build itself is bandwidth-bound at level 0 (nepheline), so one sample per 2 x 2 saves little there (inference).
+  - Best known: D is the best build I know that carries no patent question and no new feature. B may be faster by at most one dispatch boundary per build (inference). Unverified: every cost on RDNA4 (both published numbers are NVIDIA, WGSL or GLSL, not SPD code); that D beats A on RDNA4; the patent reading (no legal review, one query); quad coverage on the class; the edge rule against a CPU reference at odd sizes (test in W15.2).
+
+#### OC14. Raster bins and the bin budget (A now; default budget pending W15.8 run (d)) (Decided A, 2026-12-19)
+
+- **What**: the bin key and how the count of count-draws is limited.
+- **Options**: A: exact bins (18.9 key; front face and cull mode as dynamic state), count-draws without live slot keys not recorded, a per-project `rasterBinBudget` in count-draws reported at load, merges left to the game's tools. B: the engine merges automatically over budget (uber variants). C: no budget.
+
+| | A | B | C |
+|---|---|---|---|
+| Empty-bin cost | only live, invisible count-draws; bounded by the budget the game sets | bounded | live count-draws, unbounded |
+| Shader cost of merges | the game decides | always paid when over budget | none |
+| Game control | full | none | none |
+
+- **Recommendation**: A; default budget from W15.8 (d).
+- **Why**: the bin count trades shader cost for command cost, which depends on the game's content; the engine reports, the game decides.
+
+#### OC15. Vertex fetch on the legacy pool (A now; W15.8 run (e) is a check) (Decided A, 2026-12-19)
+
+- **What**: how W15.2's vertex shaders read `vertex_t` (52 B) from the legacy pool.
+- **Options**: A: fixed-function. B: `u32[]` pulling with a manual decode. C: `scalarBlockLayout` pulling, new ASL packing value, ADR-0015 amendment.
+
+| | A | B | C |
+|---|---|---|---|
+| New feature, language item, amendment | none | none | all three |
+| Storage usage on the legacy buffers | W15.3 | W15.2 | W15.2 |
+| Resolve fetch (W15.3) | `u32[]` decode, owned by W15.3 | the same decode, shared with the vertex shader | scalar reads serve resolve too |
+| Fit with S18 | pulling arrives with G4 on the page pool | pulling on a transitional pool | as B |
+| Cost | measured baseline | W15.8 (e) | not measured |
+
+- **Recommendation**: A. W15.8 (e) reopens it only if B is faster by more than 10 %.
+- **Why**: A is today's path with no new code in the vertex stage, and the decode W15.3 needs is shared either way, so B saves no code; the choice is speed only, and B has to show it. C buys a language item and an amendment for a pool the engine deletes (G6).
+
+#### OC16. DGC decision rule for raster and shading bins (pending W15.8 run (g)) (Decided A, 2026-12-19)
+
+- **What**: where DGC is used. Pipeline-kinds ruling 2 gives the call to W15.4 "after a measurement"; 7.1 says for the flattened (b2) dispatch "W15.8 measures, W15.4 decides"; 8.3 says explicit preprocess "waits for a measurement in W15.8, decided in W15.4". Ruling 18 defers DGC code and makes execution-set switches unmeasurable on the RX 9070 XT. W15.5 consumes the rule for its shading bins.
+- **Options**:
+  - A: plain indirect: one `drawIndexedIndirectCount` per raster count-draw, per-bin indirect dispatch or one flattened indirect dispatch for shading bins (whichever (g) finds faster). DGC is re-checked when both vendors report non-empty `supportedIndirectCommandsShaderStagesPipelineBinding` (the W12.5 row's start); preprocess is then implicit unless measured otherwise.
+  - B: single-pipeline DGC sequences for the bins where (g) shows a gain above the rule of 18.14, and explicit preprocess where (g) shows it helps. DGC code still waits for W12.5 (ruling 18): W12.5's start gains "or W15.8 (g) shows a single-pipeline gain".
+  - C: DGC execution sets for bins now on vendors that report the stages.
+  - D: defer the ruling-2 measurement to W12.5: W15.4 rules A without a number, and pipeline-kinds 7.1 (:175) and 8.3 (:243) are re-pointed from W15.8 to W12.5.
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Works on the owner's RX 9070 XT | yes | yes (single pipeline) | no (empty pipeline-binding stages, ruling 18) | yes |
+| Render paths | one | one (DGC on every vendor, single-pipeline) | two (vendor-dependent) | one |
+| Measured before the ruling (ruling 2) | yes, (g) | yes, (g) | no | no (re-point) |
+| New code before W12.5 | none | none (adoption waits for W12.5) | DGC now, against ruling 18 | none |
+| Future gain | kept by the trigger | taken when measured | now, one vendor | kept by the trigger |
+
+- **Recommendation**: A, pending W15.8 (g): B where (g) shows the gain; the shading-bin form (per-bin or flattened) by (g), applied in W15.5. D only if the harness cannot run single-pipeline sequences on the driver.
+- **Why**: rulings 2, 7.1 and 8.3 ask for a number before the call, and (g) is measurable on the owner's GPU except execution sets. C is a second render path on one vendor (Q15.4, Q12.2).
+
+#### OC17. Distance and size cull policy (now) (Decided D, 2026-12-19)
+
+- **What**: how games set cull distance and minimum screen size.
+- **Options**: A: one per-world distance and size. B: `cullClass` in the low 8 bits of `InstanceRefs`' reserved word into a per-world `CullClasses` table, scaled per view. This uses bits OC10 = B reserved, and it conflicts with the owner's note on OC10 that the record may be compacted later. C: a per-instance float distance, in 4 more bytes per instance or in the game-owned custom data (it takes game data). D: a device-wide `GeometryCullClass` side table, one `u8` per geometry, into the per-world `CullClasses` table, scaled per view (18.6); a per-instance override through the reserved word is a later extension, raised as its own call if a game needs it.
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Granularity | world | instance, 256 classes | instance | mesh, 256 classes |
+| Bytes per instance | 0 | 0 (reserved word) | 4, or custom data | 0 (1 B per geometry) |
+| OC10's record and reserved word | untouched | uses reserved bits | untouched, or takes custom data | untouched |
+| Reads per instance in culling | none | refs word (already read) | one float | one `u8` from the `GeometryCullClass` side table (one more read, 1 B per geometry, mostly cached) |
+| Retuning many instances | n/a | one table write | rewrite every instance | one table write |
+| Shadows, LOD bias per class | no | yes | no | yes |
+
+- **Recommendation**: D.
+- **Why**: game policy as a tool (grass, props, buildings get their own classes) with no instance memory and no use of OC10's reserved bits; the mesh is the natural unit for grass and props. B is better if games often need one mesh in two classes (game-specific); the override extension covers that later.
+
+#### OC18. Bound contract per deformation tier (R4) (now) (Decided A, 2026-12-19)
+
+- **What**: R4 of the rendering core exploration: must vertex animation and displacement declare a maximum, with the author carrying the risk?
+- **Options**: A: as 18.5: declared maximum for vertex animation and displacement, derived bound for skinning, override for the large tier. B: engine-computed conservative bounds only (sample the deformation at cook time); no author input. C: no contract, a fixed inflation factor.
+
+| | A | B | C |
+|---|---|---|---|
+| Correctness | holds when declarations are right; Dev check finds wrong ones | holds only for deformations the sampler covers | not guaranteed |
+| Culling efficiency | tight | tight to loose | loose |
+| Author work | one value per material | none | none |
+
+- **Recommendation**: A (R4's recommendation).
+- **Why**: culling correctness depends on bounds; only the author knows a runtime deformation's range, and the Dev check catches mistakes.
+
+#### OC19. Per-view size rule for records, pairs and visible items (rule now; defaults pending W15.8 run (i)) (Decided D, 2026-12-19)
+
+- **What**: how the host sizes each view's records, pair list and visible-item list without readback. Today's accepted wording (sections 5 and 17) is the exact bound over all live pairs, per view. It scales as views x all live pairs, which does not fit the owner's view counts. Changing the wording is this call, not a flip of OC4 (OC4 rules the ID contract, not the size rule).
+- **Options**:
+  - A: a coarse host bound per view: the sum of the pairs and items of the static blocks (or W40 cells) whose CPU bounds intersect the view's volume (frustum, cascade or light volume), plus all dynamic instances. CPU bounds exist under ruling 13 and contain the GPU bounds (18.5). The size rule grows at once and shrinks after a hysteresis (Builder's call), so it rarely re-plans. Cost: about 4 K blocks x 21 views = 84 K box tests per frame (calc), below 0.1 ms (estimate, measured in W15.2).
+  - B: a per-view-kind budget as a game setting (`viewBudget` for primary, cascade, local shadow, reflection). Overflow is a dropped draw, a Dev counter and a log line, as at the R64 cap.
+  - C: the exact bound as now.
+  - D: A as the size, plus B as an optional cap the game sets (default: no cap).
+- Assumptions for A (estimates, measured in W15.8 (i)): 10 % dynamic; main view 30 % of static instances, a cascade 25 %, a local light 2 %; block granularity adds 20 %. Budgets for B (example values): primary 1 M pairs and 8 M items, cascade 1 M pairs, local shadow 256 K pairs. Only the main view has a visibility buffer. OC12 = C (no LOD multiplier). Every option counts C's pair list (18.8) the same way: 20 B per bound pair, summed over the views of a batch; the main view is its own batch (two-phase) and the shadow views form one batch (single phase, OC20); batches alias, so the peak is the larger batch. Each cell is persistent records and items + pair-list peak = total. Slot structures are the same for every option and below 1 MB with the 1 000 geometries of 18.14 (with many distinct meshes see OC12).
+
+| Memory at 1M instances (calc) | 1 view (main) | 6 views (main, 4 cascades, 1 local) | 21 views (main, 4 cascades, 16 local) | Overflow | Game tool |
+|---|---|---|---|---|---|
+| A: coarse host bound | 85 + 17 = 102 MB | 123 + 64 = 187 MB | 167 + 137 = 304 MB | cannot occur (if CPU bounds contain GPU bounds) | cull classes shrink it |
+| B: per-view-kind budget | 76 + 20 = 96 MB | 127 + 85 = 212 MB | 173 + 162 = 335 MB | dropped draws, visible holes | the budget values |
+| C: exact, as now | 200 + 40 = 240 MB | 320 + 200 = 520 MB | 680 + 800 = 1 480 MB | cannot occur | none |
+| D: A plus optional cap | as A, less with a cap | as A, less with a cap | as A, less with a cap | none unless the game sets a cap | cap per view kind |
+
+At 21 views the shadow batch's pair list is 45 % of A's total; 16 B shadow pairs or a batch cap (18.8) bring it to 110 MB or 78 MB (calc).
+
+With OC12 = B, C's records grow by the LOD count: about 2 GB at 21 views (calc).
+
+- **Recommendation**: D. The rule is decidable now; the cap defaults and the check that A stays within 3x the visible count come from W15.8 (i), re-measured on real content in W15.2.
+- **Why**: A keeps "overflow cannot occur" without readback at about a fifth of C's peak memory at 21 views, pair lists counted (calc). The recommendation holds with the pair list: it grows with each option's bound, so the order of the options does not change. B alone trades memory for holes in the image, which a cinematic target should not pay by default. The optional cap is the tool for games with many local shadows or tight memory.
+
+#### OC20. Shadow-view occlusion at density (W15.2 policy now; W19.1 obligation pending W15.8 run (h)) (Decided A, 2026-12-19)
+
+- **What**: shadow views (4 cascades plus local lights) have no occlusion in W15.2. At 1M instances they may be the largest per-view cost.
+- **Options**: A: single phase without HZB: frustum, distance (`shadowMaxDistance` per class), size in texels and layer. B: a previous-frame HZB per shadow view, reprojected (one per 2048² cascade: 1024 x 1024 x 4 B x 4/3 = 5.6 MB, calc). C: receiver-based caster culling: cull casters whose extrusion toward the light misses every visible receiver of the camera view.
+
+| | A | B | C |
+|---|---|---|---|
+| Extra memory | none | 5.6 MB per 2048² cascade (calc) | a receiver mask per cascade |
+| Extra passes | none | one HZB build per shadow view | one receiver pass per cascade |
+| Correctness risk | none | reprojection under light motion | none if the receivers are conservative |
+| Owner | W15.2 | W19.1 (CSM), W19.3 (VSM) | W19.1, W19.3 |
+| Cost | W15.8 (h) | W15.8 (h) if covered | not measured |
+
+- **Recommendation**: A in W15.2, now. If (h) shows A with classes above 2 ms for 4 cascades, W19.1 must design B or C before CSM moves onto this culling (recorded as a W19.1 dependency, 18.18).
+- **Why**: shadow occlusion belongs to the shadow technique (W19.1, W19.3); W15.2 needs a correct baseline, and the per-class shadow distance is the game's tool meanwhile.
+
+#### OC21. Subgroup operations in the admission check (B6) (pending W15.8 run (j)) (Decided A, 2026-12-19)
+
+- **What**: whether the emit step uses subgroup ballot and arithmetic. Not guaranteed by core Vulkan (from knowledge, not verified; 18.13), so using them needs an ADR-0015 amendment (a new owner call, not a flip).
+- **Options**: A: require basic, vote, ballot and arithmetic in compute in the admission check; `cull::instances` is the first user; `shaderMaximalReconvergence` only if W11.5's B6 rule needs it. B: B6 unused in W15.2; per-thread atomics only. C: query and branch (two code paths; against "no optional tiers", pipeline kinds section 3).
+
+| | A | B | C |
+|---|---|---|---|
+| Code paths | one | one | two |
+| Atomics per subgroup at foliage density | one per slot and view | up to 64 | depends on the device |
+| Admission | ADR-0015 amendment | none | none |
+| Device coverage | the ADR-0015 class reports them (from knowledge, not verified) | all | all |
+
+- **Recommendation**: A, pending W15.8 (j); B if aggregation saves 0.1 ms or less per view.
+- **Why**: foliage puts many instances of one section into one workgroup, so per-thread atomics serialise on one slot counter; the amendment costs nothing on the target class if the coverage holds. C is rejected by the "no optional tiers" rule (Q12.2, pipeline kinds section 3). Pipeline-kinds ruling 24 allows optional enables (optimizations when available) as a separate deliberate choice; C would be such a choice, and it is not recommended because it doubles the emit path and its tests for a gain that A gives with one path.
+
+**Decidable now and pending W15.8.**
+
+- Decidable now (no W15.8 number needed): OC14 (A; only the default budget waits for (d)), OC15 (A; (e) can reopen it), OC17 (D), OC18 (A), OC19 (rule D; cap defaults wait for (i)), OC20 (A for W15.2; the W19.1 obligation waits for (h)).
+- Pending W15.8: OC11 (a2), OC12 (c), OC13 (b), OC16 (g), OC21 (j).
+
+### 18.16 Is this the best?
+
+- **OC11**: C is my best for views of one graph. Unverified: the reach fractions of each view kind, the batching gain against the last-level cache, the cost of mask loops on `noBlockCull` dynamic blocks before W15.7 (W15.8 a2); the caster-extent near plane of cascades (W19.1's).
+- **OC12**: C is my best on command count: B's command count without B's record memory or host bookkeeping. Memory is not its argument: with many distinct meshes its slot structures and the batch pair list make its peak similar to A's. Unverified: the cost of C's scan and scatter against A's extra commands on RDNA4 and Ada; slot memory per view with many distinct meshes (W15.8 c, W15.2).
+- **OC13**: D is the best build I know without a patent question or a new feature; B may save at most one dispatch boundary per build. Unverified: every cost on RDNA4 (the published numbers are NVIDIA and not SPD code; W15.8 b); quad coverage on the class; `samplerFilterMinmax` support on the class; the patent reading (ours, not lawyers; no legal review, one query, the foreign family and other vendors not searched; the release legal checklist item covers the HZB build); the licence paths of `ffx_spd.h` (only the MIT-listed paths of the SDK's `docs/license.md` or the standalone repository may be read); the 128-invocation workgroup against a 256 variant (W15.8 b); the edge rule and the 2 x 2 test against a CPU reference at odd sizes (test in W15.2).
+- **OC14**: yes. Unverified: the empty count-draw cost (W15.8 d). Verified: front face and cull mode are core 1.3 dynamic state (spec).
+- **OC15**: yes; the decode is shared with resolve. Unverified: B's speed (W15.8 e).
+- **OC16**: yes, it follows rulings 2, 7.1 and 8.3. Unverified: that single-pipeline DGC sequences run on the RX 9070 XT driver; Ada's execution-set support.
+- **OC17**: yes for meshes with one role. Unverified: how often games need one mesh in two classes (game-specific).
+- **OC18**: yes. Unverified: the Dev check's cost.
+- **OC19**: yes; it is the only option that drops nothing by default and fits 21 views (304 MB peak with OC12 C's pair list, calc). Unverified: the shadow batch's pair list (137 MB at 21 views) and its mitigations (W15.8 i); the coarse bound's ratio on real content; that CPU bounds always contain the GPU bounds for deformed instances.
+- **OC20**: yes for W15.2. Unverified: the 4-cascade and 16 local-light cost at 1M instances (W15.8 h).
+- **OC21**: yes if the gain holds. Unverified: the gain (W15.8 j); subgroup coverage on the RX 7600, Ada and lavapipe.
+- Overall: every number on this part is an estimate until W15.8 runs on RDNA4; Ada and the RDNA3 floor are re-measured in W15.2.
+
+### 18.17 Left for later (Part 2)
+
+- The dynamic hierarchy: W15.7 and W15.9 (fills 18.4's GPU segment, under the at-most-once contract).
+- Cross-target view batching (editor viewports in separate graphs): needs a shared multi-view frame; no work item is intended now (split screen into one target already batches).
+- Shadow occlusion (shadow HZB, receiver-based caster culling): OC20; W19.1 and W19.3 decide on this culling.
+- LOD cross-fade: W18.3 (18.6).
+- Mesh-task path for clusters and its record base: W18.6. Cluster culling stage: W18.1.
+- Async lanes for the history `hzb::build` and shadow culling: after queue lanes and per-queue retire tags.
+- HZB history reprojection across an extent change (18.7).
+- OC13 B (SPD-style single pass): closed unless a legal review clears US 11,915,337 B2 and W15.8 (b) shows D's round gap above the threshold; the patent expires about 2041-04 (adjusted, Google Patents status, not verified; depends on maintenance fees).
+- OC15 bridge (ruled 2026-12-19): legacy fixed-function vertex fetch is temporary; the engine moves fully to page-pool vertex pulling with quantized, compressed cluster vertices (G4, W18.10).
+
+### 18.18 Row changes Part 2 implies (Proposal, for the owner)
+
+All use existing W ids; no new id is proposed. Applied only when the owner accepts Part 2.
+
+- **W15.8**: the goal gains runs (a2), (g), (h), (i) and (j), option B and C and the decision mix in run (c), and "single-pipeline DGC sequences" next to the unmeasurable execution sets (the row lists (a) to (f) today).
+- **W15.2**: scope gains the at-most-once guards and the Dev uniqueness check (18.4), cell nodes, Morton-ordered block fill and the host batching rule if OC11 = C (18.3, 18.4), OC19's size rule, the HZB test and sizing of 18.7, the 2D indirect dispatch rule (18.2), the count split with one count per sub-range (18.10), and the subgroup admission item if OC21 = A.
+- **W15.3**: scope gains the `u32[]` decode of `vertex_t` as a shared helper (18.11).
+- **W15.7**: the goal gains the leaf obligations of 18.4: leaves disjoint from the escaped list, every dynamic instance in exactly one leaf, the GPU segment capacity rule (or a guaranteed minimum fill), the node distance fields; and the batching obligations of 18.4 (OC11): `{ node, viewMask }` in and `{ leaf, viewMask }` out per level, bounds conservative for every view volume, a known level count or an in-workgroup walk, distances on inner nodes, a Dev count of inner nodes tested per view.
+- **W18.6**: the goal gains the mesh-task measurement duty (`drawMeshTasksIndirect[Count]`) and the mesh path's record base (18.3, 18.10).
+- **W18.3**: the goal gains the LOD cross-fade decision (18.6).
+- **W19.1**: gains the OC20 dependency (shadow occlusion if W15.8 (h) exceeds the threshold).
+- **W12.5**: its start gains "or W15.8 (g) shows a single-pipeline gain" if OC16 = B.
+- **Pipeline kinds 7.1 and 8.3**: re-pointed from W15.8 to W12.5 only if OC16 = D; otherwise unchanged.
+- **ADR-0015**: amended only by the calls that pick it (OC13 C modifier, OC13 D-q quad bit, OC15 C, OC21 A).
+- **Research gap** ([research](research.md), Gaps): the HZB build details of Haar and Aaltonen are still not read; this part used the SPD page and repository, AMD's patent, Tavrin's wgpu-depth-pyramid and nepheline PR 59 (read 2026-12-19). The gap stays open until W15.8.
 
 ## 19. Part 3: classification, resolve and light culling
 
