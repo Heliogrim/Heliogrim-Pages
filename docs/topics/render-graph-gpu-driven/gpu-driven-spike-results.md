@@ -1,6 +1,6 @@
 # GPU-Driven Spike Results (W15.8)
 
-**Status**: <span class="hg-status summary">research</span>, measurements in progress, 2026-12-19. Numbers for the runs of [GPU-driven design 18.14](gpu-driven-design.md#1814-spike-candidates-for-w158-proposal). They feed the "for now" calls OC11 to OC21 (18.15) and W15.7. Every call decided on these numbers stays "for now", with its re-measure point in W15.2 on the baseline GPU.
+**Status**: <span class="hg-status summary">research</span>, all runs measured 2026-12-20, owner round open. Numbers for the runs of [GPU-driven design 18.14](gpu-driven-design.md#1814-spike-candidates-for-w158-proposal). They feed the "for now" calls OC11 to OC21 (18.15) and W15.7. Every call decided on these numbers stays "for now", with its re-measure point in W15.2 on the baseline GPU.
 
 Markers: **(measured)** = this harness, this machine, numbers below. **(calc)** = arithmetic on this page. **(inference)** = reasoning from the measured numbers, not measured itself.
 
@@ -125,3 +125,164 @@ One build at 4K: A 0.060 ms; D 128 0.098 ms, of which round 1 0.081 ms and round
 **Not covered.** Phase 2 (`cull::retest` and its raster) and the occlusion test, so C's test-side saving is unmeasured.
 
 **ASL gap.** Arrays of storage images do not compile (`ASL0057`, "type of binding does not fit its class"); the harness binds one image per level instead. Issue draft pending.
+
+## Run (j): emit aggregation (OC21)
+
+The emit step alone, 1 M instances with two sections each (2 M emitted pairs), one view. A aggregates the slot, pair-cursor and item atomics per subgroup with ballot and arithmetic operations (GLSL, the only GLSL variant allowed here); B does one atomic add per pair and counter (ASL). "Sorted" keeps the instances of one section adjacent in the input, as a cell's foliage would be; "shuffled" scatters them. Every run exact: written pairs unique, per-slot counts and ranks exact, item ranges disjoint and equal to the CPU sums. RelWithDebInfo, 200 frames after 50 warm-up, 3 repeats, median of the repeat medians and the worst p95 (ms):
+
+| Instances per section | Order | A (subgroup) | B (per-thread) |
+|---|---|---|---|
+| 1 | sorted | 0.218 (p95 0.429) | **0.067** (p95 0.067) |
+| 1 | shuffled | 0.261 (p95 0.454) | **0.199** (p95 0.204) |
+| 1 000 | sorted | **0.079** (p95 0.107) | 0.157 (p95 0.411) |
+| 1 000 | shuffled | 0.213 (p95 0.424) | **0.142** (p95 0.143) |
+
+- A halves the cost only where a subgroup's lanes really share a slot: 1 000 instances per section, sorted (the foliage case 18.13 names). Everywhere else its ballot and scan work costs more than the atomics it saves, by 0.06 to 0.15 ms, and its p95 is about twice its median.
+- B with 1 000 instances per section, sorted, has a p95 of 0.41 ms against a median of 0.16 ms: the contention on one slot counter is real but shows up only in the tail.
+- 18.14 gives no decision rule for (j); OC21 is an owner call (A needs an ADR-0015 amendment, 18.13). Inference: whether A pays depends on how the emit input is ordered. `cull::instances` reads the instances of a node in node order, so foliage arrives sorted; mixed nodes arrive closer to "shuffled". The cost difference at 1 M is at most 0.15 ms either way.
+
+## Run (i): size bound (OC19)
+
+How large OC19's bounds make the per-view pair and item lists, compared with what is actually visible. 1 M instances, 10 % dynamic; views 1 (main), 6 (main, 4 cascades, 1 local light) and 21 (main, 4 cascades, 16 local lights). C is the exact worst case (every instance in every view, two sections each); A is the coarse bound (all instances of every block the view's cull passes); "actual" is the visible set, taken from run (a2)'s CPU reference, which matched the GPU in every run. Counts are deterministic: the 3 repeats agree exactly. Blocks of 256, spots 25 m from the camera:
+
+| View | A pairs | Actual pairs | A / actual | C / actual | A MB | Actual MB |
+|---|---|---|---|---|---|---|
+| main | 987 476 | 485 018 | **2.04** (items 2.02) | 4.12 | 109.6 | 54.1 |
+| cascade 0 | 312 500 | 12 070 | 25.9 | 166 | 10.0 | 0.39 |
+| cascade 1 | 508 892 | 86 400 | 5.9 | 23 | 16.3 | 2.76 |
+| cascade 2 | 1 099 978 | 548 928 | 2.0 | 3.6 | 35.2 | 17.6 |
+| cascade 3 | 1 212 480 | 780 244 | 1.55 | 2.6 | 38.8 | 25.0 |
+| local light (25 m) | 228 000 to 256 000 | 620 to 710 | 320 to 370 | about 3 000 | 7.3 to 8.2 | 0.02 |
+| local light (2 % reach) | 233 000 to 284 000 | 19 000 to 32 000 | 8 to 12 | 63 to 103 | 7.5 to 9.1 | 0.6 to 1.0 |
+
+Shadow batch, all shadow views together (pairs; MB at 20 B per pair):
+
+| View set | C | A | Actual |
+|---|---|---|---|
+| 6, 25 m | 10 M (200 MB) | 3.39 M (67.8 MB) | 1.43 M (28.6 MB) |
+| 21, 25 m | 40 M (800 MB) | 7.00 M (140.0 MB) | 1.44 M (28.8 MB) |
+| 21, 2 % reach | 40 M (800 MB) | 8.38 M (167.7 MB) | 2.10 M (41.9 MB) |
+
+Blocks of 32 change A by at most 5 % (main unchanged).
+
+**Rule applied (18.14: A is confirmed if its bound stays within 3x the visible count for the main view).** Main view A / actual = 2.04 for pairs and 2.02 for items: **OC19 A is confirmed**. The cap values follow from the table: at 1 M instances, A needs about 110 MB for the main view and 68 to 168 MB for the shadow batch, against 800 MB for C at 21 views.
+
+- A is loose for small views: the near cascade (26x) and local lights close to the camera (300x and more), because a 256-instance block is far larger than such a view's frustum. Their absolute sizes stay small (under 10 MB each).
+- The variant A-d (A counted with the dynamic pool separately) came out equal to A on every view. Not investigated; it may mean the harness counts the dynamic pool the same way in both.
+
+## Run (c): draw granularity (OC12)
+
+1 M drawn instances with two sections each (2 M pairs, 320 600 slots), one view, one bin, 1440p. To measure command cost rather than triangle work, every geometry is 12 triangles (the "tiny" pool; the full pool at 1 M would draw 2.46 G triangles and is refused by the 50 M triangle guard). A writes one command per pair (`instanceCount = 1`); B compacts host-laid slot ranges; C counts, scans and scatters (three ASL scan passes, no atomics in the scan). "C agg" is C with run (j)'s subgroup-aggregated emit. "CP" is the same draws with the fragment shader removed and every vertex collapsed, which leaves the command-processor time. Every run exact: depth identical to a CPU-driven reference draw and identical across A, B, C and C agg. Medians of 3 repeats (ms):
+
+| Option, mix | Emit | Compact / scan + scatter | Raster | CP alone | Total (p95) |
+|---|---|---|---|---|---|
+| A, decision | 0.696 | – | 28.24 | 28.14 | 28.94 (28.95) |
+| B, decision | 0.090 | 0.117 | 8.29 | 4.60 | **8.50** (8.67) |
+| C, decision | 0.082 | 0.099 + 0.070 | 8.44 | 4.69 | 8.69 (8.80) |
+| C agg, decision | 0.083 | 0.097 + 0.068 | 8.43 | 4.69 | 8.68 (8.81) |
+| A, 1 per section | 0.702 | – | 28.24 | 28.14 | 28.94 |
+| B, 1 per section | 0.076 | 0.684 | 28.23 | 28.14 | 28.99 |
+| C, 1 per section | 0.089 | 0.591 + 0.159 | 28.24 | 28.38 | 29.08 |
+| B, 10 per section | 0.044 | 0.090 | 6.59 | 2.81 | 6.73 |
+| C, 10 per section | 0.052 | 0.063 + 0.082 | 6.46 | 2.84 | 6.66 |
+| B, 1 000 per section | 0.156 | 0.005 | 6.14 | 0.50 | 6.30 |
+| C, 1 000 per section | 0.156 | 0.015 + 0.048 | 6.06 | 0.50 | 6.28 |
+| C agg, 1 000 per section | 0.053 | 0.016 + 0.050 | 6.07 | 0.50 | **6.19** |
+
+Memory per view at 1 M, decision mix: A 64.0 MB (records 24, commands 40); B 34.3 MB (106.3 MB with 4 LODs of slot ranges); C 73.0 MB (records 24, commands 6.4, slot structures 2.6, pair list 40). The static slot table and the triangle-count input are shared by all options and not counted.
+
+**Rule applied (18.14: C unless A is faster by more than 10 % in emit, compaction and raster command time with its memory under OC19; B only if C's scatter costs more than 10 % and B's 4-LOD memory fits under OC19).** A is 3.3 times slower than C on the decision mix (28.9 against 8.7 ms): A is out. B's total is 2.2 % below C's (8.50 against 8.69 ms), and C's scan and scatter together cost 0.17 ms against B's compaction of 0.12 ms. Read as "C's total exceeds B's by more than 10 %", the rule gives **OC12 = C**. Read as "C's scan plus scatter exceeds B's compaction by more than 10 %", it holds (0.05 ms, 44 %), and B's 106 MB at 4 LODs is under A's 110 MB main-view bound from run (i), so it would give B. The owner round has to settle which reading is meant; the absolute difference is 0.19 ms per view at 1 M.
+
+- One command per instance is the cost: 2 M commands take 28 ms of command processing alone (about 14 ns per draw on this GPU), and with one instance per section B and C cannot merge anything, so every option lands there.
+- With merging (10 or 1 000 instances per section), command processing falls to 2.8 and 0.5 ms, and the remaining raster time (about 6 ms for 24 M triangles of 12-triangle boxes) is vertex and setup work, not commands.
+- The aggregated emit pays only for foliage-like input: 0.053 against 0.156 ms at 1 000 per section, the same at 10 or decision, slower at 1 per section (0.223 against 0.089 ms), matching run (j).
+- ASL gap: no storage-buffer memory barrier inside a dispatch, so C's scan keeps all shared data in workgroup memory and splits at dispatch boundaries.
+
+## Run (d): empty bins (OC14)
+
+N count-draws (`drawIndexedIndirectCount`, `maxDrawCount` 1 024) inside one rendering scope at 1440p, of which K are non-empty (64 draws of the tiny pool each) and the rest read a count of 0. "Distinct" binds a separate pipeline object per bin (same SPIR-V, so this is the cost of pipeline-object binds, not of different shaders); "shared" binds one; "quad" also changes cull mode and front face per bin. Time is the GPU span inside the rendering scope. Every run exact: ids and depth bitwise equal to the K non-empty bins drawn alone, no sentinel pixel. Medians of 3 repeats, 200 frames each (ms; p95 within 0.0003 of the median throughout):
+
+| N | Base (N = K) | Distinct | Shared | Quad |
+|---|---|---|---|---|
+| 8 | 0.0017 / 0.0027 / 0.0039 | same as base | same | same |
+| 32 | same | same as base | same | same |
+| 128 | | 0.0076 / 0.0104 / 0.0106 | 0.0072 / 0.0098 / 0.0101 | 0.0076 / 0.0103 / 0.0106 |
+| 512 | | 0.0456 / 0.0485 / 0.0487 | 0.0439 / 0.0466 / 0.0468 | 0.0456 / 0.0484 / 0.0487 |
+
+(Values per cell are K = 1 / 2 / 3.)
+
+**Rule applied (18.14: OC14's default budget is the count-draw count whose empty cost stays under 0.1 ms per view and phase).** 511 empty bins cost 0.044 ms with distinct pipelines (about 0.09 µs each), under the 0.1 ms bar at every N measured: **the budget is at least 512** on this GPU. Up to 32 bins the empty draws are hidden entirely (the span equals the base), so the command processor runs ahead of the non-empty work.
+
+- Distinct pipelines cost 4 % more than one shared pipeline at 512 bins; changing cull state per bin costs nothing measurable beyond that.
+- This is one GPU with a fast command processor; 18.14 already marks such calls "for now", to be re-measured on the baseline GPU (W15.2).
+
+## Run (e): vertex fetch (OC15)
+
+The visibility raster alone at 1440p, full geometry pool (52 B vertices, u32 indices), instances on a screen grid in layers drawn front to back. A uses fixed-function vertex input; B pulls vertices from the pool buffer and decodes them in the vertex shader. "pos" reads only the position (the visibility pass); "all" forwards every attribute to a fragment shader that hashes them, so the whole 52 B vertex is fetched. 100 M triangles are split into 10 submits of about 10 M (each kept under a third of the 50 ms watchdog); the time is the sum of the submit spans. Every run exact: A and B give bitwise-equal depth, ids and attribute hashes, and up to 1 M triangles both equal a CPU-driven reference draw. Medians of 3 repeats, 200 frames each (ms):
+
+| Drawn triangles | Mean triangle area | Attributes | A (fixed function) | B (pulling) | B against A |
+|---|---|---|---|---|---|
+| 10 M | 2.4 px | pos | 0.667 | 0.671 | +0.6 % |
+| 10 M | 2.4 px | all | 0.841 | 0.838 | −0.4 % |
+| 100 M | 1.9 px | pos | 5.945 | 5.827 | −2.0 % |
+| 100 M | 1.9 px | all | 6.555 | 6.530 | −0.4 % |
+
+p95 is within 0.11 ms of the median everywhere.
+
+**Rule applied (18.14: OC15 stays unless B is faster by more than 10 %).** B is at most 2.0 % faster (100 M, position only): **OC15 stays A**.
+
+- The vertex fetch path makes no measurable difference on this GPU; the cost is triangle setup and rasterisation (about 60 ps per drawn triangle at 100 M, triangles near 2 px).
+- Fetching all attributes adds 10 to 26 % over position only, about equal for A and B.
+
+## Run (h): shadow views without occlusion (OC20)
+
+Shadow cull (run (a2) option B, one batch), emit (run (c)'s arithmetic on the GPU visible list) and depth-only raster, one submit per view: 4 cascades at 2048² or 16 local-light views at 1024². Classes (a spike assumption, hashed per geometry): foliage 50 %, `shadowMaxDistance` 50 m; props 40 %, 150 m; buildings 10 %, unlimited. "Off" removes every `shadowMaxDistance`. The cull matched the CPU reference in every run, and at 10 K every view's depth equalled a CPU-driven reference draw bitwise. The full pool (500 to 5 000 triangles, one LOD) at 1 M instances would put up to 77 M triangles into one cascade and is refused by the 50 M triangle guard, so full-pool cascades run at 40 K and 300 K instances; the tiny pool (12 triangles) at 1 M measures cull and command cost. Medians of 3 repeats, 200 frames (ms):
+
+| Set, pool, instances | Classes | Cull | Emit | Raster | Total (p95) | Triangles |
+|---|---|---|---|---|---|---|
+| 4 cascades, full, 40 K | off | 0.015 | 0.050 | 3.53 | 3.60 (3.61) | 81 M |
+| 4 cascades, full, 40 K | on | 0.017 | 0.048 | 0.75 | **0.82** (0.94) | |
+| 4 cascades, full, 300 K | on | 0.041 | 0.058 | 4.47 | **4.57** (4.62) | 98.6 M |
+| 4 cascades, tiny, 1 M | off | 0.092 | 0.234 | 1.36 | 1.69 (1.69) | 9.9 M |
+| 4 cascades, tiny, 1 M | on | 0.133 | 0.126 | 0.55 | 0.81 (0.92) | 1.5 M |
+| 16 locals, full, 1 M | off | 0.066 | 0.319 | 1.60 | 1.98 (1.99) | 13.1 M |
+| 16 locals, full, 1 M | on | 0.066 | 0.313 | 0.66 | **1.04** (1.04) | 4.9 M |
+| 16 locals, tiny, 1 M | on | 0.054 | 0.302 | 0.21 | 0.56 (0.56) | |
+
+OC20 B (previous-frame shadow HZB) is only partly covered: building the HZB over the shadow depths costs 0.109 ms for the 4 cascades and 0.292 ms for the 16 locals (1 M, tiny, classes on). The occlusion test against it was never built (run (b) phase 2), so B's saving is not measured.
+
+**Rule applied (18.14: if A with classes costs more than 2 ms for the 4 cascades, W19.1 must design B or C before CSM moves onto this culling; the same 2 ms rule applies to the 16 local-light views).**
+- **Cascades: over 2 ms.** With classes, 300 K instances already cost 4.57 ms (98.6 M triangles); 1 M is beyond the triangle guard. **W19.1 must design B or C for the cascades.**
+- **Local lights: under 2 ms.** 1.04 ms with classes at 1 M (1.98 ms without). **A holds for the 16 local-light views.**
+
+- The classes cut cascade cost by a factor of 2 to 4.4 (tiny 1 M: 1.69 to 0.81 ms; full 40 K: 3.60 to 0.82 ms).
+- The scene has one LOD: far cascades draw full-detail geometry. With LOD selection in the shadow views the cascade numbers would fall, so the 2 ms verdict for cascades is a property of this scene and should be re-checked once LODs exist (W15.2 re-measure point).
+
+## Run (g): DGC and flattened dispatch (OC16)
+
+**Raster bins: not measurable on this driver.** `VK_EXT_device_generated_commands` is present (sequence count up to 16 M, 32 tokens, `deviceGeneratedCommandsMultiDrawIndirectCount` false, pipeline-binding stages 0, preprocess size 0), and creating the indirect commands layout and the preprocess buffer raises no validation message. But on a device created with the `deviceGeneratedCommands` feature enabled, ordinary graphics draws render no pixels: the plain count-draw and the CPU-driven reference draw both cover 0 pixels, with no validation message. The cause is isolated to the feature bit (the extension with maintenance5 and the feature off draws correctly; the feature on with maintenance5 off fails). With no correct plain draw on such a device, DGC and plain indirect cannot be compared, so the gate stopped the raster part. Not tried: pipelines created with the indirect-bindable flag, or a layout with an explicit pipeline layout; either might avoid it. The driver is 26.12.1 (LLPC).
+
+**Shading bins.** N bins of synthetic work (1 K to 64 K items each, a 64-step integer hash per item), per-bin `vkCmdDispatchIndirect` against one flattened dispatch whose threads find their bin with a bounded binary search. Runs on a device without the DGC feature. Every run exact (output equal to a CPU table bitwise). Medians of 3 repeats, 200 frames (ms):
+
+| Bins | Per-bin (p95) | Flattened (p95) |
+|---|---|---|
+| 8 | **0.0153** (0.0154) | 0.0160 (0.0161) |
+| 32 | **0.0656** (0.0886) | 0.0668 (0.0670) |
+| 128 | **0.1333** (0.2646) | 0.1578 (0.1590) |
+
+**Rule applied (18.14: keep plain indirect for raster bins unless single-pipeline DGC is faster by more than 10 %; flatten the shading dispatch if it is faster by more than 10 %).**
+- Raster bins: no measurement, so the rule's default holds: **plain indirect** (as OC16 A already rules).
+- Shading bins: flattening is slower at every bin count (by 4 to 18 %): **per-bin dispatch stays**. Per-bin's p95 at 128 bins is twice its median, which flattening avoids; the median decides here.
+
+## Run (f, optional): visibility-buffer overhead at low density (W15.5 input)
+
+7 752 small meshes in 3 layers drawn far to near (mean overdraw 2.93), one indirect command per mesh, 1440p, culling off. Forward shades in the fragment shader; the visibility path writes (instance, triangle) ids and shades in a full-screen compute resolve. The visibility fragment shader is GLSL because ASL has no fragment-stage `primitive_id` (ASL gap), which also needs the `geometryShader` feature on this path. Correct in every run: ids equal the CPU expectation at every stable pixel, and the resolved colour is within 1/255 of forward on 100 % of covered pixels. Medians of 3 repeats, 200 frames (ms):
+
+| Triangles per mesh | Forward | Visibility raster | Resolve | Visibility total (p95) |
+|---|---|---|---|---|
+| 2 | **0.243** | 0.240 | 0.081 | 0.321 (0.348) |
+| 8 | **0.243** | 0.240 | 0.080 | 0.320 (0.322) |
+| 50 | **0.247** | 0.241 | 0.082 | 0.322 (0.325) |
+
+- At low density the visibility path costs a fixed 0.08 ms more at 1440p, the resolve; its raster is no cheaper than forward with this trivial shading. Both rasters are flat across 15 K to 388 K triangles, so they are bound by the 7 752 draws and the overdraw, not by triangles.
+- 18.14 has no rule for (f); it is an input to W15.5. The forward reference shades trivially, so this is a lower bound on the visibility path's advantage, not a verdict.

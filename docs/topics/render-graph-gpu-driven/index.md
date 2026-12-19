@@ -3,7 +3,7 @@
 **Systems**: S07, S14, S15 · **Track** B · **Milestone** M2
 **Status**: <span class="hg-status summary">plan</span>. Research from [rendering](../../sources/research-rendering.md) sections 1 and 3 (unverified) and [runtime](../../sources/research-runtime.md) section 3 (UE5 large-world docs verified).
 **Built**: [Render graph](../../systems/render-graph/index.md) (system pages: how to use what exists).
-**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01). **Spike results**: [W15.8 GPU-driven measurements](gpu-driven-spike-results.md) (2026-12-19, in progress).
+**Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01). **Spike results**: [W15.8 GPU-driven measurements](gpu-driven-spike-results.md) (2026-12-20, owner round open).
 **Work**: [work packages and owner decisions](work.md).
 
 ## Pages
