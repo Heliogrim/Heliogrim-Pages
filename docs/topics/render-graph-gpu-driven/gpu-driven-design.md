@@ -975,6 +975,19 @@ Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or n
 10. **OC20 = A (2026-12-19).** W15.2 policy; the W19.1 obligation stays pending W15.8 (h).
 11. **OC21 = A, for now (2026-12-19).** As recommended; stays subject to its W15.8 run (j).
 
+**W15.8 owner round (2026-12-20)**, on the [spike results](gpu-driven-spike-results.md); all "for now", re-measured on the baseline GPU in W15.2:
+
+- OC11 = B (flat batch, leaves as roots), by the 18.14 rule.
+- OC12 = C, the rule read on totals (B 2.2 % faster, under the 10 % bar); measure again once LODs exist.
+- OC13 = A, without the minmax (C) modifier; B (SPD) stays closed.
+- OC14 `rasterBinBudget` default = 512.
+- OC15 stays A, by the rule (pulling at most 2 % faster).
+- OC16: plain indirect for raster bins (DGC unmeasurable: enabling the DGC feature stops ordinary draws on driver 26.12.1, treated as a driver bug), per-bin shading dispatch (flattened 4 to 18 % slower).
+- OC19 = A confirmed (main view 2.04x the visible count); caps sized from run (i).
+- OC20: by the rule, W19.1 designs B or C before CSM moves onto this culling. Re-check both cascades and local lights, with LODs and with B and C against A, once those exist.
+- OC21 = B (per-thread atomics); no ADR-0015 amendment.
+- Run (f) is W15.5 input only.
+
 #### OC11. Multi-view batching and per-view eligibility (pending W15.8 run (a2)) (Decided C, 2026-12-19)
 
 - **What**: how the culling serves many views (main, cascades, local-light shadows, reflections) in one graph: which nodes and instances each view tests, where a view rejects a node before any instance is read, how views are grouped, and how this meets W15.7's levels (18.3, 18.4).
