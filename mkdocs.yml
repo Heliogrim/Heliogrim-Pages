@@ -191,6 +191,7 @@ nav:
       - Render graph and GPU-driven:
           - topics/render-graph-gpu-driven/index.md
           - Research: topics/render-graph-gpu-driven/research.md
+          - GPU-driven spike results: topics/render-graph-gpu-driven/gpu-driven-spike-results.md
           - Work packages: topics/render-graph-gpu-driven/work.md
           - GPU minimum spec (exploration): topics/render-graph-gpu-driven/gpu-minimum-spec.md
           - Rendering composition (exploration): topics/render-graph-gpu-driven/rendering-composition-exploration.md
@@ -238,8 +239,8 @@ nav:
           - Research: topics/physics-cloth/research.md
           - Work packages: topics/physics-cloth/work.md
           - Jolt build options and job bridge (exploration): topics/physics-cloth/physics-exploration.md
-      - Animation:
           - Physics v2 wrapper layer (design): topics/physics-cloth/physics-v2-design.md
+      - Animation:
           - topics/animation/index.md
           - Research: topics/animation/research.md
           - Work packages: topics/animation/work.md
