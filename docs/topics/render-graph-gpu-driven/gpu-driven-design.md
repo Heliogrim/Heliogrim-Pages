@@ -988,6 +988,8 @@ Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or n
 - OC21 = B (per-thread atomics); no ADR-0015 amendment.
 - Run (f) is W15.5 input only.
 
+**Threshold audit (2026-12-20).** A read-only audit of the 24 fixed-percentage or fixed-ms bars of 18.14 and 20.10 against the per-repeat raw data, by the new measurement rule (wins in all 3 repeats by more than the repeat spread, see 20.10). Items that would flip: (1) phase-mode key (OC11, 18.3): mixing the main view into the shadow batch saved 0.040 ms against a 0.1 ms bar; it needs a re-measure on B with two phases. (2) OC21 A (aggregation): stays B; the gain (0.078 ms on sorted input) does not survive into the frame total. (3) OC13 C modifier (min/max sampler at 4K): one repeat showed 2.1 %; re-measure with more repeats. (4) OC12 B: depends on how the bar is read (totals: B 2.2 % faster; scan plus scatter against compaction: B 31 % faster). The rulings are not flipped. A spike round re-measures (1) and (3). OC1 to OC10 were not audited. 3 repeats on one GPU (RX 9070 XT) are not statistically strong.
+
 #### OC11. Multi-view batching and per-view eligibility (pending W15.8 run (a2)) (Decided C, 2026-12-19)
 
 - **What**: how the culling serves many views (main, cascades, local-light shadows, reflections) in one graph: which nodes and instances each view tests, where a view rejects a node before any instance is read, how views are grouped, and how this meets W15.7's levels (18.3, 18.4).
@@ -1422,12 +1424,13 @@ A follow-up run in the W15.8 harness (it has run (a)'s and (a2)'s cull shaders a
 
 Decision rules (thresholds are estimates for the owner to confirm):
 
-- **OC22 and OC25.** `sortedLeaves` becomes the default if its frame total (build plus all batches) is at least 10 % below flat on the 21-view set at 1M with 50 % moving, and not slower than flat by more than 0.02 ms on the 1-view set. Otherwise flat stays the default, W15.9 is deferred, and its trigger is recorded: the dynamic count or batch count at which (a3)'s 4M or cap-8 rows cross the 10 % line. If C's saving in the cull passes is below its own build cost on every view set and size, F goes to the owner (OC22).
-- **Cache.** `DynCull` is kept if it saves more than 0.02 ms per frame at 1M with 50 % moving against deriving bounds in the build.
-- **OC24.** Refit is adopted only if it saves more than 0.05 ms per frame at 4M against rebuild-every-frame, with leaf box volume growing less than 2x over its interval at vehicle speed.
-- **OC23.** `b` and `L` defaults are the fastest on the 21-view set at 1M (64-cell and 4 096-cell scenes); the size bit joins the key if the large-mover case costs more than 10 %.
+- **Measurement rule (owner, 2026-12-20).** An option counts as faster if it wins in all 3 repeats by more than the repeat spread (largest minus smallest repeat value) at the configuration that matters; there is no fixed percentage. Memory, bandwidth, scalability and noise are weighed too, and every call states that 3 repeats on one GPU (RX 9070 XT) are not statistically strong. The bars below were written before this rule; they stay visible as "former bar" and are no longer the test.
+- **OC22 and OC25.** `sortedLeaves` becomes default if it is faster than flat by the measurement rule on the 21-view set, 1M, 50 % moving, and not slower on the 1-view set. Otherwise flat stays default, W15.9 deferred, and the trigger is recorded: the dynamic count or batch count where (a3)'s 4M or cap-8 rows turn. If C's saving in the cull passes is below its own build cost on every view set and size, F goes to the owner (OC22). Former bar: frame total (build plus batches) at least 10 % below flat on the 21-view set, and not slower than flat by more than 0.02 ms on the 1-view set.
+- **Cache.** `DynCull` is kept if it is faster by the measurement rule against deriving bounds in the build, 1M 50 % moving. Former bar: saves more than 0.02 ms per frame.
+- **OC24.** Refit is adopted if it is faster than rebuild-every-frame at 4M by the measurement rule, with leaf box volume growing less than 2x over the interval at vehicle speed. Former bar: saves more than 0.05 ms per frame.
+- **OC23.** `b` and `L` defaults are the fastest on the 21-view set at 1M (64-cell and 4 096-cell scenes) by the measurement rule; a size bit joins the key if the large-mover case is slower by the measurement rule. Former bar: costs more than 10 %.
 
-**Result (2026-12-20).** Run (a3) is measured, see the [run (a3) results](gpu-driven-spike-results.md#run-a3-dynamic-instance-hierarchy-w157). By the rules above flat stays the default and W15.9 is deferred, with no trigger inside the measured range (no row crosses the 10 % line, 4M and cap 8 included). `DynCull` would be kept (saves 0.197 ms at 1M, 50 % moving, 21 views). OC24: refit every 4 frames passes at vehicle speed (growth 1.95x), every 8 fails the growth bound (2.00x). OC23: fastest at 1M, 21 views is b1 L32; no size bit. C's saving is below its build cost everywhere, so F is not designed now; the owner ruled it the first thing to try if dynamic culling ever shows as a cost (2026-12-20, see 20.13.0).
+**Result (2026-12-20).** Run (a3) is measured, see the [run (a3) results](gpu-driven-spike-results.md#run-a3-dynamic-instance-hierarchy-w157). By the rules above flat stays the default and W15.9 is deferred, with no trigger inside the measured range (no row crosses the 10 % line, 4M and cap 8 included). `DynCull` would be kept (saves 0.197 ms at 1M, 50 % moving, 21 views). OC24: refit every 4 frames passes at vehicle speed (growth 1.95x); every 8 also stays under 2x by its median of repeats (1.987x; only repeat 3 reaches 2.001x); owner confirmed every 4 (2026-12-20). OC23: at 128 m cells b1 L32 was fastest; at 256 m cells (the design's size, re-run 2026-12-20, see the results page) b2 L64 (64 m sub-cells) is fastest (0.837 against 0.916 ms); no size bit. Flat still wins at 256 m cells. C's saving is below its build cost everywhere, so F is not designed now; the owner ruled it the first thing to try if dynamic culling ever shows as a cost (2026-12-20, see 20.13.0).
 
 ### 20.11 Sources, licences and patents
 
@@ -1472,8 +1475,9 @@ Run (a3) rulings (owner, 2026-12-20, after the [run (a3) results](gpu-driven-spi
 
 7. **OC22 and OC25 (2026-12-20).** Flat stays the default for dynamic instances; W15.9 is deferred.
 8. **Option F (2026-12-20).** The host grid is not designed now. It is the first thing to try if dynamic culling ever shows as a cost.
-9. **OC24 (2026-12-20).** If leaves are ever built: refit every 4 frames.
-10. **OC23 (2026-12-20).** If leaves are ever built: `b = 1`, `L = 32`, no size bit. The `DynCull` cache would be kept (by the 20.10 rule).
+9. **OC24 (2026-12-20).** If leaves are ever built: refit every 4 frames (confirmed by the owner 2026-12-20; every 8 also stays under 2x by its median of repeats, 1.987x, only repeat 3 reaches 2.001x).
+10. **OC23 (2026-12-20, restated).** If leaves are ever built: 64 m sub-cells (`b = 2` at the design's 256 m cells), leaf size back to the default `L = 64`, no size bit. This replaces "`b = 1`, `L = 32`", which was set at 128 m cells; at 256 m cells `b = 2`, `L = 64` is faster (0.837 against 0.916 ms, 21 views). The `DynCull` cache would be kept (by the 20.10 rule).
+11. **Measurement rule (owner, 2026-12-20).** An option counts as faster if it wins in all 3 repeats by more than the repeat spread at the configuration that matters, no fixed percentage; memory, bandwidth, scalability and noise are weighed too; every call states that 3 repeats on one GPU (RX 9070 XT) are not statistically strong. See 20.10 (old fixed bars kept as "former bar") and the threshold audit in 18.15.0.
 
 #### OC22. Shape of the dynamic-instance hierarchy (pending (a3)) (Decided C, 2026-12-20)
 
@@ -1492,7 +1496,7 @@ Run (a3) rulings (owner, 2026-12-20, after the [run (a3) results](gpu-driven-spi
 
 #### OC23. Sort key and leaf cut (shape now, defaults pending (a3)) (Decided A, 2026-12-20)
 
-(a3) result: fastest at 1M, 21 views is b1 L32 (64 cells 0.827, 4 096 cells 0.609), no size bit; owner ruled 2026-12-20: if leaves are ever built, `b = 1`, `L = 32`, no size bit.
+(a3) result: at 128 m cells fastest at 1M, 21 views b1 L32 (64 cells 0.827, 4 096 cells 0.609), no size bit; at 256 m cells (the design size, re-run 2026-12-20) b2 L64 is faster (0.837 against 0.916). Owner restated 2026-12-20: if leaves are ever built, 64 m sub-cells (`b = 2` at 256 m cells), leaf size the default 64, no size bit.
 
 - **What**: what decides which movers share a leaf, and how big a leaf is.
 - **Options**:
@@ -1504,7 +1508,9 @@ Run (a3) rulings (owner, 2026-12-20, after the [run (a3) results](gpu-driven-spi
 
 #### OC24. Rebuild or refit cadence (pending (a3)) (Decided A, 2026-12-20)
 
-(a3) result: refit every 4 frames passes at vehicle speed (growth 1.95x, saves about 0.41 ms at 4M), every 8 fails the growth bound (2.00x); owner ruled 2026-12-20: if leaves are ever built, refit every 4 frames.
+(a3) result: refit every 4 frames passes at vehicle speed (growth 1.95x, saves about 0.41 ms at 4M); every 8 reaches 2.001x only in repeat 3 (median of repeats 1.987x, under 2x); owner confirmed 2026-12-20: if leaves are ever built, refit every 4 frames.
+
+**Event-driven or partial rebuilds (owner question 2026-12-20).** GPU-decided indirect dispatch can skip the sort passes (keys, scan, scatter: about 0.60 ms of the 2.13 ms build at 4M) when no leaf grew past the bound, and a per-cell re-sort can limit it to cells that changed; refresh and leaf boxes (1.53 ms at 4M) are paid every frame whatever the cadence, so neither brings C below flat in (a3). Not measured.
 
 - **What**: whether leaves are rebuilt every frame, or rebuilt every k frames with only their boxes refitted in between.
 - **Options**:
