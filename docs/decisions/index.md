@@ -35,7 +35,7 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 | [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](adr/0015-gpu-minimum-spec.md) | accepted |
 
-## Owner rulings (49 sections)
+## Owner rulings (50 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
@@ -75,6 +75,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [18.15.0 Rulings (2026-12-19)](../topics/render-graph-gpu-driven/gpu-driven-design.md#18150-rulings-2026-12-19) | render-graph-gpu-driven |
 | [20.5 Bounded rounds (pipeline-kinds ruling 13)](../topics/render-graph-gpu-driven/gpu-driven-design.md#205-bounded-rounds-pipeline-kinds-ruling-13) | render-graph-gpu-driven |
 | [20.13.0 Rulings (2026-12-20)](../topics/render-graph-gpu-driven/gpu-driven-design.md#20130-rulings-2026-12-20) | render-graph-gpu-driven |
+| [Owner rulings on the round (2026-12-20, for now)](../topics/render-graph-gpu-driven/gpu-driven-spike-results.md#owner-rulings-on-the-round-2026-12-20-for-now) | render-graph-gpu-driven |
 | [1. Rulings (verbatim, Decided)](../topics/render-graph-gpu-driven/gpu-minimum-spec.md#1-rulings-verbatim-decided) | render-graph-gpu-driven |
 | [17. Rulings (2026-12-16, 2026-12-17)](../topics/render-graph-gpu-driven/large-world-design.md#17-rulings-2026-12-16-2026-12-17) | render-graph-gpu-driven |
 | [13a. Rulings and changes from the W14.2 run (merged 2026-12-04)](../topics/render-graph-gpu-driven/render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) | render-graph-gpu-driven |

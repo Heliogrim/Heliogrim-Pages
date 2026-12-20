@@ -1,6 +1,6 @@
 # GPU-Driven Spike Results (W15.8)
 
-**Status**: <span class="hg-status summary">research</span>, all runs measured 2026-12-20 (run (a3) added), owner round open. Numbers for the runs of [GPU-driven design 18.14](gpu-driven-design.md#1814-spike-candidates-for-w158-proposal). They feed the "for now" calls OC11 to OC21 (18.15), and run (a3) feeds OC22 to OC25 (20.10) and the gate of W15.9. Every call decided on these numbers stays "for now", with its re-measure point in W15.2 on the baseline GPU.
+**Status**: <span class="hg-status summary">research</span>, all runs measured 2026-12-20 (run (a3) added; spike round b added, ruled for now), owner round open. Numbers for the runs of [GPU-driven design 18.14](gpu-driven-design.md#1814-spike-candidates-for-w158-proposal). They feed the "for now" calls OC11 to OC21 (18.15), and run (a3) feeds OC22 to OC25 (20.10) and the gate of W15.9. Every call decided on these numbers stays "for now", with its re-measure point in W15.2 on the baseline GPU.
 
 Markers: **(measured)** = this harness, this machine, numbers below. **(calc)** = arithmetic on this page. **(inference)** = reasoning from the measured numbers, not measured itself.
 
@@ -71,7 +71,7 @@ C variants (blocks of 256):
 - C is not faster than B on the 21-view set (0.192 against 0.139 ms), so C does not take OC11 by the first clause.
 - B replaces C: the cell level saves nothing on the 21-view set with blocks of 32; it costs 0.12 ms (C 0.261 against B 0.137 ms).
 - B is the fastest of A, B and D on every set; D is never more than 10 % faster than C.
-- The phase-mode key stays: mixing the main view into the shadow batch saves 0.04 ms (0.192 to 0.152), below 0.1 ms.
+- The phase-mode key stays: mixing the main view into the shadow batch saves 0.04 ms (0.192 to 0.152), below 0.1 ms. (Superseded: [spike round b](#spike-round-b-2026-12-20) re-measured it and the owner ruled mixed.)
 - The overlap rule beats random grouping when the cap splits the batch: 1 to 9 % time and 5 to 18 % fewer bytes (measured).
 - **By the rule, OC11 moves from C to B for now.** The ruling stays C until the owner decides (owner round below).
 
@@ -116,7 +116,7 @@ One build at 4K: A 0.060 ms; D 128 0.098 ms, of which round 1 0.081 ms and round
 
 - A is faster than D at every size, so OC13 takes A by the rule ("D unless A is as fast or faster").
 - D-q is not faster than D at 4K: no ADR-0015 amendment for the quad bit.
-- The C modifier saves 0.017 ms per frame at 4K on A, below 0.1 ms: not taken for the build. Its main saving is in the occlusion test, which this run does not have.
+- The C modifier saves 0.017 ms per frame at 4K on A, below 0.1 ms: not taken for the build. (Re-measured in [spike round b](#spike-round-b-2026-12-20); the owner took it for the build.) Its main saving is in the occlusion test, which this run does not have.
 - D's gap between rounds is 0.0001 ms, far below 0.1 ms: B stays closed; its possible saving over D is nil here.
 - **By the rule, OC13 moves from D to A for now.** The ruling stays D until the owner decides.
 
@@ -450,3 +450,107 @@ OC20 B (previous-frame shadow HZB) is only partly covered: building the HZB over
 - **256 m against 128 m.** C at 256 m is lower on all five view sets, by 0.006 to 0.016 ms. At 1 view the difference (0.0164) equals the spread at 128 m (0.0162); on the others it is below the spread at 128 m. Per-repeat wins were not checked here, so by the rule of 20.10 the 256 m cells are not shown to be faster. The visible change is the scan pass (0.034 against 0.057 ms): fewer cells to scan.
 - **OC23.** At 256 m cells `b = 2`, `L = 64` (64 m sub-cells) beats `b = 1`, `L = 32` (0.837 against 0.916 at 21 at 25 m; 0.551 against 0.616 at 1 view), the reverse of the 128 m result. This is why the owner restated OC23 as "64 m sub-cells (`b = 2` at the design's 256 m cells)" with the leaf size back at the default 64 (2026-12-20).
 - **Caveats.** 3 repeats, one GPU (RX 9070 XT); spreads of C at 256 m are small (0.0003 to 0.009 ms) but a single machine cannot show memory, bandwidth or scalability effects on other hardware. The leaves' anchor cells stay 128 m.
+
+## Spike round b (2026-12-20)
+
+Re-measure of two items of the threshold audit (design [18.15.0](gpu-driven-design.md#18150-rulings-2026-12-19)): item 1, the phase-mode key (OC11, 18.3), and item 2, the min/max sampler (C modifier) of OC13 (18.7). Same machine and build as the setup above (RX 9070 XT, RelWithDebInfo, 200 timed frames after 50 warm-up frames), but **9 repeats** per configuration instead of 3. Every row was exact against the CPU reference (all 216 runs exit 0). One GPU; 9 repeats are stronger than 3 but still one machine.
+
+**Statistics used in both tables.** A repeat is one run of 200 timed frames; its value is the median of those frames. "Median" columns are the median of the 9 repeat medians. "Spread" is the largest minus the smallest of the 9 repeat medians. "Wins" counts the paired repeats (same repeat index) in which the second option was faster. "Faster" follows the measurement rule of the design (20.10): the option must win all 9 paired repeats and its median difference must exceed the larger of the two spreads; otherwise the cell shows "-".
+
+### Item 1: phase-mode key against mixing the main view into the shadow batch (OC11 = B, two phases)
+
+**Legend.**
+
+| Column | What it is | Unit | Statistic | Configuration |
+|---|---|---|---|---|
+| View set | the views of the frame: 5 = main and 4 cascades; 21 = plus 16 spot lights; 32 = plus 27 spot lights; "25 m" = spot range 25 m (disjoint), "reach" = spot range about 2 % reach (overlapping) | views | - | main view far plane 558 m (scene extent) unless the row says "far 100 m" |
+| Instances | instances in the scene | count | - | 1M rows: 900 K static in 64 cells, 100 K `noBlockCull` dynamic |
+| Key total | GPU time of the whole cull for one frame with the phase-mode key: batch 1 = main phase 1, batch 2 = all shadow views, plus the retest step | ms per frame | median of 9 repeat medians | option B, two phases, cap 32 views, blocks of 256 |
+| Mixed total | the same with the main view's phase 1 mixed into the shadow batch (one batch), plus the retest step | ms per frame | median of 9 repeat medians | as Key total |
+| Spread key / mixed | spread of the 9 repeat medians of each column | ms | max minus min | as above |
+| Wins mixed | paired repeats in which mixed was faster than key | of 9 | count | as above |
+| Median diff | (key minus mixed) / key | % | median of the 9 paired repeats | as above |
+| Faster | "mixed" if it wins all 9 and the median difference exceeds the larger spread | - | rule above | as above |
+
+| View set | Instances | Key total | Mixed total | Spread key / mixed | Wins mixed | Median diff | Faster |
+|---|---|---|---|---|---|---|---|
+| 5 | 1M | 0.1487 | 0.1078 | 0.0024 / 0.0017 | 9 | 27.5 % | mixed |
+| 21, 25 m | 1M | 0.1725 | 0.1342 | 0.0026 / 0.0017 | 9 | 22.2 % | mixed |
+| 21, reach | 1M | 0.1834 | 0.1393 | 0.0030 / 0.0021 | 9 | 24.0 % | mixed |
+| 32, 25 m | 1M | 0.1925 | 0.1568 | 0.0072 / 0.0017 | 9 | 18.5 % | mixed |
+| 32, reach | 1M | 0.2124 | 0.1681 | 0.0012 / 0.0022 | 9 | 20.9 % | mixed |
+| 21, 25 m | 4M | 0.8898 | 0.5725 | 0.0015 / 0.0028 | 9 | 35.7 % | mixed |
+| 21, 25 m, main far 100 m | 1M | 0.1302 | 0.1111 | 0.0045 / 0.0042 | 9 | 14.7 % | mixed |
+
+**Memory and bandwidth (repeat 1, counted frame).**
+
+| Column | What it is | Unit | Configuration |
+|---|---|---|---|
+| Pair peak key / mixed | peak of the summed visible (instance, view) pairs alive in one step, at 20 B per pair | MB | same rows as above |
+| Delta | mixed minus key | MB | - |
+| Data read key / mixed | bytes the cull reads from the instance data in the frame | MB | - |
+| Read change | (mixed minus key) / key | % | - |
+
+| View set | Instances | Pair peak key / mixed | Delta | Data read key / mixed | Read change |
+|---|---|---|---|---|---|
+| 5 | 1M | 14.276 / 16.908 | +2.632 | 121.635 / 74.001 | -39.2 % |
+| 21, 25 m | 1M | 14.380 / 17.012 | +2.632 | 121.635 / 74.001 | -39.2 % |
+| 21, reach | 1M | 20.957 / 23.589 | +2.632 | 129.737 / 82.104 | -36.7 % |
+| 32, 25 m | 1M | 14.450 / 17.082 | +2.632 | 122.985 / 75.352 | -38.7 % |
+| 32, reach | 1M | 27.284 / 29.916 | +2.632 | 129.737 / 82.104 | -36.7 % |
+| 21, 25 m | 4M | 57.540 / 66.747 | +9.207 | 493.423 / 302.885 | -38.6 % |
+| 21, 25 m, main far 100 m | 1M | 14.380 / 14.466 | +0.086 | 81.040 / 63.115 | -22.1 % |
+
+The occluded share of the main view's candidates (depth wall) was 45.7 % at 1M (242 509 candidates, 110 922 retest entries) and 52.5 % at 4M (969 288 candidates).
+
+**Result.** Mixed won all 9 paired repeats beyond the spread on all 7 view sets, 14.7 to 35.7 %, including 4M and the 100 m main far plane. The pair-list peak grows by 2.6 MB at 1M and 9.2 MB at 4M; the data read falls by about 40 % at the default far plane. This replaces the first reading (0.040 ms saved against a 0.1 ms bar, 3 repeats, single phase). Not measurable here: the critical-path cost (Q8 below).
+
+### Item 2: min/max sampler (OC13 C modifier)
+
+**Legend.**
+
+| Column | What it is | Unit | Statistic | Configuration |
+|---|---|---|---|---|
+| Size | depth target size | px | - | 2560 x 1440, 3840 x 2160, and the odd 1917 x 1077 |
+| A | HZB build with 4 nearest samples per output texel (option A) | ms per frame | median of 9 repeat medians | two builds per frame, GPU time of both |
+| A + C | the same build with one min/max-reduction sampler read per 2 x 2 | ms per frame | median of 9 repeat medians | as A |
+| Spread A / A + C | spread of the 9 repeat medians of each column | ms | max minus min | as above |
+| Wins A + C | paired repeats in which A + C was faster | of 9 | count | as above |
+| Median diff | (A minus A + C) / A | % | median of the 9 paired repeats | as above |
+| Faster | by the rule above | - | rule above | as above |
+
+| Size | A | A + C | Spread A / A + C | Wins A + C | Median diff | Faster |
+|---|---|---|---|---|---|---|
+| 2560 x 1440 | 0.0616 | 0.0506 | 0.0180 / 0.0130 | 9 | 17.7 % | - |
+| 3840 x 2160 | 0.0936 | 0.0774 | 0.0266 / 0.0209 | 9 | 17.3 % | - |
+| 1917 x 1077 | 0.0488 | 0.0414 | 0.0152 / 0.0123 | 8 | 15.1 % | - |
+
+**Clock-state note.** The GPU ran in two clock states in A and in A + C (clocks are only read, never set). The spreads above are that bimodality, not frame noise; for example the usual 1440p A build is 0.061 ms and the other state 0.079 ms. The strict spread rule therefore fails although A + C is faster in 26 of 27 paired repeats (8 of 9 at 1917 x 1077). Compared inside the same clock state, A + C is faster by about 15 to 17 % (0.007 to 0.016 ms per frame; 0.011 ms at 1440p, 0.016 ms at 4K). The owner's call compares runs within the same clock state, and this page says so; it is not the rule of 20.10 applied unchanged.
+
+**Test side (occlusion test with C, item 1 harness).** Two-phase key, 21 views at 25 m, 1M instances; the test reads 4 nearest samples (4tap) or one min/max-reduction sample per 2 x 2 (minmax). Columns: total = all batches plus the retest step, ms per frame, median of 9 repeat medians; spread = max minus min of the repeat medians; wins = paired repeats where minmax was faster, of 9; median diff = (4tap minus minmax) / 4tap, median of the 9 paired repeats.
+
+| Depth size | 4tap total | minmax total | Spread 4tap / minmax | Wins minmax | Median diff | Faster |
+|---|---|---|---|---|---|---|
+| 2560 x 1440 | 0.1728 | 0.1710 | 0.0017 / 0.0013 | 9 | 1.1 % | - |
+| 3840 x 2160 | 0.1724 | 0.1710 | 0.0019 / 0.0032 | 8 | 0.8 % | - |
+
+The gain on the test side is 0.002 ms and does not pass the rule.
+
+### Where the round differs from the design (harness differences)
+
+- **CPU depth wall.** The occluder wall is a CPU-generated depth image of the main view's extent (one full-width plane at the median view distance of the main view's candidates), not wall instances. Occluded share measured 45.7 % (1M) and 52.5 % (4M); the design assumes half.
+- **No raster between the phases.** Both phases test the same HZB, built once before the loop and not timed; phase 2 reads every retest entry.
+- **HZB size.** The test HZB is built from 2560 x 1440. The main view's own extent was not defined in run (a2).
+- **Flat dynamic pool.** The 100 K dynamic instances are still `noBlockCull` (every one read once per batch), so mixing also saves the main view's re-read of them: the item 1 result is an upper bound for the dynamic share of the gain under OC22 = C leaves.
+- **R32, not D32.** The build reads an `R32_SFLOAT` image, as run (b) did. The device query reports `R32_SFLOAT` and `D32_SFLOAT` both sampled, linear and min/max-filterable.
+- **Host-sized retest dispatch.** The retest dispatch is sized from the host bound (the main view's candidate count); idle groups are timed, in key and mixed alike.
+- **Flat wall makes the exactness of min/max trivial.** The wall depth is flat, so the min/max read and the 4-sample read agree by construction; the exactness check does not test the reduction on varied depth.
+- **Main far plane.** The main view's default far plane is 558 m, the scene extent (earlier runs used 2000 m); one extra set uses 100 m, because the main view reaches much further than most local-light shadows.
+- **Shadow lane not measured.** One queue, one submit per frame, passes in series: overlap with a separate shadow-culling lane and the critical path (Q8) cannot be seen.
+
+### Owner rulings on the round (2026-12-20, for now)
+
+- **Phase-mode key (OC11, 18.3, 18.14).** The main view is mixed into the shadow batch. Re-check once the real frame graph runs a separate shadow-culling lane. The result is an upper bound because the dynamic pool is flat.
+- **OC13 C modifier.** Taken for the HZB build (compared within the same clock state, see the note). The test side stays 4-tap. Open check: the device needs `samplerFilterMinmax`; whether the ADR-0015 minimum spec guarantees it is not checked.
+
+See [design 18.15.0](gpu-driven-design.md#18150-rulings-2026-12-19).
