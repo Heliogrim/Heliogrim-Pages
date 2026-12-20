@@ -157,7 +157,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 ### W15.10 Indirect commands, W15.2 device features and limits, legacy pool clamp · execute · after W14.2, W14.3
 
-- **Goal**: add the closed-set commands W15.2 needs and the features and limits they use, with the ADR-0015 amendment of OC8. W15.10 adds only the checks for its own features; the full ADR-0015 admission check is W15.23 (OC-P6 = A).
+- **Goal**: add the closed-set commands W15.2 needs and the features and limits they use, with the ADR-0015 amendment of OC8. W15.10 adds only the checks for its own features; the full ADR-0015 admission check is W15.23 (OC-P6 = A). Its own limits include `maxPerStageDescriptorStorageBuffers` and `maxDescriptorSetStorageBuffers` (owner, 2026-12-20: both join the ADR-0015 list with this chunk as first user; required value is the largest set-1 storage-buffer count of any W15.2 pass, [design 13](gpu-driven-design.md#13-render-graph-vocabulary-commands-and-device-features-w15-needs-proposal)); its first step confirms both values on the pinned lavapipe build.
 - **Also (OC-P5, owner 2026-12-20)**: the Dev-only GPU timestamp query for the measurement points, taken from W26.4's scope and built through `RenderCommandBuffer` as W26.4 will use it.
 - **Done when**: the three commands record and execute; the split path runs; the clamp holds on lavapipe; a device without one of the three features fails startup with its name.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
