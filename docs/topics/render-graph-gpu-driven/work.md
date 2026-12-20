@@ -170,7 +170,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 ### W15.12 GPU scene tables, block allocation, the cameraRelative built-in and the measurement scene · execute · after W15.10
 
-- **Goal**: create `GpuSceneTables` per render scene with the records of 4.1 and 4.5 and the allocator of 4.4, and the one ASL built-in `cameraRelative` (large world 7.1) so every later pass converts positions in one place. Build the 1M measurement scene and its runner, since this is the first chunk that measures on it. Runs on the interim of OC-P2 = B: large-world record layout, today's float translation, cell 0.
+- **Goal**: create `GpuSceneTables` per render scene with the records of 4.1 and 4.5, the cull-class tables `CullClasses` and `GeometryCullClass` of 18.6 (OC17 = D; read by W15.14's node distances and W15.21's tests) and the allocator of 4.4, and the one ASL built-in `cameraRelative` (large world 7.1) so every later pass converts positions in one place. Build the 1M measurement scene and its runner, since this is the first chunk that measures on it. Runs on the interim of OC-P2 = B: large-world record layout, today's float translation, cell 0.
 - **Done when**: tables fill from a test scene through the seam; growth keeps content; the built-in passes large world test 1 (function tier); the legacy `staticInstancePool` path is untouched and still renders.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
@@ -189,13 +189,13 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W15.21 Cull nodes and instances: the flat batch cull · execute · after W15.14
 
 - **Goal**: cull every instance for a batch of views on the GPU, without occlusion: `cull::prepare`, `cull::nodes`, `cull::instances` (single phase), node and instance tests in the order of 18.6, the LOD hook, the host batching rule, the mixed batch of round b with shadow views in it, and the conversion of GPU-grown counters into indirect dispatch arguments.
-- **Done when**: for 1, 5 and 21 views, including a mixed batch of the main view and 4 synthetic cascade views, the per-view visible (instance, view) set equals a CPU reference exactly; 0 overflow; escaped instances emit once; an instance on an excluded layer never emits; the leaf list holds every host-segment leaf exactly once; the argument pass gives correct dispatches above 65535 groups.
+- **Done when**: for 1, 5 and 21 views, including a mixed batch of the main view and 4 synthetic cascade views, the per-view visible (instance, view) set equals a CPU reference exactly; 0 overflow; escaped instances emit once; an instance on an excluded layer never emits; the leaf list holds every host-segment leaf exactly once; the indirect arguments written by the appending threads (18.2) give correct dispatches at 0, 1, 65535, 65536 and above 65535 groups, and with a cursor past capacity.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
 ### W15.15 Draw generation: pairs, scan, scatter and item reservation · execute · after W15.21
 
 - **Goal**: turn visible pairs into indirect draw commands per OC12 C: pair list per view partition, `cmd::scan`, `cmd::scatter`, `DrawRecord`, `SlotIndex`, `SlotBins`, item reservation.
-- **Done when**: on a 10 K-instance scene the commands, draw records and item reservations read back equal a CPU model built from the CPU reference visible set; the slot-sum Dev check counts 0 faults; each of the three guards has a passing test that fails when the guard is removed.
+- **Done when**: on a 10 K-instance scene the commands, draw records and item reservations read back equal a CPU model built from the CPU reference visible set; the slot-sum Dev check counts 0 faults; each of the three guards has a passing test that fails when the guard is removed; scan time and slot-structure memory are reported at 1 and 21 views (21 views plus the main view's phase 2) with the decision mix on the 1M measurement scene, beside the calc figures, and go to the owner (OC12 measurement point, design 18.8 and 18.15.0).
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
 ### W15.22 Raster bins and item expansion · execute · after W15.15
@@ -220,12 +220,12 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W15.18 Switch the main scene passes to GPU culling · execute · after W15.16
 
 - **Goal**: make the main view render through W15.12 to W15.16: render models write the GPU tables, the main view draws through the culled batch, and the legacy CPU draw loop and per-draw bind are removed from the main scene passes. Production shadow passes (today's four sun cascades, `DirectionalShadowPass`, and local-light shadow passes) stay on the legacy path until W19.2 (OC-P1 = A).
-- **Done when**: the editor test scene renders against the legacy path (differential check, both paths in the same run, no stored reference image) within a stated per-pixel colour tolerance and a stated depth tolerance, in the form of large world test 3; the tolerance values are set in this chunk from the rounding-order change of `cameraRelative` and recorded in the test, not tuned after a failure. Lighting from point and spot lights and cascade shadows is inside the tolerance. Validation layer reports no synchronisation errors. The main passes no longer read the legacy pools.
+- **Done when**: the editor test scene renders against the legacy path (differential check, both paths in the same run, no stored reference image) within a stated per-pixel colour tolerance and a stated depth tolerance, in the form of large world test 3; the tolerance values are set in this chunk from the rounding-order change of `cameraRelative` and recorded in the test, not tuned after a failure. Lighting from point and spot lights and cascade shadows is inside the tolerance. Validation layer reports no synchronisation errors. The main passes no longer read `staticInstancePool`; lights stay on `lightSourcePool` until W15.20; geometry stays on the clamped legacy pool (OC6).
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
 ### W15.19 1M-instance done-when and baseline re-measure · execute · after W15.18
 
-- **Goal**: carry the W15.2 row's done-when and re-measure every "for now" ruling that W15.2 can re-check on a real scene: a 1M-instance scene culled and drawn by indirect draws, CPU submission time near constant in instance count.
+- **Goal**: carry the W15.2 row's done-when and re-measure every "for now" ruling that W15.2 can re-check on a real scene: a 1M-instance scene culled and drawn by indirect draws, CPU submission time near constant in instance count. Includes the ruling 21 switch point of design 18.12 (`cameraRelativeMode` `perVertex` against `perInstance`, 100 to 100 K vertices per drawn instance, 1M instances) on the interim cell 0.
 - **Done when**: (1) the 1M measurement scene renders exactly (CPU-reference visible set on a counted frame); (2) at 10 K, 100 K and 1M instances, with the same view set, the recorded render command count per frame and the submit count per frame are identical; (3) host submission time is reported at the same three instance counts, OC19's per-view box tests included as their own column, nothing exempted from the total. If the total at 1M is not within the repeat spread of the total at 10 K, the table goes to the owner with the growing components named; W15.19 does not redefine the done-when.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
