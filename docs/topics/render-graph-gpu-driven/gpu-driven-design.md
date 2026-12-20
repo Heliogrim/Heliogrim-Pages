@@ -1,6 +1,6 @@
 # GPU-Driven Renderer (Design)
 
-**Status**: design. Part 4 (W15.7, dynamic-instance culling hierarchy, section 20) drafted, reviewed and ruled 2026-12-20 (OC22 to OC27, all "for now", see 20.13.0). Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
+**Status**: design. Part 4 (W15.7, dynamic-instance culling hierarchy, section 20) drafted, reviewed and ruled 2026-12-20 (OC22 to OC27, all "for now", see 20.13.0); run (a3) measured 2026-12-20 (flat stays default, W15.9 deferred, owner confirmation open, see 20.10). Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
 
 Markers: **Decided** = owner ruling, quoted with its source. **(Proposal)** = this page's call, open until the owner accepts the page. **Owner call** = section 14, with a recommendation. **Builder's call** = left to the implementer (section 15). **(verified)** = read in the engine code or an accepted page. **(spec)** = checked on docs.vulkan.org on 2026-12-18 (by the review of this page or by this revision), with the section or VUID. **(inference)** = follows from verified facts, not checked on its own. **(from knowledge, not verified)** = a hardware or specification claim not checked against a source. **(calc)** = arithmetic from the numbers on this page. Numbers that are guesses are marked "(estimate, measured in Wxx.y)".
 
@@ -1427,6 +1427,8 @@ Decision rules (thresholds are estimates for the owner to confirm):
 - **OC24.** Refit is adopted only if it saves more than 0.05 ms per frame at 4M against rebuild-every-frame, with leaf box volume growing less than 2x over its interval at vehicle speed.
 - **OC23.** `b` and `L` defaults are the fastest on the 21-view set at 1M (64-cell and 4 096-cell scenes); the size bit joins the key if the large-mover case costs more than 10 %.
 
+**Result (2026-12-20).** Run (a3) is measured, see the [run (a3) results](gpu-driven-spike-results.md#run-a3-dynamic-instance-hierarchy-w157). By the rules above flat stays the default and W15.9 is deferred, with no trigger inside the measured range (no row crosses the 10 % line, 4M and cap 8 included). `DynCull` would be kept (saves 0.197 ms at 1M, 50 % moving, 21 views). OC24: refit every 4 frames passes at vehicle speed (growth 1.95x), every 8 fails the growth bound (2.00x). OC23: fastest at 1M, 21 views is b1 L32; no size bit. C's saving is below its build cost everywhere, so F goes to the owner (owner call open).
+
 ### 20.11 Sources, licences and patents
 
 - Karras, "Maximizing Parallelism in the Construction of BVHs, Octrees, and k-d Trees", HPG 2012 (research.nvidia.com PDF; abstract and method summary read 2026-12-20, not the full text): Morton codes, sort, radix-tree hierarchy, bottom-up boxes with an atomic flag per node. Pre-2015, kept as the origin of LBVH.
@@ -1468,6 +1470,8 @@ Owner ruling 2026-12-20, all six "for now" (provisional: run (a3) or new need ca
 
 #### OC22. Shape of the dynamic-instance hierarchy (pending (a3)) (Decided C, 2026-12-20)
 
+(a3) result: flat stays default, C is 65 % slower at 21 views and its saving is below its build cost everywhere, F goes to the owner; owner confirmation open.
+
 - **What**: how dynamic (moving) instances get culled per group instead of one by one, as today's `noBlockCull` pool does, within the cull-node contract of 18.4, OC11 = B (leaves are roots, no level above them) and pipeline-kinds ruling 13.
 - **Options**:
   - A: keep flat. Dynamic blocks stay `noBlockCull` (W15.2 as built).
@@ -1481,6 +1485,8 @@ Owner ruling 2026-12-20, all six "for now" (provisional: run (a3) or new need ca
 
 #### OC23. Sort key and leaf cut (shape now, defaults pending (a3)) (Decided A, 2026-12-20)
 
+(a3) result: fastest at 1M, 21 views is b1 L32 (64 cells 0.827, 4 096 cells 0.609), no size bit; owner confirmation open.
+
 - **What**: what decides which movers share a leaf, and how big a leaf is.
 - **Options**:
   - A: (caster, cell, Morton sub-cell at `b` bits per axis), leaves cut at every (caster, cell) boundary and every `L` ids. Defaults `b = 2` (64 m sub-cells at the default 256 m cell; allowed 0 to 3), `L = 64` (allowed 1 to 256).
@@ -1491,6 +1497,8 @@ Owner ruling 2026-12-20, all six "for now" (provisional: run (a3) or new need ca
 
 #### OC24. Rebuild or refit cadence (pending (a3)) (Decided A, 2026-12-20)
 
+(a3) result: refit every 4 frames passes at vehicle speed (growth 1.95x, saves about 0.41 ms at 4M), every 8 fails the growth bound (2.00x); owner confirmation open.
+
 - **What**: whether leaves are rebuilt every frame, or rebuilt every k frames with only their boxes refitted in between.
 - **Options**:
   - A: rebuild every frame (about 8 dispatches).
@@ -1500,6 +1508,8 @@ Owner ruling 2026-12-20, all six "for now" (provisional: run (a3) or new need ca
 - **Why**: the sort is cheap relative to a frame (about 94 B of traffic per dynamic instance, moving or not, plus the re-derive of moved ones; calc), and rebuild-every-frame has no decay, no state across frames and no spawn, despawn or slot-reuse bookkeeping. Refit decay is well known in the BVH literature (Kopta et al. 2012, from knowledge, not verified). C needs a readback loop for a speed knob, which is not worth it yet.
 
 #### OC25. Game-facing policies and the default mode (go or no-go of W15.9; pending (a3)) (Decided A, 2026-12-20)
+
+(a3) result: flat stays the default, W15.9 deferred, no trigger inside the measured range; owner confirmation open.
 
 - **What**: which per-world settings exist, their defaults, and whether `sortedLeaves` or `flat` is the default for a new world.
 - **Options**:

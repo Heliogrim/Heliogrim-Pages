@@ -151,7 +151,7 @@
 | [Work: Quality and Process](topics/quality-and-process/work.md) | work | plan | quality-and-process |
 | [Geometry Pool Addressing (Design)](topics/render-graph-gpu-driven/geometry-pool-addressing-design.md) | design | design, draft 2026-12-09, owner-proxy review 2026-12-09 (accept with changes, folded in), all owner  … | render-graph-gpu-driven |
 | [GPU-Driven Renderer (Design)](topics/render-graph-gpu-driven/gpu-driven-design.md) | design | design | render-graph-gpu-driven |
-| [GPU-Driven Spike Results (W15.8)](topics/render-graph-gpu-driven/gpu-driven-spike-results.md) | exploration | research, all runs measured 2026-12-20, owner round open | render-graph-gpu-driven |
+| [GPU-Driven Spike Results (W15.8)](topics/render-graph-gpu-driven/gpu-driven-spike-results.md) | exploration | research, all runs measured 2026-12-20 (run (a3) added), owner round open | render-graph-gpu-driven |
 | [GPU Minimum Spec (Feature Matrix)](topics/render-graph-gpu-driven/gpu-minimum-spec.md) | exploration | accepted (owner, 2026-12-15) | render-graph-gpu-driven |
 | [Render Graph v2, GPU-Driven Rendering and Large-World Coordinates](topics/render-graph-gpu-driven/index.md) | hub | plan | render-graph-gpu-driven |
 | [Large-World Coordinates (Design)](topics/render-graph-gpu-driven/large-world-design.md) | design | design, drafted 2026-12-03, rewritten for the owner rulings of 2026-12-16 (render approach E, calls  … | render-graph-gpu-driven |

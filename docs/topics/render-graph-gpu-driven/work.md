@@ -121,13 +121,14 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 - **Goal** (accepted 2026-12-19): a standalone Vulkan harness, optimized build only, on the owner's RX 9070 XT (RDNA4). It measures the candidates the W15.4 draft names: (a) flat instance cull at 100k and 1M instances with 0, 10 and 50 % moving share; (b) HZB build at 1440p and 4K, plus the second-phase overhead; (c) `drawIndexedIndirectCount` at 1M draws with `instanceCount = 1` against instanced batches; (d) the cost of N mostly-empty per-bin count draws; (e) fixed-function fetch against u32-decode pulling on 52 B vertices (scalar only if W15.4 keeps it); (f) optional: visibility-buffer overhead at low density, for W15.5. Not measurable here: RTX 4070 and Ada, the RDNA3 floor (RX 7600), DGC execution-set switches (pipeline-kinds ruling 18). Calls decided on these numbers stay "for now" with a named re-measure point.
 - **Output**: numbers in [research.md](research.md) (or a page linked from it); runs before the W15.4 and W15.7 owner rounds.
-- **Follow-up (2026-12-20)**: run (a3) in the same harness decides OC22, OC23, OC24 and OC25 "for now" and gates W15.9 (rules and parameters in [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal)).
+- **Follow-up (2026-12-20, measured 2026-12-20, [results](gpu-driven-spike-results.md#run-a3-dynamic-instance-hierarchy-w157))**: run (a3) in the same harness decides OC22, OC23, OC24 and OC25 "for now" and gates W15.9 (rules and parameters in [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal)).
 
 ### W15.9 Implement the dynamic-instance culling hierarchy · execute · after W15.2, W15.7
 
 - **Goal** (accepted 2026-12-19): the hierarchy of W15.7 on W15.2's culling.
 - **Scope (design 20.15, 2026-12-20)**: the host's written-slot list over every write path (12.2's scatter and bulk regions, spawn, despawn, `GeometryCullClass` writes), `DynBlockFirst` and `DynCellIndex` ([design 20.2](gpu-driven-design.md#202-shape-of-c-proposal)).
 - **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9); (a3)'s decision rule holds on the W15.9 re-measure and the coverage check of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal) passes (every live dynamic id exactly once in `ids`, every leaf box contains its members' bounds).
+- **Deferred by run (a3) 2026-12-20 pending owner**: flat stays the default, no trigger inside the measured range.
 - **Gate (2026-12-20)**: go or no-go on run (a3): `sortedLeaves` must beat flat by the 10 % rule of design 20.10 (OC25), otherwise W15.9 is deferred with a recorded trigger.
 - **Plan**: written after W15.7 is accepted; W15.7 is accepted, the plan waits for (a3).
 

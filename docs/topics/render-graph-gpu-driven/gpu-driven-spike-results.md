@@ -1,6 +1,6 @@
 # GPU-Driven Spike Results (W15.8)
 
-**Status**: <span class="hg-status summary">research</span>, all runs measured 2026-12-20, owner round open. Numbers for the runs of [GPU-driven design 18.14](gpu-driven-design.md#1814-spike-candidates-for-w158-proposal). They feed the "for now" calls OC11 to OC21 (18.15) and W15.7. Every call decided on these numbers stays "for now", with its re-measure point in W15.2 on the baseline GPU.
+**Status**: <span class="hg-status summary">research</span>, all runs measured 2026-12-20 (run (a3) added), owner round open. Numbers for the runs of [GPU-driven design 18.14](gpu-driven-design.md#1814-spike-candidates-for-w158-proposal). They feed the "for now" calls OC11 to OC21 (18.15), and run (a3) feeds OC22 to OC25 (20.10) and the gate of W15.9. Every call decided on these numbers stays "for now", with its re-measure point in W15.2 on the baseline GPU.
 
 Markers: **(measured)** = this harness, this machine, numbers below. **(calc)** = arithmetic on this page. **(inference)** = reasoning from the measured numbers, not measured itself.
 
@@ -286,3 +286,42 @@ OC20 B (previous-frame shadow HZB) is only partly covered: building the HZB over
 
 - At low density the visibility path costs a fixed 0.08 ms more at 1440p, the resolve; its raster is no cheaper than forward with this trivial shading. Both rasters are flat across 15 K to 388 K triangles, so they are bound by the 7 752 draws and the overdraw, not by triangles.
 - 18.14 has no rule for (f); it is an input to W15.5. The forward reference shades trivially, so this is a lower bound on the visibility path's advantage, not a verdict.
+
+## Run (a3): dynamic-instance hierarchy (W15.7)
+
+**Method (measured).** The rules of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal). RX 9070 XT, RelWithDebInfo, 200 frames after 50, 3 repeats; tables give the median of the 3 repeat medians (ms). 231 runs, all exit 0, all rows pass (exact per view, coverage, no duplicates). Spike commits 164a2c936 and 46572bb39. Defaults: 1M dynamic plus 900K static, 50 % moving, uniform, walking speed, 64 cells of 128 m, b2, L64, spot range 25 m. "Batches" is total minus build. A is flat, B dynamic block bounds, C sorted leaves with `DynCull`, Cn C without the cache.
+
+Core, 1M dynamic, 50 % moving (total ms):
+
+| View set | A flat | C total (build + batches) | Cn | B |
+|---|---|---|---|---|
+| 1 view | 0.208 | 0.586 (0.384 + 0.202) | 0.780 | 0.345 |
+| 5 views | 0.477 | 0.848 (0.380 + 0.468) | 1.045 | 0.600 |
+| 21, 25 m | 0.525 | 0.868 (0.383 + 0.485) | 1.065 | 0.656 |
+| 21, reach | 0.547 | 0.912 (0.383 + 0.529) | 1.111 | 0.687 |
+| 21, 25 m, cap 8 | 0.780 | 0.911 (0.385 + 0.526) | 1.139 | 0.892 |
+
+C's build at 1M: keys 0.073, scan 0.061, scatter 0.044, refresh 0.061, leaves 0.143 (p95 of leaves up to 0.38).
+
+Where C's cull saving comes closest to its build:
+
+| Case | A total | C batches | Saving | C build |
+|---|---|---|---|---|
+| 1M v21 cap 8 | 0.780 | 0.526 | 0.254 | 0.385 |
+| 4M v21 | 1.818 | 1.726 | 0.092 | 2.134 |
+| 4M v21 cap 8 | 2.769 | 1.861 | 0.908 | 2.150 |
+| 4 096 cells, v21 (C b1 L32) | 0.340 | 0.117 | 0.223 | 0.491 |
+| crowd v21 | 0.499 | 0.331 | 0.168 | 0.250 |
+| 100K v21 cap 8 | 0.193 | 0.167 | 0.026 | 0.100 |
+
+**What it decides (rules of 20.10 applied).**
+- **OC22 and OC25.** C is 65 % slower than flat at 21 views and 0.38 ms slower at 1 view, so flat stays the default and W15.9 is deferred. No row crosses the 10 % line (4M and cap 8 included), so no trigger count exists inside the measured range. C's cull saving is below its build cost on every view set and size, so F goes to the owner (owner call open).
+- **Cache.** `DynCull` saves 0.197 ms at 1M, 50 % moving, 21 views (Cn 1.065 against C 0.868), above 0.02: kept if C is ever built.
+- **OC24** (4M, 21 views; approximate amortised cost = (K-1) x refit-frame median + rebuild-frame p95, over K): vehicle rebuild 3.865; refit every 4 frames about 3.457 (saves about 0.41, growth 1.95x, under 2x: passes); every 8 about 3.403 (saves about 0.46, growth 2.00x: fails the under-2x bound); every 16 growth 3.72x. Projectiles: growth 4.4x at every 4. Refit frames still cost 1.53 ms (refresh 0.40 plus leaves 1.13).
+- **OC23.** Fastest at 1M, 21 views: 64 cells b1 L32 (0.827; b2 L64 0.868), 4 096 cells b1 L32 (0.609). Large movers against uniform C: 0.868 against 0.868, so no size bit.
+
+**Caveats.**
+- The leaves pass (0.14 ms at 1M, 1.13 ms at 4M) is a straightforward spike implementation. Even at cost 0 the build stays above the saving at 1M v21 (0.24 against 0.04) and at 4M cap 8 (0.99 against 0.91); halving the whole build would flip only 1M cap 8 and crowds.
+- Refit rows mix frame types; the amortised figures assume median = refit frame and p95 = rebuild frame.
+- The spike uses 128 m cells, the design 256 m; b2 means 32 m sub-cells.
+- One GPU (RX 9070 XT); the RTX 4070 and RX 7600 re-measure of W15.9 is not done.
