@@ -453,6 +453,8 @@ Each step builds the editor and `Heliogrim-AllTests` green and is reviewable alo
 | 10 | Serialisation: `Structure<math::dvec3>`, `Transform` writes `f64`, the step `0 -> 1` per type, `r1.bin` fixtures (call 9) | `Heliogrim.Test` fixtures |
 | 11 | After numbers, fixed-mode measurements, removal of the `shortcut:` narrowings from step 2 | all |
 
+Amended for now 2026-12-20 by the owner (OC-P2 = B of the W15.2 plan, [work rows W15.10 to W15.20](work.md)), until W07.2 lands: step 6 is split; its large-world variant of the built-in, with test 1, moves to W15.12 and runs before steps 1 to 5. Step 7 targets the GPU tables and the W15.12 seam instead of `staticInstancePool`. Until step 7 swaps its input, the render-model write is fed with today's float translation and cell 0, no mode setting exists, and the built-in exists in its large-world variant only; rulings 5 and 6 do not cover this interim state, and the owner accepted it explicitly.
+
 ## 17. Rulings (2026-12-16, 2026-12-17)
 
 Owner rulings, recorded; not open. Call numbers are those of the owner review.
