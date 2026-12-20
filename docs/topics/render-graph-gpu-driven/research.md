@@ -99,7 +99,7 @@ Closed by the accepted [design](render-graph-v2-design.md). One-line summary of 
 
 ## Gaps
 
-- Haar/Aaltonen text extracted only from slide fragments; per-pass timings and the HZB build details were not read in order. Wihlidal GDC 2016 and Engel's I3D 2021 / GDC 2023 talks not opened (mirror 404/403). Needed before W15.4 writes the culling pass layout.
+- Haar/Aaltonen text extracted only from slide fragments; per-pass timings were not read in order. Wihlidal GDC 2016 and Engel's I3D 2021 / GDC 2023 talks not opened (mirror 404/403). The HZB build part of this gap is closed (2026-12-20): the build is our own and measured, see [run (b)](gpu-driven-spike-results.md#run-b-hzb-build-oc13) and [spike round b](gpu-driven-spike-results.md#spike-round-b-2026-12-20).
 - No measurement of the Heliogrim target: culling cost for 1M instances on RTX 4070, visibility-buffer overhead at low triangle density, HZB build cost. Needs the W15.8 spike (culling, HZB), the W15.5 design (visibility-buffer overhead) or the GPU harness. W15.8 numbers on the RX 9070 XT (not the RTX 4070): [GPU-driven spike results](gpu-driven-spike-results.md), all runs measured; owner round open.
 - Bindless: Vulkan Guide descriptor chapters and `VK_EXT_descriptor_buffer` driver coverage not verified; `nonuniformEXT` cost on RDNA3 versus Ada unmeasured.
 - Rebasing threshold (Q07.1): no source gives a measured threshold for streaming cells; needs a 100 km test in W07.2. Jolt double precision needs measurement in W34.0 on the project's workload.

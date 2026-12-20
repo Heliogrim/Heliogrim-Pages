@@ -43,10 +43,13 @@ Placement: `Engine.Graphics.Shadow/{CascadeSet,ContactShadowPass,VirtualShadowMa
 - **Goal**: VSM architecture as the target (Q19.1), CSM on the culling pipeline as the first step, contact shadows, ray-query tier (required hardware); replacement of `ShadowDirPass`.
 - **Output**: `architecture/shadows-design.md`; plan.
 - **Questions**: Q19.1.
+- **Input (W15.4, owner ruling of 2026-12-20)**: production shadow passes stay on the legacy path until W19.2 (OC-P1 = A of the W15.2 plan). W19.1 designs shadow occlusion option B or C before CSM moves onto the GPU culling (OC20 = A, W15.8 run (h); [gpu-driven design 18.15.0](../render-graph-gpu-driven/gpu-driven-design.md#18150-rulings-2026-12-19)). Re-check covers both cascades and local lights, with LODs.
 - **Input (W15.7, 2026-12-20)**: the leaf boxes of the dynamic-instance hierarchy (sorted leaves, caster-only leaves) are available to receiver-based caster culling ([gpu-driven-design 20.4](../render-graph-gpu-driven/gpu-driven-design.md#204-views-shadows-and-hzb)).
 - **Owner input (2026-11-24)**: shadows (global and virtual shadow maps) are an engine effect block enabled by demand; see [per system and work package](../render-graph-gpu-driven/rendering-composition-exploration.md#per-system-and-work-package).
 
-### W19.2 Implement stable CSM and contact shadows · execute · after W19.1, W15.2
+### W19.2 Implement stable CSM and contact shadows · execute · after W19.1, W15.22
+
+- **Shadow passes (W15.2 split, owner 2026-12-20)**: production cascades and local-light shadow passes first move onto the GPU culling here (OC-P1 = A). W15.21 and W15.22 provide culled shadow views drawn into depth targets; the legacy instance pool stays alive for the shadow passes until this chunk.
 
 - **Done when**: reference scene passes CSM and contact shadow goldens.
 

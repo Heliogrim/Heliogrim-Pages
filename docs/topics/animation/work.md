@@ -52,7 +52,7 @@ Placement: `Engine.Animation/{Skeleton,AnimationClip,MorphTargetSet,PoseBuffer,N
 - **Output**: `architecture/animation-design.md`; plan.
 - **Questions**: Q36.2, Q36.3.
 
-### W36.2 Implement assets, clip sampling, blend and inertialise, skinning pass · execute · after W36.1, W15.2, W49.5 (glTF skeleton and clip assets; design call 9, 2026-12-05)
+### W36.2 Implement assets, clip sampling, blend and inertialise, skinning pass · execute · after W36.1, W15.12, W49.5 (glTF skeleton and clip assets; design call 9, 2026-12-05)
 
 - **Done when**: a character blends locomotion with inertialised transitions; skinned geometry renders through the visibility buffer and casts shadows.
 

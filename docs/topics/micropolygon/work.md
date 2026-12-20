@@ -49,6 +49,8 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 
 ### W18.3 Stage 2 design: DAG and LOD selection · design · after W18.2 measured
 
+- **Goal (from W15.4, accepted 2026-12-20)**: gains the LOD cross-fade decision: whether a dithered LOD transition may draw two LODs of one instance ([gpu-driven design 18.6](../render-graph-gpu-driven/gpu-driven-design.md#18-part-2-culling-and-draw-generation)). The at-most-once rule forbids it in W15.2.
+
 - **Output**: design part 2; plan.
 
 ### W18.4 Implement DAG build and selection · execute · after W18.3, W58 worker role (builds can run in the editor meanwhile)
@@ -62,6 +64,8 @@ Placement: `Engine.Graphics.Geometry.Cluster/{Meshlet,ClusterDag,GeometryPage,Cl
 - **Questions**: Q18.2, QSG.16 ([visibility buffer](../../sources/research-open-topics.md#visibility-buffer)), QSG.17 ([forward progress](../../sources/research-open-topics.md#forward-progress)).
 
 ### W18.6 Implement software rasteriser and the mesh-shader path (*Amended 2026-12-10: software raster first; the hardware path starts as vertex pulling, mesh shaders are a measured option*) · execute · after W18.5, W12.3, W11.5 (B2)
+
+- **Goal (from W15.4, accepted 2026-12-20)**: gains the mesh-task measurement duty (`drawMeshTasksIndirect[Count]`) and the mesh path's record base ([gpu-driven design 18.3 and 18.10](../render-graph-gpu-driven/gpu-driven-design.md#18-part-2-culling-and-draw-generation)). W15.8 did not measure it and W15.2 does not add it.
 
 - **Done when**: a 100M-source-triangle scene renders at pixel-sized clusters; the visibility resolve matches the hardware path in the harness.
 

@@ -66,6 +66,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W07.2 Implement double world positions · execute · after W07.1
 
 - **Done when**: a test world 100 km from the origin renders without jitter, shown by differential tests that store no reference data (no golden video, ruling 12); transforms fold translation in double. `Engine.Math` becomes its own bundle in the module-splits run (#75), not in W07.2 (rulings 10 and 11).
+- **Note (owner, 2026-12-20)**: W15.10 to W15.19 run before W07.2 on an interim (large-world record layout, today's float translation, cell 0); only W15.20 waits for W07.2. The W07.2 step order is amended for now ([large-world design 16](large-world-design.md#16-migration-order-for-w072)). The physics wrapper in review already adds `WorldPosition`.
 
 ### W14.1 Render graph v2 design · design · done 2026-11-25
 
@@ -103,23 +104,26 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Questions**: QSG.16 (with W18.5; recommended: 2x32 until S18 stage 3, then one 64-bit target; see [visibility buffer](../../sources/research-open-topics.md#visibility-buffer)).
 - **Result**: [design](gpu-driven-design.md) written 2026-12-18, accepted by the owner 2026-12-18. All owner calls OC1 to OC10 ruled (OC2, OC4 with QSG.16 = yes, OC5, OC6, OC7, OC9 and OC10 "for now"; OC3 = B' with the owner's density goal handed to W15.4 as a dynamic-instance culling seam; OC6 = A with both legacy pool buffers clamped to `min(maxBufferSize, maxStorageBufferRange, 2 GiB)` on all vendors; OC7 = A with the rename rule and the last-reader retire tag; OC9 amends the TLAS sentence of large-world ruling 17 for now). No B8 for W15.2 (u32 indices); the first B8 consumer is the TLAS (W15.6). The new work ids W11.8, W12.5, W02.21, W14.3, W18.9, W18.10, W18.11 and W15.6 were accepted 2026-12-18 and exist as rows. Part 2 (W15.4) and part 3 (W15.5) are open.
 
-### W15.4 GPU culling and draw generation design · design · after W15.1
+### W15.4 GPU culling and draw generation design · design · done 2026-12-20 (accepted by the owner with the text fixes of the independent review; OC11 to OC21 for now where marked; [design](gpu-driven-design.md#18-part-2-culling-and-draw-generation))
 
 - **Goal**: second part of the split GPU-driven design (see W15.1). Views, view groups, shadow views and multi-view batching, and the `GpuDrivenPush` fields; static blocks, the escaped list and the cull-node contract that the dynamic-instance hierarchy (W15.7) fills; bounds with R4 and `boundGrow`, and the layer test; two-phase HZB including its build; item reservation, the expansion pass, the visible-item list, the overflow and sentinel rule and the item bit split; draw records, draw granularity and `drawBase`; raster bins (geometry-effect variants of Q15.2, masked, Q16.10 tier variants, mirrored, the bin count as a budget); commands and the count split; the vertex fetch mode on the legacy pool (fixed-function, u32 decode, or `scalarBlockLayout` with an ASL packing item and an ADR-0015 amendment); the DGC decision rule for raster and shading bins (W15.5 consumes it) and DGC preprocess; naming the chunk that runs the mesh-task measurement; the B6 first user; the LOD hook for S18 (W18.3); async hints (Q14.1); the per-instance camera-relative switch point. The dynamic hierarchy is not part of W15.4 except the cull-node contract (split ruled by the owner 2026-12-19, S1 = A).
-- **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.2 plan (with W15.1). The owner round runs after W15.8 reports.
+- **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.2 plan (with W15.1). The owner round runs after W15.8 reports. The W15.2 plan is written (2026-12-20): W15.2 is split into the chunk rows W11.9 and W15.10 to W15.22, with W15.2 kept as the closing umbrella (see the W15.2 row below).
 - **Questions**: Q16.10 (deformation tiers, shared with W16.1, W18.1 and W18.5), R4 of the [rendering core exploration](rendering-core-exploration.md) (bound contract). Q15.2 and Q15.4 are decided inputs.
 - **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement. See [layers](rendering-composition-exploration.md#layers-proposal) and the decided Q15.4 (one render path) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
-- **Result**: draft written 2026-12-19 ([design, section 18](gpu-driven-design.md)), revised the same day after an adversarial review; owner calls OC11 to OC21 (OC14, OC15, OC17 to OC20 decidable now; OC11, OC12, OC13, OC16, OC21 pending W15.8); row changes proposed in 18.18; owner round after W15.8; owner rounds 1 to 3 on 2026-12-19: OC11 to OC21 ruled (OC11, OC12, OC13, OC16, OC19, OC21 for now, pending W15.8).
+- **Result**: draft written 2026-12-19 ([design, section 18](gpu-driven-design.md)), revised the same day after an adversarial review; owner calls OC11 to OC21 (OC14, OC15, OC17 to OC20 decidable now; OC11, OC12, OC13, OC16, OC21 pending W15.8); row changes proposed in 18.18; owner round after W15.8; owner rounds 1 to 3 on 2026-12-19: OC11 to OC21 ruled (OC11, OC12, OC13, OC16, OC19, OC21 for now, pending W15.8). W15.8 owner round and spike round b on 2026-12-20, independent review 2026-12-20 (0 blockers, 9 major text fixes applied), accepted 2026-12-20.
 
 ### W15.7 Dynamic-instance culling hierarchy design · design · done 2026-12-20 (designed and ruled 2026-12-20 (section 20), OC22 to OC27 for now; [design](gpu-driven-design.md#20-part-4-dynamic-instance-culling-hierarchy-w157))
 
 - **Goal** (accepted 2026-12-19): a per-frame GPU-built culling hierarchy over dynamic (moving) instances for the owner's density goal (massive density of static and moving entities, [gpu-driven-design 14.0 item 3](gpu-driven-design.md)), ids unchanged, filling the cull-node contract of W15.4. Bounded by pipeline-kinds ruling 13: the round count follows from known sizes, a data-dependent depth is a loop inside one workgroup, or the levels are fixed. Game-facing policies: cell size, rebuild or refit cadence.
 - **Output**: a section of [gpu-driven-design.md](gpu-driven-design.md); the W15.9 plan.
 - **Result** (2026-12-20): [section 20](gpu-driven-design.md#20-part-4-dynamic-instance-culling-hierarchy-w157) drafted, adversarially reviewed and ruled by the owner (OC22 C sorted leaves with F as fallback, OC23 A, OC24 A, OC25 A, OC26 B amending OC19's size wording, OC27 A; all for now, pending run (a3)).
+- **Result (W15.4 acceptance, 2026-12-20)**: fills the cull-node contract of 18.4 in section 20.3 of [the design](gpu-driven-design.md#20-part-4-dynamic-instance-culling-hierarchy-w157).
 
-### W15.8 GPU-driven culling and draw measurement spike · explore · after W15.1
+### W15.8 GPU-driven culling and draw measurement spike · explore · done 2026-12-20 (all runs measured, owner round and spike round b ruled; [results](gpu-driven-spike-results.md))
 
 - **Goal** (accepted 2026-12-19): a standalone Vulkan harness, optimized build only, on the owner's RX 9070 XT (RDNA4). It measures the candidates the W15.4 draft names: (a) flat instance cull at 100k and 1M instances with 0, 10 and 50 % moving share; (b) HZB build at 1440p and 4K, plus the second-phase overhead; (c) `drawIndexedIndirectCount` at 1M draws with `instanceCount = 1` against instanced batches; (d) the cost of N mostly-empty per-bin count draws; (e) fixed-function fetch against u32-decode pulling on 52 B vertices (scalar only if W15.4 keeps it); (f) optional: visibility-buffer overhead at low density, for W15.5. Not measurable here: RTX 4070 and Ada, the RDNA3 floor (RX 7600), DGC execution-set switches (pipeline-kinds ruling 18). Calls decided on these numbers stay "for now" with a named re-measure point.
+- **Runs added (design 18.18, applied 2026-12-20)**: (a2) multi-view batching, (g) DGC and flattened dispatch, (h) shadow views without occlusion, (i) size bound, (j) emit aggregation; options B and C in run (c). Not measurable: single-pipeline DGC sequences (enabling the feature stops ordinary draws on driver 26.12.1).
+- **Re-measure hardware (owner, 2026-12-20)**: the owner's only GPU is the RX 9070 XT. The re-measures of the "for now" calls in the W15.2 chunks run on that machine. Re-measures on an RTX 4070 or RX 7600 wait for a distributable measurement setup and gate no chunk.
 - **Output**: numbers in [research.md](research.md) (or a page linked from it); runs before the W15.4 and W15.7 owner rounds.
 - **Follow-up (2026-12-20, measured 2026-12-20, [results](gpu-driven-spike-results.md#run-a3-dynamic-instance-hierarchy-w157))**: run (a3) in the same harness decides OC22, OC23, OC24 and OC25 "for now" and gates W15.9 (rules and parameters in [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal)).
 - **Spike round b (2026-12-20, 9 repeats, [results](gpu-driven-spike-results.md#spike-round-b-2026-12-20))**: re-measure of the phase-mode key (OC11) and the OC13 C modifier; owner ruled both "for now": the main view is mixed into the shadow batch, and the min/max sampler is taken for the HZB build (test side stays 4-tap; open check whether ADR-0015's minimum spec guarantees `samplerFilterMinmax`). Re-check the key once the frame graph has a separate shadow-culling lane ([design 18.15.0](gpu-driven-design.md#18150-rulings-2026-12-19)).
@@ -127,6 +131,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W15.9 Implement the dynamic-instance culling hierarchy · execute · deferred (run (a3), owner 2026-12-20)
 
 - **Goal** (accepted 2026-12-19): the hierarchy of W15.7 on W15.2's culling.
+- **After (W15.2 split, owner 2026-12-20)**: W15.21, W15.7 (it fills the cull-node GPU segment that W15.14 lays out and W15.21 walks).
 - **Scope (design 20.15, 2026-12-20)**: the host's written-slot list over every write path (12.2's scatter and bulk regions, spawn, despawn, `GeometryCullClass` writes), `DynBlockFirst` and `DynCellIndex` ([design 20.2](gpu-driven-design.md#202-shape-of-c-proposal)).
 - **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9); (a3)'s decision rule holds on the W15.9 re-measure and the coverage check of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal) passes (every live dynamic id exactly once in `ids`, every leaf box contains its members' bounds).
 - **Deferred (run (a3), owner ruling 2026-12-20)**: flat stays the default for dynamic instances; no trigger inside the measured range. If leaves are ever built: OC24 refit every 4 frames, OC23 64 m sub-cells (`b = 2` at 256 m cells, leaf size 64), no size bit, `DynCull` kept. Option F (host grid) is the first thing to try if dynamic culling ever shows as a cost; not designed now.
@@ -140,19 +145,108 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Questions**: QSG.7, QSG.15, QSG.24, Q16.9; Q15.2 and Q15.3 as decided inputs (decided 2026-11-09, see the Decisions table below).
 - **Owner input (2026-11-24)**: intermediates such as the G-buffer belong to the system, not to materials (Q14.8). See [layers](rendering-composition-exploration.md#layers-proposal).
 
-### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W15.4, W14.2, W07.2, W11.5 (B5, B6)
+### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.19, W15.17
+
+- **Split (owner, 2026-12-20)**: W15.2 is the closing umbrella of the chunk rows W11.9 and W15.10 to W15.22 below; it is closed when W15.19 and W15.17 are done (W15.17 is not on W15.19's chain). Dependencies before the split: `after W15.1, W15.4, W14.2, W07.2, W11.5 (B5, B6)`. W15.1 and W15.4 are done; W14.2 and W14.3 come through W15.10 and W15.11; B5 comes through W11.9; B6 is dropped (OC21 = B, OC13 without D-q leave it no user); W07.2 moves to W15.20 (OC-P2 = B, interim accepted by the owner). W15.20 is not part of this row's done-when. The 4-tap test of W15.16 reads the HZB with `sample_lod` at texel centres ([design 18.7](gpu-driven-design.md#187-two-phase-hzb-and-its-build-proposal-owner-call-oc13)); a texel read with an explicit level is the proposed W11.5 item B11 (chunk W11.10), which gates no chunk of this split.
+- **Scope added by Part 2 (W15.4, accepted 2026-12-20; distributed by the split)**: the at-most-once guards and the Dev uniqueness check of 18.4 (W15.21); Morton-ordered block fill of 18.3 (W15.12); the flat batch with leaves as roots and the main view mixed into the shadow batch (OC11 = B, spike round b; W15.21); OC19's size rule with caps from run (i) (W15.14, W15.19); the HZB test and sizing of 18.7 with the per-level build and the min/max sampler on the build side, test side 4-tap (OC13 = A plus C; W15.16); the 2D indirect dispatch rule of 18.2 (W15.21); the count split with one count per sub-range of 18.10 (W15.10); `rasterBinBudget` default 512 (OC14; W15.22); the ADR-0015 amendment for `samplerFilterMinmax` and `filterMinmaxSingleComponentFormats` (OC-P3 = A; W15.16). Not added: cell nodes and the overlap batching of OC11 = C; the subgroup admission item of OC21 = A.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`. The scope and done-when lines below are the row as it stood before the split.
 
 - **Scope (from [W15.1](gpu-driven-design.md#17-left-for-later-and-row-changes-applied-2026-12-18), accepted 2026-12-18)**: B5 for the `BindlessSet`, no B8 (u32 indices); GPU tables, size-class blocks, `scene::blockBounds` and the escaped list; flags and masks of OC10; scatter upload with the previous copy on the graphics lane; interim dirty marks; imported read-only resource sets (render graph 4a core; W11.8 adds reached sets and writer tables on it); the indexed-indirect, indirect-count and fill commands; the device features and limits of design section 13, including the storage-range gate and the clamp of both legacy pool buffers to `min(maxBufferSize, maxStorageBufferRange, 2 GiB)`; the ADR-0015 amendment of OC8.
 - **Scope (OC26 = B, 2026-12-20, [design 20.15](gpu-driven-design.md#2015-row-changes-proposal-for-the-owner))**: the host's per-cell dynamic instance counts and `DynCellIndex` for OC19's dynamic term (they serve OC19 without W15.9's leaves); taken here if W15.2's re-measure of run (i) shows the dynamic term above 30 % of a view's bound, otherwise with W15.9 (OC26).
 - **Done when**: a 1M-instance scene is culled and drawn by indirect draws; CPU submission time is near constant in instance count.
 
+### W15.10 Indirect commands, W15.2 device features and limits, legacy pool clamp · execute · after W14.2, W14.3
+
+- **Goal**: add the closed-set commands W15.2 needs and the features and limits they use, with the ADR-0015 amendment of OC8. W15.10 adds only the checks for its own features; the full ADR-0015 admission check is W15.23 (OC-P6 = A).
+- **Also (OC-P5, owner 2026-12-20)**: the Dev-only GPU timestamp query for the measurement points, taken from W26.4's scope and built through `RenderCommandBuffer` as W26.4 will use it.
+- **Done when**: the three commands record and execute; the split path runs; the clamp holds on lavapipe; a device without one of the three features fails startup with its name.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.11 Imported read-only resource sets and the BindlessSet · execute · after W11.9, W14.2, W14.3
+
+- **Goal**: build the render graph 4a resource-set core (imported, read-only: bind, contract check, set-level access) and the device-owned `BindlessSet` at set 0 with the 64 B `GpuDrivenPush` range (11.1 to 11.3), as amended N1.
+- **Done when**: an N1 pass samples textures through set 0 by `nonuniform` index; a texture rename and a free during in-flight frames never rewrite a pending descriptor; legacy passes (shadow `u32 cascade` push) still render.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.12 GPU scene tables, block allocation, the cameraRelative built-in and the measurement scene · execute · after W15.10
+
+- **Goal**: create `GpuSceneTables` per render scene with the records of 4.1 and 4.5 and the allocator of 4.4, and the one ASL built-in `cameraRelative` (large world 7.1) so every later pass converts positions in one place. Build the 1M measurement scene and its runner, since this is the first chunk that measures on it. Runs on the interim of OC-P2 = B: large-world record layout, today's float translation, cell 0.
+- **Done when**: tables fill from a test scene through the seam; growth keeps content; the built-in passes large world test 1 (function tier); the legacy `staticInstancePool` path is untouched and still renders.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.13 Scatter upload, previous copy and interim dirty marks · execute · after W15.12
+
+- **Goal**: move instance changes to the GPU tables per design 6 and 12.2 and stop the per-update full rewrite (12.1 interim).
+- **Done when**: moving, teleporting and respawning instances in a test scene give `InstancePrevious` and `InstanceStamps` equal to a CPU model of section 6, including two updates between two draws and a redrawn update.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.14 Views, the node list and block bounds · execute · after W15.13, W15.11
+
+- **Goal**: give the GPU the per-view data and the node bounds culling reads: `Views` with the 18.3 fields, the node list host segment (no `NodeChildren` and no cell nodes under OC11 = B), `scene::blockBounds` with node distances, the escaped list, and the OC19 host size bound. Shadow views (cascades, local lights) are view kinds of `Views` from this chunk on.
+- **Done when**: every block bound read back equals a CPU reference of the derivation; the Dev bound check counts 0 violations on the test scene and 1 on a deliberately shrunk CPU bound; the host bound of each view is at least the CPU reference visible count, including a scene with escaped static instances.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.21 Cull nodes and instances: the flat batch cull · execute · after W15.14
+
+- **Goal**: cull every instance for a batch of views on the GPU, without occlusion: `cull::prepare`, `cull::nodes`, `cull::instances` (single phase), node and instance tests in the order of 18.6, the LOD hook, the host batching rule, the mixed batch of round b with shadow views in it, and the conversion of GPU-grown counters into indirect dispatch arguments.
+- **Done when**: for 1, 5 and 21 views, including a mixed batch of the main view and 4 synthetic cascade views, the per-view visible (instance, view) set equals a CPU reference exactly; 0 overflow; escaped instances emit once; an instance on an excluded layer never emits; the leaf list holds every host-segment leaf exactly once; the argument pass gives correct dispatches above 65535 groups.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.15 Draw generation: pairs, scan, scatter and item reservation · execute · after W15.21
+
+- **Goal**: turn visible pairs into indirect draw commands per OC12 C: pair list per view partition, `cmd::scan`, `cmd::scatter`, `DrawRecord`, `SlotIndex`, `SlotBins`, item reservation.
+- **Done when**: on a 10 K-instance scene the commands, draw records and item reservations read back equal a CPU model built from the CPU reference visible set; the slot-sum Dev check counts 0 faults; each of the three guards has a passing test that fails when the guard is removed.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.22 Raster bins and item expansion · execute · after W15.15
+
+- **Goal**: draw the generated commands in raster bins and build the visible-item list: one `drawIndexedIndirectCount` per bin and phase, inline items and `cull::expandItems`. Main and shadow views both draw through bins (shadow views into depth-only targets). The bins draw today's forward effect until W15.3 (OC-P8 = A).
+- **Done when**: a 10 K-instance scene drawn through the bins gives bitwise the same depth and colour as the legacy CPU loop drawing the CPU reference visible set (same vertex math on both sides, as the spike did); the synthetic cascade depth targets equal a CPU-loop draw of the same views; item ranges are disjoint and their sum equals the CPU sum.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.16 Two-phase HZB with the min/max build · execute · after W15.22
+
+- **Goal**: two-phase occlusion for two-phase views: phase 1 against the previous HZB, `hzb::build` (OC13 A, per-level chain, with the C min/max sampler modifier for the build only), `cull::retest`, phase 2 draws, the history; 4-tap occlusion test; invalid history and cut handling. Carries the ADR-0015 amendment for `samplerFilterMinmax` and `filterMinmaxSingleComponentFormats` (OC-P3 = A); its first step confirms the feature bits and the HZB format feature on the pinned lavapipe build. Two HZB builds per frame (OC-P4), with the one-against-two measurement point here.
+- **ASL**: the 4-tap test reads four texels with `sample_lod` and a nearest sampler at texel centres, and the HZB uses separate set-1 bindings (design 18.7, text fix 2026-12-20). W11.10 (texel read with an explicit level, proposed W11.5 item B11) replaces the read later and does not gate this chunk; the tests stay unchanged.
+- **Done when**: every HZB level equals a CPU reference bitwise at 1917 x 1077, 1440p and 4K, MAX and MIN reductions; the two-phase visible set equals the CPU reference (phase 2 rescues disocclusion in the same frame); a camera cut draws only instances above `cutOccluderMinSize` in phase 1 and stays exact after phase 2.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.17 Dev overflow counters through readback · execute · after W15.15, W14.3
+
+- **Goal**: read the Dev overflow and fault counters (12.3: 64 B per view) through `readback()` and show them in the Dev overlay and the log.
+- **Done when**: forced overflow (a cap set below the visible count) shows the dropped count one readback ring depth later; the escaped-instance scene of W15.14 runs with 0 dropped pairs and items; Build has no readback.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.18 Switch the main scene passes to GPU culling · execute · after W15.16
+
+- **Goal**: make the main view render through W15.12 to W15.16: render models write the GPU tables, the main view draws through the culled batch, and the legacy CPU draw loop and per-draw bind are removed from the main scene passes. Production shadow passes (today's four sun cascades, `DirectionalShadowPass`, and local-light shadow passes) stay on the legacy path until W19.2 (OC-P1 = A).
+- **Done when**: the editor test scene renders against the legacy path (differential check, both paths in the same run, no stored reference image) within a stated per-pixel colour tolerance and a stated depth tolerance, in the form of large world test 3; the tolerance values are set in this chunk from the rounding-order change of `cameraRelative` and recorded in the test, not tuned after a failure. Lighting from point and spot lights and cascade shadows is inside the tolerance. Validation layer reports no synchronisation errors. The main passes no longer read the legacy pools.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.19 1M-instance done-when and baseline re-measure · execute · after W15.18
+
+- **Goal**: carry the W15.2 row's done-when and re-measure every "for now" ruling that W15.2 can re-check on a real scene: a 1M-instance scene culled and drawn by indirect draws, CPU submission time near constant in instance count.
+- **Done when**: (1) the 1M measurement scene renders exactly (CPU-reference visible set on a counted frame); (2) at 10 K, 100 K and 1M instances, with the same view set, the recorded render command count per frame and the submit count per frame are identical; (3) host submission time is reported at the same three instance counts, OC19's per-view box tests included as their own column, nothing exempted from the total. If the total at 1M is not within the repeat spread of the total at 10 K, the table goes to the owner with the growing components named; W15.19 does not redefine the done-when.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.20 Large-world wiring: view groups and view lights · execute · after W15.19, W07.2
+
+- **Goal**: the parts of W15.1's design that need W07.2's real cells: view groups (ruling 20), per-view sticky reference cells in `Views`, `WorldLights` and `ViewLights` with `lights::toView` (design 7, ruling 22: lights rewritten relative to a non-zero reference cell, only on their own change or a reference-cell change), the fixed-mode 48 B record and the cook-time built-in selection wired to the tables. The shader-side `cameraOffset` subtraction per light is already in W15.18. Not part of the W15.2 done-when.
+- **Done when**: a scene 100 km from the origin culls and draws through W15.18's path without jitter (W07.2's differential tests extended to the culled path); lights are rewritten only on their own change or a reference-cell change.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W15.23 Implement the ADR-0015 admission check · execute · after W15.0
+
+- **Goal** (owner ruling OC-P6 = A of the W15.2 plan, 2026-12-20): the full startup check of the [GPU minimum spec](gpu-minimum-spec.md) section 3.2 feature set, and the replacement of the wholesale core 1.0 feature copy (`Device.cpp:253-258`) with explicit enables. W15.10 adds only the checks for its own features; feature enables still land with their first user (pipeline-kinds ruling 24).
+
 ### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W15.5, W16.1 (material table layout)
 
 - **Scope (from W15.1, accepted 2026-12-18)**: the storage usage of the legacy buffers (if W15.2 did not add it), the fragment `PrimitiveId` gate of OC8, and the item-based resolve fetch.
+- **Scope (from W15.4, accepted 2026-12-20)**: the `u32[]` decode of `vertex_t` as a shared helper (18.11 of [the design](gpu-driven-design.md#18-part-2-culling-and-draw-generation)); its first user is the resolve fetch, since W15.2 draws with fixed-function fetch (OC15 = A).
 - **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness; light culling (W15.5) runs and feeds the resolve and forward passes.
 - **Plan**: written after W16.1 is accepted (W15.3 runs after W16.1).
 
-### W15.6 Implement GPU TLAS from the instance table · execute · after W15.2, W12.3, W11.5 (B3), W11.8
+### W15.6 Implement GPU TLAS from the instance table · execute · after W15.12, W12.3, W11.5 (B3), W11.8
 
 - **Goal** (accepted 2026-12-18, from [W15.1 sections 9 and 10](gpu-driven-design.md#10-tlas-from-the-instance-table-and-graph-owned-acceleration-structures-proposal)): the BLAS builder for legacy meshes (BLAS policy of section 10), the `blasTable` address table, the `rt::instances` pass writing the frame-transient TLAS instance buffer (OC9 = A), graph-owned acceleration-structure allocation (pipeline kinds ruling 14), and the build-input, scratch and device-address buffer usages. The TLAS is the first B8 consumer in S15.
 - **Output**: code on its own branch; section in the render graph system page.

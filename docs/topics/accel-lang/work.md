@@ -93,11 +93,12 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 | B3 | Ray query object, usable by reference only | `SPV_KHR_ray_query` | W12.3, W19.4 |
 | B4 | Ray payloads, hit attributes, callable data, `terminate_ray` and `ignore_intersection` as block-ending statements, the six ray-tracing stage kinds | `SPV_KHR_ray_tracing` | the ray-tracing pipeline execute chunk that W12.1 cuts |
 | B5 | `nonuniform` marking on descriptor indices | `NonUniform` decoration, descriptor indexing | W15.1 (`BindlessSet`) |
-| B6 | Subgroup operations, with a stated reconvergence rule | `GroupNonUniform*`, maximal reconvergence | W15.2 (culling); guess, the W15.4 design names the first real user |
+| B6 | Subgroup operations, with a stated reconvergence rule | `GroupNonUniform*`, maximal reconvergence | none named (OC21 = B, OC13 without D-q; W15.4 accepted 2026-12-20) |
 | B7 | Workgroup memory reuse across phases (a non-goal of the region-borrow design, [section 4](accel-lang-design.md#4-region-borrows)) | `WorkgroupMemoryExplicitLayoutKHR` | W18.5 |
 | B8 | Buffer device addresses (typed pointers into buffers) | `PhysicalStorageBuffer64` | geometry-pool slab table (G4 = W18.10, [geometry pool addressing 10.2](../render-graph-gpu-driven/geometry-pool-addressing-design.md#102-buffer-addresses-or-buffer-arrays-for-the-slab-table)); W15.1 confirmed 2026-12-18: its own tables need no B8; first consumers are G4 (W18.10) and the TLAS (W15.6); execute chunk W11.8 |
 | B9 | User generics, specialised per use like the region helpers | none; resolved in the IR | none; on demand |
 | B10 | `local_size` from a specialisation constant, plus the workgroup-size policy (author fixes the size, or the engine picks it from device properties, system signals and measured occupancy; designed with W11.7) | `LocalSizeId` (needs the `maintenance4` feature enabled, VUID-RuntimeSpirv-LocalSizeId-06434; W12.2 enables it, owner 2026-12-08) or a `WorkgroupSize`-decorated specialisation constant; checked against the specification sources 2026-12-08, see [pipeline kinds 7.4](pipeline-kinds-design.md#74-workgroup-size-owner-2026-12-08) | the UI renderer, via W12.2 *Amended 2026-12-09: not in Plan 1; ships with B10 (see ruling 19).* |
+| B11 | Texel read at an integer coordinate with an explicit mip level (gather as an option of the same item). *Proposed 2026-12-20, not designed, not accepted.* | `OpImageFetch` with the `Lod` operand | W15.16 (HZB 4-tap test, [GPU-driven design 18.7](../render-graph-gpu-driven/gpu-driven-design.md#187-two-phase-hzb-and-its-build-proposal-owner-call-oc13)); execute chunk W11.10; gates nothing, W15.16 reads with `sample_lod` until it lands |
 
 - **Not here**: work graphs stay an enum value (Q12.1); revisit when an EXT or KHR extension exists (only `VK_AMDX_shader_enqueue` as of 2026-11).
 - **Output**: one section per item in `accel-lang-design.md`, written when the item's consumer is next; the implementation goes into the consumer's execute chunk or a small execute chunk of its own.
@@ -118,12 +119,24 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Result (2026-12-15)**: phase 1 written ([ISA measurement loop](accel-isa-measurement-exploration.md)), in review. Owner ruling 2026-12-15: three layers (static gate, W26.4 time, hand captures); the page's nine owner calls stay open. Phase 2 not started.
 - **First question (owner, 2026-11-17)**: does the shipped `spirv-opt` performance recipe beat no optimisation and the size recipe on GPU run time and ISA statistics, per vendor, on the heavy engine shaders (`brdf.fs`, `gbuffer.fs`, the BRDF generators)? Timing comes from W26.4.
 
-### W11.8 Implement B8 address tables · execute · after W11.5 (B8), W15.2
+### W11.8 Implement B8 address tables · execute · after W11.5 (B8), W15.11
 
-- **Goal** (accepted 2026-12-18, from [accel-lang design 12](accel-lang-design.md#12-w115-b8-buffer-device-addresses) and [W15.1 section 9](../render-graph-gpu-driven/gpu-driven-design.md#9-buffer-device-addresses-who-needs-b8-answer-to-b8-1211-item-2-proposal)): the small execute chunk of its own that W11.5's output rule allows. `addr_table` lowering to `PhysicalStorageBuffer64`, the typed host table wrapper, the Dev checks and the sink buffer, `bufferDeviceAddress` and the device-address memory flag enabled with the first test (or by the acceleration-structure kind if that lands first), and reached sets and writer tables on the imported read-only resource-set core that W15.2 builds (render graph 4a). W15.1 needs no B8 for its own tables; the consumers of this chunk are G4 (W18.10), the TLAS (W15.6) and DGC (W12.5).
+- **Goal** (accepted 2026-12-18, from [accel-lang design 12](accel-lang-design.md#12-w115-b8-buffer-device-addresses) and [W15.1 section 9](../render-graph-gpu-driven/gpu-driven-design.md#9-buffer-device-addresses-who-needs-b8-answer-to-b8-1211-item-2-proposal)): the small execute chunk of its own that W11.5's output rule allows. `addr_table` lowering to `PhysicalStorageBuffer64`, the typed host table wrapper, the Dev checks and the sink buffer, `bufferDeviceAddress` and the device-address memory flag enabled with the first test (or by the acceleration-structure kind if that lands first), and reached sets and writer tables on the imported read-only resource-set core that W15.11 builds (render graph 4a; W15.2 split, 2026-12-20). W15.1 needs no B8 for its own tables; the consumers of this chunk are G4 (W18.10), the TLAS (W15.6) and DGC (W12.5).
 - **Output**: code on its own branch; section in the accel system page.
 - **Done when**: the compute fixture of [design 12.12](accel-lang-design.md#1212-tests) reads through a slab table and writes through an atomic on a writer table in both tiers, `spirv-val` passes, and the GPU function-tier tests of 12.12 pass on the owner's machine.
 - **Before**: W18.10, W15.6, W12.5.
+
+### W11.9 Implement B5 nonuniform descriptor indices · execute · after W11.5 (B5)
+
+- **Goal** (W15.2 split, owner 2026-12-20): implement accepted B5 ([accel-lang design 8.1 to 8.9](accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)): descriptor arrays `T[N]` and `T[]` of textures, samplers and storage images, `nonuniform(expr)`, ASL0077 to ASL0081, per-value uniformity with owner defaults 8.10 #7 and #8, `NonUniform` lowering and capabilities. The language work is reviewable alone and has its own tests (precedent W11.8 for B8). First consumer: the `BindlessSet` in W15.11.
+- **Done when**: 8.9's Lang, Compile and GPU tests pass; a storage-image array compiles (closes the spike's `ASL0057` gap for arrays).
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+
+### W11.10 Implement the HZB texel read builtin · execute · after W11.5 (B11)
+
+- **Goal** (W15.2 plan, 2026-12-20): a read of one texel at an integer coordinate and an explicit mip level, lowered to `OpImageFetch` with `Lod`. ASL has `sample_lod` (normalised coordinate) and `image_load` (no level argument) today. Waits for B11 to be designed and accepted (W11.5 rule: each item is designed before its first consumer). Gates no W15.2 chunk: when it lands, `cull::instances` and `cull::retest` switch the HZB read from `sample_lod` to the fetch.
+- **Done when**: the builtin compiles to `OpImageFetch` with an explicit `Lod`, `spirv-val` passes, and a function-tier GPU test reads every texel of every mip of an odd-sized `R32_SFLOAT` image equal to the uploaded values.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
 ### W12.1 Pipeline kinds design · design · done 2026-12-08 (design approved by the owner as the start for Plan 1)
 
@@ -156,6 +169,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 ### W12.5 Implement device-generated commands · execute · after W12.2, W11.8, W15.4
 
 - **Goal** (accepted 2026-12-18; deferred by owner ruling 18 of 2026-12-08, design in [pipeline kinds section 8](pipeline-kinds-design.md#8-device-generated-commands)): indirect-bindable pipelines, the execution set, the preprocess buffer, the execute command (`vkCmdExecuteGeneratedCommandsEXT`), sub-routing and swap tests. The indirect-bindable content is the `BindlessSet` at set 0 plus the `GpuDrivenPush` block extended by one B8 address table that reaches the scene tables ([W15.1 section 11.3](../render-graph-gpu-driven/gpu-driven-design.md#113-push-constant-block-and-the-indirect-bindable-layout-ruling-12)). Started only when W15.4's measurement against the per-material indirect loop favours DGC and the minimum-spec vendors report the needed pipeline-binding stages.
+- **Note (W15.4 accepted, 2026-12-20)**: the W15.4 measurement this row waits for did not happen. W15.8 run (g) could not measure DGC raster bins: enabling the `deviceGeneratedCommands` feature stops ordinary draws on driver 26.12.1 ([spike results](../render-graph-gpu-driven/gpu-driven-spike-results.md#run-g-dgc-and-flattened-dispatch-oc16)). OC16 rules plain indirect draws for raster bins and per-bin shading dispatch, no DGC. Re-measure when a driver fixes it. Pipeline kinds 7.1 and 8.3 stay unchanged (OC16 is not D).
 - **Output**: code on its own branch; section in the pipeline kinds system page.
 - **Done when**: the two Deferred DGC tests of the pipeline kinds design pass on a capable GPU and skip with a recorded reason elsewhere.
 
