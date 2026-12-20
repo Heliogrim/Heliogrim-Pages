@@ -178,7 +178,7 @@
 | [Storage Engine (Exploration)](topics/storage-streaming/storage-exploration.md) | exploration | exploration | storage-streaming |
 | [Texture Storage and Sub-Region Reads (Design)](topics/storage-streaming/texture-storage-design.md) | design | W03.7, written 2026-12-03, **accepted 2026-12-05** with the owner rulings in section 14 (the ruling  … | storage-streaming |
 | [Work: Storage, Streaming, Memory, Virtual Textures, World Partition](topics/storage-streaming/work.md) | work | plan | storage-streaming |
-| [World Partition (Design)](topics/storage-streaming/world-partition-design.md) | design | Proposal, reworked 2026-12-20 against rulings through 2026-12-20, waiting for owner acceptance | storage-streaming |
+| [World Partition (Design)](topics/storage-streaming/world-partition-design.md) | design | Accepted by the owner 2026-12-20 ("for now": provisional) | storage-streaming |
 | [Terrain: Heightfield Tiles, Multi-Level Layers, Live Deformation, Bounded Effects](topics/terrain/index.md) | hub | plan | terrain |
 | [Research: Terrain, Multi-Level Layers, Deformation, Bounded Effects](topics/terrain/research.md) | research | research | terrain |
 | [Work: Terrain, Multi-Level Layers, Deformation, Bounded Effects](topics/terrain/work.md) | work | plan | terrain |

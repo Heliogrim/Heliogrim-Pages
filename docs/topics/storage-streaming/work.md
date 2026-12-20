@@ -219,13 +219,13 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
   - Not done: trace counters (plan task 14) wait for PR #424; texture budgets, the editor idle report and the game-module ownership rule from #90 are later chunks; the UI gate's text path is open; clang-tidy not run.
 - **Done when**: memory per subsystem is reported in the trace and in headless telemetry.
 
-### W40.1 World partition design · design · in review (written 2026-12-03, waiting for owner acceptance; [design](world-partition-design.md), plan `docs/superpowers/plans/2026-12-03-world-partition.md`)
+### W40.1 World partition design · design · done 2026-12-20 (accepted by the owner for now; [design](world-partition-design.md), plan `docs/superpowers/plans/2026-12-03-world-partition.md`, revision against the rework pending)
 
 - **Goal**: cell grid, cell lifecycle, activation barrier, handle epochs, persistence as package deltas, `Level` as cell set, editor cell view.
 - **Inputs**: actor archetypes design, `Engine.Level`, #80 leftovers, #73.
 - **Output**: `architecture/world-partition-design.md`; plan.
 - **Questions**: Q40.1, Q40.2, Q40.3.
-- **Result**: [world partition design](world-partition-design.md) #120, in review. Fixed 256 m leaves (world setting) under a quadtree index; 2D columns with authored height layers and connections; cell lifecycle with a `CellStreaming` stage before `ActorReactPrePhysics`; groups published whole, nearest first; one placement domain per resident cell; cell = one leaf package with archive-level deltas until S41; `Level` as a named cell set. Owner calls 1 to 12 open (VSBVH reference asked in call 3; `ActorRef` stays None after reload per rulings 46/52, call 5); W40.2 gated on W02.20 part 2 and Q-016 where named.
+- **Result**: [world partition design](world-partition-design.md) #120, accepted for now 2026-12-20 after a rework against the rendering, large-world precision, ACS identity, package v2, physics v2 and terrain/nav tile rulings (owner calls 24 to 29 decided; call 25: `CellStreamer` is a core-owned stage, not a scene system). Draft summary (2026-12-03): Fixed 256 m leaves (world setting) under a quadtree index; 2D columns with authored height layers and connections; cell lifecycle with a `CellStreaming` stage before `ActorReactPrePhysics`; groups published whole, nearest first; one placement domain per resident cell; cell = one leaf package with archive-level deltas until S41; `Level` as a named cell set. Owner calls 1 to 12 open (VSBVH reference asked in call 3; `ActorRef` stays None after reload per rulings 46/52, call 5); W40.2 gated on W02.20 part 2 and Q-016 where named.
 
 ### W40.2 Implement cells, streaming and persistence · execute · after W40.1, W03.4, W01.2
 

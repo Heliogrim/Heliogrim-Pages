@@ -1,6 +1,6 @@
 # World Partition (Design)
 
-**Status**: Proposal, reworked 2026-12-20 against rulings through 2026-12-20, waiting for owner acceptance. Work chunk [W40.1](work.md) (issue [#120](https://github.com/Heliogrim/Heliogrim-Engine/issues/120), system S40, continues [#80](https://github.com/Heliogrim/Heliogrim-Engine/issues/80)). Implementation is W40.2 (section 15). Code read on engine `master` `d25eee248` (2026-12-20): W02.20 identity (move map, guid table), package format v2 (W03.9, W03.10), `WorldPosition` and the physics world seam (W34.2, #502) are merged.
+**Status**: Accepted by the owner 2026-12-20 ("for now": provisional). Drafted 2026-12-03, reworked 2026-12-20 against rulings through 2026-12-20; owner calls 24 to 29 decided 2026-12-20. Work chunk [W40.1](work.md) (issue [#120](https://github.com/Heliogrim/Heliogrim-Engine/issues/120), system S40, continues [#80](https://github.com/Heliogrim/Heliogrim-Engine/issues/80)). Implementation is W40.2 (section 15). Code read on engine `master` `d25eee248` (2026-12-20): W02.20 identity (move map, guid table), package format v2 (W03.9, W03.10), `WorldPosition` and the physics world seam (W34.2, #502) are merged.
 
 Markers: **Decided** = owner ruling (work page Decisions table, actor-system 4.5, or a settled design named here). **Verified** = traced to a primary source in the [storage-streaming research page](research.md) or checked in code. **Proposal** = this document's call, open to correction. **Owner call** = listed in section 17 with a default. **Builder's call** = left to the implementer.
 
