@@ -111,21 +111,24 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Owner input (2026-11-24)**: culling and HiZ are engine shape, never a material requirement. See [layers](rendering-composition-exploration.md#layers-proposal) and the decided Q15.4 (one render path) under [open questions](rendering-composition-exploration.md#open-questions-for-the-owner).
 - **Result**: draft written 2026-12-19 ([design, section 18](gpu-driven-design.md)), revised the same day after an adversarial review; owner calls OC11 to OC21 (OC14, OC15, OC17 to OC20 decidable now; OC11, OC12, OC13, OC16, OC21 pending W15.8); row changes proposed in 18.18; owner round after W15.8; owner rounds 1 to 3 on 2026-12-19: OC11 to OC21 ruled (OC11, OC12, OC13, OC16, OC19, OC21 for now, pending W15.8).
 
-### W15.7 Dynamic-instance culling hierarchy design · design · after W15.4, W15.8
+### W15.7 Dynamic-instance culling hierarchy design · design · done 2026-12-20 (designed and ruled 2026-12-20 (section 20), OC22 to OC27 for now; [design](gpu-driven-design.md#20-part-4-dynamic-instance-culling-hierarchy-w157))
 
 - **Goal** (accepted 2026-12-19): a per-frame GPU-built culling hierarchy over dynamic (moving) instances for the owner's density goal (massive density of static and moving entities, [gpu-driven-design 14.0 item 3](gpu-driven-design.md)), ids unchanged, filling the cull-node contract of W15.4. Bounded by pipeline-kinds ruling 13: the round count follows from known sizes, a data-dependent depth is a loop inside one workgroup, or the levels are fixed. Game-facing policies: cell size, rebuild or refit cadence.
 - **Output**: a section of [gpu-driven-design.md](gpu-driven-design.md); the W15.9 plan.
+- **Result** (2026-12-20): [section 20](gpu-driven-design.md#20-part-4-dynamic-instance-culling-hierarchy-w157) drafted, adversarially reviewed and ruled by the owner (OC22 C sorted leaves with F as fallback, OC23 A, OC24 A, OC25 A, OC26 B amending OC19's size wording, OC27 A; all for now, pending run (a3)).
 
 ### W15.8 GPU-driven culling and draw measurement spike · explore · after W15.1
 
 - **Goal** (accepted 2026-12-19): a standalone Vulkan harness, optimized build only, on the owner's RX 9070 XT (RDNA4). It measures the candidates the W15.4 draft names: (a) flat instance cull at 100k and 1M instances with 0, 10 and 50 % moving share; (b) HZB build at 1440p and 4K, plus the second-phase overhead; (c) `drawIndexedIndirectCount` at 1M draws with `instanceCount = 1` against instanced batches; (d) the cost of N mostly-empty per-bin count draws; (e) fixed-function fetch against u32-decode pulling on 52 B vertices (scalar only if W15.4 keeps it); (f) optional: visibility-buffer overhead at low density, for W15.5. Not measurable here: RTX 4070 and Ada, the RDNA3 floor (RX 7600), DGC execution-set switches (pipeline-kinds ruling 18). Calls decided on these numbers stay "for now" with a named re-measure point.
 - **Output**: numbers in [research.md](research.md) (or a page linked from it); runs before the W15.4 and W15.7 owner rounds.
+- **Follow-up (2026-12-20)**: run (a3) in the same harness decides OC22, OC23, OC24 and OC25 "for now" and gates W15.9 (rules and parameters in [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal)).
 
 ### W15.9 Implement the dynamic-instance culling hierarchy · execute · after W15.2, W15.7
 
 - **Goal** (accepted 2026-12-19): the hierarchy of W15.7 on W15.2's culling.
 - **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9).
-- **Plan**: written after W15.7 is accepted.
+- **Gate (2026-12-20)**: go or no-go on run (a3): `sortedLeaves` must beat flat by the 10 % rule of design 20.10 (OC25), otherwise W15.9 is deferred with a recorded trigger.
+- **Plan**: written after W15.7 is accepted; W15.7 is accepted, the plan waits for (a3).
 
 ### W15.5 Visibility-buffer classification, resolve and light culling design · design · after W15.1
 

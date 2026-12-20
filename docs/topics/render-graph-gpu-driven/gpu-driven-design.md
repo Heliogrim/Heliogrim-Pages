@@ -1,6 +1,6 @@
 # GPU-Driven Renderer (Design)
 
-**Status**: design. Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
+**Status**: design. Part 4 (W15.7, dynamic-instance culling hierarchy, section 20) drafted, reviewed and ruled 2026-12-20 (OC22 to OC27, all "for now", see 20.13.0). Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
 
 Markers: **Decided** = owner ruling, quoted with its source. **(Proposal)** = this page's call, open until the owner accepts the page. **Owner call** = section 14, with a recommendation. **Builder's call** = left to the implementer (section 15). **(verified)** = read in the engine code or an accepted page. **(spec)** = checked on docs.vulkan.org on 2026-12-18 (by the review of this page or by this revision), with the section or VUID. **(inference)** = follows from verified facts, not checked on its own. **(from knowledge, not verified)** = a hardware or specification claim not checked against a source. **(calc)** = arithmetic from the numbers on this page. Numbers that are guesses are marked "(estimate, measured in Wxx.y)".
 
@@ -795,7 +795,7 @@ struct CullNode {                     // 48 B under std430, = InstanceBlocks rec
 - **Node refresh (Proposal; does not change OC17).** Node distances cache the cull classes, so a class change re-runs `scene::blockBounds` in the same frame, before `cull::nodes`: (a) a write to `CullClasses` or `GeometryCullClass` marks every static block and every cell node dirty for that frame (about 4 K blocks in the 18.15 scene, one known-size dispatch); (b) a `castShadow` flip, or any other change of an instance's flags, class or bound inputs, marks its block dirty; (c) a cell node is dirty when a child block is dirty or its child list changes. Dynamic-pool blocks are `noBlockCull` in W15.2 and need no refresh; W15.7's nodes follow the same rule (obligation (4)). `cull::nodes` rejects a node beyond its distance times the view's `cullDistanceScale` (camera distance for camera views, shadow distance for shadow views, from the view's `distanceOrigin`, 18.3); the instance test then applies each instance's own class (18.6). The shadow distance is taken over casters only, -1 for a node without casters (18.3). W15.7's leaves and inner nodes write the same fields.
 - **At most once (contract).** Every live instance is covered by exactly one emitted node per frame: a direct static block (which skips its escaped instances), the escaped list, a dynamic-pool block, or a W15.7 leaf. The escaped list and W15.7's leaves are disjoint (escaped static instances are not dynamic-pool instances). When W15.7's leaves exist in a frame, every dynamic-pool instance is in exactly one leaf and every dynamic-pool block is skipped in that frame (all or nothing per frame). Per view, an instance emits at most one LOD (18.6), so at most one record per (instance, section).
 - **Guards.** Every append checks `j < capacity`; on failure it adds to the Dev overflow counter and drops the draw, and never writes past its range. An append that also bumps a counter read later (OC12 C's `slotCount`) takes its list index first and bumps the counter only if the entry fits, so a dropped entry never counts (18.8). W15.2 adds two Dev checks: a uniqueness check (a per-view bit per instance set with `atomicOr`; a bit found already set counts a fault), and with OC12 = C a check in `cmd::scan` that a view's slot counts sum to the pairs written (`min(pairCursor, partition size)`; a mismatch counts a fault). Build keeps only the capacity guard.
-- **What the contract leaves to W15.7.** Inner levels, their build or refit, and the cadence. Under pipeline-kinds ruling 13 a GPU-built inner hierarchy has fixed levels, a level count that follows from known sizes, or a loop inside one workgroup (W15.7 row). The leaf format above is the only interface; a hierarchy that culls inner levels itself hands over only surviving leaves. **Batching obligations on W15.7 (OC11, Proposal):** (1) its inner levels are tested per batch, not per view: each level reads `{ node, viewMask }` entries, ANDs the mask with the views the child passes, and appends `{ child, viewMask }` only when the mask is not 0; its leaves come out as `{ leaf, viewMask }` in the same work list as the static leaves; (2) its node bounds are conservative for every view kind of 18.3 (frustum, ortho box, sphere), so the tests need nothing view-specific from W15.7; (3) its level count is known to the host before recording (ruling 13), or its inner walk is a loop inside one workgroup per root that writes leaf entries; (4) its inner nodes carry the distance fields, rounded up and refreshed as in "Node distance" and "Node refresh"; (5) it reports its inner nodes tested per batch view in Dev, for run (a2)'s metric on its own design.
+- **What the contract leaves to W15.7** (designed in [section 20](#20-part-4-dynamic-instance-culling-hierarchy-w157)). Inner levels, their build or refit, and the cadence. Under pipeline-kinds ruling 13 a GPU-built inner hierarchy has fixed levels, a level count that follows from known sizes, or a loop inside one workgroup (W15.7 row). The leaf format above is the only interface; a hierarchy that culls inner levels itself hands over only surviving leaves. **Batching obligations on W15.7 (OC11, Proposal):** (1) its inner levels are tested per batch, not per view: each level reads `{ node, viewMask }` entries, ANDs the mask with the views the child passes, and appends `{ child, viewMask }` only when the mask is not 0; its leaves come out as `{ leaf, viewMask }` in the same work list as the static leaves; (2) its node bounds are conservative for every view kind of 18.3 (frustum, ortho box, sphere), so the tests need nothing view-specific from W15.7; (3) its level count is known to the host before recording (ruling 13), or its inner walk is a loop inside one workgroup per root that writes leaf entries; (4) its inner nodes carry the distance fields, rounded up and refreshed as in "Node distance" and "Node refresh"; (5) it reports its inner nodes tested per batch view in Dev, for run (a2)'s metric on its own design.
 - **Instance-level skips.** Within a direct static block, instances with the `escaped` flag are skipped (they are culled through the escaped list, 4.4). Holes (dead slots) fail the `visible` flag test.
 - **Item culling on the legacy pool**: none below the section; a drawn section reserves all its items (section 5). Cluster culling is W18.1's, through the same node and instance stages with a cluster stage after them; the cluster stage takes the instance's surviving view mask from the instance test and tests each cluster against those views only, narrowing the mask again as the node levels do.
 
@@ -1184,6 +1184,8 @@ With OC12 = B, C's records grow by the LOD count: about 2 GB at 21 views (calc).
 - **Recommendation**: D. The rule is decidable now; the cap defaults and the check that A stays within 3x the visible count come from W15.8 (i), re-measured on real content in W15.2.
 - **Why**: A keeps "overflow cannot occur" without readback at about a fifth of C's peak memory at 21 views, pair lists counted (calc). The recommendation holds with the pair list: it grows with each option's bound, so the order of the options does not change. B alone trades memory for holes in the image, which a cinematic target should not pay by default. The optional cap is the tool for games with many local shadows or tight memory.
 
+*Amended 2026-12-20 by OC26 (B, for now): the dynamic term of the size wording follows host cell occupancy; see [OC26](#oc26-oc19s-dynamic-term-from-host-cell-occupancy-amends-oc19-size-wording-decided-b-2026-12-20).*
+
 #### OC20. Shadow-view occlusion at density (W15.2 policy now; W19.1 obligation pending W15.8 run (h)) (Decided A, 2026-12-19)
 
 - **What**: shadow views (4 cascades plus local lights) have no occlusion in W15.2. At 1M instances they may be the largest per-view cost.
@@ -1237,7 +1239,7 @@ With OC12 = B, C's records grow by the LOD count: about 2 GB at 21 views (calc).
 
 ### 18.17 Left for later (Part 2)
 
-- The dynamic hierarchy: W15.7 and W15.9 (fills 18.4's GPU segment, under the at-most-once contract).
+- The dynamic hierarchy: W15.7 and W15.9 (fills 18.4's GPU segment, under the at-most-once contract); W15.7 designed in [section 20](#20-part-4-dynamic-instance-culling-hierarchy-w157).
 - Cross-target view batching (editor viewports in separate graphs): needs a shared multi-view frame; no work item is intended now (split screen into one target already batches).
 - Shadow occlusion (shadow HZB, receiver-based caster culling): OC20; W19.1 and W19.3 decide on this culling.
 - LOD cross-fade: W18.3 (18.6).
@@ -1273,3 +1275,267 @@ Written in W15.5. Seams W15.1 hands it:
 - The virtual-texture feedback readback slot and the picking readback (section 12.3).
 - Fragment `PrimitiveId` gate (section 5, OC8).
 - TAA history handling for views that draw less often than the scene (section 6 open point).
+
+## 20. Part 4: dynamic-instance culling hierarchy (W15.7)
+
+Written in W15.7, draft 2026-12-20. Scope: the [W15.7 row](work.md): a per-frame GPU-built culling hierarchy over dynamic (moving) instances for the owner's density goal (14.0 item 3), ids unchanged, filling the cull-node contract of 18.4, bounded by pipeline-kinds ruling 13; game policies for cell size and rebuild or refit cadence. Inputs not reopened: 14.0, 18.15.0 including the W15.8 owner round of 2026-12-20, large world 17, B8, ADR-0015, the pipeline-kinds rulings (13 in particular), geometry pool 10.x. Markers as in Parts 1 and 2. Numbers marked (measured) come from the [spike results](gpu-driven-spike-results.md) (RX 9070 XT, RDNA4); the baseline GPU of Q15.1 (RTX 4070) is not measured.
+
+### 20.0 What the hierarchy is for
+
+- **Today (W15.2).** Dynamic-pool blocks are `noBlockCull` (4.4, OC3): "a union of scattered movers rejects nothing", so every dynamic instance is read and tested once per cull batch, against every view of the batch.
+- **Measured cost of that (run (a), one view).** 1M instances: 0.042 ms with 10 % moving, 0.060 ms with 50 % moving; the moving share costs through reads (+46 % reads, +43 % time), not through tests (measured). A hierarchy can save at most the reads of the dynamic instances that no view of a batch sees: about 0.02 ms at 1M and 50 % for one view (spike inference).
+- **Multi-view (run (a2), OC11 = B for now).** The flat batch reads each instance once per batch and tests it against the batch's views; at this scale "reads decide and node tests are nearly free" (inference there). With the phase-mode key the owner's view sets are **two batches** per frame (main; all shadow views), more when the 18.8 cap splits the shadow batch.
+- **So the hierarchy's case** (inference): it pays where (a) many batches or many views per batch read the whole dynamic pool, (b) the dynamic count is far above 1M, or (c) most movers are outside every view (large worlds). It does not pay by itself at 1M and one view. Section 20.10 measures the break-even before W15.9 builds anything.
+- **Prior art (direction only).** Unreal Engine 5.4's release notes (read 2026-12-20 through a search summary; the page itself did not load) say hierarchical instance culling was enabled by default and its update optimised "mainly by separating static and dynamic primitives". A console variable `r.SceneCulling.TreatInstancedDynamicAsUnCullable` routes dynamic instanced primitives into an "uncullable" range with no cell; the only source read is an Epic forum bug report that sets it to 1 to reproduce a bug, so its default is probably 0 (not verified). How UE culls dynamic instances by default is therefore not known to us, and nothing here rests on it.
+
+### 20.1 Candidates (owner call OC22)
+
+| | A: flat (W15.2) | B: GPU dynamic block bounds | C: sorted leaves (recommended) | D: C plus a per-cell inner level | E: full per-frame BVH | F: host-kept loose grid |
+|---|---|---|---|---|---|---|
+| What | `noBlockCull` dynamic blocks | `scene::blockBounds` also over dynamic blocks, every frame | counting sort of dynamic ids by (caster, cell, Morton sub-cell); cut into leaves of up to 64 ids; bounds per leaf | C, plus one `kInner` node per (caster, cell) over its leaves | Morton sort plus a binary tree (LBVH: Karras 2012, Apetrei 2014; PLOC family up to H-PLOC 2024), its top cut into leaves | host bins each mover into fixed grid bins (id lists); bin bounds fixed, grown on the GPU |
+| Rejects | nothing | only groups that move together (blocks are slot ranges, ids never move) | per leaf, about one sub-cell of nearby movers | per cell, then per leaf | per subtree | per bin |
+| Fits OC11 = B (leaves are roots) | yes | yes | yes | its inner level goes unused | its inner levels go unused | yes |
+| GPU dispatches per frame (20.2, 20.5) | none | one (known size) | about 8: refresh, fill, keys, three-dispatch bin scan plus group scan, scatter, leaves; all known size or indirect with a host bound | C plus one | sort (4 radix passes, each several dispatches) plus a tree pass per level or a bottom-up pass with cross-workgroup atomics | none |
+| Build traffic per dynamic instance (calc, 20.6) | 0 | about 96 B | about 94 B with the bound cache plus about 130 B per slot written that frame; about 220 B without the cache | as C | about 200 B plus the tree | about 0 on the GPU; host work per bin crossing |
+| ASL and Vulkan needs | none | none | workgroup memory, atomics (present) | as C | bottom-up builds need device-scope release and acquire and coherent access (ASL has neither, 18.7 B); persistent-thread variants need forward progress (not specified, research [7]) | none |
+| Patents (20.11) | not searched | not searched | not searched; it builds no radix tree, so the Karras claim 1 we read does not apply as we read it | as C | the radix-tree construction appears to fall under Karras claim 1 as we read it (NVIDIA, active to about 2033); PLOC family not searched | not searched |
+| Matches the row's "GPU-built per frame" | n/a | yes | yes | yes | yes | **no**: membership kept by the host |
+
+- **Recommendation**: C, one level, rebuilt each frame (OC22, OC24); D is kept for the case that OC11 returns to C after the W15.2 re-measure; B is the measurement baseline of 20.10, not a shipped mode; E is out (its inner levels are unused under OC11 = B, ASL lacks its memory model, and its construction would need legal review first); F is the fallback if run (a3) shows C's build eating its saving, and it needs the owner, because it changes the row's goal wording (OC22).
+
+### 20.2 Shape of C (Proposal)
+
+- **Dynamic slot ordinals.** Dynamic-pool blocks all use the largest class, 256 slots (4.4). The host gives each dynamic-pool block a stable ordinal on allocation (lowest free first, freed with the block after its quarantine) and uploads `DynBlockFirst[ordinal]` (`u32`, the block's first slot). Dynamic slot `j = ordinal * 256 + lane` names instance `DynBlockFirst[j / 256] + j % 256`. `N = 256 x` the ordinal high-water mark, a host value; every per-slot pass dispatches over `N`.
+- **Bound cache `DynCull`** (Proposal; 32 B per dynamic slot `j`; a `GpuSceneTables` table with 4.4's growth rule): `{ int3 cell; f32 radius; f32x3 centre; u32 bits }`. `centre` and `radius` are the derived instance bound (OC2 = B, Arvo, `boundGrow` of 18.5) as a sphere relative to `cell`, radius rounded up. `cell` is a copy of `InstanceTransform.cell` (large-world mode; fixed mode below). `bits` holds the cull class (u8, from `GeometryCullClass`), `castShadow`, `live` and `deformed` (the instance has a `deform` reference).
+- **Who writes `DynCull`: `dyn::refresh`** (direct dispatch over a host list of dynamic slots, known size). The host lists every dynamic slot written in the scene update by any path: `scene::scatter` (moves), the bulk `UploadBufferRCmd` regions of 12.2 (spawns, hydrate, cold changes of flags, refs or masks), and despawns. `dyn::refresh` runs after all of the update's table writes, derives the bound from `InstanceTransform`, `InstanceRefs` and the geometry's box, and writes the whole entry (`live` clear on despawn). A write to `GeometryCullClass` (OC17, game or load) lists every live dynamic slot for that frame, because the cached class byte would otherwise go stale (18.4 node refresh (a)). A slot missing from the list is a bug the Dev check of 20.10 catches (coverage), not a silent case: with `live` clear the instance would be in no leaf.
+- **Deformed instances.** Instances with `deformed` set are re-derived every frame by `dyn::keys`, which runs after the tier owners' bound pre-passes (18.5: pose bounds, override bounds), and written back to `DynCull`, so `dyn::leaves` reads the same bound. No other row writes the cache.
+- **Dense cell index `DynCellIndex`** (host, GPU read-only, the `SlotIndex` pattern of 18.8): a hash map from the cell `int3` to a dense index `d`. The host knows the cell it uploads in each dynamic instance's `InstanceTransform` (the stateless split of large world 4.4; sticky cells are CPU-bound and view-only there), so it keeps a count per cell exactly as the GPU sees it. `d` is assigned when a cell gains its first dynamic instance, freed when it loses its last, and reused lowest first; `D` is the high-water mark of `d`, a host value. A lookup is a probe loop inside one thread, bounded by the table size.
+- **Bin key.** `bin = ((caster ? 0 : 1) * D + d) * 8^b + morton_b(sub)`, where `sub` is the centre's sub-cell at `b` bits per axis (`dynamicSubcellBits`, 20.9): `floor((centre + size/2) * 2^b / size)` per axis, clamped to `[0, 2^b - 1]` because a bound's centre can lie outside its instance's cell (pivot offsets, large meshes) and the offset may be exactly `+size/2`. `size` is `worldCellSize` (256 m default, large world 4.4). Bins `B = 2 * D * 8^b`, known on the host. The order is: casters first, then cell, then Morton order of sub-cells inside the cell.
+- **Group** = one (caster, cell) pair. Leaves are cut at group boundaries and every `L = dynamicLeafSize` ids inside a group, so every leaf lies in one cell and is either all casters or all non-casters.
+
+**Placement.** Once per frame per scene, in the first graph that draws the scene after the update (the rule of 12.2 for uploads), on the graphics lane (12.2 lane rule): after `scene::scatter`, the upload copies, `scene::blockBounds` and the tier owners' bound pre-passes, before the first `cull::nodes`. `ids`, the GPU segment, its count and the overflow count are scene-owned and imported read-only by later graphs of the frame; one build serves every graph, batch and phase.
+
+**Passes:**
+
+0. `dyn::refresh` (above; skipped when the host list is empty).
+1. Fill: `binCount` and the overflow counter to 0 (`fillBuffer`, as `cull::prepare`, 18.10).
+2. `dyn::keys` (direct over `N`): a slot that is not live writes `bin = kNoBin`; re-derive and write back the bound of `deformed` instances; look up `d` (a miss appends the id to the overflow list, below, and writes `kNoBin`); compute `bin`; `rank = atomicAdd(binCount[bin], 1)` with a workgroup-memory pre-aggregation of equal bins (Builder's call; OC21 = B rules out subgroup arithmetic); write `{ bin, rank }`.
+3. `dyn::scan`: OC12 C's scan over the `B` bins (known size; run (c)'s ASL scan is three dispatches, because ASL has no storage-buffer barrier inside a dispatch) gives `binFirst`; group `g`'s count is `binFirst` at its last bin plus that bin's count, minus `binFirst` at its first bin; one more dispatch scans the `2D` groups into `leafFirst[g]` (leaves of group `g` = `ceil(count_g / L)`) and writes the leaf total `F`, the overflow node count `ceil(o / 256)`, the GPU segment count and the indirect dispatch arguments (2D rule of 18.2).
+4. `dyn::scatter` (direct over `N`): skip `kNoBin`; else `ids[binFirst[bin] + rank] = id`, no atomics. `ids` is `NodeInstanceIds` (18.4), `N` entries.
+5. `dyn::leaves` (indirect, one workgroup of 64 per output node): for a leaf, find its group by a binary search over `leafFirst` (a loop of `log2(2D)` steps inside one thread); gather the members' `DynCull` entries by slot; reduce the union of their sphere boxes and the largest class distances in workgroup memory; write one `CullNode` into the GPU segment. The last `ceil(o / 256)` workgroups write the overflow nodes.
+
+**Overflow list.** A map miss (the host map and the GPU disagree on a cell: a bug, or in fixed mode a rounding difference) takes `k = atomicAdd(overflowCount, 1)` and writes the id to `ids[N - 1 - k]` if `k < N` (the 18.4 guard; it cannot fire, because sorted and overflow ids together are at most the live dynamic count, so the two ends never meet). `dyn::leaves` writes them as indirect nodes of up to 256 ids from `ids[N - o]` on, `noBlockCull`, after the leaves in the GPU segment; Dev counts `o`. The instance is then in no leaf, so at-most-once holds; the frame stays correct, only slower.
+
+**Fixed mode** (cells compiled out, large world call 1): `dyn::refresh` writes a virtual cell, `nearbyint(position / dynamicCellSize)`, into `DynCull.cell` and the centre relative to it; the host keys its map the same way in double. A rounding disagreement lands in the overflow list, not in a wrong leaf. Leaves in fixed mode write `cell = 0` and boxes in world coordinates (fixed-mode worlds have no cells to be relative to).
+
+### 20.3 How C fills the cull-node contract (18.4)
+
+| Contract item (18.4) | C |
+|---|---|
+| Leaf format | `CullNode` 48 B; `flags`: `kIndirect` set, `noBlockCull`, `kEscapedList`, `kStatic`, `kInner` clear (overflow nodes: `noBlockCull` set); `first` = first entry in `ids`; `count` bits 0-8 = members (`L <= 256`, 20.9); `cell` = the group's cell; `min`/`max` relative to that cell |
+| Ids unchanged | yes: `ids` holds instance ids; no instance moves slot |
+| GPU segment, count in a GPU counter, indirect dispatch | yes: `dyn::scan` writes the count; `cull::nodes` reads it (pipeline kinds (b1)). The leaf work list of `cull::nodes` counts the GPU segment's capacity in its host bound (18.4 work shape) |
+| GPU segment capacity | `ceil(N / L) + 2D + 1`, a host bound: groups give at most `N/L + 2D` leaves (at most one partly filled leaf per group), overflow gives at most `o/256 + 1` nodes, and the sorted and overflow ids together are at most `N` with `L <= 256` (calc). This is the "guaranteed minimum fill" alternative the contract allows, instead of one leaf per instance |
+| At most once | every live dynamic slot gets exactly one `{ bin, rank }` or one overflow entry, hence one position in `ids`, hence one node; dead and missed slots write `kNoBin` and are skipped by `dyn::scatter`; dynamic-pool blocks are not emitted as roots in a frame with leaves (all or nothing, set by the host per frame) |
+| Disjoint from the escaped list | yes as written (OC27 asks whether escaped instances should join the sort) |
+| Node distance (f16, rounded toward +infinity; shadow distance over casters only, -1 without casters) | `dyn::leaves` takes the largest `maxDistance` and `shadowMaxDistance` of its members' classes from `CullClasses`; non-caster leaves write -1, so every shadow view rejects them (18.3) |
+| Node refresh | leaves are rebuilt every frame from `DynCull` and `CullClasses`, so a `CullClasses` write needs nothing; a `GeometryCullClass` write re-runs `dyn::refresh` over every live dynamic slot in that frame (20.2), the dynamic twin of 18.4 refresh (a); a `castShadow` or class change of one instance is a listed write (refresh (b)) |
+| Obligation (1): per batch, `{ node, viewMask }` in and out | no inner levels; leaves enter the root list with the full batch mask, as OC11 = B treats every leaf |
+| Obligation (2): bounds conservative for every view kind | the leaf box contains every member's derived bound (union of rounded-up spheres), so frustum, ortho box and sphere tests are conservative |
+| Obligation (3): known level count or an in-workgroup walk | one level; every dispatch has a known size or a host-bounded indirect count (20.5) |
+| Obligation (4): distances on inner nodes | no inner nodes in C; D's cell nodes take the maximum over their leaves |
+| Obligation (5): Dev count | leaves tested per batch view, leaf fill histogram, overflow count `o`, and the ratio of leaf box volume to the members' box volume |
+
+### 20.4 Views, shadows and HZB
+
+- **Multi-view batching (OC11 = B, for now).** The leaves are roots of every batch: `cull::nodes` dispatches over the host segment directly and over the GPU segment count indirectly, tests each leaf against every batch view, and passes `{ leaf, mask }` to `cull::instances`. A dynamic instance is then read only in batches where some view passes its leaf, and tested only against the views of the surviving mask, instead of every view of the batch. One build serves all batches, both phases and every graph of the frame (20.2 placement).
+- **If OC11 returns to C** (W15.2 re-measure): D adds one `kInner` node per group, children its leaves (contiguous leaf ids written into `NodeChildren`); two fixed levels; expansion with one workgroup per inner node, the C' shape that removed C's serial-expansion loss in (a2).
+- **Shadow views (OC20 = A; W15.8 round: W19.1 designs B or C for the cascades).** The caster bit in the key keeps non-casters out of caster leaves, so the shadow batch rejects them at leaf level; caster leaves carry caster-only shadow distances. Leaf boxes are the natural unit for W19.1's receiver-based caster culling (C) and for a shadow HZB (B); neither is designed here. The owner's re-check of cascades and local lights with LODs, B and C against A (18.15.0 W15.8 round) includes the dynamic share once C exists.
+- **Two-phase HZB (OC13 = A).** Unchanged. Leaves have no occlusion test (the contract's node test is distance and volume); phase 1 tests instances against the previous HZB with current bounds, failures go to the per-instance retest list, phase 2 needs no leaves. A node-level HZB test is a later option (it would need a node retest list) and is not proposed.
+- **Critical path.** The build's dispatches (about 8, 20.1) sit between the scene writes and phase 1's `cull::nodes`, on the critical path; no queue lanes exist (18.13). A refit (OC24 B) shortens this to refresh plus one pass in the frames between rebuilds.
+
+### 20.5 Bounded rounds (pipeline-kinds ruling 13)
+
+Every dispatch of C has a size the host knows: `dyn::refresh` over the host's written-slot list, the fill, `dyn::keys` and `dyn::scatter` over `N`, `dyn::scan` over `B` bins and `2D` groups (scan rounds from those sizes, (c2)), `dyn::leaves` indirect over a GPU count with a host upper bound (`ceil(N / L) + 2D + 1`). The only data-dependent loops are inside one thread (the map probe, the leaf's binary search) or one workgroup (the member reduction). No chain depends on data, and no workgroup waits for another. E's bottom-up tree builds are excluded on this count too: their depth depends on the data unless the build is a radix tree or a fixed-level split.
+
+### 20.6 Memory and traffic (calc)
+
+At `N = 1M` dynamic slots, `L = 64`, `b = 2`, `D = 4 096` cells (a 16 x 16 km area of 256 m cells; an estimate):
+
+| Buffer | Size | Life |
+|---|---|---|
+| `DynCull` | 32 B x 1M = 32 MB | persistent |
+| `{ bin, rank }` | 8 B x 1M = 8 MB | transient, dead after `dyn::scatter` |
+| `binCount`, `binFirst` (`B = 524 288`) | 4.2 MB | transient |
+| `ids` (`NodeInstanceIds`) | 4 MB | frame (both phases, all batches, all graphs) |
+| Nodes | `(15 625 + 8 192 + 1) x 48 B` = 1.1 MB, against the contract's default of one leaf per instance, 48 MB | frame |
+| `DynCellIndex`, `DynBlockFirst` | under 0.2 MB | persistent, host-written |
+
+About 50 MB at 1M dynamic, 12 MB of it aliasable. With `D = 64` (the spike scene) the bins shrink to 8 192. At `b = 3` and `D = 4 096` the bins are 4.2 M and their two arrays 34 MB.
+
+**Traffic per frame** (calc; 640 GB/s and the 64 MB last-level cache are from knowledge, not measured):
+
+- Per dynamic instance: `dyn::keys` reads 32 B and writes 8 B; `dyn::scatter` reads 8 B and writes 4 B; `dyn::leaves` reads 4 B plus a 32 B gather: about 88 B.
+- Per bin: the fill writes 4 B, the scan reads and writes about 8 B: about 12 B x `B`. At the table's values 6.3 MB, about 6 B per instance, so about 94 B per dynamic instance. At `b = 3` and `D = 4 096`, 50 MB, about 50 B per instance at 1M and about 500 B at 100 K: the bin term grows with cells times `8^b`, not with movers, which is why `b` is capped at 3 (20.9).
+- Per slot written that frame: `dyn::refresh` reads the transform (64 B), the refs (32 B) and the geometry box, and writes 32 B: about 130 B. Most of it was just written by `scene::scatter` and may still be in the last-level cache (inference), so this is an upper bound.
+
+A flat batch reads 96 B per dynamic instance (OC11 table). So C's build costs between about 0.98 flat batch reads (nothing moves) and about 1.65 (50 % moving) or 2.3 (all moving) by bytes; it saves `96 B x` the share of dynamic instances rejected per batch, summed over the batches. **Break-even** (inference, calc): the rejected shares summed over the frame's batches must exceed the build's ratio. Main view at most 70 % rejected (28.5 % of instances lie in the main frustum, measured; leaves of 64 m sub-cells reject less than single instances) plus one shadow batch (about 40 %, OC11's assumed cascade reach of 60 %, an estimate) is at most 1.1: about even with nothing moving, and a loss by bytes at a high moving share unless the cache absorbs the refresh. More batches (cap splits), rejection-heavy large worlds or far higher densities move it in C's favour. Without the cache, `dyn::keys` and `dyn::leaves` read 96 B each and the build costs about 2.3 flat batch reads whatever moves (no refresh, calc). Bandwidth arithmetic overstates time on this GPU: (a) read 719 K instances (69 MB) in 0.058 ms, faster than 640 GB/s allows, so the last-level cache absorbs part of it (inference); it absorbs part of both flat and C, in proportions only (a3) can show.
+
+### 20.7 Large world
+
+- Leaves lie in one cell, so a leaf's box is in that cell's frame in f32 with no precision loss; the culling converts it to the group reference once per batch (18.3), as for static blocks.
+- A view-group or reference-cell change does nothing to the hierarchy (cell space, large world ruling 24's spirit: keyed in integer cell space).
+- Large movers (a ship, a large creature) widen their leaf's box and keep small neighbours from being rejected. Not handled in the key now; (a3) measures it with one large mover per cell, and a size bit joins the key only if it matters (OC23).
+
+### 20.8 Escaped static instances
+
+As written, the escaped list stays its own `noBlockCull` path (18.4 disjointness). Its economics are the same as the dynamic pool's: a destruction-heavy scene can escape many statics. OC27 asks whether they join the sort; that needs a bound source for them too (`DynCull` is per dynamic slot).
+
+### 20.9 Game-facing policies (per world; OC25)
+
+The row's "cell size" policy is `dynamicSubcellBits` in large-world mode (the cell is `worldCellSize`, a world setting already) and `dynamicCellSize` in fixed mode.
+
+| Setting | Default | Range (validated at load) | Meaning |
+|---|---|---|---|
+| `dynamicCulling` | from run (a3) (OC25) | `flat`, `sortedLeaves` | `flat` (W15.2) or `sortedLeaves` (C) |
+| `dynamicSubcellBits` `b` | 2 (estimate, measured in (a3)) | 0 to 3 | sub-cell edge = cell size / 2^b (64 m at the 256 m default); each step tightens leaves and multiplies the bins by 8 (20.6) |
+| `dynamicLeafSize` `L` | 64 (estimate) | 1 to 256 (the 9 count bits of 18.4) | ids per leaf; smaller leaves reject more and cost more leaf tests per view |
+| `dynamicCellSize` | the large world cell size | power of two | fixed mode only (20.2) |
+| `dynamicRebuildInterval` | 1 (rebuild every frame) | 1 to 16 | exists only if OC24 = B; frames between rebuilds, refit in between |
+
+Within these ranges the settings are speed only: a bad value never changes the visible set, because every instance test still runs on its own derived bound.
+
+### 20.10 What must be measured: run (a3) (Proposal)
+
+A follow-up run in the W15.8 harness (it has run (a)'s and (a2)'s cull shaders and OC12 C's count, scan and scatter in ASL), RX 9070 XT, same method (RelWithDebInfo, 200 frames after 50, 3 repeats, CPU reference of the visible set per view, Dev uniqueness check), plus a **coverage check**: every live dynamic id appears exactly once in `ids` (sorted or overflow), and every leaf box contains each member's bound. It decides OC22, OC23 and OC24 "for now", before W15.9 starts; W15.9 re-measures on the RTX 4070 (Q15.1 baseline) and, if available, the RX 7600 floor, and the default of OC25 is re-checked there.
+
+| Parameter | Values |
+|---|---|
+| Dynamic slots | 100 K, 1M, 4M (static 900 K as in (a2)) |
+| Cells | the spike's 64 cells; and 4 096 cells (spread world) at 1M, for the bin term of 20.6 |
+| Moving share of the pool | 10, 50, 100 % |
+| Distribution | uniform; crowds (groups of 200); streams along lines (traffic); one large mover per cell |
+| Speed | walking (2 m/s), vehicles (30 m/s), projectiles (300 m/s), for OC24 B's decay |
+| View sets (OC11 = B batches) | 1; 5; 21 (25 m and 2 % reach); 21 with the cap at 8 (several batches) |
+| Options | A flat (baseline); B dynamic block bounds; C with and without `DynCull`; C with `b` = 1, 2, 3 and `L` = 32, 64, 128; OC24 B with rebuild every 4, 8, 16 frames |
+| Metrics | ms per build dispatch (refresh separately); ms of `cull::nodes` plus `cull::instances` per batch; frame total against A; MB read; leaves tested and instances read per view; leaf fill; leaf box volume over members' volume; p95 of `dyn::keys` in the crowd case (atomic contention, cf. run (j)) |
+
+Decision rules (thresholds are estimates for the owner to confirm):
+
+- **OC22 and OC25.** `sortedLeaves` becomes the default if its frame total (build plus all batches) is at least 10 % below flat on the 21-view set at 1M with 50 % moving, and not slower than flat by more than 0.02 ms on the 1-view set. Otherwise flat stays the default, W15.9 is deferred, and its trigger is recorded: the dynamic count or batch count at which (a3)'s 4M or cap-8 rows cross the 10 % line. If C's saving in the cull passes is below its own build cost on every view set and size, F goes to the owner (OC22).
+- **Cache.** `DynCull` is kept if it saves more than 0.02 ms per frame at 1M with 50 % moving against deriving bounds in the build.
+- **OC24.** Refit is adopted only if it saves more than 0.05 ms per frame at 4M against rebuild-every-frame, with leaf box volume growing less than 2x over its interval at vehicle speed.
+- **OC23.** `b` and `L` defaults are the fastest on the 21-view set at 1M (64-cell and 4 096-cell scenes); the size bit joins the key if the large-mover case costs more than 10 %.
+
+### 20.11 Sources, licences and patents
+
+- Karras, "Maximizing Parallelism in the Construction of BVHs, Octrees, and k-d Trees", HPG 2012 (research.nvidia.com PDF; abstract and method summary read 2026-12-20, not the full text): Morton codes, sort, radix-tree hierarchy, bottom-up boxes with an atomic flag per node. Pre-2015, kept as the origin of LBVH.
+- **Patents on it (NVIDIA, inventor Karras, priority 2012-03-09; Google Patents pages read 2026-12-20; status and dates are Google's assumptions).** US 9,965,821 B2 "Fully parallel in-place construction of 3D acceleration structures in a graphics processing unit": active, adjusted expiration 2033-09-17. Claim 1 as read (paraphrase): building a binary radix tree over sorted primitives with temporary storage linear in their number, a highest differing bit per range of primitive indices, a binary search for the range length, and "an internal node built in parallel with one or more of its ancestor nodes"; Morton codes in dependent claim 2 (from the earlier reading, not re-checked). US 9,396,512 B2 (k-d trees, octrees and quadtrees): active, adjusted expiration 2033-10-06, claims not read. US 9,721,320 B2 (BVH variant): active, adjusted expiration 2033-11-18, claims not read. Aila and Karras, "Agglomerative treelet restructuring for bounding volume hierarchies", US 9,817,919 B2 (priority 2013-06-10): active, adjusted expiration 2036-01-30, claims not read. **Reading (ours, not lawyers, not a legal opinion):** C builds no radix tree and no internal nodes (a counting sort by a bin key and fixed-size chunking), so it does not perform claim 1's construction as we read it. No search was made for patents on sort-and-chunk culling hierarchies; C, D and F are "not searched", not "clear". E would need legal review before it is built.
+- Apetrei, "Fast and Simple Agglomerative LBVH Construction", CGVC 2014 (from knowledge, not verified): bottom-up build where the last thread to reach a node continues. Needs device-scope ordering; patent status not searched.
+- PLOC (Meister and Bittner, IEEE TVCG 2018, from knowledge), PLOC++ (Benthin et al., PACMCGIT 5(3), 2022; listing read), H-PLOC (Benthin, Meister, Barczak, Mehalwal, Tsakok, Kensler, PACMCGIT 7(3), article 30, 2024, HPG 2024 best paper second place; ACM and GPUOpen listings read 2026-12-20; the paper PDF was fetched but not readable here): "similar BVH quality in just a single kernel launch", 1.1 to 3.6x faster whole builds than PLOC++ or ATRBVH (abstract). Ray-tracing quality is not what culling leaves need; how H-PLOC synchronises across workgroups is from knowledge, not verified. Patent status of the PLOC family: not searched.
+- Refit against rebuild: Kopta et al., "Fast, Effective BVH Updates for Animated Scenes", I3D 2012 (from knowledge, not verified): refit quality decays with motion, periodic rebuild or local restructuring recovers it. Pre-2015; only the general point is used (OC24).
+- Loose grids and octrees (Ulrich, Game Programming Gems 2000, from knowledge): the idea behind F. Patent status not searched.
+- Unreal Engine 5.4 release notes (Epic documentation; read 2026-12-20 only through a search summary, the page did not load): hierarchical instance culling on by default (`r.SceneCulling`), its update optimised "mainly by separating static and dynamic primitives", explicit cell bounds, better with many local lights. Epic forum bug report (read via search, 2026-12-20): `r.SceneCulling.TreatInstancedDynamicAsUnCullable` set to 1 routes dynamic instanced primitives into an "uncullable" range outside every cell; default not stated (probably 0). A forum report names 64-instance chunks (not verified). No Unreal source was read; none is used (EULA).
+- Haar and Aaltonen, SIGGRAPH 2015 (research [1]): a 2.3 ms culling table on Xbox One with 250 K moving objects (corrected reading, research.md); 2015 console hardware, direction only.
+- Sorting: reduce-then-scan radix and counting sorts are textbook. Single-pass sorts with decoupled look-back (Merrill and Garland 2016; Onesweep, Adinets and Merrill 2022; from knowledge) need forward progress between workgroups, which Vulkan does not specify (research [7]); not used. AMD FidelityFX Parallel Sort is MIT-licensed (from knowledge, not verified); if read, only MIT-listed paths, as for SPD (18.16).
+- Not found or not read: Activision's and Ubisoft's later talks on dynamic instances in GPU-driven pipelines (no specific source checked; nothing is cited from them).
+
+### 20.12 Risks
+
+1. **The case may not hold at the owner's view sets** (20.6: at best about even at 1M and two batches, a loss by bytes at a high moving share). Mitigation: run (a3) decides before W15.9 is built (OC25).
+2. **Gathered instance reads.** Leaves are id lists, so `cull::instances` reads transforms by id, not as a block's contiguous slots; the escaped list already pays this. (a3) measures it against flat.
+3. **Atomic contention in `dyn::keys`** for crowds in one sub-cell (run (j): a hot counter's p95 was 2.6x its median). Mitigation: workgroup pre-aggregation, smaller sub-cells.
+4. **Critical-path latency** of about 8 dispatches before phase 1, with no async lane (18.13).
+5. **Write-path coverage.** Every path that writes a dynamic instance must list its slot for `dyn::refresh` (20.2); a missed path hides the instance. Mitigation: one host function owns the list; the Dev coverage check (20.10) catches a miss.
+6. **Host map consistency.** A disagreement is safe (overflow list) but slow; Dev counts it.
+7. **Bin term at fine sub-cells** in spread worlds (20.6). Mitigation: `b <= 3`, (a3)'s 4 096-cell scene.
+8. **Large movers** widen leaves (20.7).
+9. **Non-deterministic order inside a bin** (atomic ranks): the visible set is exact, leaf membership and draw order vary between frames; debug captures should not compare leaf ids.
+10. **Capacity guard.** The GPU segment holds `ceil(N / L) + 2D + 1` nodes; if a bug exceeds it, the 18.4 guard drops the node and counts it, which would drop draws. The bound is exact by construction (20.3); the Dev uniqueness and coverage checks catch violations.
+
+### 20.13 Owner calls (Part 4)
+
+#### 20.13.0 Rulings (2026-12-20)
+
+Owner ruling 2026-12-20, all six "for now" (provisional: run (a3) or new need can reopen them). Call text below unchanged.
+
+1. **OC22 = C, for now (2026-12-20).** Sorted leaves, pending run (a3); F (host-kept loose grid) is the fallback if (a3) shows C's build eating its saving.
+2. **OC23 = A, for now (2026-12-20).** Key (caster, cell, Morton sub-cell) and leaf cut as recommended; `b` and `L` defaults from (a3).
+3. **OC24 = A, for now (2026-12-20).** Rebuild every frame.
+4. **OC25 = A, for now (2026-12-20).** Per-world settings; the default mode (and so the go or no-go of W15.9) from (a3)'s rule.
+5. **OC26 = B, for now (2026-12-20).** Amends the size wording of OC19's dynamic term (host cell occupancy); not a flip of OC19 = D.
+6. **OC27 = A, for now (2026-12-20).** The escaped list stays its own path.
+
+#### OC22. Shape of the dynamic-instance hierarchy (pending (a3)) (Decided C, 2026-12-20)
+
+- **What**: how dynamic (moving) instances get culled per group instead of one by one, as today's `noBlockCull` pool does, within the cull-node contract of 18.4, OC11 = B (leaves are roots, no level above them) and pipeline-kinds ruling 13.
+- **Options**:
+  - A: keep flat. Dynamic blocks stay `noBlockCull` (W15.2 as built).
+  - B: GPU bounds for dynamic blocks. Rejects only instances whose slots happen to move together; ids never move, so a block's movers are scattered.
+  - C: sorted leaves. Each frame, sort the dynamic ids by (caster, cell, Morton sub-cell) with a counting sort, cut them into leaves of up to 64, write one 48 B indirect `CullNode` per leaf. One level, about 8 dispatches of known size (refresh of changed bounds, fill, keys, a three-dispatch scan plus a group scan, scatter, leaves).
+  - D: C plus one inner node per (caster, cell). Only useful if OC11 goes back to C.
+  - E: a full per-frame BVH (Morton sort plus LBVH, or the PLOC family up to H-PLOC 2024).
+  - F: a host-kept loose grid. The host bins each mover into fixed grid bins; the GPU only grows the bin bounds.
+- **Recommendation**: C, pending (a3). D stays on file for OC11 = C. B is only the measurement baseline. E is out. F is the fallback if (a3) shows C's build cost eating its saving.
+- **Why**: C is the simplest shape that rejects movers per view: about one sub-cell of nearby movers per leaf, all known sizes, every instance in exactly one leaf by construction, and it reuses OC12 C's scan. Under OC11 = B any inner level goes unused, so a tree (E) buys nothing for culling. E also needs a memory model ASL lacks (device-scope release and acquire, coherent access), and its classic radix-tree construction appears to fall under an active NVIDIA patent claim until about 2033 as we read it (one claim read, not a legal opinion). C builds no such tree; no patent search was made for C's own shape. F moves the work to the host and contradicts the row's accepted goal "GPU-built per frame", so it needs your call, not mine. Honest caveat: by bytes C's build costs about one flat read of the dynamic pool when nothing moves and about 1.65 reads at 50 % moving (each moved instance's bound is re-derived), while the saving with two batches per frame is at most about 1.1 reads. C wins only with more batches, larger worlds or more than 1M movers, or if the cache absorbs the re-derive. Hence (a3) before W15.9.
+
+#### OC23. Sort key and leaf cut (shape now, defaults pending (a3)) (Decided A, 2026-12-20)
+
+- **What**: what decides which movers share a leaf, and how big a leaf is.
+- **Options**:
+  - A: (caster, cell, Morton sub-cell at `b` bits per axis), leaves cut at every (caster, cell) boundary and every `L` ids. Defaults `b = 2` (64 m sub-cells at the default 256 m cell; allowed 0 to 3), `L = 64` (allowed 1 to 256).
+  - B: A plus a size bit, so large movers (ships, large creatures) get their own leaves and do not widen their neighbours'.
+  - C: A without the caster bit (mixed leaves).
+- **Recommendation**: A. B only if (a3)'s large-mover case costs more than 10 %.
+- **Why**: one cell per leaf keeps the box in that cell's f32 frame with no precision loss (large world). The caster bit lets every shadow view reject non-caster leaves outright through the existing "-1 shadow distance" rule (18.3), which matters while cascades are over budget (OC20, W15.8 round). The cut gives a guaranteed minimum fill, so the GPU segment holds `ceil(N / 64)` plus two per cell plus one instead of one leaf per instance (1 MB against 48 MB at 1M, calc). `b` and `L` are speed knobs only and never change what is drawn; `b` stops at 3 because each step multiplies the per-cell bin counters by 8, which in a spread-out world costs more than the sort itself (draft 20.6).
+
+#### OC24. Rebuild or refit cadence (pending (a3)) (Decided A, 2026-12-20)
+
+- **What**: whether leaves are rebuilt every frame, or rebuilt every k frames with only their boxes refitted in between.
+- **Options**:
+  - A: rebuild every frame (about 8 dispatches).
+  - B: rebuild every `dynamicRebuildInterval` frames; in between keep the membership and recompute each leaf's box from its members' current bounds (refresh plus one pass). Boxes stay correct, but they grow as members drift apart, so culling gets looser until the next rebuild. Spawned instances go to a fallback list until the next rebuild. A frame that reuses a slot freed since the last rebuild forces a rebuild, because otherwise the reused slot sits in its old leaf and in the fallback list at once and is drawn twice (`idQuarantineFrames` is about 3, the interval up to 16).
+  - C: adaptive: rebuild when a GPU counter of leaf-box growth passes a threshold. The host learns it through readback a frame or more late.
+- **Recommendation**: A for now. B if (a3) shows it saves more than 0.05 ms at 4M dynamic with leaf boxes growing less than 2x over the interval at vehicle speed.
+- **Why**: the sort is cheap relative to a frame (about 94 B of traffic per dynamic instance, moving or not, plus the re-derive of moved ones; calc), and rebuild-every-frame has no decay, no state across frames and no spawn, despawn or slot-reuse bookkeeping. Refit decay is well known in the BVH literature (Kopta et al. 2012, from knowledge, not verified). C needs a readback loop for a speed knob, which is not worth it yet.
+
+#### OC25. Game-facing policies and the default mode (go or no-go of W15.9; pending (a3)) (Decided A, 2026-12-20)
+
+- **What**: which per-world settings exist, their defaults, and whether `sortedLeaves` or `flat` is the default for a new world.
+- **Options**:
+  - A: settings `dynamicCulling { flat, sortedLeaves }`, `dynamicSubcellBits` (0 to 3), `dynamicLeafSize` (1 to 256), `dynamicCellSize` (fixed mode only), plus `dynamicRebuildInterval` only if OC24 = B. Ranges are checked at load. The default mode comes from (a3)'s rule: `sortedLeaves` if it is at least 10 % faster than flat on the 21-view set at 1M with 50 % moving and not more than 0.02 ms slower on one view; otherwise `flat`, with W15.9 deferred and its trigger recorded (the dynamic or batch count where C crosses 10 %).
+  - B: no setting; always `sortedLeaves` once W15.9 lands.
+  - C: an automatic switch by the host on the dynamic count and the batch count.
+- **Recommendation**: A.
+- **Why**: games differ by orders of magnitude in moving density, and you asked for game-facing knobs (the row's "cell size" knob is `dynamicSubcellBits`, since the cell itself is the world's `worldCellSize`). A keeps them few and speed-only: within their ranges a bad value never changes what is drawn. The measured flat cost is small (0.06 ms at 1M with 50 % moving, one view), so building W15.9 on a calc that says "at best about even" would be premature. The rule makes the go or no-go explicit. C adds a heuristic before there is data for it.
+
+#### OC26. OC19's dynamic term from host cell occupancy (amends OC19 size wording) (Decided B, 2026-12-20)
+
+- **What**: OC19 is ruled D, whose size is option A (confirmed in the W15.8 round): each view's lists are sized by the static blocks its volume intersects "plus all dynamic instances". At 4M movers that dynamic term dominates every view, the 16 small local lights included.
+- **Options**:
+  - A: as ruled: all dynamic instances per view.
+  - B: the host already keeps a mover count per cell (for C's cell map). Count only the movers of the cells whose box, grown by the largest dynamic bound, intersects the view. CPU positions contain GPU bounds under the same condition OC19 already relies on (open check, 16).
+- **Recommendation**: B, applied with W15.9, or in W15.2 if its re-measure of run (i) shows the dynamic term above 30 % of a view's bound.
+- **Why**: it keeps "overflow cannot occur" and makes the bound follow the view, as OC19 already does for static content. It costs one box test per occupied cell per view on the host, a few thousand at most. Run (i) gives no evidence either way yet: its variant that counted the dynamic pool separately came out equal to A and was not investigated. It changes the wording of OC19's dynamic term and not the rule D, which is why it is a call.
+
+#### OC27. Escaped static instances in the sort (Decided A, 2026-12-20)
+
+- **What**: static instances that start moving keep their id and go to the escaped list, which is culled per instance with `noBlockCull` (4.4). A destruction-heavy scene can escape many of them.
+- **Options**:
+  - A: as now. The escaped list stays its own path, disjoint from the dynamic leaves.
+  - B: escaped instances join C's sort (they are movers), and the escaped list is emitted only in frames without leaves. 18.4's disjointness sentence changes to "the escaped list and W15.7's leaves are never emitted together".
+- **Recommendation**: A now. B is a W15.9 option to take if (a3) or a game shows escaped counts above about 10 K.
+- **Why**: A needs no contract change, and the escaped list is expected to be small (instances settle and return to their block). B is a moderate change once C exists: one more id source for `dyn::keys`, plus a bound cache for escaped instances (the cache covers dynamic-pool slots only). There is no need to decide it before a scene shows the need.
+
+### 20.14 Is this the best?
+
+- **OC22 C** is my best GPU-built shape under OC11 = B and ruling 13: one level, known sizes, at-most-once by construction, no patent question as we read the one claim read, and it reuses OC12 C's scan. Whether any GPU-built shape beats flat at the owner's view sets is unverified (calc says at best about even at 1M with two batches); F may be cheaper on the GPU and is recorded with its conflict.
+- Unverified: every cost (run (a3)); the last-level cache effect on flat, on C's build and on `dyn::refresh`; the claim reading of the Karras family (one claim read, no legal review, foreign family, continuations and the other three patents' claims not read; sort-and-chunk patents not searched); H-PLOC's synchronisation; how UE culls dynamic instances by default; that every host write path lists its slot for `dyn::refresh` (a bug check, 20.10, not a design assumption).
+
+### 20.15 Row changes (Proposal, for the owner)
+
+- **W15.8**: gains run (a3) as a follow-up in the same harness (20.10), before W15.9.
+- **W15.9**: "Done when" gains (a3)'s rule and the coverage check; the row is deferred with a recorded trigger if (a3) keeps flat as the default (OC25). Its plan is written after W15.7 is accepted. Its scope includes the host's written-slot list over every write path (12.2's scatter and bulk regions, spawn, despawn, `GeometryCullClass` writes), `DynBlockFirst` and `DynCellIndex`.
+- **W15.2**: scope gains the per-cell dynamic counts on the host and `DynCellIndex` only if OC26 = B (they serve OC19 without C).
+- **18.4**: the disjointness sentence changes only if OC27 = B. 18.4 and 18.17 gain a pointer to section 20.
+- **W19.1**: input note: leaf boxes of C are available to receiver-based caster culling (20.4).
