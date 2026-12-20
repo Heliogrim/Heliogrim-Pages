@@ -221,7 +221,8 @@ stateDiagram-v2
     Activating --> Deactivating: beyond active radius plus streamMargin
     Active --> Deactivating: beyond active radius plus streamMargin
     Deactivating --> Activating: back in active radius
-    Deactivating --> Unloading: last member destroyed at a barrier    LoadedInactive --> Unloading: beyond load radius plus streamMargin
+    Deactivating --> Unloading: last member destroyed at a barrier
+    LoadedInactive --> Unloading: beyond load radius plus streamMargin
     Unloading --> Unloaded: buffers freed
 ```
 
