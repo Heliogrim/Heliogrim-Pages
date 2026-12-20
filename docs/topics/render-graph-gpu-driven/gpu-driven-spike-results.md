@@ -289,39 +289,99 @@ OC20 B (previous-frame shadow HZB) is only partly covered: building the HZB over
 
 ## Run (a3): dynamic-instance hierarchy (W15.7)
 
-**Method (measured).** The rules of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal). RX 9070 XT, RelWithDebInfo, 200 frames after 50, 3 repeats; tables give the median of the 3 repeat medians (ms). 231 runs, all exit 0, all rows pass (exact per view, coverage, no duplicates). Spike commits 164a2c936 and 46572bb39. Defaults: 1M dynamic plus 900K static, 50 % moving, uniform, walking speed, 64 cells of 128 m, b2, L64, spot range 25 m. "Batches" is total minus build. A is flat, B dynamic block bounds, C sorted leaves with `DynCull`, Cn C without the cache.
+**Method (measured).** The rules of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal). RX 9070 XT, RelWithDebInfo. 231 runs, all exit 0, all rows pass (exact per view, coverage, no duplicates). Spike commits 164a2c936 and 46572bb39.
 
-Core, 1M dynamic, 50 % moving (total ms):
+**What every number is.** Unit: ms of GPU time per frame. Statistic: the median over 200 frames after 50 warm-up frames is taken per repeat, then the median over 3 repeats; "p95" is the same with the 95th percentile of the 200 frames instead of the median. Configuration unless a row says otherwise: 1M dynamic instances plus 900K static, 50 % moving, uniform spread, walking speed, 64 cells of 128 m, `b = 2`, `L = 64`, spot range 25 m.
 
-| View set | A flat | C total (build + batches) | Cn | B |
+**Terms.**
+- **Flat (A)**: today's path, all dynamic instances culled one by one; it has no build.
+- **Sorted leaves (C)**: the proposed hierarchy, with the `DynCull` bounds cache. **C without cache (Cn)**: C re-deriving bounds each frame. **Block bounds (B)**: GPU bounds per dynamic block, the measurement baseline.
+- **Build**: the sum of the passes refresh, keys, scan, scatter, leaves (for B: its one bounds pass; A: 0).
+- **Batches**: the sum of the cull::nodes and cull::instances passes over all view batches; given here as total minus build.
+- **Total**: build + batches.
+- **View sets**: "1" = one view; "5" = five views; "21 at 25 m" = 21 views with spot range 25 m; "21 at reach" = 21 views with spot range at full reach; "cap 8" = 21 views at 25 m with at most 8 views per batch, so 3 to 4 batches (without cap all 21 views go in 2 batches).
+
+**Table 1: total, median.** Column = option, cell = total (ms) of that option for the view set in the row.
+
+| View set | A flat | B block bounds | C sorted leaves | Cn C without cache |
 |---|---|---|---|---|
-| 1 view | 0.208 | 0.586 (0.384 + 0.202) | 0.780 | 0.345 |
-| 5 views | 0.477 | 0.848 (0.380 + 0.468) | 1.045 | 0.600 |
-| 21, 25 m | 0.525 | 0.868 (0.383 + 0.485) | 1.065 | 0.656 |
-| 21, reach | 0.547 | 0.912 (0.383 + 0.529) | 1.111 | 0.687 |
-| 21, 25 m, cap 8 | 0.780 | 0.911 (0.385 + 0.526) | 1.139 | 0.892 |
+| 1 | 0.208 | 0.345 | 0.586 | 0.780 |
+| 5 | 0.477 | 0.600 | 0.848 | 1.045 |
+| 21 at 25 m | 0.525 | 0.656 | 0.868 | 1.065 |
+| 21 at reach | 0.547 | 0.687 | 0.912 | 1.111 |
+| 21 at 25 m, cap 8 | 0.780 | 0.892 | 0.911 | 1.139 |
 
-C's build at 1M: keys 0.073, scan 0.061, scatter 0.044, refresh 0.061, leaves 0.143 (p95 of leaves up to 0.38).
+**Table 2: total, p95.** Same layout as Table 1; the cell is the p95 of the total (ms).
 
-Where C's cull saving comes closest to its build:
-
-| Case | A total | C batches | Saving | C build |
+| View set | A flat | B block bounds | C sorted leaves | Cn C without cache |
 |---|---|---|---|---|
-| 1M v21 cap 8 | 0.780 | 0.526 | 0.254 | 0.385 |
-| 4M v21 | 1.818 | 1.726 | 0.092 | 2.134 |
-| 4M v21 cap 8 | 2.769 | 1.861 | 0.908 | 2.150 |
-| 4 096 cells, v21 (C b1 L32) | 0.340 | 0.117 | 0.223 | 0.491 |
-| crowd v21 | 0.499 | 0.331 | 0.168 | 0.250 |
-| 100K v21 cap 8 | 0.193 | 0.167 | 0.026 | 0.100 |
+| 1 | 0.216 | 0.354 | 0.649 | 0.900 |
+| 5 | 0.485 | 0.615 | 0.996 | 1.155 |
+| 21 at 25 m | 0.538 | 0.671 | 1.089 | 1.172 |
+| 21 at reach | 0.560 | 0.704 | 1.070 | 1.275 |
+| 21 at 25 m, cap 8 | 0.792 | 0.915 | 1.071 | 1.242 |
+
+**Table 3: C only, build and batches, median.** "C build" = median of the build (ms); "C batches" = C total minus C build (ms). The two columns add up to C's total in Table 1 (up to rounding).
+
+| View set | C build | C batches |
+|---|---|---|
+| 1 | 0.384 | 0.202 |
+| 5 | 0.380 | 0.468 |
+| 21 at 25 m | 0.383 | 0.485 |
+| 21 at reach | 0.383 | 0.529 |
+| 21 at 25 m, cap 8 | 0.385 | 0.526 |
+
+**Table 4: C only, passes of the build, 21 at 25 m.** Each row is one pass of C's build (ms); the "build" row is the whole build, which is not the sum of the p95 values.
+
+| Pass | median | p95 |
+|---|---|---|
+| refresh | 0.061 | 0.092 |
+| keys | 0.073 | 0.079 |
+| scan | 0.061 | 0.061 |
+| scatter | 0.044 | 0.045 |
+| leaves | 0.143 | 0.384 |
+| build (whole) | 0.383 | 0.640 |
+
+**Where C's cull saving comes closest to its build.** Cases are listed with their deviation from the default configuration; "v21" = 21 views at 25 m, "cap 8" as above. Tables 5 and 6 list the same cases in the same order.
+
+**Table 5: cull saving of C against A, median.** "A total" = flat total (A has no build, so this is all cull time); "C batches" = C total minus C build; "saving" = A total minus C batches. All ms.
+
+| Case | A total | C batches | Saving |
+|---|---|---|---|
+| 1M, v21, cap 8 | 0.780 | 0.526 | 0.254 |
+| 4M dynamic, v21 | 1.818 | 1.726 | 0.092 |
+| 4M dynamic, v21, cap 8 | 2.769 | 1.861 | 0.908 |
+| 4 096 cells, v21 (C at `b = 1`, `L = 32`) | 0.340 | 0.117 | 0.223 |
+| crowd shape, v21 | 0.499 | 0.331 | 0.168 |
+| 100K dynamic, v21, cap 8 | 0.193 | 0.167 | 0.026 |
+
+**Table 6: what C pays for that saving, median.** "Saving" is copied from Table 5; "C build" = median of C's build (ms) in the same case. The build is larger than the saving in every row.
+
+| Case | Saving | C build |
+|---|---|---|
+| 1M, v21, cap 8 | 0.254 | 0.385 |
+| 4M dynamic, v21 | 0.092 | 2.134 |
+| 4M dynamic, v21, cap 8 | 0.908 | 2.150 |
+| 4 096 cells, v21 (C at `b = 1`, `L = 32`) | 0.223 | 0.491 |
+| crowd shape, v21 | 0.168 | 0.250 |
+| 100K dynamic, v21, cap 8 | 0.026 | 0.100 |
 
 **What it decides (rules of 20.10 applied).**
-- **OC22 and OC25.** C is 65 % slower than flat at 21 views and 0.38 ms slower at 1 view, so flat stays the default and W15.9 is deferred. No row crosses the 10 % line (4M and cap 8 included), so no trigger count exists inside the measured range. C's cull saving is below its build cost on every view set and size, so F goes to the owner (owner call open).
+- **OC22 and OC25.** C is 65 % slower than flat at 21 views and 0.38 ms slower at 1 view, so flat stays the default and W15.9 is deferred. No row crosses the 10 % line (4M and cap 8 included), so no trigger count exists inside the measured range. C's cull saving is below its build cost on every view set and size, so F is not designed now.
 - **Cache.** `DynCull` saves 0.197 ms at 1M, 50 % moving, 21 views (Cn 1.065 against C 0.868), above 0.02: kept if C is ever built.
 - **OC24** (4M, 21 views; approximate amortised cost = (K-1) x refit-frame median + rebuild-frame p95, over K): vehicle rebuild 3.865; refit every 4 frames about 3.457 (saves about 0.41, growth 1.95x, under 2x: passes); every 8 about 3.403 (saves about 0.46, growth 2.00x: fails the under-2x bound); every 16 growth 3.72x. Projectiles: growth 4.4x at every 4. Refit frames still cost 1.53 ms (refresh 0.40 plus leaves 1.13).
 - **OC23.** Fastest at 1M, 21 views: 64 cells b1 L32 (0.827; b2 L64 0.868), 4 096 cells b1 L32 (0.609). Large movers against uniform C: 0.868 against 0.868, so no size bit.
 
 **Caveats.**
 - The leaves pass (0.14 ms at 1M, 1.13 ms at 4M) is a straightforward spike implementation. Even at cost 0 the build stays above the saving at 1M v21 (0.24 against 0.04) and at 4M cap 8 (0.99 against 0.91); halving the whole build would flip only 1M cap 8 and crowds.
-- Refit rows mix frame types; the amortised figures assume median = refit frame and p95 = rebuild frame.
-- The spike uses 128 m cells, the design 256 m; b2 means 32 m sub-cells.
+- Refit rows mix frame types (refit frames and the periodic rebuild frame); the amortised figures assume median = refit frame and p95 = rebuild frame, so they are estimates.
+- **Owner ruling (2026-12-20).** Flat stays the default, W15.9 is deferred, option F is not designed now (first thing to try if dynamic culling ever shows as a cost). If leaves are ever built: OC24 refit every 4 frames, OC23 `b = 1`, `L = 32`, no size bit; `DynCull` is kept. See [design 20.13.0](gpu-driven-design.md#20130-rulings-2026-12-20).
 - One GPU (RX 9070 XT); the RTX 4070 and RX 7600 re-measure of W15.9 is not done.
+
+**Harness differs from the design.**
+- Cells are 128 m, the design says 256 m. With 128 m cells, `b = 1` equals the design's 64 m sub-cells; the spike's default `b = 2` is 32 m sub-cells.
+- Sub-cells are counted from the cell corner (corner origin).
+- D (the number of cells the sort covers) = all grid cells, not only occupied or visible ones.
+- Visible capacity = 1.5 x the frame-0 count + 4 096.
+- The shapes crowd, stream and large (and their parameters) were chosen by the brief writer, not taken from the design.
+- Refit rows mix frame types, so the amortised figures are estimates.

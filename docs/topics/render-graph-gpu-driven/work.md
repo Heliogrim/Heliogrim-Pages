@@ -123,12 +123,12 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Output**: numbers in [research.md](research.md) (or a page linked from it); runs before the W15.4 and W15.7 owner rounds.
 - **Follow-up (2026-12-20, measured 2026-12-20, [results](gpu-driven-spike-results.md#run-a3-dynamic-instance-hierarchy-w157))**: run (a3) in the same harness decides OC22, OC23, OC24 and OC25 "for now" and gates W15.9 (rules and parameters in [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal)).
 
-### W15.9 Implement the dynamic-instance culling hierarchy · execute · after W15.2, W15.7
+### W15.9 Implement the dynamic-instance culling hierarchy · execute · deferred (run (a3), owner 2026-12-20)
 
 - **Goal** (accepted 2026-12-19): the hierarchy of W15.7 on W15.2's culling.
 - **Scope (design 20.15, 2026-12-20)**: the host's written-slot list over every write path (12.2's scatter and bulk regions, spawn, despawn, `GeometryCullClass` writes), `DynBlockFirst` and `DynCellIndex` ([design 20.2](gpu-driven-design.md#202-shape-of-c-proposal)).
 - **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9); (a3)'s decision rule holds on the W15.9 re-measure and the coverage check of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal) passes (every live dynamic id exactly once in `ids`, every leaf box contains its members' bounds).
-- **Deferred by run (a3) 2026-12-20 pending owner**: flat stays the default, no trigger inside the measured range.
+- **Deferred (run (a3), owner ruling 2026-12-20)**: flat stays the default for dynamic instances; no trigger inside the measured range. If leaves are ever built: OC24 refit every 4 frames, OC23 `b = 1`, `L = 32`, no size bit, `DynCull` kept. Option F (host grid) is the first thing to try if dynamic culling ever shows as a cost; not designed now.
 - **Gate (2026-12-20)**: go or no-go on run (a3): `sortedLeaves` must beat flat by the 10 % rule of design 20.10 (OC25), otherwise W15.9 is deferred with a recorded trigger.
 - **Plan**: written after W15.7 is accepted; W15.7 is accepted, the plan waits for (a3).
 
