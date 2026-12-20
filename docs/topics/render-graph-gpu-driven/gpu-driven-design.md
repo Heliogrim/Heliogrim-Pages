@@ -1539,3 +1539,5 @@ Owner ruling 2026-12-20, all six "for now" (provisional: run (a3) or new need ca
 - **W15.2**: scope gains the per-cell dynamic counts on the host and `DynCellIndex` only if OC26 = B (they serve OC19 without C).
 - **18.4**: the disjointness sentence changes only if OC27 = B. 18.4 and 18.17 gain a pointer to section 20.
 - **W19.1**: input note: leaf boxes of C are available to receiver-based caster culling (20.4).
+
+Applied 2026-12-20 (owner rulings of 20.13.0): W15.8, W15.9, W15.2 and W19.1 rows updated; 18.4's disjointness sentence unchanged (OC27 = A); the pointers in 18.4 and 18.17 are in place.

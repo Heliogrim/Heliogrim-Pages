@@ -126,7 +126,8 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W15.9 Implement the dynamic-instance culling hierarchy · execute · after W15.2, W15.7
 
 - **Goal** (accepted 2026-12-19): the hierarchy of W15.7 on W15.2's culling.
-- **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9).
+- **Scope (design 20.15, 2026-12-20)**: the host's written-slot list over every write path (12.2's scatter and bulk regions, spawn, despawn, `GeometryCullClass` writes), `DynBlockFirst` and `DynCellIndex` ([design 20.2](gpu-driven-design.md#202-shape-of-c-proposal)).
+- **Done when**: a scene with a high moving-instance share culls dynamic instances through the hierarchy, measured against `noBlockCull` (estimate, measured in W15.9); (a3)'s decision rule holds on the W15.9 re-measure and the coverage check of [design 20.10](gpu-driven-design.md#2010-what-must-be-measured-run-a3-proposal) passes (every live dynamic id exactly once in `ids`, every leaf box contains its members' bounds).
 - **Gate (2026-12-20)**: go or no-go on run (a3): `sortedLeaves` must beat flat by the 10 % rule of design 20.10 (OC25), otherwise W15.9 is deferred with a recorded trigger.
 - **Plan**: written after W15.7 is accepted; W15.7 is accepted, the plan waits for (a3).
 
@@ -140,6 +141,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.1, W15.4, W14.2, W07.2, W11.5 (B5, B6)
 
 - **Scope (from [W15.1](gpu-driven-design.md#17-left-for-later-and-row-changes-applied-2026-12-18), accepted 2026-12-18)**: B5 for the `BindlessSet`, no B8 (u32 indices); GPU tables, size-class blocks, `scene::blockBounds` and the escaped list; flags and masks of OC10; scatter upload with the previous copy on the graphics lane; interim dirty marks; imported read-only resource sets (render graph 4a core; W11.8 adds reached sets and writer tables on it); the indexed-indirect, indirect-count and fill commands; the device features and limits of design section 13, including the storage-range gate and the clamp of both legacy pool buffers to `min(maxBufferSize, maxStorageBufferRange, 2 GiB)`; the ADR-0015 amendment of OC8.
+- **Scope (OC26 = B, 2026-12-20, [design 20.15](gpu-driven-design.md#2015-row-changes-proposal-for-the-owner))**: the host's per-cell dynamic instance counts and `DynCellIndex` for OC19's dynamic term (they serve OC19 without W15.9's leaves); taken here if W15.2's re-measure of run (i) shows the dynamic term above 30 % of a view's bound, otherwise with W15.9 (OC26).
 - **Done when**: a 1M-instance scene is culled and drawn by indirect draws; CPU submission time is near constant in instance count.
 
 ### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W15.5, W16.1 (material table layout)

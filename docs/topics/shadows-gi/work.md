@@ -43,6 +43,7 @@ Placement: `Engine.Graphics.Shadow/{CascadeSet,ContactShadowPass,VirtualShadowMa
 - **Goal**: VSM architecture as the target (Q19.1), CSM on the culling pipeline as the first step, contact shadows, ray-query tier (required hardware); replacement of `ShadowDirPass`.
 - **Output**: `architecture/shadows-design.md`; plan.
 - **Questions**: Q19.1.
+- **Input (W15.7, 2026-12-20)**: the leaf boxes of the dynamic-instance hierarchy (sorted leaves, caster-only leaves) are available to receiver-based caster culling ([gpu-driven-design 20.4](../render-graph-gpu-driven/gpu-driven-design.md#204-views-shadows-and-hzb)).
 - **Owner input (2026-11-24)**: shadows (global and virtual shadow maps) are an engine effect block enabled by demand; see [per system and work package](../render-graph-gpu-driven/rendering-composition-exploration.md#per-system-and-work-package).
 
 ### W19.2 Implement stable CSM and contact shadows · execute · after W19.1, W15.2
