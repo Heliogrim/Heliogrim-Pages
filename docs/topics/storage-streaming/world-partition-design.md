@@ -616,7 +616,7 @@ The [large-world design](../render-graph-gpu-driven/large-world-design.md) (W07.
 - **Centred cells.** Cell `k` is centred on `k * leafSize`; `cellOf` is `nearbyint(p / leafSize)` (2.1). The grid and the large-world split agree on every position.
 - **CPU positions are `WorldPosition`.** The type is on `master` (added by W34.2, physics v2 O1: "W34.2 adds the accepted W07.1 subset; W07.2 builds on it"). The grid uses it from step 1 (2.1). W07.2 changes the transform fold, not the grid's signatures.
 - **Origins belong to physics.** Rendering has no origin (cell plus offset on the GPU). Physics has one origin per `PhysicsWorld`, fixed at creation (P7). `OriginPolicy` is on `master` (`eFixed`, `ePerRegion` reserved) and is decided once at boot (physics v2 6). This design defines no policy; it picks the world a cell's bodies go to (4.8, owner call 29).
-- **`prepareTransition(target)`** is W07.2's plain call with a `WorldPosition` target. It is the `Teleport` plan of 4.7; the other plans (`Corridor`, `Path`, `Volumes`) arrive with W40.2. The stage reads the plan as a priority class 3 source.
+- **`prepareTransition(target)`** is W07.2's plain call with a `WorldPosition` target. It is the `Teleport` plan of 4.7; the other plans (`Corridor`, `Path`, `Volumes`) arrive with W40.3. The stage reads the plan as a priority class 3 source.
 
 ## 10. Server role (S58)
 
@@ -781,6 +781,7 @@ Already on `master` and no longer gates: W02.20 identity (move map, guid table, 
 - Compaction of migrant-held domains (the move map is on `master`; no trigger is wired, ruling 51).
 - Whether `maxResidentCells` is also capped by a render-instance or body count (4.4).
 - Far-field proxies against a far-field trace set (W20.x, 4.7).
+- Prefetch plans (`Teleport`, `Corridor`, `Path`, `Volumes`), `prepareTransition`, `FarFieldPolicy` and the priorityClass 3 corridor source (4.7): ruled by owner calls 22 and 23, built after W40.2 as work chunk W40.3, not part of W40.2's steps.
 - Deleting orphaned cell package files left by emptied cells (7.3 step 3; needs R-S41.6).
 
 ## References

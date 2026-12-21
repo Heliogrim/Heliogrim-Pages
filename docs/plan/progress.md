@@ -9,7 +9,7 @@ Legend per chunk, in page order (hover a dot for its id): <span class="hg-chunk 
 | Milestone | Systems | Chunks done | | In flight | Ready | Landed on `master` |
 |---|---|---|---|---|---|---|
 | [M1 Trustworthy core](#m1) | 13 | 30 / 77 | `▰▰▰▰▱▱▱▱▱▱` | 19 | 5 | 15 |
-| [M2 Render and world core](#m2) | 14 | 20 / 70 | `▰▰▰▱▱▱▱▱▱▱` | 4 | 6 | 5 |
+| [M2 Render and world core](#m2) | 14 | 20 / 71 | `▰▰▰▱▱▱▱▱▱▱` | 4 | 6 | 5 |
 | [M3 A beautiful world](#m3) | 17 | 7 / 91 | `▰▱▱▱▱▱▱▱▱▱` | 1 | 12 | 1 |
 | [M4 Living world and tools](#m4) | 16 | 2 / 68 | `▱▱▱▱▱▱▱▱▱▱` | 0 | 7 | 0 |
 | [M5 Connected](#m5) | 2 | 1 / 8 | `▰▱▱▱▱▱▱▱▱▱` | 0 | 1 | 0 |
@@ -51,7 +51,7 @@ Render and world core. Done when: see the [roadmap](roadmap.md#m2-render-and-wor
 | S16 Materials v2 | B | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W16.1 blocked"></span> | <span class="hg-chunk blocked" title="W16.2 blocked"></span> | – | blocked |
 | S17 Virtual textures | B | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W17.1 blocked"></span> | <span class="hg-chunk blocked" title="W17.2 blocked"></span> | – | blocked |
 | S39 Input v2 | C | 1 / 5 | `▰▱▱▱▱▱` | <span class="hg-chunk done" title="W39.0 done"></span> | <span class="hg-chunk flight" title="W39.1 in flight"></span> | <span class="hg-chunk blocked" title="W39.2 blocked"></span><span class="hg-chunk blocked" title="W39.3 blocked"></span><span class="hg-chunk blocked" title="W39.4 blocked"></span> | – | in flight: [W39.1](../topics/input/work.md) |
-| S40 World partition | C | 1 / 2 | `▰▰▰▱▱▱` | – | <span class="hg-chunk done" title="W40.1 done"></span> | <span class="hg-chunk blocked" title="W40.2 blocked"></span> | – | blocked |
+| S40 World partition | C | 1 / 3 | `▰▰▱▱▱▱` | – | <span class="hg-chunk done" title="W40.1 done"></span> | <span class="hg-chunk blocked" title="W40.2 blocked"></span><span class="hg-chunk blocked" title="W40.3 blocked"></span> | – | blocked |
 | S41 Content-addressed packages and VCS-friendly asset formats | C | 0 / 2 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W41.1 blocked"></span> | <span class="hg-chunk blocked" title="W41.2 blocked"></span> | – | blocked |
 | S45 Actions v2 | D | 0 / 3 | `▱▱▱▱▱▱` | – | <span class="hg-chunk blocked" title="W45.1 blocked"></span> | <span class="hg-chunk blocked" title="W45.2 blocked"></span><span class="hg-chunk blocked" title="W45.3 blocked"></span> | – | blocked |
 | S58 Headless | E | 0 / 4 | `▱▱▱▱▱▱` | – | <span class="hg-chunk flight" title="W58.1 in flight"></span> | <span class="hg-chunk blocked" title="W58.2 blocked"></span><span class="hg-chunk blocked" title="W58.3 blocked"></span><span class="hg-chunk blocked" title="W58.4 blocked"></span> | – | in flight: [W58.1](../topics/build-and-deploy/work.md) |

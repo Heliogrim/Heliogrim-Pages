@@ -231,6 +231,11 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 
 - **Done when**: camera fly-over of a 10 km² grid loads and unloads cells within budget; `ActorRef` resolves to `None` while unloaded; a cell edit writes only its delta; server role activates cells without a GPU (S58 for the last item).
 
+### W40.3 Prefetch plans and far-field proxies · execute · after W40.2
+
+- **Goal**: the design 4.7 mechanisms (owner calls 22, 23): prefetch plans `Teleport`, `Corridor`, `Path`, `Volumes`, `prepareTransition`, `FarFieldPolicy` and the priorityClass 3 corridor source of the streaming stage.
+- **Done when**: a scripted teleport and a corridor flight arrive with the target cells resident within budget, or the arrival report names the missing cells.
+
 ### W17.1 Virtual texture design · design · after W03.3, S15 W15.1, W15.5 (feedback pass)
 
 - **Goal**: page table, feedback, request priority, transcode, residency integration, software indirection first.
