@@ -408,6 +408,16 @@ The alias plan is not part of the compile. `FrameState` builds it per target ext
 
 Persistent entries have no lock of their own (#324). Cached results age per frame across all targets, so with two windows they are evicted early (#303).
 
+### Host readback
+
+A block reads a result on the host by declaring `readback(resource)` on the group builder (`Access::eHostRead`), for a buffer or an image view. The compile turns each declaration into a copy pass into a host slot plus a frame-end host barrier; the copy records through `RenderCommandBuffer` only (`ReadbackCopyBody`). The design is the [queue lanes and host access design](../../topics/render-graph-gpu-driven/queue-lanes-host-access-design.md#8-migration-one-plan-per-chunk).
+
+- **Ring.** The renderer owns ONE `ReadbackRing` per (target key, readback), depth `frameSlots + 1` = 3, shared by both slots' `TargetState`. Ring memory must be host-visible and host-coherent; the renderer panics at startup otherwise (M6), so a read needs no invalidate.
+- **Size.** Ring bytes are re-derived from the slot's extent and scene counts (`readbackBytes`: a buffer's resolved size, or one layer of the view's first mip, tightly packed). A ring rebuilds only when a slot's own wanted bytes change (M4); the old ring leaves through the retire queue.
+- **Skips.** A full ring skips the copy and never blocks (QL4). A skipped copy claims no slot (M3). A zero-byte buffer readback is skipped without a claim. An imported buffer smaller than the ring is skipped and logged once.
+- **Limit.** A slot whose size or graph differs from the shared ring record gets no readback until it remaps (logged once).
+- **Delivery.** `FrameResult::readbacks` lists one `ReadbackResult` per delivered copy: the readback handle, its name, the slot, the frame and the frame's timeline value. The caller waits on that value, reads the slot's bytes (`ring->read(slot)`), then calls `ring->release(slot)`. No `waitIdle` is involved.
+
 ### Binding model
 
 A pass body records only through `cmd::RenderCommandBuffer`, with graph handles and no Vulkan handles. `PassContext` offers `valid(handle)`, `commands()`, `pipeline()`, `frame()`, `attachment(view, layout)` with the derived load, store and clear, `extent(handle)`, a checked `beginRendering(info)`, and record-time pipeline requests: `pipelineFor(viewMask)` for `views(ViewRange)` and `pipelineFor(effect)` for bodies that draw with several effects.
