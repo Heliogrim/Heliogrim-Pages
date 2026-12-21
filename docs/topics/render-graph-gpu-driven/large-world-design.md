@@ -1,6 +1,6 @@
 # Large-World Coordinates (Design)
 
-**Status**: design, drafted 2026-12-03, rewritten for the owner rulings of 2026-12-16 (render approach E, calls 1 to 15 below), in review, waiting for owner acceptance. Work chunk [W07.1](work.md) (issue [#89](https://github.com/Heliogrim/Heliogrim-Engine/issues/89), system S07). Implementation is W07.2. Code read on `master` `54e630cc8`; the scene GPU harness is on `master` (commit `d82ba00ee`, "add the scene inputs and the scene shape harness"), so nothing here waits for PR #343.
+**Status**: design, accepted by the owner 2026-12-17 ("roll with it for now": provisional, revisit with measurements). Drafted 2026-12-03, rewritten for the owner rulings of 2026-12-16 (render approach E, calls 1 to 15 below). Work chunk [W07.1](work.md) (issue [#89](https://github.com/Heliogrim/Heliogrim-Engine/issues/89), system S07). Implementation is W07.2. Code read on `master` `54e630cc8`; the scene GPU harness is on `master` (commit `d82ba00ee`, "add the scene inputs and the scene shape harness"), so nothing here waits for PR #343.
 
 Markers: **Decided** = owner ruling (work page Decisions table, the rulings of 2026-12-16 in section 17, or a settled design named here). **Proposal** = this document's call, open to correction. **Builder's call** = left to the implementer.
 
