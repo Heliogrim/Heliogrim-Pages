@@ -11,7 +11,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 | Page | Status | Scope |
 |------|--------|-------|
-| [Serialisation](serialization-design.md) | <span class="hg-status design">design</span> draft 2026-11-20 (rev 3) | Structured path: bounded reader, validate then hydrate, first-error latch, all-or-nothing loads; schema revision derived from registered migrations (`@rev` only when > 0); unknown data refuses save; bounded package open plus verified CRC. Layout path: one check per stream, constant `memcpy` copy plan, UB-free contract, benchmark against `memcpy`; `SER`/`STO` codes |
+| [Serialisation](serialization-design.md) | <span class="hg-status design">design</span> draft 2026-11-20 (rev 3); section 15 (W01.7) accepted for now 2026-12-22 | Structured path: bounded reader, validate then hydrate, first-error latch, all-or-nothing loads; schema revision derived from registered migrations (`@rev` only when > 0); unknown data refuses save; bounded package open plus verified CRC. Layout path: one check per stream, constant `memcpy` copy plan, UB-free contract, benchmark against `memcpy`; `SER`/`STO` codes |
 | [Serializer evolution and VCS](serialization-evolution-exploration.md) | <span class="hg-status exploration">exploration</span> | Schema versioning, Git-friendly text form |
 | [Reflection v2](reflection-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance | |
 
