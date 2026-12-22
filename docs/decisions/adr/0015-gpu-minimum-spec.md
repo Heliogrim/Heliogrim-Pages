@@ -15,6 +15,18 @@ The GPU-driven renderer (S15), the shader toolchain (S12) and render graph v2 (S
 - The tested and guaranteed class is RDNA3 and Ada Lovelace (Q12.2); the RTX 4070 is the budget baseline (Q15.1). A part outside the class that passes the check runs, with no guarantee: not tested, not supported. This is not a tier; no code path differs.
 - lavapipe passes or fails the same check. CI pins Mesa 24.1.0 or later; spike S5 dumps the feature bits.
 
+### Amendment 2026-12-22: indirect draws and storage-buffer limits (OC8 A, W15.10)
+
+Decided by the owner on 2026-12-18 (OC8 = A, [gpu-driven-design.md 14.0](../../topics/render-graph-gpu-driven/gpu-driven-design.md)) and 2026-12-20 (storage-buffer limits, 18.15.0). First user: W15.10 (the indexed indirect count draw and its count split).
+
+- The admission check also requires the features `drawIndirectCount` (Vulkan 1.2), `multiDrawIndirect` and `drawIndirectFirstInstance` (Vulkan 1.0). None of them is required by Vulkan 1.3. They are enabled explicitly; the message names the missing feature.
+- It also requires these limits; the message names the limit, its value and the requirement:
+  - `maxDrawIndirectCount` at least 65535 (the specification minimum when `multiDrawIndirect` is supported). The renderer splits a draw above the device's value, one GPU count per sub-range.
+  - `maxPerStageDescriptorStorageBuffers` and `maxDescriptorSetStorageBuffers` at least 20, the largest set-1 storage-buffer count of any W15.2 pass (counted from the design text for `cull::instances`, not from a built pass). The chunk whose pass needs more raises the value here. Specification minimums are 4 and 24, so a device can fail this check.
+- `maxStorageBufferRange` is not an admission minimum; it is clamped. No minimum beyond the specification's 2^27. Both legacy pool buffers clamp to `min(maxBufferSize, maxStorageBufferRange, 2 GiB)`, rounded down to whole elements, on all vendors (OC6 = A, for now), so a pool buffer always fits one storage descriptor.
+- lavapipe (Mesa 24.1.0, read from source): all three features supported; `maxDrawIndirectCount` 4294967295; both storage-buffer limits 1000000; `maxStorageBufferRange` 2^27, so its legacy pool buffers would clamp to 128 MiB.
+- The full section 3.2 check stays with its own row (W15.23, OC-P6 = A).
+
 ## Alternatives Considered
 
 ### Class gate with a vendor and architecture allowlist
