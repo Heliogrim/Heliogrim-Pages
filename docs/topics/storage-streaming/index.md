@@ -15,7 +15,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 | [Storage](storage-design.md) | <span class="hg-status design">design</span> draft 2026-11-09 | Resolved-stack reuse (per-stage cache, invalidation after commit) and the async path: IOCP `IoSystem` with DirectStorage-shaped batches, fibers park per read, windowed archive residency |
 | [Storage engine](storage-exploration.md) | <span class="hg-status exploration">exploration</span> | Async I/O, batching, Windows backend |
 | [Texture Storage and Sub-Region Reads](texture-storage-design.md) | <span class="hg-status design">design</span> W03.7, accepted 2026-12-05 (owner calls 1 to 23, section 14) | Chunked texture archives of 64 KiB tiles, a chunk table per archive, positional sub-region reads |
-| [World Partition](world-partition-design.md) | <span class="hg-status design">design</span> Proposal, draft 2026-12-03, waiting for owner acceptance | |
+| [World Partition](world-partition-design.md) | <span class="hg-status design">design</span> accepted by the owner for now 2026-12-20 (W40.1) | |
 | [Memory Model](memory-model-design.md) | <span class="hg-status design">design</span> W08.1, accepted 2026-12-10; W08.2 merged 2026-12-15 | `Engine.Memory`: typed allocators, page pool, lifecycle arenas and bump allocators, retention with decay, per-domain counters and zero-allocation gate |
 
 ## Target

@@ -236,6 +236,14 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Goal**: the design 4.7 mechanisms (owner calls 22, 23): prefetch plans `Teleport`, `Corridor`, `Path`, `Volumes`, `prepareTransition`, `FarFieldPolicy` and the priorityClass 3 corridor source of the streaming stage.
 - **Done when**: a scripted teleport and a corridor flight arrive with the target cells resident within budget, or the arrival report names the missing cells.
 
+### W40.4 Soft references and forced loading · design · after W01.7, W40.2
+
+- **Goal** (owner, 2026-12-21, from W01.7 call 2): references to objects in other domains, cells or levels that are not loaded, and a way for game code to force-load or request the target.
+- **Starting point**: `PersistentActorRef` ([design](world-partition-design.md) 5.4) keeps the guid and finds the target after a reload; `CellStreaming::pin(CellKey)` on `feat/world-partition` keeps a cell loaded, today for the editor. Missing: a way from a guid to the cell that holds it.
+- **Direction** (owner, 2026-12-21: "as rec, own design chunk"): a request returns a handle, and the target stays loaded while the handle is held.
+- **To settle**: the guid-to-cell index and its upkeep on save and on moves; when a target counts as ready (homed or active); release and budget; targets in other levels and packages; whether a component can be the target; behaviour on a server; the name; whether the cell save rule for ordinary cross-cell `ActorRef` fields stays (W01.7 call 21, accepted for now).
+- **Output**: a section in the world partition design; plan.
+
 ### W17.1 Virtual texture design · design · after W03.3, S15 W15.1, W15.5 (feedback pass)
 
 - **Goal**: page table, feedback, request priority, transcode, residency integration, software indirection first.
