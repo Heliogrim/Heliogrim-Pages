@@ -12,7 +12,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 | Page | Status | Scope |
 |------|--------|-------|
-| [Accel Lang](accel-lang-design.md) | <span class="hg-status design">design</span> record 2026-11-13 | Intent, layer and binding rules, IR part list, region-borrow rules and reserved names of the shader toolchain, moved from the engine-side specs |
+| [Accel Lang](accel-lang-design.md) | <span class="hg-status design">design</span> record 2026-11-13; section 13 (W11.5 B11) proposed 2026-12-20 | Intent, layer and binding rules, IR part list, region-borrow rules and reserved names of the shader toolchain, moved from the engine-side specs |
 | [Variant and Pipeline Cache](pipeline-cache-design.md) | <span class="hg-status design">design</span> accepted by the owner 2026-11-27 (Q13.2-Q13.7 decided as recommended) | |
 | [Pipeline Kinds](pipeline-kinds-design.md) | <span class="hg-status design">design</span> accepted as the base for Plan 1 (owner 2026-12-08); Plan 1 merged 2026-12-10 (PR #426) | Compute, mesh and task, ray query, work-graph enum; dispatch model; DGC execution sets; acceleration-structure resource kind; cache key |
 | [ISA Measurement Loop](accel-isa-measurement-exploration.md) | exploration, phase 1 accepted (owner 2026-12-16), W11.7 | In-engine `VK_KHR_pipeline_executable_properties` statistics loop to judge shader recipes by GPU ISA, open-source tools only |

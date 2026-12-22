@@ -1731,3 +1731,107 @@ Unverified:
 - Closed: `bufferDeviceAddress` is a required feature of Vulkan 1.3. Read 2026-12-17 at https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html, Features chapter, Feature Requirements: "If Vulkan 1.3 is supported, the following features must be supported: ... inlineUniformBlock, bufferDeviceAddress, ...".
 - Closed: whether a pointee needs a `Block` wrapper. No: a `Block` is required only for a runtime array (04680), which B8 excludes (12.7).
 - Closed: name collisions. Checked 2026-12-17 against the 34 `.asl` files under `assets/shader/**` (working tree; not tracked at `18ae70934`), `Engine.Accel.Lang`, `Engine.Accel.Lang.Test` and `Engine.Accel.Compile.Test` at `18ae70934`: `addr_table`, `address_of`, `as_address` and `handle` occur nowhere as ASL identifiers or builtin names. `view` is a block name (`shadow/shadowDir.vs.asl:1`, used as `view.cascadeViewProj`) and a `f32mat4` field of the camera blocks (`brdf.vs.asl`, `lighting.brdf.asl`, `sky.vs.asl`, `spec/defined.*.asl`, `IrSpirvGateTest.cpp:57`, `:96`). Both stay valid: builtin functions resolve only in call position (`Parser.Body.cpp:772`), and `Builtin.hpp` has no `view` or `handle`. A user `fn view` would be shadowed by the builtin (none exists). The parser must tell `view<U>(...)` from a comparison on a binding named `view`, as for `bitcast<T>` (12.13).
+
+## 13. W11.5 B11: texel fetch at an explicit level
+
+Work chunk [W11.5](work.md) item B11, first consumer W15.16 (`cull::instances` and `cull::retest`, the HZB 4-tap test of [GPU-driven design 18.7](../render-graph-gpu-driven/gpu-driven-design.md#187-two-phase-hzb-and-its-build-proposal-owner-call-oc13)); execute chunk W11.10. Written 2026-12-20. **Status**: proposed, not accepted; the owner calls in 13.7 have defaults. This section adds to sections 1 to 12 and changes none of them. B11 gates nothing: W15.16 reads with four `sample_lod` calls until it lands (18.7, ruled shape), and then switches the read only.
+
+Primary sources: SPIR-V specification (unified), 3.2.13 *Image Operands* (`Lod` row) and 3.2.30 *Capability* (`ImageGatherBiasLodAMD`), read 2026-12-20; the *Image Instructions* section (`OpImageFetch`, `OpImageGather`) was not read (fetch truncated); Vulkan specification, chapter *Features* (`robustImageAccess`, a `VkPhysicalDeviceVulkan13Features` member); the robustness text was not read. Engine facts from `master` at `f8d33885e`.
+
+### 13.1 What the specs require
+
+- `OpImageFetch` reads one texel of an image whose *Sampled* operand is 1, at an integer coordinate, without a sampler and without filtering; *Dim* must not be `Cube` (from knowledge, not verified: the fetch of SPIRV.html section 3.3 was truncated). The level is the `Lod` image operand; read 2026-12-20 in 3.2.13 *Image Operands*, `Lod` row: "For fetch operations, it must be a 32-bit integer type scalar."
+- Core `OpImageGather` takes no `Lod` operand; a gather at an explicit level needs `SPV_AMD_texture_gather_bias_lod` (capability `ImageGatherBiasLodAMD`, 3.2.30, read 2026-12-20; that core gather lacks `Lod` is from knowledge, not verified). A gather therefore cannot read the level the 4-tap test picks, so it does not serve the first consumer (13.7 call 2).
+- A coordinate or level outside the image is not a defined read unless `robustImageAccess` or `robustImageAccess2` is enabled; with robustness the fetch returns zero (from knowledge and a secondary summary, not verified in the primary text; the engine enables neither feature explicitly). The engine's HZB math clamps every coordinate to the level (18.7, "Clamp the rectangle"), so B11 adds no clamp of its own (13.7 call 4).
+- No capability beyond `Shader`; a 1D image keeps the `Sampled1D` capability its type already declares (`SpirvTypes.cpp`, `Impl::image`).
+
+### 13.2 Surface
+
+One builtin, no keyword, no new type:
+
+```
+texel_fetch(tex, size, s32) -> f32vec4      // texture, integer texel coordinate, mip level
+```
+
+```
+@input (mode = bind, id = "hzb", class = texture) texture2d hzb;
+
+fn farthest(t: s32vec2, level: s32) -> f32 {
+    let a = texel_fetch(hzb, t, level).x;
+    let b = texel_fetch(hzb, t + s32vec2(1, 0), level).x;
+    let c = texel_fetch(hzb, t + s32vec2(0, 1), level).x;
+    let d = texel_fetch(hzb, t + s32vec2(1, 1), level).x;
+    return max(max(a, b), max(c, d));
+}
+```
+
+- The coordinate uses the existing `size` family (`Builtin.hpp`, `parseBuiltinSigType`): `s32` for `texture1d`, `s32vec2` for `texture2d`, `s32vec3` for `texture3d` and `texture2darray` (layer in z). It is the same shape `texture_size` returns, so `texture_size(t, s, level) - s32vec2(1)` is the last texel of a level.
+- The level is `s32`, the type `texture_size` takes for its level today.
+- Takes no sampler. A texture binding is already a separate image with *Sampled* 1 (`Impl::image`, `sampledMode_`), so the fetch reads it directly and needs no `OpSampledImage`.
+- An element of a B5 descriptor array is accepted as the texture, like for `sample` (8.4); a lane-dependent index needs `nonuniform`, and the `NonUniform` decoration goes on the loaded image operand as in 8.7.
+- Valid in every stage: a fetch has no implicit derivatives, so the builtin row has `needsUniformControl = false`.
+
+### 13.3 Type rules and errors
+
+| Rule | Error |
+|---|---|
+| The texture is `texturecube`. | existing `ASL0035 no-matching-overload` |
+| The coordinate is not the `size` shape of the texture (for example `f32vec2`, or `s32vec2` for a `texture3d`). No implicit conversion (7.2). | existing `ASL0035 no-matching-overload` |
+| The level is not `s32` (a `u32` level needs `s32(level)`). | existing `ASL0035 no-matching-overload` |
+| A storage image (`image2d<fmt>`) as the first argument. `image_load` reads storage images; it has no level. | existing `ASL0035 no-matching-overload` |
+
+B11 adds no diagnostic code, so it takes no number from the ASL0077 to ASL0099 range that B5, B2, B3, W11.6 and B8 reserve.
+
+### 13.4 IR and lowering
+
+- **IR**: a builtin call row and a `BuiltinLowering::eTexelFetch` value in `Builtin.hpp`; no new expression kind. The `sampled` consistency check of the SPIR-V table (`Builtin.hpp`, the `static_assert` over `builtinFunctionSpirv`) holds unchanged: the signature is `(tex,size,`, not `(tex,smp,`, and the lowering is not in the sampled list.
+- **Cube**: the `size` family resolves a cube to `s32vec2`, so the overload alone would accept a cube. The builtin row needs a dimension filter (Builder's call: a `tex` variant that excludes `eCube`, or a check in the typecheck's builtin match). Either way the error is ASL0035.
+- **SPIR-V** (`SpirvFunctions.cpp`, beside `eTextureSize`):
+
+```
+%img = OpLoad %tex2d %hzb
+%v   = OpImageFetch %v4float %img %coord Lod %level
+```
+
+- The result is `f32vec4`, as `sample` returns for every texture today (texture element types are `f32` only, `Parser.cpp:29-33`).
+- **`spirv-opt`** keeps `OpImageFetch` (no generic pass rewrites a fetch into a sample); the Compile test checks it.
+
+### 13.5 Uniformity
+
+A fetch is a plain read: its result is uniform when the texture, the coordinate and the level are uniform. It is not a barrier or a derivative, so B11 adds nothing to the divergence checks of W11.4. Ruling 8.10 #7 and #8 decide the texture operand of an array element.
+
+### 13.6 Tests
+
+**Lang** (`Engine.Accel.Lang.Test`, existing builtin and emit test files):
+
+- Typecheck: accepted for `texture1d` (`s32`), `texture2d` (`s32vec2`), `texture3d` and `texture2darray` (`s32vec3`); ASL0035 for `texturecube`, an `f32vec2` coordinate, a `u32` level, an `s32vec3` coordinate on a `texture2d`, and a storage image.
+- Emit: `OpImageFetch` with the `Lod` mask and an `s32` level operand; no `OpSampledImage` and no sampler load in a module that only fetches; no capability beyond what the image type already declares; `spirv-val` passes. In a non-fragment stage (compute) the same.
+- B5 interplay (once W11.9 lands): `texel_fetch(textures[nonuniform(i)], c, 0)` decorates the loaded image with `NonUniform`.
+
+**Compile** (`Engine.Accel.Compile.Test`): a compute fixture that fetches through `IrSpirvGate` in both tiers; after the `spirv-opt` performance recipe `OpImageFetch` and its `Lod` operand remain and `spirv-val` passes.
+
+**GPU** (`Engine.Graphics.Gpu.Test`, function tier, W11.10 done-when): an `R32_SFLOAT` image of an odd extent (for example 1917 x 1077) with its full mip chain, every texel of every level uploaded with its index in the whole mip chain (level offset plus `y * width(L) + x`): 1917 x 1077 is 2,064,609 texels at level 0 and below 2.76 M in the chain, so every value is a distinct integer exact in f32 (below 2^24, calc). A wrong level or a wrong texel reads another value. One draw per level writes `texel_fetch(img, pixel, level).x` into an `R32_SFLOAT` target of that level's size; absolute epsilon 0. Lavapipe-runnable.
+- What master can run: the function tier binds no descriptors (8.9), so the test needs the function-tier sampled-texture binding that W11.9 adds for B5's GPU test (8.9). W11.10 runs after W11.9 or adds the single-texture binding itself (Builder's call).
+
+### 13.7 Owner calls
+
+1. **Name. Default: `texel_fetch`.** Why: it says what it reads (one texel, no filter) and stays apart from `image_load` (storage images). Alternatives: `fetch` (short, but a likely user name), `load_lod`, `sample_texel`.
+2. **Gather. Default: not in B11.** Why: core `OpImageGather` has no `Lod` operand (13.1), so it cannot read the level the 4-tap test picks; the consumer needs four fetches. Alternatives: a `gather(tex, smp, coord, component)` at the implicit or base level as part of B11 (no consumer), a gather with level through `SPV_AMD_texture_gather_bias_lod` (one vendor, not in ADR-0015).
+3. **Level type. Default: `s32`.** Why: `texture_size` takes `s32` today and SPIR-V needs an integer; one type for both reads keeps `texture_size(t, s, level)` and `texel_fetch(t, c, level)` written alike. Alternative: `u32` (cannot be negative, but every caller of `texture_size` converts).
+4. **Out-of-range reads. Default: undefined, as the spec says; no clamp in the lowering, no Dev check.** Why: the only consumer clamps every coordinate to the level by construction (18.7), and a hidden clamp costs two `umin` per fetch. Alternatives: a Build-tier clamp to `[0, size(level) - 1]` (needs an `OpImageQuerySizeLod` per fetch or a passed size), a Dev-tier check with a fault word (needs the S14 debug buffer of 12.7).
+5. **Cube images. Default: rejected (ASL0035).** Why: SPIR-V forbids `Cube` with `OpImageFetch`; a cube read at a face and texel needs a `texture2darray` view of the same image, which is the host's choice. Alternative: lower a cube fetch to a 2D-array fetch through a second view (needs a binding the author never declared).
+
+### 13.8 Builder's calls
+
+- How the cube exclusion is expressed (13.4).
+- Whether W11.10 waits for W11.9's function-tier texture binding or adds a single-texture binding itself (13.6).
+- Test file placement inside the existing Lang test files.
+
+### 13.9 Left for later
+
+- Gather (13.7 call 2), multisampled fetch (`Sample` operand; no multisampled texture type in ASL), fetch with `ConstOffset`, integer-typed textures (`utexture`, `itexture`): each with its first consumer.
+- A storage-image read at a level: `OpImageRead` has no `Lod` operand in core SPIR-V; storage views of one level are the host's tool (18.7, views per dispatch).
+
+### 13.10 Open checks
+
+- Collision check, 2026-12-20: `texel_fetch` and `fetch` occur in no `.asl` file under `assets/shader/**`, in `Engine.Accel.Lang`, `Engine.Accel.Lang.Test` or `Engine.Accel.Compile.Test` at `f8d33885e`.
