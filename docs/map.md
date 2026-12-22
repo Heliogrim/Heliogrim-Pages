@@ -154,7 +154,7 @@
 | [GPU-Driven Spike Results (W15.8)](topics/render-graph-gpu-driven/gpu-driven-spike-results.md) | exploration | research, all runs measured 2026-12-20 (run (a3) added; spike round b added, ruled for now), owner r … | render-graph-gpu-driven |
 | [GPU Minimum Spec (Feature Matrix)](topics/render-graph-gpu-driven/gpu-minimum-spec.md) | exploration | accepted (owner, 2026-12-15) | render-graph-gpu-driven |
 | [Render Graph v2, GPU-Driven Rendering and Large-World Coordinates](topics/render-graph-gpu-driven/index.md) | hub | plan | render-graph-gpu-driven |
-| [Large-World Coordinates (Design)](topics/render-graph-gpu-driven/large-world-design.md) | design | design, drafted 2026-12-03, rewritten for the owner rulings of 2026-12-16 (render approach E, calls  … | render-graph-gpu-driven |
+| [Large-World Coordinates (Design)](topics/render-graph-gpu-driven/large-world-design.md) | design | design, accepted by the owner 2026-12-17 ("roll with it for now": provisional, revisit with measurem … | render-graph-gpu-driven |
 | [Queue Lanes, Async Graphs and Host Access (Design)](topics/render-graph-gpu-driven/queue-lanes-host-access-design.md) | design | design exploration, draft 2026-12-09, revised 2026-12-09 after an owner-proxy review (accepted with  … | render-graph-gpu-driven |
 | [Render Graph v2 (Design)](topics/render-graph-gpu-driven/render-graph-v2-design.md) | design | **implemented, merged into `master` 2026-12-04 (PRs #364 and #343; split because GitHub's rebase-mer … | render-graph-gpu-driven |
 | [Rendering Composition (Exploration)](topics/render-graph-gpu-driven/rendering-composition-exploration.md) | exploration | exploration | render-graph-gpu-driven |
