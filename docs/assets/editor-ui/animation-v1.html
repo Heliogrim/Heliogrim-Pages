@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Animation editors v1</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:14px;height:14px}
+/* timeline kit: ruler, playhead, tracks, keys, sections, curve editor, transport, zoom bar. Owner: animation-v1 (T5). */
+.tl{position:relative;background:var(--n3);font-size:12px;--hw:250px;--mj:6;--mn:30}
+.tl-row{display:grid;grid-template-columns:var(--hw) 1fr;height:24px}
+.tl-h{display:flex;align-items:center;gap:6px;padding:0 6px 0 calc(8px + var(--d,0)*14px);border-right:1px solid var(--n5);border-bottom:1px solid var(--n4);color:var(--n11);white-space:nowrap;overflow:hidden;min-width:0}
+.tl-h .nm{overflow:hidden;text-overflow:ellipsis}
+.tl-h .tr{font-size:11px;margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--n8)}.tl-row.sel .tl-h .tr{color:var(--n8)}
+.chv{width:10px;color:var(--n8);flex:none;font-style:normal;font-size:10px;text-align:center}
+.tl-h .srch{height:20px;font-size:11.5px}.tl-h .sw{width:8px;height:8px;border-radius:2px;flex:none}
+.tl-l{position:relative;border-bottom:1px solid var(--n4);min-width:0}
+.tl-row.g .tl-h,.tl-row.g .tl-l{background:var(--n4)}.tl-row.g .tl-h{color:var(--n12);font-weight:500}
+.tl-row.hov .tl-h{background:var(--n4)}
+.tl-row.sel .tl-h{background:var(--frost9);box-shadow:inset 2px 0 0 var(--frost);color:var(--n12)}
+.tl-row.sel .tl-l{background:rgba(11,53,80,.32)}
+.tl-row.mut .tl-h .nm,.tl-row.mut .tl-l{opacity:.4}
+.tl-ru{position:relative;background:var(--n2);border-bottom:1px solid var(--n5);font:10.5px var(--mono);color:var(--n9);background-image:linear-gradient(90deg,var(--n7) 1px,transparent 1px),linear-gradient(90deg,var(--n6) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%,calc(100%/var(--mn)) 6px;background-position:0 0,0 100%;background-repeat:repeat-x}
+.tl-ru b{position:absolute;top:4px;font-weight:400;padding-left:4px}
+.tl-ov{position:absolute;top:0;bottom:0;left:var(--hw);right:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:calc(100%/var(--mj)) 100%}
+.tl-sh{position:absolute;top:0;bottom:0;background:rgba(6,6,7,.5)}
+.tl-rm{position:absolute;top:0;bottom:0;border-left:1px solid var(--n10)}
+.tl-rm i{position:absolute;top:0;left:-1px;font:600 9.5px var(--mono);font-style:normal;color:var(--n1);background:var(--n10);padding:0 3px;border-radius:0 3px 3px 0}
+.tl-rm.o i{left:auto;right:0;border-radius:3px 0 0 3px}
+.tl-ov .playhead i{position:absolute;top:0;left:6px;font:600 10px var(--mono);font-style:normal;color:var(--e2);background:var(--e8);border:1px solid var(--e6);padding:0 4px;border-radius:3px;white-space:nowrap}
+.k{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--n11);border:1px solid var(--n0);transform:rotate(45deg)}
+.k.b{transform:none;border-radius:50%}
+.k.c{transform:none;width:8px;height:8px;margin:-4px 0 0 -4px}
+.k.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--n8)}
+.k.h{background:var(--n12);box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.k.s{background:var(--frost);border-color:var(--f2)}
+.k.kb{outline:1px solid var(--frost);outline-offset:2px}
+.k.gh{background:transparent;border:1px dashed var(--n9)}
+.sx{position:absolute;top:3px;bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,var(--n3));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:11px;color:var(--n12);padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
+.sx.s{box-shadow:inset 0 0 0 1px var(--frost),inset 3px 0 0 var(--frost)}
+.sx .bl{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12))}
+.nf{white-space:normal;position:absolute;top:3px;bottom:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--n11);padding:0 5px;border-left:2px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent)}
+.mq{position:absolute;border:1px dashed var(--frost);background:rgba(92,200,255,.06)}
+.tip{position:absolute;font:11px var(--mono);color:var(--n12);background:var(--n5);border:1px solid var(--n7);border-radius:5px;padding:1px 6px;white-space:nowrap;z-index:4}
+.tl-tp{display:flex;align-items:center;gap:3px;height:38px;padding:0 8px;border-bottom:1px solid var(--n5);background:var(--n3)}
+.tl-tp .ibtn.pl{color:var(--ember)}
+.tl-tp .ibtn.rec{color:var(--bad)}
+.tl-tp .f{height:26px}.tl-tp .sep{width:1px;height:18px;background:var(--n6);margin:0 6px}.tlw{margin:0 10px 10px;border:1px solid var(--n5);border-radius:10px;overflow:hidden}.dl{color:var(--n9);font-size:12px}
+.tc{font:12px var(--mono);width:78px;justify-content:flex-end}
+.tl-zb .tl-l{background:var(--n2);height:16px;border:0}
+.tl-zb i{position:absolute;top:3px;bottom:3px;background:var(--n6);border-radius:4px;border-left:3px solid var(--n8);border-right:3px solid var(--n8)}
+.ce{position:relative;height:240px;background:var(--n2)}
+.ce svg{position:absolute;inset:0;width:100%;height:100%}
+.ce .ax{position:absolute;left:6px;font:10px var(--mono);color:var(--n8)}
+/* end timeline kit */
+.vp svg.sc{position:absolute;inset:0;width:100%;height:100%}
+.tree .li{height:24px;padding-left:calc(8px + var(--d,0)*14px)}
+.tree .li.vb .n{font-style:italic;color:var(--n10)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--n9);padding:10px 14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend .k{position:relative;top:auto;margin:0}
+.cell{position:absolute;top:2px;bottom:2px;border-radius:3px;background:radial-gradient(ellipse 18% 32% at 50% 55%,var(--n8) 95%,transparent),var(--n5);border:1px solid var(--n6);overflow:hidden}
+.cell.s{border-color:var(--frost);box-shadow:inset 0 0 0 1px var(--frost)}
+.cell svg{width:100%;height:100%}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;padding:4px 12px}
+.kv span:nth-child(odd){color:var(--n9)}.kv span:nth-child(even){color:var(--n12);font-family:var(--mono);font-size:11.5px;text-align:right}
+.gate{position:absolute;top:0;bottom:0;left:50%;width:800px;margin-left:-400px;box-shadow:0 0 0 2000px rgba(6,6,7,.62);outline:1px solid var(--n7);pointer-events:none}.gate i{position:absolute}.gate .lbx{left:0;right:0;height:12.8%;background:#000}.gate .sf{border:1px dashed rgba(255,255,255,.32)}.gate .sf.t{border-style:dotted;border-color:rgba(255,255,255,.22)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+<symbol id="st" viewBox="0 0 16 16"><path d="M4 3.5v9M12 3.5v9L6 8z"/></symbol>
+<symbol id="en" viewBox="0 0 16 16"><path d="M12 3.5v9M4 3.5v9L10 8z"/></symbol>
+<symbol id="pk" viewBox="0 0 16 16"><path d="M9 4.5L5.5 8 9 11.5M13 4.5L9.5 8 13 11.5M3 4v8"/></symbol>
+<symbol id="nk" viewBox="0 0 16 16"><path d="M7 4.5L10.5 8 7 11.5M3 4.5L6.5 8 3 11.5M13 4v8"/></symbol>
+<symbol id="rv" viewBox="0 0 16 16"><path d="M11 3.5v9L4 8z"/></symbol>
+<symbol id="loop" viewBox="0 0 16 16"><path d="M3 8.5V7a3 3 0 0 1 3-3h7l-2-2M13 7.5V9a3 3 0 0 1-3 3H3l2 2"/></symbol>
+<symbol id="rec" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="key" viewBox="0 0 16 16"><path d="M8 2.5l5.5 5.5L8 13.5 2.5 8z"/></symbol>
+<symbol id="bone" viewBox="0 0 16 16"><path d="M5.5 10.5l5-5M5 13a2 2 0 1 1-2-2 2 2 0 1 1 2.5-2.5M11 3a2 2 0 1 1 2 2 2 2 0 1 1-2.5 2.5"/></symbol>
+<symbol id="vb" viewBox="0 0 16 16"><path d="M4 12L12 4" stroke-dasharray="2 2"/><circle cx="3.5" cy="12.5" r="1.5"/><circle cx="12.5" cy="3.5" r="1.5"/></symbol>
+<symbol id="sock" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3"/><circle cx="8" cy="8" r="2.5"/></symbol>
+<symbol id="eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+<symbol id="lock" viewBox="0 0 16 16"><rect x="4" y="7" width="8" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+<symbol id="spk" viewBox="0 0 16 16"><path d="M2.5 6h2.5L9 3v10L5 10H2.5zM11.5 5.5a3.5 3.5 0 0 1 0 5"/></symbol>
+<symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="cam" viewBox="0 0 16 16"><rect x="1.5" y="5" width="9.5" height="7" rx="1.5"/><path d="M11 7.5l3.5-2v6L11 9.5"/></symbol>
+<symbol id="film" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5.5 2.5v11M10.5 2.5v11M2.5 8h3M10.5 8h3"/></symbol>
+<symbol id="flag" viewBox="0 0 16 16"><path d="M4 14V2.5h7.5l-1.5 3 1.5 3H4"/></symbol>
+<symbol id="fold" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></symbol>
+<symbol id="man" viewBox="0 0 16 16"><circle cx="8" cy="4.5" r="2.2"/><path d="M3.5 14c0-3 2-5 4.5-5s4.5 2 4.5 5"/></symbol>
+<symbol id="curve" viewBox="0 0 16 16"><path d="M2 13c5 0 4-10 12-10"/><circle cx="2" cy="13" r="1"/><circle cx="14" cy="3" r="1"/></symbol>
+<symbol id="dope" viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12"/></symbol>
+<symbol id="fit" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></symbol>
+<symbol id="fsel" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/><path d="M8 5.5L10.5 8 8 10.5 5.5 8z"/></symbol>
+<symbol id="mag" viewBox="0 0 16 16"><path d="M4 2.5v5a4 4 0 0 0 8 0v-5M4 5.5h2.5M9.5 5.5H12"/></symbol>
+<symbol id="srch" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="chd" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+<symbol id="lay" viewBox="0 0 16 16"><path d="M8 2.5l6 3-6 3-6-3zM2 10.5l6 3 6-3"/></symbol>
+<symbol id="fade" viewBox="0 0 16 16"><path d="M2 13h3l6-10h3"/></symbol>
+<symbol id="onion" viewBox="0 0 16 16"><circle cx="5" cy="8" r="3.5" opacity=".45"/><circle cx="8" cy="8" r="3.5"/><circle cx="11" cy="8" r="3.5" opacity=".45"/></symbol>
+<symbol id="brush" viewBox="0 0 16 16"><path d="M13.5 2.5L7 9M5 9.5c-2 0-2.5 2-2.5 4 2 0 4-.5 4-2.5z"/></symbol>
+<symbol id="grid" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 8h12M8 2v12"/></symbol>
+<symbol id="rend" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M6.5 6v4l3.5-2z"/></symbol>
+<symbol id="ext" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11 9.5v4H2.5V5h4"/></symbol>
+<symbol id="rig" viewBox="0 0 200 290"><g stroke="rgba(255,255,255,.07)" stroke-width="20" fill="none" stroke-linecap="round"><path d="M100 150V66M82 76l-18 36-10 36M118 76l18 36 10 36M90 152l-4 54-2 52M110 152l4 54 2 52"/><circle cx="100" cy="42" r="10"/></g><g stroke="#9a9aa2" stroke-width="2" fill="none"><path d="M100 150V64M100 74l-18 2-18 36-10 36-4 16M100 74l18 2 18 36 10 36 4 16M100 150l-10 2-4 54-2 52-10 12M100 150l10 2 4 54 2 52 10 12M100 64V30"/></g><g fill="#c4c4ca"><circle cx="100" cy="150" r="3"/><circle cx="100" cy="128" r="2.5"/><circle cx="100" cy="106" r="2.5"/><circle cx="100" cy="84" r="2.5"/><circle cx="100" cy="64" r="2.5"/><circle cx="82" cy="76" r="2.5"/><circle cx="118" cy="76" r="2.5"/><circle cx="64" cy="112" r="2.5"/><circle cx="54" cy="148" r="2.5"/><circle cx="90" cy="152" r="2.5"/><circle cx="110" cy="152" r="2.5"/><circle cx="86" cy="206" r="2.5"/><circle cx="114" cy="206" r="2.5"/><circle cx="84" cy="258" r="2.5"/><circle cx="116" cy="258" r="2.5"/></g></symbol>
+</svg>
+
+<h1>Animation editors</h1>
+<p class="lead">Skeleton, clip, 2D animator, Sequence and blend space editors, all built on one shared timeline kit (screen F). Each opens as a document tab for its asset (Skeleton, AnimationClip, Sprite animation, Sequence, BlendSpace). Engine context: S36 plan (ACL compression, retargeting, morph targets, root motion, start-offset playback and hit windows for scheduled combat actions) and the A1 to A3 animation slots of the engine loop. Content is illustrative.</p>
+
+<h2>A · Skeleton editor</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div class="ctrlk"><svg class="i s"><use href="#srch"/></svg>Search anywhere<kbd>Ctrl K</kbd></div><div class="play"><span class="on"><svg class="i"><use href="#play"/></svg></span></div></div>
+<div class="tabs"><span class="tab"><svg class="i s"><use href="#lay"/></svg>Harbor_Day</span><span class="tab on"><svg class="i s"><use href="#bone"/></svg>SK_Ranger<i class="dirty"></i></span><span class="tab"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Run</span></div>
+<div class="body" style="height:620px">
+ <div class="col" style="width:280px"><div class="isl tree" style="flex:1">
+  <div class="ih"><span class="t">Skeleton</span><span class="s">58 bones</span><div class="ib"><span class="ibtn"><svg class="i"><use href="#plus"/></svg></span></div></div>
+  <div style="padding:6px 6px 4px"><div class="srch"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter bones, sockets</span></div></div>
+  <div style="padding:0 6px 6px"><div class="seg"><span class="on">All</span><span>Bones</span><span>Sockets</span><span>Virtual</span></div></div>
+  <div class="li" style="--d:0"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">root</span></div>
+  <div class="li" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">pelvis</span></div>
+  <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">spine_01</span><span class="m">14</span></div>
+  <div class="li" style="--d:2"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_l</span></div>
+  <div class="li sel" style="--d:3"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">upperarm_l</span><span class="m">LeftArm</span></div>
+  <div class="li" style="--d:4"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">lowerarm_l</span></div>
+  <div class="li" style="--d:5"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="n">hand_l</span><span class="m">LeftArm</span></div>
+  <div class="li" style="--d:6"><span class="chv"></span><svg class="i s" style="color:var(--f4)"><use href="#sock"/></svg><span class="n">weapon_l</span><span class="m">socket</span></div>
+  <div class="li vb" style="--d:6"><span class="chv"></span><svg class="i s"><use href="#vb"/></svg><span class="n">VB hand_l_ik</span><span class="m">virtual</span></div>
+  <div class="li" style="--d:6"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">fingers</span><span class="m">15</span></div>
+  <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">clavicle_r</span><span class="m">22</span></div>
+  <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">thigh_l</span><span class="m">4</span></div>
+  <div class="li" style="--d:2"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="n">thigh_r</span><span class="m">4</span></div>
+  <div class="li" style="--d:1"><span class="chv"></span><svg class="i s" style="color:var(--f4)"><use href="#sock"/></svg><span class="n">camera_anchor</span><span class="m">socket</span></div>
+ </div></div>
+ <div class="col" style="flex:1">
+  <div class="isl vp" style="flex:1">
+   <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#man"/></svg>Preview mesh <b style="color:var(--n12);font-weight:500">SKM_Ranger</b><svg class="i s"><use href="#chd"/></svg></span><span class="chipd"><svg class="i s"><use href="#key"/></svg>Preview anim <b style="color:var(--n12);font-weight:500">Ref pose</b><svg class="i s"><use href="#chd"/></svg></span></div>
+   <div class="vpo" style="right:10px;top:10px"><span class="tbg"><span title="Bones: none">—</span><span class="on" title="Bones: selected chain"><svg class="i s"><use href="#bone"/></svg></span><span title="Bones: all">All</span></span><span class="tbg"><span class="on" title="Bone axes"><svg class="i s"><use href="#plus"/></svg></span><span class="on" title="Sockets"><svg class="i s"><use href="#sock"/></svg></span></span></div>
+   <svg class="sc" viewBox="0 0 760 520"><use href="#rig" x="230" y="40" width="300" height="440"/>
+    <g transform="translate(230 40) scale(1.5 1.517)"><path d="M118 76l18 36 10 36 4 16" stroke="#5cc8ff" stroke-width="2.6" fill="none"/><circle cx="118" cy="76" r="3.5" fill="#5cc8ff"/>
+    <path d="M118 76h14" stroke="#f0564f" stroke-width="1.6"/><path d="M118 76v-14" stroke="#7cc24f" stroke-width="1.6"/><path d="M118 76l-8 7" stroke="#4a8ff0" stroke-width="1.6"/>
+    <g transform="translate(151 168)"><path d="M0-5l5 5-5 5-5-5z" fill="none" stroke="#86d7ff" stroke-width="1.2"/><path d="M0 0h12" stroke="#f0564f"/><path d="M0 0v-12" stroke="#7cc24f"/><path d="M0 0l-7 7" stroke="#4a8ff0"/></g></g>
+    <text x="436" y="148" fill="#86d7ff" font-size="12" font-family="Consolas,monospace">upperarm_l</text><text x="470" y="302" fill="#86d7ff" font-size="11" font-family="Consolas,monospace">weapon_l</text></svg>
+   <div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Chain LeftArm · upperarm_l → hand_l · 3 bones</span></div>
+   <div class="vpo" style="right:10px;bottom:10px"><span class="chipd">Local · rest pose · cm</span></div>
+  </div>
+ </div>
+ <div class="col" style="width:330px">
+  <div class="isl"><div class="ih"><span class="t">upperarm_l</span><span class="s">bone</span></div>
+   <div class="sec"><div class="r"><label>Parent</label><div class="f">clavicle_l</div></div>
+    <div class="r"><label>Translation</label><div class="vec"><div class="f num ax"><b class="bx">X</b>14.92</div><div class="f num ax"><b class="by">Y</b>0.00</div><div class="f num ax"><b class="bz">Z</b>-1.36</div></div></div>
+    <div class="r"><label class="mod">Rotation</label><div class="vec"><div class="f num ax"><b class="bx">X</b>-4.0°</div><div class="f num ax"><b class="by">Y</b>12.5°</div><div class="f num ax"><b class="bz">Z</b>61.0°</div></div></div></div>
+   <div class="sec"><div class="sh"><i class="chv">▾</i>Retarget<span class="cnt">humanoid</span></div>
+    <div class="r"><label>Chain</label><div class="f">LeftArm<span class="caret">▾</span></div></div>
+    <div class="r"><label>Translation</label><div class="seg"><span class="on">Skeleton</span><span>Anim</span><span>Scaled</span></div></div>
+    <div class="r"><label>Rig profile</label><div class="inline"><span class="badge warn">2 unmapped</span><span class="dl">54 of 56 bones</span></div></div></div>
+  </div>
+  <div class="isl" style="flex:1"><div class="ih"><span class="t">Animations</span><span class="s">12 using SK_Ranger</span></div>
+   <div style="padding:4px 0">
+   <div class="li"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Idle<span class="m">2.40 s</span></div>
+   <div class="li sel"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Run<span class="m">1.60 s</span></div>
+   <div class="li"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Walk<span class="m">1.07 s</span></div>
+   <div class="li"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Slash_A<span class="m">0.93 s</span></div>
+   <div class="li"><svg class="i s"><use href="#grid"/></svg>BS_Ranger_Locomotion<span class="m">blend</span></div>
+   <div class="li" style="color:var(--n9)"><svg class="i s"><use href="#key"/></svg>AC_Guard_Run<span class="m">retargeted</span></div></div>
+  </div>
+ </div>
+</div>
+<div class="status"><span>SK_Ranger · 58 bones · 3 sockets · 1 virtual</span><div class="r"><span>Enter on a clip = preview here · double-click = open in its tab</span></div></div>
+</div>
+<p class="note"><b>Tree</b>: bones, sockets ("socket", frost icon) and virtual bones (italic, "virtual") in one 24 px tree; the segment filters kinds. <b>Viewport</b>: selected chain bright, bone axes on the selected bone, socket gizmo on <code>weapon_l</code>. <b>Animations</b>: Enter previews here, double-click opens the clip tab.</p>
+<div class="call"><b>Claude's call</b> Skeleton, preview mesh and retarget profile in one editor, not Unreal's four Persona tabs (skeleton, mesh, animation, physics). The preview mesh and preview anim are viewport chips, so the pain point "preview mesh hidden in Scene Setup" does not arise.</div>
+<div class="call"><b>Claude's call</b> Bone display defaults to "selected chain". With 58+ bones, "all" turns the viewport into a hairball.</div>
+
+<h2>B · Clip editor (Animator 3D), dopesheet</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab"><svg class="i s"><use href="#bone"/></svg>SK_Ranger</span><span class="tab on"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Run<i class="dirty"></i></span><span class="tab"><svg class="i s"><use href="#film"/></svg>SEQ_Harbor_Intro</span></div>
+<div class="body" style="height:340px">
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1;box-shadow:inset 0 0 0 1px rgba(240,85,90,.55)">
+  <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg class="i s" style="color:var(--bad)"><use href="#rec"/></svg><b style="color:#f7a3a6;font-weight:600">REC</b> Auto key · keys at 24</span><span class="chipd">Rotate · Local</span></div>
+  <div class="vpo" style="right:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#man"/></svg>SKM_Ranger</span><span class="chipd">Root motion: in place</span></div>
+  <svg class="sc" viewBox="0 0 900 320"><use href="#rig" x="350" y="14" width="200" height="290"/><g transform="translate(350 14)"><path d="M118 76l18 36" stroke="#5cc8ff" stroke-width="2.6"/><circle cx="118" cy="76" r="22" fill="none" stroke="#f0564f" stroke-width="1.5"/><ellipse cx="118" cy="76" rx="22" ry="8" fill="none" stroke="#7cc24f" stroke-width="1.5"/><ellipse cx="118" cy="76" rx="8" ry="22" fill="none" stroke="#4a8ff0" stroke-width="2.6"/></g><text x="500" y="72" fill="#c4c4ca" font-size="11" font-family="Consolas,monospace">Z ↻ +18.5°</text></svg>
+ </div></div>
+ <div class="col" style="width:330px"><div class="isl" style="flex:1;overflow:auto">
+  <div class="ih"><span class="t">Clip</span><span class="s">AC_Ranger_Run</span></div>
+  <div class="sec"><div class="sh"><i class="chv">▾</i>Root motion</div>
+   <div class="r"><label>Extract</label><span class="tog on"></span></div>
+   <div class="r"><label>Axes</label><div class="seg"><span>XY</span><span class="on">XY + yaw</span><span>XYZ</span></div></div></div>
+  <div class="sec"><div class="sh"><i class="chv">▾</i>Additive</div>
+   <div class="r"><label>Type</label><div class="seg"><span class="on">None</span><span>Local</span><span>Mesh</span></div></div></div>
+  <div class="sec"><div class="sh"><i class="chv">▾</i>Compression<span class="cnt">ACL</span></div>
+   <div class="kv"><span>Raw</span><span>214.0 KB</span><span>Compressed</span><span>18.6 KB · 11.5 : 1</span><span>Max error</span><span>0.04 cm · foot_r</span><span>Tracks</span><span>58 bones · 2 curves</span></div></div>
+ </div></div>
+</div>
+<div class="tlw">
+ <div class="tl-tp"><span class="seg in"><span class="on"><svg class="i s"><use href="#dope"/></svg></span><span><svg class="i s"><use href="#curve"/></svg></span></span><span class="sep"></span>
+  <span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn"><svg class="i"><use href="#pk"/></svg></span><span class="ibtn"><svg class="i"><use href="#rv"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#nk"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="ibtn on" title="Loop"><svg class="i"><use href="#loop"/></svg></span><span class="ibtn rec" title="Auto key (recording)"><svg class="i"><use href="#rec"/></svg></span>
+  <div class="f tc num">24</div><span class="seg in"><span class="on">f</span><span>s</span></span><div class="f" style="width:66px">1.0×<span class="caret">▾</span></div>
+  <span class="dl" style="margin-left:10px">Range</span><div class="f num" style="width:48px">0</div><div class="f num" style="width:48px">48</div><span class="dl">30 fps · 1.60 s</span>
+  <span style="margin-left:auto" class="ibtn on" title="Snap to frames"><svg class="i"><use href="#mag"/></svg></span><span class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span><span class="ibtn" title="Frame selected (F)"><svg class="i"><use href="#fsel"/></svg></span></div>
+ <div class="tl">
+  <div class="tl-row"><div class="tl-h" style="padding-left:6px"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">10</b><b style="left:33.33%">20</b><b style="left:50%">30</b><b style="left:66.67%">40</b><b style="left:83.33%">50</b></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Bones</span><span class="tr">58</span></div><div class="tl-l"><i class="k sm" style="left:0"></i><i class="k sm" style="left:10%"></i><i class="k sm" style="left:20%"></i><i class="k sm" style="left:30%"></i><i class="k sm" style="left:40%"></i><i class="k sm" style="left:50%"></i><i class="k sm" style="left:60%"></i><i class="k sm" style="left:70%"></i><i class="k sm" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg><span class="nm">root</span><span class="tr"><svg class="i s"><use href="#lock"/></svg></span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">pelvis</span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b" style="left:20%"></i><i class="k b" style="left:40%"></i><i class="k b" style="left:60%"></i><i class="k b" style="left:80%"></i></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg><span class="nm">upperarm_l</span></div><div class="tl-l"><i class="k sm" style="left:0"></i><i class="k sm" style="left:30%"></i><i class="k sm" style="left:40%"></i><i class="k sm" style="left:50%"></i><i class="k sm" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><span class="nm">Location</span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b" style="left:40%"></i><i class="k b" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><span class="nm">Rotation</span><span class="tr"><span class="f sm num" style="width:72px;color:var(--n12)">61.0°</span></span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b s" style="left:30%"></i><i class="k b s kb" style="left:40%"></i><i class="k b s" style="left:50%"></i><i class="k b" style="left:80%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><span class="nm dim">Scale</span><span class="tr dimmer">no keys</span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">lowerarm_l</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k s" style="left:30%"></i><i class="k s" style="left:50%"></i><i class="k" style="left:80%"></i></div></div>
+  <div class="tl-row hov"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#bone"/></svg><span class="nm">hand_l</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k s" style="left:40%"></i><i class="k h" style="left:60%"></i><i class="k" style="left:80%"></i></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Curves</span><span class="tr">2</span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="sw" style="background:var(--d6)"></span><span class="nm">Blink</span><span class="tr">morph</span></div><div class="tl-l"><i class="k b" style="left:0"></i><i class="k b" style="left:55%"></i><i class="k b" style="left:58%"></i><i class="k b" style="left:62%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><span class="sw" style="background:var(--d3)"></span><span class="nm">FootPlant_L</span><span class="tr">float</span></div><div class="tl-l"><i class="k c" style="left:0"></i><i class="k c" style="left:10%"></i><i class="k c" style="left:40%"></i><i class="k c" style="left:50%"></i></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><span class="nm">Notifies</span><span class="tr"><svg class="i s"><use href="#plus"/></svg></span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Footsteps</span></div><div class="tl-l"><span class="nf" style="left:10%;--c:var(--d4)">Foot_L</span><span class="nf" style="left:50%;--c:var(--d4)">Foot_R</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Effects</span></div><div class="tl-l"><span class="sx" style="left:20%;width:40%;--c:var(--d7)">Trail · state</span><span class="nf" style="left:62%;--c:var(--d5)">SFX_Cloth</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#flag"/></svg><span class="nm">Hit window</span><span class="tr">combat</span></div><div class="tl-l"><span class="sx" style="left:23.3%;width:13.3%;--c:var(--d6)">Hit 14–22</span></div></div>
+  <div class="tl-row tl-zb"><div class="tl-h dl">Ctrl wheel = zoom at cursor</div><div class="tl-l"><i style="left:0;width:100%"></i></div></div>
+  <div class="tl-ov"><div class="tl-sh" style="left:80%;right:0"></div><div class="tl-rm" style="left:0"><i>IN</i></div><div class="tl-rm o" style="left:80%"><i>OUT</i></div>
+   <div class="mq" style="left:27%;width:26%;top:146px;height:94px"></div><div class="tip" style="left:46%;top:243px">4 keys · drag = move · Alt drag = scale</div>
+   <div class="playhead" style="left:40%"><i>24</i></div></div>
+ </div>
+ <div class="legend" style="border-top:1px solid var(--n5)"><span><i class="k b"></i>cubic</span><span><i class="k"></i>linear</span><span><i class="k c"></i>constant</span><span><i class="k sm"></i>summary (parent)</span><span><i class="k s"></i>selected</span><span><i class="k h"></i>hover</span><span><i class="k s kb"></i>keyboard cursor</span><span>K = key selected bones</span></div>
+</div>
+</div>
+<p class="note"><b>Dopesheet</b>: a track per bone folding to Location / Rotation / Scale, summary keys on parents; curves (morph, float); notifies as flags (instant) and bars (state). <b>Hit window</b> is a state notify for scheduled combat actions (S56). The marquee selects keys over three rows; the keyboard cursor sits on the key at the playhead. <b>Recording</b>: with Auto key on, a viewport rotation keys only the touched channel at the playhead; the viewport shows a danger outline and REC.</p>
+<div class="call"><b>Claude's call</b> Playhead and its frame tag in ember, as the brief allows: it is the "current time" marker. Selected keys stay frost, never ember.</div>
+<div class="call"><b>Claude's call</b> Recording uses danger red + "REC" (Blender and Unreal convention), not ember, because ember means "the primary action" here.</div>
+<div class="call"><b>Claude's call</b> Key shape encodes interpolation (circle cubic, diamond linear, square constant), as Unreal Sequencer does; colour stays for state.</div>
+<div class="call"><b>Claude's call</b> Dopesheet and curves are one island with a mode segment (Blender Ctrl Tab), sharing track list, selection, range and playhead. No separate curve window.</div>
+
+<h2>B2 · Clip editor, curve mode</h2>
+<div class="win"><div class="tlw" style="margin-top:8px">
+ <div class="tl-tp"><span class="seg in"><span><svg class="i s"><use href="#dope"/></svg></span><span class="on"><svg class="i s"><use href="#curve"/></svg></span></span><span style="width:8px"></span>
+  <span class="tbg" title="Tangent"><span class="on" title="Auto (clamped)">Au</span><span title="Aligned">Al</span><span title="Broken">Br</span><span title="Linear">Li</span><span title="Constant">Co</span></span><span class="ibtn on" title="Weighted tangents"><svg class="i"><use href="#curve"/></svg></span>
+  <span class="dl" style="margin-left:8px">Handles</span><div class="seg in"><span class="on">Selected keys</span><span>All</span></div>
+  <span class="dl" style="margin-left:8px">Normalise</span><span class="tog on"></span>
+  <span class="dim" style="margin-left:14px;font-size:12px">Key</span><div class="f num" style="width:60px">24</div><div class="f num focus" style="width:84px">-38.5<span class="cur"></span><span class="u">°</span></div><div class="f num" style="width:110px">in 0.0° · out 0.0°</div>
+  <span style="margin-left:auto" class="ibtn" title="Frame all (A)"><svg class="i"><use href="#fit"/></svg></span><span class="ibtn on" title="Frame selected (F)"><svg class="i"><use href="#fsel"/></svg></span></div>
+ <div class="tl">
+  <div class="tl-row"><div class="tl-h" style="padding-left:6px"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">upperarm_l</span></div></div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">10</b><b style="left:33.33%">20</b><b style="left:50%">30</b><b style="left:66.67%">40</b><b style="left:83.33%">50</b></div></div>
+  <div style="display:grid;grid-template-columns:var(--hw) 1fr">
+   <div style="border-right:1px solid var(--n5)">
+    <div class="tl-row" style="display:flex"><div class="tl-h" style="flex:1"><i class="chv">▾</i><span class="nm">upperarm_l · Rotation</span></div></div>
+    <div class="tl-row sel" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--x)"></span><span class="nm">X</span><span class="tr">-180 … 40</span></div></div>
+    <div class="tl-row" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--y)"></span><span class="nm">Y</span><span class="tr">-12 … 14</span></div></div>
+    <div class="tl-row" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--z)"></span><span class="nm">Z</span><span class="tr">58 … 64</span></div></div>
+    <div class="tl-row mut" style="display:flex"><div class="tl-h" style="--d:1;flex:1"><span class="sw" style="background:var(--n8)"></span><span class="nm">lowerarm_l · Rotation X</span><span class="tr"><svg class="i s"><use href="#eye"/></svg></span></div></div>
+    <div class="dim" style="font-size:11.5px;padding:10px 12px">Curves listed here only; the dopesheet's track tree feeds it. Hidden curves stay dim with the word "hidden" on hover.</div>
+   </div>
+   <div class="ce">
+    <svg viewBox="0 0 1100 240" preserveAspectRatio="none"><rect x="0" y="0" width="1100" height="30" fill="rgba(6,6,7,.45)"/><rect x="0" y="210" width="1100" height="30" fill="rgba(6,6,7,.45)"/><rect x="880" y="0" width="220" height="240" fill="rgba(6,6,7,.5)"/><path d="M0 120H1100" stroke="#2e2e34"/>
+     <g fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke"><path d="M0 120C70 120 150 50 220 50S370 180 440 180S590 50 660 50S810 120 880 120" stroke="#f0564f"/><path d="M0 150C80 150 140 90 220 100S380 160 440 150S580 90 660 100S820 150 880 150" stroke="#7cc24f" opacity=".8"/><path d="M0 95C100 95 120 85 220 88S360 100 440 96S600 86 660 88S800 95 880 95" stroke="#4a8ff0" opacity=".8"/></g>
+     <path d="M370 180H510" stroke="#c4c4ca" stroke-width="1" vector-effect="non-scaling-stroke"/><rect x="366" y="177" width="7" height="6" fill="#c4c4ca"/><rect x="507" y="177" width="7" height="6" fill="#c4c4ca"/><rect x="435" y="175" width="10" height="10" fill="#5cc8ff" stroke="#daf3ff"/>
+     <g fill="#c4c4ca"><rect x="-3" y="117" width="7" height="7"/><rect x="216" y="47" width="7" height="7"/><rect x="656" y="47" width="7" height="7"/><rect x="876" y="117" width="7" height="7"/></g></svg>
+    <span class="ax" style="top:24px">+1</span><span class="ax" style="top:113px">0</span><span class="ax" style="top:204px">−1</span>
+    <div class="tl-ov" style="left:0"><div class="playhead" style="left:40%"><i>24</i></div></div>
+    <div class="tip" style="left:43%;top:196px">X -38.5° · frame 24 · Shift drag = flat</div>
+   </div>
+  </div>
+ </div>
+</div></div>
+<p class="note"><b>Curve mode</b> shares ruler, range, playhead and selection with the dopesheet. Normalise maps each curve to −1…1 (darkened outside). Only selected keys show handles; the toolbar key fields edit frame, value and tangent angles (mixed for several). F frames selection, A frames all; the view never auto-zooms while dragging.</p>
+<div class="call"><b>Claude's call</b> Tangent fiddliness: handles of selected keys only, tangent type as a tool group (Auto clamped default, so new keys never overshoot), Shift drag flattens a handle, and typed tangent angles in the key fields. Weighted tangents are a toggle, off by default.</div>
+
+<h2>C · Animator 2D: skeletal sprite with weights, onion skin, frames</h2>
+<div class="win"><div class="body" style="height:400px">
+ <div class="col" style="width:240px"><div class="isl tree" style="flex:1"><div class="ih"><span class="t">Bones</span><span class="s">Knight2D</span></div>
+  <div style="padding:6px"><div class="seg"><span>Flipbook</span><span class="on">Skeletal</span></div></div>
+  <div class="li" style="--d:0"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg>hip</div>
+  <div class="li" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#bone"/></svg>torso<span class="m">0.35</span></div>
+  <div class="li sel" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>arm_front<span class="m">0.80</span></div>
+  <div class="li" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>head<span class="m">—</span></div>
+  <div class="li" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>leg_front<span class="m">—</span></div>
+  <div class="li" style="--d:1"><span class="chv"></span><svg class="i s"><use href="#bone"/></svg>leg_back<span class="m">—</span></div>
+  <div class="dim" style="font-size:11.5px;padding:8px 14px">Value = mean weight of the selected vertices.</div>
+ </div></div>
+ <div class="col" style="flex:1"><div class="isl vp checker" style="flex:1">
+  <svg class="sc" viewBox="0 0 700 360"><defs><radialGradient id="wt"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".75"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+   <symbol id="kn" viewBox="0 0 120 200"><rect x="38" y="70" width="44" height="60" rx="10"/><circle cx="60" cy="48" r="22"/><rect x="74" y="78" width="40" height="16" rx="8" transform="rotate(30 74 86)"/><rect x="42" y="126" width="14" height="56" rx="6"/><rect x="64" y="126" width="14" height="56" rx="6"/></symbol></defs>
+   <use href="#kn" x="250" y="70" width="150" height="250" fill="#5cc8ff" opacity=".22" transform="translate(-34 0)"/><use href="#kn" x="250" y="70" width="150" height="250" fill="#5cc8ff" opacity=".12" transform="translate(-68 0)"/><use href="#kn" x="250" y="70" width="150" height="250" fill="#3fbf7f" opacity=".22" transform="translate(34 0)"/>
+   <use href="#kn" x="250" y="70" width="150" height="250" fill="#6b6f7a"/><ellipse cx="370" cy="190" rx="46" ry="28" fill="url(#wt)"/>
+   <g stroke="#ececee" stroke-width="1.6" fill="rgba(236,236,238,.25)"><path d="M325 230l-5-40 10 0z"/><path d="M325 190l-4-58 8 0z"/></g><path d="M343 175l55 32-3 6z" fill="rgba(92,200,255,.5)" stroke="#5cc8ff" stroke-width="1.6"/>
+   <g fill="#ececee"><circle cx="372" cy="190" r="2.5"/><circle cx="384" cy="196" r="2.5"/><circle cx="360" cy="182" r="2.5"/><circle cx="392" cy="204" r="2.5" fill="#5cc8ff"/></g>
+   <circle cx="374" cy="192" r="30" fill="none" stroke="#c4c4ca" stroke-dasharray="3 3"/></svg>
+  <div class="vpo" style="left:10px;top:10px"><span class="tbg"><span title="Pose">P</span><span class="on" title="Weights"><svg class="i s"><use href="#brush"/></svg></span><span title="Mesh">M</span></span><span class="chipd">Weights · Add · 0.80 · radius 30 px</span></div>
+  <div class="vpo" style="right:10px;top:10px"><span class="chipd"><svg class="i s"><use href="#onion"/></svg>Onion −2 … +2</span></div>
+  <div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><i class="dot info"></i>before (frost) <i class="dot ok"></i>after (green)</span></div>
+ </div></div>
+ <div class="col" style="width:290px"><div class="isl" style="flex:1"><div class="ih"><span class="t">Weights</span><span class="s">4 vertices</span></div>
+  <div class="sec"><div class="r"><label>Tool</label><div class="seg"><span class="on">Add</span><span>Sub</span><span>Smooth</span></div></div>
+   <div class="r"><label>Strength</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:80%"></div><div class="h" style="left:80%"></div></div></div><div class="f num" style="width:54px">0.80</div></div></div>
+   <div class="r"><label>arm_front</label><div class="f num">mixed</div></div><div class="r"><label>torso</label><div class="f num">mixed</div></div>
+   <div class="r"><label></label><div class="inline"><span class="btn sm">Auto weights</span><span class="btn sm">Prune</span></div></div></div>
+  <div class="sec"><div class="sh"><i class="chv">▾</i>Onion skin</div>
+   <div class="r"><label>Step</label><div class="seg"><span class="on">Frames</span><span>Keys</span></div></div>
+   <div class="r"><label>Before / after</label><div class="vec" style="grid-template-columns:1fr 1fr"><div class="f num">2</div><div class="f num">2</div></div></div>
+   <div class="r"><label>Draw</label><div class="seg"><span>Images</span><span class="on">Silhouette</span></div></div></div>
+ </div></div>
+</div>
+<div class="tl tlw" style="--mn:24">
+ <div class="tl-row"><div class="tl-h" style="color:var(--n9)">AN_Knight_Attack · 12 fps</div><div class="tl-ru"><b style="left:0">0</b><b style="left:16.67%">4</b><b style="left:33.33%">8</b><b style="left:50%">12</b><b style="left:66.67%">16</b><b style="left:83.33%">20</b></div></div>
+ <div class="tl-row" style="height:44px"><div class="tl-h"><svg class="i s"><use href="#film"/></svg><span class="nm">Frames (flipbook)</span><span class="tr">10</span></div><div class="tl-l">
+  <span class="cell" style="left:0;width:8.1%"></span><span class="cell" style="left:8.33%;width:8.1%"></span><span class="cell" style="left:16.67%;width:12.3%"></span><span class="cell s" style="left:29.17%;width:4%"></span><span class="cell" style="left:33.33%;width:8.1%"></span><span class="cell" style="left:41.67%;width:16.5%"></span><span class="cell" style="left:58.33%;width:8.1%"></span><span class="cell" style="left:66.67%;width:8.1%;opacity:.5"></span></div></div>
+ <div class="tl-row sel"><div class="tl-h"><svg class="i s"><use href="#bone"/></svg><span class="nm">arm_front</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k s" style="left:29.17%"></i><i class="k" style="left:41.67%"></i><i class="k" style="left:66.67%"></i></div></div>
+ <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#bone"/></svg><span class="nm">torso</span></div><div class="tl-l"><i class="k" style="left:0"></i><i class="k" style="left:41.67%"></i><i class="k" style="left:66.67%"></i></div></div>
+ <div class="tl-ov"><div class="tl-sh" style="left:75%;right:0"></div><div class="playhead" style="left:29.17%"><i>7</i></div><div class="tl-sh" style="left:20.83%;width:16.67%;background:rgba(92,200,255,.05)"></div></div>
+</div></div>
+<p class="note"><b>Two modes</b>, one timeline: Flipbook (frame cells with per-frame hold, drag the edge to lengthen) and Skeletal (bones on sprite meshes). The cells row sits above bone tracks, so a rig can still swap sprites. <b>Onion skin</b>: −2…+2 silhouettes, before frost, after green, named in a chip; the light band in the timeline marks the range. <b>Weights</b>: Add / Sub / Smooth brush; selected vertices show per-bone values, mixed when they differ (Spine).</p>
+<div class="call"><b>Claude's call</b> Flipbook and 2D skeletal as one "Animator 2D" with a mode segment, not two asset editors: both are sprite animation on the same timeline, and Spine-style rigs mix them.</div>
+
+<h2>D · Sequence editor (cinematics)</h2>
+<div class="win">
+<div class="tabs" style="margin-top:8px"><span class="tab"><svg class="i s"><use href="#key"/></svg>AC_Ranger_Run</span><span class="tab on"><svg class="i s"><use href="#film"/></svg>SEQ_Harbor_Intro</span></div>
+<div class="body" style="height:480px">
+ <div class="col" style="flex:1"><div class="isl vp" style="flex:1;background:linear-gradient(#26303a,#3b3a36 58%,#1b1c1e 58%)">
+  <svg class="sc" viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice"><use href="#rig" x="300" y="110" width="140" height="200"/><use href="#rig" x="500" y="130" width="110" height="160"/>
+   </svg><div class="gate"><i class="lbx" style="top:0"></i><i class="lbx" style="bottom:0"></i><i class="sf" style="inset:15.4% 3.5%"></i><i class="sf t" style="inset:16.5% 5%"></i></div>
+  <div class="vpo" style="left:10px;top:12px"><span class="chipd"><svg class="i s"><use href="#cam"/></svg>CAM_Dolly_A · 35 mm · f/2.8</span><span class="chipd">sh020</span></div>
+  <div class="vpo" style="right:10px;top:12px"><span class="tbg"><span class="on" title="Letterbox 2.39">2.39</span><span class="on" title="Safe frames: action 93 %, title 90 %">Safe</span><span title="Thirds">#</span></span><span class="ibtn on" title="Pilot camera (lock viewport to camera)"><svg class="i"><use href="#cam"/></svg></span></div>
+  <div class="vpo" style="left:10px;bottom:12px"><span class="chipd mono">00:00:05:14 · frame 164</span></div>
+  <div class="vpo" style="right:10px;bottom:12px"><span class="chipd">Action safe 93 % · Title safe 90 %</span></div>
+ </div></div>
+ <div class="col" style="width:330px"><div class="isl" style="flex:1"><div class="ih"><span class="t">7 keys</span><span class="s">3 tracks</span></div>
+  <div class="sec"><div class="r"><label class="mod">Time</label><div class="f num focus">mixed<span class="u">↔ +12 f</span></div></div>
+   <div class="r"><label>Value</label><div class="f num">mixed</div></div>
+   <div class="r"><label>Interpolation</label><div class="seg"><span class="on">Cubic</span><span>Linear</span><span>Constant</span></div></div>
+   <div class="r"><label>Tangent</label><div class="seg"><span class="on">Auto</span><span>Aligned</span><span>Broken</span></div></div></div>
+  <div class="sec"><div class="sh"><i class="chv">▾</i>Render</div>
+   <div class="r"><label>Output</label><div class="f mono"><span class="dim">Saved/Render/</span>Harbor_Intro_####.exr</div></div>
+   <div class="r"><label>Format</label><div class="f">EXR · 1920×804 · 24 fps<span class="caret">▾</span></div></div>
+   <div class="r"><label>Range</label><div class="seg"><span class="on">Playback</span><span>Shot</span><span>Selection</span></div></div>
+   <div class="r"><label></label><div class="inline"><span class="btn pri"><svg class="i s"><use href="#rend"/></svg>Render sequence</span></div></div></div>
+ </div></div>
+</div>
+<div class="tlw">
+ <div class="tl-tp"><span class="ibtn"><svg class="i"><use href="#plus"/></svg></span><span class="dl">Track</span><span class="sep"></span>
+  <span class="ibtn"><svg class="i"><use href="#st"/></svg></span><span class="ibtn"><svg class="i"><use href="#pk"/></svg></span><span class="ibtn pl"><svg class="i"><use href="#play"/></svg></span><span class="ibtn"><svg class="i"><use href="#nk"/></svg></span><span class="ibtn"><svg class="i"><use href="#en"/></svg></span><span class="ibtn" title="Loop"><svg class="i"><use href="#loop"/></svg></span>
+  <div class="f tc num">05:14</div><span class="seg in"><span>f</span><span>s</span><span class="on">TC</span></span><div class="f" style="width:66px">1.0×<span class="caret">▾</span></div>
+  <span class="dl" style="margin-left:10px">Breadcrumb</span><span class="link" style="font-size:12px">SEQ_Harbor_Intro</span><span class="dim">›</span><span style="font-size:12px;color:var(--n12)">root</span>
+  <span style="margin-left:auto" class="ibtn on"><svg class="i"><use href="#mag"/></svg></span><span class="ibtn"><svg class="i"><use href="#fit"/></svg></span></div>
+ <div class="tl" style="--mj:5;--mn:20">
+  <div class="tl-row"><div class="tl-h" style="padding-left:6px"><div class="srch" style="flex:1"><svg class="i s"><use href="#srch"/></svg><span class="q">Filter tracks</span></div></div><div class="tl-ru"><b style="left:0">00:00</b><b style="left:20%">02:12</b><b style="left:40%">05:00</b><b style="left:60%">07:12</b><b style="left:80%">10:00</b></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#cam"/></svg><span class="nm">Camera cuts</span></div><div class="tl-l"><span class="sx" style="left:0;width:24%;--c:var(--d8)">CAM_Wide</span><span class="sx" style="left:24%;width:30%;--c:var(--d8)">CAM_Dolly_A</span><span class="sx" style="left:54%;width:46%;--c:var(--d8)">CAM_Over_Shoulder</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#film"/></svg><span class="nm">Shots</span></div><div class="tl-l"><span class="sx" style="left:0;width:24%;--c:var(--d2)">sh010</span><span class="sx s" style="left:24%;width:30%;--c:var(--d2)">sh020 · take 3</span><span class="sx" style="left:54%;width:46%;--c:var(--d2)">sh030</span></div></div>
+  <div class="tl-row g"><div class="tl-h"><i class="chv">▾</i><svg class="i s"><use href="#fold"/></svg><span class="nm">Actors</span></div><div class="tl-l"></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="chv">▾</i><svg class="i s"><use href="#man"/></svg><span class="nm">Ranger</span><span class="tr">actor</span></div><div class="tl-l"><i class="k sm" style="left:8%"></i><i class="k sm" style="left:30%"></i><i class="k sm" style="left:38%"></i><i class="k sm" style="left:46%"></i><i class="k sm" style="left:70%"></i></div></div>
+  <div class="tl-row sel"><div class="tl-h" style="--d:2"><i class="chv">▾</i><span class="nm">Transform</span></div><div class="tl-l"><i class="k sm" style="left:8%"></i><i class="k sm s" style="left:30%"></i><i class="k sm s" style="left:38%"></i><i class="k sm s" style="left:46%"></i><i class="k sm" style="left:70%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:3"><span class="chv"></span><span class="sw" style="background:var(--x)"></span><span class="nm">Location X</span><span class="tr"><span class="f sm num focus" style="width:84px;color:var(--n12)">↔ +0.45</span></span></div><div class="tl-l"><i class="k b" style="left:8%"></i><i class="k b gh" style="left:30%"></i><i class="k b s" style="left:34%"></i><i class="k b gh" style="left:46%"></i><i class="k b s" style="left:50%"></i><i class="k b" style="left:70%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:3"><span class="chv"></span><span class="sw" style="background:var(--y)"></span><span class="nm">Location Y</span></div><div class="tl-l"><i class="k b" style="left:8%"></i><i class="k b gh" style="left:38%"></i><i class="k b s" style="left:42%"></i><i class="k b" style="left:70%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:3"><span class="chv"></span><span class="sw" style="background:var(--z)"></span><span class="nm">Rotation Z</span></div><div class="tl-l"><i class="k b gh" style="left:30%"></i><i class="k b s" style="left:34%"></i><i class="k b gh" style="left:46%"></i><i class="k b s" style="left:50%"></i></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:2"><span class="chv"></span><svg class="i s"><use href="#key"/></svg><span class="nm">Animation</span></div><div class="tl-l"><span class="sx" style="left:4%;width:30%;--c:var(--d5)">AC_Ranger_Walk</span><span class="sx" style="left:30%;width:40%;--c:var(--d5)"><span class="bl" style="left:0;width:10%"></span>AC_Ranger_Slash_A</span></div></div>
+  <div class="tl-row"><div class="tl-h" style="--d:1"><i class="chv">▸</i><svg class="i s"><use href="#man"/></svg><span class="nm">Harbor_Light_02</span><span class="tr">Intensity</span></div><div class="tl-l"><i class="k b" style="left:50%"></i><i class="k b" style="left:62%"></i></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#spk"/></svg><span class="nm">Audio</span></div><div class="tl-l"><span class="sx" style="left:2%;width:70%;--c:var(--d7);background-image:repeating-linear-gradient(90deg,rgba(45,212,191,.35) 0 1px,transparent 1px 4px)">MX_Harbor_Theme</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#flag"/></svg><span class="nm">Events</span></div><div class="tl-l"><span class="nf" style="left:24%;--c:var(--d3)">OpenGate</span><span class="nf" style="left:60%;--c:var(--d3)">SpawnCrowd</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#lay"/></svg><span class="nm">Subsequences</span></div><div class="tl-l"><span class="sx" style="left:54%;width:36%;--c:var(--d4)"><svg class="i s"><use href="#lay"/></svg>SEQ_Crowd_Background</span></div></div>
+  <div class="tl-row"><div class="tl-h"><svg class="i s"><use href="#fade"/></svg><span class="nm">Fade</span></div><div class="tl-l"><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M0 3L6 21H92L100 3" fill="none" stroke="#9a9aa2" vector-effect="non-scaling-stroke"/></svg></div></div>
+  <div class="tl-row tl-zb"><div class="tl-h dl">View 00:00 … 12:12</div><div class="tl-l"><i style="left:0;width:100%"></i></div></div>
+  <div class="tl-ov"><div class="tl-sh" style="left:96%;right:0"></div><div class="tl-rm o" style="left:96%"><i>OUT</i></div>
+   <div class="mq" style="left:28%;width:24%;top:122px;height:76px"></div><div class="tip" style="left:41%;top:200px">7 keys · +12 f · 00:00:05:14</div>
+   <div class="playhead" style="left:43.6%"><i>05:14</i></div></div>
+ </div>
+</div>
+</div>
+<p class="note"><b>Tracks</b>: camera cuts and shots pinned on top; an actor folder with nested Transform channels, Animation sections (blend ramp) and a property; audio with waveform, event flags, subsequence (double-click enters, breadcrumb), fade. <b>Multi-key move</b>: seven keys on three channels dragged +12 f, dashed ghosts at the origin, tip with delta and timecode, panel shows <code>mixed</code> + delta. <b>Transform scrub</b>: the Location X header field scrubs and, with Auto key, keys at the playhead. Camera view: 16:9 gate, 2.39 letterbox, action and title safe.</p>
+<div class="call"><b>Claude's call</b> Name: the asset is a <b>Sequence</b>, its editor the Sequence editor (tab shows the asset name, film icon). "Timeline" is the shared kit and Unity's word; "Cinematics" is a category, and sequences also script in-game moments; "Sequencer" is Unreal's tool name, not a thing you author. Plain noun for the asset fits Skeleton, AnimationClip, BlendSpace.</div>
+<div class="call"><b>Claude's call</b> Shots are sections on one Shots track, each pointing at a sub-Sequence with takes, as Unreal; no separate shot list window.</div>
+
+<h2>E · Blend space preview</h2>
+<div class="win" style="min-width:0;max-width:900px"><div class="body" style="height:300px">
+ <div class="col" style="flex:1"><div class="isl" style="flex:1"><div class="ih"><span class="t">BS_Ranger_Locomotion</span><span class="s">2D · Speed × Direction</span><div class="ib"><span class="link" style="font-size:12px;display:flex;gap:4px;align-items:center">Used in state graph <svg class="i s"><use href="#ext"/></svg></span></div></div>
+  <svg viewBox="0 0 540 250" style="width:100%;height:250px"><g stroke="#232328"><path d="M40 20v210M130 20v210M220 20v210M310 20v210M400 20v210M490 20v210M40 20h450M40 72h450M40 125h450M40 177h450M40 230h450"/></g>
+   <g font-family="Consolas,monospace" font-size="10" fill="#75757e"><text x="34" y="244">-180</text><text x="257" y="244">0</text><text x="476" y="244">180</text><text x="6" y="24">600</text><text x="20" y="233">0</text></g>
+   <path d="M265 125L310 72L220 72Z" fill="rgba(92,200,255,.08)" stroke="#5cc8ff" stroke-dasharray="3 3"/>
+   <g fill="#c4c4ca"><circle cx="265" cy="230" r="5"/><circle cx="265" cy="125" r="5"/><circle cx="220" cy="72" r="5"/><circle cx="310" cy="72" r="5"/><circle cx="265" cy="20" r="5"/><circle cx="40" cy="125" r="5"/><circle cx="490" cy="125" r="5"/></g>
+   <circle cx="268" cy="96" r="6" fill="none" stroke="#5cc8ff" stroke-width="2"/><path d="M268 86v20M258 96h20" stroke="#5cc8ff"/>
+   <g font-size="10.5" fill="#9a9aa2"><text x="274" y="234">Idle</text><text x="273" y="138">Walk_F</text><text x="182" y="66">Run_FL</text><text x="318" y="66">Run_FR</text><text x="273" y="16">Sprint</text></g></svg>
+ </div></div>
+ <div class="col" style="width:260px"><div class="isl" style="flex:1"><div class="ih"><span class="t">Preview</span></div>
+  <div class="sec"><div class="r"><label>Speed</label><div class="f num">355 cm/s</div></div><div class="r"><label>Direction</label><div class="f num">2.0°</div></div></div>
+  <div class="kv"><span>Run_FL</span><span>0.31</span><span>Run_FR</span><span>0.36</span><span>Walk_F</span><span>0.33</span></div>
+  <div class="dim" style="font-size:11.5px;padding:8px 12px">Drag the cross or type values; Alt drag on a sample moves it.</div>
+ </div></div>
+</div></div>
+<p class="note">Samples over two parameters, preview cross with its triangle and the three weights (word + number). 1D is the same island with one axis. The state machine graph belongs to the logic-graph tool (T8): the header link jumps there, its blend-space node opens this tab.</p>
+
+<h2>F · Timeline kit (shared spec)</h2>
+<div class="states" style="grid-template-columns:repeat(3,1fr)">
+ <div><div class="lbl">Rows</div><div class="d">24 px fixed, header column 250 px (resizable splitter), indent 14 px per level. Group row n4. Selected = frost9 + 2 px bar on the header, faint frost on the lane. Hover = n4 on the header only. Muted = 40 % opacity + eye-off icon.</div></div>
+ <div><div class="lbl">Keys</div><div class="d">9 px. Shape = interpolation (circle cubic, diamond linear, square constant); 7 px grey = summary on a parent. Selected frost fill + frost2 border; hover n12 + 3 px halo (no resize); keyboard cursor 1 px frost outline; drag origin = dashed ghost.</div></div>
+ <div><div class="lbl">Sections and notifies</div><div class="d">Section: lane height − 6 px, radius 4, tint from <code>--d2..--d8</code> at 18 %, label inside, blend ramps as lighter wedges. Selected: frost inset ring + 3 px bar. Instant event: 2 px stem + flag label.</div></div>
+ <div><div class="lbl">Ruler, range, playhead</div><div class="d">Ruler 24 px, major line every <code>--mj</code> division, minor 6 px ticks. Outside the play range is darkened, with IN / OUT tags. Playhead 1 px ember with an ember tag (frame, seconds or timecode by the transport segment).</div></div>
+ <div><div class="lbl">Transport</div><div class="d">38 px: start, prev key, reverse, play (ember), next key, end, loop, record (danger + REC), time field (scrubbable), f / s / TC segment, speed dropdown, range fields, snap, frame all (A), frame selected (F).</div></div>
+ <div><div class="lbl">Curve mode and zoom</div><div class="d">Curve mode shares rows, ruler and playhead. Normalise −1…1, handles of selected keys only, tangent group Auto / Aligned / Broken / Linear / Constant. Zoom bar 16 px under the lanes: drag thumb pans, drag ends zooms; Ctrl wheel zooms at the cursor, Shift wheel pans.</div></div>
+</div>
+<div class="call"><b>Claude's call</b> Zoom and scroll: an always visible range bar plus Ctrl wheel at the cursor and A / F framing. The view never jumps while the playhead plays; it pages only when the playhead leaves the view (toggle "follow").</div>
+</body></html>

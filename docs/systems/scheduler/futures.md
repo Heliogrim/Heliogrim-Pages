@@ -1,9 +1,9 @@
 # Promise and Future
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16; lanes, scheduling of continuations, the wait boost, limits and tests re-checked at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), 2026-11-19
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7), 2026-12-05, for Recipes, Reference, how continuations reach the scheduler, and limits (the `Engine.Async/Future` sources differ from `3317b186` only in includes, imports and the `Scheduler::get()` call); the rest last verified at [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16, with lanes, scheduling of continuations, the wait boost, limits and tests re-checked at [`3317b186`](https://github.com/Heliogrim/Heliogrim-Engine/tree/3317b186a0eab16c84f3d1d8e73f47d862380d0e), 2026-11-19
 **Modules**: `Engine.Async` ([`Future/Promise`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/Promise.hpp), [`Future/Future`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/Future.hpp), [`Future/FutureState`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/FutureState.hpp), [`Future/Schedule`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/Schedule.hpp), [`Future/Async`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/Async.hpp), [`Future/Send`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/Send.hpp), [`Future/Broken`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Future/Broken.hpp)), re-exported by `Heliogrim/Async/Future.hpp`
-**Related**: [promise and future design](../../architecture/promise-future-design.md), [waitables design](../../architecture/scheduler-waitable-design.md) section 8, [lane policy design](../../architecture/lane-policy-design.md) section 7 (wait boost), [lanes and priority](lanes.md)
+**Related**: [promise and future design](../../topics/concurrency-fibers/promise-future-design.md), [waitables design](../../topics/concurrency-fibers/scheduler-waitable-design.md) section 8, [lane policy design](../../topics/concurrency-fibers/lane-policy-design.md) section 7 (wait boost), [lanes and priority](lanes.md)
 
 A producer makes a promise and resolves, rejects or drops it; a consumer holds the future and awaits it or chains work onto it. Part of the [fiber scheduler](index.md); the future completes through a [`Signal`](waitables.md#signal).
 
@@ -94,6 +94,70 @@ If the upstream failed, `fn` is skipped and the error is converted and passed on
 
 **Already have the value**: `Future<T>::ready(value)` and `Future<void>::ready()` make a settled future with no task.
 
+## Recipes
+
+### Return a value from a task
+
+From [`Engine.Async.Test/Future.cpp` L483-L485](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async.Test/Future.cpp#L483-L485), trimmed:
+
+```cpp
+auto f = async([] { return 7; });
+EXPECT_EQ(await(std::move(f)).value(), 7);
+```
+
+A move-only capture works (`Future.AsyncMoveOnlyBody`: `async([p = make_uptr<int>(5)]() mutable { return *p + 1; })`), and a body that returns a `Future` is flattened (`Future.AsyncFlattensFuture`).
+
+Pitfall: `.value()` on a failed result is an error; check `has_value()` when the producer can fail or its promise can be dropped.
+
+### Hand a value from a thread to a waiting task
+
+From [`Engine.Async.Test/Future.cpp` L49-L71](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async.Test/Future.cpp#L49-L71), trimmed: a task parks on the future, the test thread resolves the promise.
+
+```cpp
+Promise<int> promise {};
+auto future = promise.future();
+
+s_->exec(
+	engine::scheduler::task::make_task(
+		[&] {
+			auto result = await(std::move(future));   // parks this fiber
+			value = result.has_value() ? result.value() : -1;
+		}
+	)
+);
+// ...
+promise.resolve(11);
+```
+
+Pitfall: resolve the promise exactly once and keep it alive until then; a promise destroyed while pending breaks the future with `Broken { eDropped }`.
+
+### Chain work and map an error
+
+From [`Engine.Async.Test/Future.cpp` L386-L394](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async.Test/Future.cpp#L386-L394), trimmed (the same snippet as under [Using it](#using-it)):
+
+```cpp
+Promise<int> promise {};
+auto mapped = promise.future().then(
+	[](int) -> Result<int, std::string> { return Unexpected<std::string> { "bad" }; }
+);
+promise.resolve(1);
+auto result = await(std::move(mapped));
+// result.error().as<std::string>() == "bad"
+```
+
+Pitfall: the continuation's lane is fixed where `then()` is called, and it runs as its own task, never inline after `resolve` ([pitfalls](#pitfalls)).
+
+## Reference
+
+| Type or function | What it does | Header at `f4ed2f8db` |
+|---|---|---|
+| `Promise<T, E>`: `future()`, `resolve`, `reject`, `isPending` | producer handle | [`Future/Promise.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Promise.hpp) |
+| `Future<T, E>`: `isReady`, `then`, `ready` | consumer handle | [`Future/Future.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Future.hpp) |
+| `await(Future&&)` | waits, returns `Result<T, Fail<E>>` | [`Future/Future.hpp` L258](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Future.hpp#L258) |
+| `async(fn, lane)` | `Future<void>::ready(lane).then(fn)` | [`Future/Async.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Async.hpp) |
+| `Broken`, `Fail<E>` | the failure markers | [`Future/Broken.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Broken.hpp) |
+| `Send<T>`, `is_send_v<T>` | the value constraint | [`Future/Send.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Send.hpp) |
+
 ## How it works
 
 ```hg-diagram
@@ -143,7 +207,7 @@ void store(
 }
 ```
 
-Exactly one side sees the other's value, so the continuation is scheduled once. `scheduleContinuation` makes a task in the state's `lane`, stores the task pointer in the cell and pushes it with `Engine::getEngine()->getScheduler()->execBoostable(task, cell)`, without resolving the lane again; the task holds an `Arci` to the state until it has run. With no cell (the forwarder) it runs the continuation inline instead.
+Exactly one side sees the other's value, so the continuation is scheduled once. `scheduleContinuation` makes a task in the state's `lane`, stores the task pointer in the cell and pushes it with `engine::Scheduler::get()->execBoostable(task, cell)` ([`Schedule.hpp` L103 at `f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Future/Schedule.hpp#L103)), without resolving the lane again; the task holds an `Arci` to the state until it has run. With no cell (the forwarder) it runs the continuation inline instead.
 
 Details that matter when you change it:
 
@@ -195,7 +259,7 @@ The check is opt-out and shallow: a struct that contains an `Rc<T>` member is `S
 
 ## Limits and known issues
 
-- **Continuations need a live scheduler.** `complete` calls `Engine::getEngine()->getScheduler()->exec` with no shutdown check. A promise resolved after the scheduler was destroyed is not safe.
+- **Continuations need a live scheduler.** `complete` reaches `engine::Scheduler::get()->execBoostable` with no shutdown check; `get()` returns an `Opt<ref<Scheduler>>`, and `scheduleContinuation` dereferences it without testing it. A promise resolved after the scheduler was destroyed is not safe.
 - **No boost through a `Promise`.** A promise-filled future has no producer cell, so awaiting it raises nothing; an IO request's urgency is its IO queue priority. Its continuations still get the lane resolved at `then()`.
 - **Boost search cost.** A boost finds a queued producer with a linear search of its lane; behind a deep Background queue an `await` from Frame can cost milliseconds ([lanes](lanes.md#limits-and-known-issues)).
 - **`reject(Broken)` takes any reason.** With the default `E`, the caller passes the `Broken` value, so `eDropped` can also be passed by hand; the tests pass `eRejected`.

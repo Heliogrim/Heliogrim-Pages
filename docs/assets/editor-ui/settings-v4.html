@@ -1,121 +1,64 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Settings v4</title>
+<link rel="stylesheet" href="editor-kit.css">
 <style>
 :root{--n0:#060607;--n1:#0b0b0d;--n2:#111113;--n3:#151518;--n4:#1b1b1f;--n5:#232328;--n6:#2e2e34;--n7:#3d3d44;--n8:#55555d;--n9:#75757e;--n10:#9a9aa2;--n11:#c4c4ca;--n12:#ececee;
 --ember:#ff6a1f;--frost:#5cc8ff;--frost8:#115079;--frost9:#0b3550;--ok:#3fbf7f;--warn:#f2c94c;--bad:#f0555a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 Inter,"IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
-h1{font-weight:300;letter-spacing:.3em;text-transform:uppercase;font-size:15px;color:var(--n12);margin:0 0 4px}
-.lead{color:var(--n9);margin:0 0 22px;max-width:1100px}
+
 h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--n10);font-weight:500;margin:34px 0 10px}
-.note{color:var(--n9);font-size:12px;max-width:1300px;margin:10px 0 0}.note b{color:var(--n11);font-weight:500}
+
 kbd{font:10.5px ui-monospace,Consolas,monospace;background:var(--n6);border-radius:4px;padding:1px 5px;color:var(--n11)}
 /* window */
 .win{background:var(--n1);border-radius:12px;max-width:1460px;min-width:1280px;overflow:hidden;border:1px solid var(--n4)}
-.bar{display:flex;align-items:center;gap:14px;height:38px;padding:0 12px;background:var(--n1)}
-.bar .menu{display:flex;gap:2px;color:var(--n10)}.bar .menu span{padding:3px 8px;border-radius:5px}
+
 .bar .menu span:hover{background:var(--n4)}
 .ctrlk{margin-left:auto;margin-right:auto;width:360px;height:26px;border-radius:6px;background:var(--n3);border:1px solid var(--n5);display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--n8);font-size:12px}
-.ctrlk kbd{margin-left:auto}
-.tabs{display:flex;height:36px;align-items:center;gap:4px;padding:0 8px;margin:4px 10px 0;background:var(--n0);border:1px solid var(--n5);border-radius:8px}
+
 .tab{padding:5px 11px;border-radius:6px;color:var(--n9);display:flex;gap:6px;align-items:center;cursor:pointer;transition:background .12s,color .12s;white-space:nowrap}
-.tab:hover{background:var(--n2);color:var(--n11)}
-.tab.on{background:var(--n4);color:var(--n12)}
+
 .tab svg{flex:none}
 .tab.on svg{color:#ff8a4a}
 .tab .slot{width:14px;height:14px;margin-left:2px;display:grid;place-items:center;flex:none;font-size:11px;border-radius:4px}
 .tab .slot>*{grid-area:1/1}
 .tab .x{opacity:0}
-.tab .dirty{width:6px;height:6px;border-radius:50%;background:var(--n11)}
+
 .tab:hover .x,.tab.on .x{opacity:.6}
 .tab:hover .dirty,.tab.on .dirty{opacity:0}
 .tab .slot:hover{background:var(--n6)}.tab .slot:hover .x{opacity:1}
 .body{display:flex;gap:10px;padding:10px;background:var(--n1);min-height:760px}
 .isl{background:var(--n3);border:1px solid var(--n5);border-radius:10px;position:relative}
 /* nav */
-.nav{width:268px;flex:none;padding:10px 6px 10px}
+
 .srch{height:30px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);display:flex;align-items:center;padding:0 9px;gap:7px;color:var(--n12)}
-.srch.focus{border-color:var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.18)}
-.srch .q{color:var(--n9)}
-.cur{display:inline-block;width:1px;height:15px;background:var(--frost);animation:blink 1.06s steps(1) infinite}
+
 @keyframes blink{50%{opacity:0}}
 mark{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padding:0;box-shadow:0 0 0 1px rgba(92,200,255,.22)}
-.scope{display:flex;align-items:baseline;gap:8px;padding:14px 8px 5px 26px;white-space:nowrap;min-width:0;line-height:16px}
-.scope b{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--n10);font-weight:500;flex:none}
-.scope span{font-size:11.5px;color:var(--n8);overflow:hidden;text-overflow:ellipsis;min-width:0}
-.scope em{font-style:normal;margin-left:auto;font-size:11px;color:var(--n8);flex:none}
-.ni{display:grid;grid-template-columns:10px 14px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:28px;padding:0 8px;border-radius:6px;color:var(--n10);cursor:pointer;white-space:nowrap}
-.ni .lb{overflow:hidden;text-overflow:ellipsis}
-.ni:hover{background:var(--n4);color:var(--n12)}
-.ni svg{color:var(--n9);flex:none}
-.ni .c{font-size:11px;color:var(--n8)}
-.ni .chev{color:var(--n8);font-size:10px;text-align:center}
-.ni.open{color:var(--n12)}
-.subs{position:relative}
-.subs:before{content:"";position:absolute;left:34px;top:2px;bottom:2px;width:1px;background:var(--n6)}
-.ni.sub{grid-template-columns:minmax(0,1fr) auto;padding-left:44px;height:26px;font-size:12.5px}
-.ni.sel{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
-.ni .ov{width:6px;height:6px;border-radius:50%;background:var(--warn)}
-.ni .md{width:5px;height:5px;border-radius:50%;background:var(--frost)}
+
 /* page */
-.page{flex:1;min-width:0;padding:16px 0 20px}
-.crumb{padding:0 22px;color:var(--n9);font-size:12px;display:flex;gap:6px;align-items:center}
-.crumb b{color:var(--n11);font-weight:400}
-.ptitle{padding:4px 22px 2px;display:flex;align-items:baseline;gap:12px}
-.ptitle h3{margin:0;font-size:18px;font-weight:500;color:var(--n12)}
-.ptitle .sc{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--n5);color:var(--n10)}
-.ptitle .file{margin-left:auto;margin-right:22px;font-size:11.5px;color:var(--n8)}
-.pdesc{padding:2px 22px 10px;color:var(--n9);max-width:760px}
+
 .sec{border-top:1px solid var(--n5);padding:6px 0 14px;margin-top:4px}
 .sh{display:flex;align-items:center;gap:6px;padding:9px 10px 7px;margin:0 12px;border-radius:6px;color:var(--n11);font-weight:500}
-.sh:hover{background:var(--n4);color:var(--n12)}
-.sh .chev{color:var(--n8);width:12px}
-.sh .cnt{margin-left:auto;font-size:11px;color:var(--n8);font-weight:400}
+
 /* setting row: label + help left, control right */
 .r{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:center;padding:7px 22px;position:relative}
-.r:hover,.r.hov{background:rgba(255,255,255,.025)}
-.r .l{min-width:0}
-.r .t{color:var(--n11);display:flex;align-items:center;gap:6px}
-.r .t.mod{color:var(--n12)}
-.r .t.mod:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--frost);flex:none}
-.r .t .rs{color:var(--n9);font-size:11px;opacity:0;padding:0 3px;border-radius:4px}
-.r:hover .t .rs,.r.hov .t .rs{opacity:1}
-.r .h{color:var(--n9);font-size:12px;margin-top:1px}
-.r .key{font:11px ui-monospace,Consolas,monospace;color:var(--n8);margin-left:6px;opacity:0}
-.r:hover .key,.r.hov .key{opacity:1}
+
 .f{height:28px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);display:flex;align-items:center;padding:0 8px;gap:6px;color:var(--n12);min-width:0}
-.f:hover{border-color:var(--n7);background:var(--n4)}
-.f .u{margin-left:auto;color:var(--n9);font-size:11.5px}
-.f .caret{margin-left:auto;color:var(--n8)}
+
 .f.dim{color:var(--n9);text-decoration:line-through;text-decoration-color:var(--n8)}
 .seg{display:flex;background:var(--n2);border:1px solid var(--n6);border-radius:7px;padding:2px;gap:2px;white-space:nowrap}
 .seg>span{flex:1;text-align:center;padding:3px 6px;border-radius:5px;color:var(--n10);cursor:pointer}
-.seg>span.on{background:var(--n6);color:var(--n12);box-shadow:0 0 0 1px var(--n7)}
+
 .tog{width:30px;height:16px;border-radius:8px;background:var(--n6);position:relative;justify-self:start}
-.tog:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--n10)}
-.tog.on{background:var(--frost8)}.tog.on:after{left:16px;background:var(--frost)}
-.inline{display:flex;align-items:center;gap:8px;min-width:0}
+
 .slider{position:relative;height:28px;display:flex;align-items:center;flex:1}
-.slider .tr{height:4px;border-radius:2px;background:var(--n6);flex:1;position:relative}
-.slider .fill{position:absolute;top:0;bottom:0;background:var(--frost8);border-radius:2px}
-.slider .h{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--n12);transform:translate(-50%,-50%);box-shadow:0 0 0 3px var(--n3)}
+
 .slider .cap{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--warn);border-radius:1px}
 /* override notices */
-.ovr{grid-column:1/3;margin-top:6px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;font-size:12px}
-.ovr.low{background:rgba(242,201,76,.09);border:1px solid rgba(242,201,76,.28);color:#f5dc8e}
-.ovr.cap{background:var(--n4);border:1px solid var(--n6);color:var(--n10)}
-.ovr .lk{margin-left:auto;color:#86d7ff;white-space:nowrap;cursor:pointer}
-.ovr .lk:hover{text-decoration:underline}
-.ovr .ic{flex:none;font-size:13px}
-.rule{font-size:10.5px;color:var(--n8);border:1px solid var(--n6);border-radius:9px;padding:0 7px;white-space:nowrap}
+
 /* actions */
-.act{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 22px}
-.act:hover{background:rgba(255,255,255,.025)}
-.act .ico{width:28px;height:28px;border-radius:6px;background:var(--n5);display:grid;place-items:center;color:var(--n10)}
-.act .meta{color:var(--n9);font-size:12px;text-align:right;white-space:nowrap}
-.act .meta b{color:var(--n11);font-weight:500}
+
 .btn{height:28px;padding:0 12px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;background:var(--n5);border:1px solid var(--n6);color:var(--n11);white-space:nowrap;cursor:pointer}
-.btn:hover{background:var(--n6);color:var(--n12)}
+
 .btn.danger{color:#f7a3a6;border-color:rgba(240,85,90,.35);background:rgba(240,85,90,.08)}
 .btn.danger:hover{background:rgba(240,85,90,.16)}
 .btn.pri{background:rgba(255,106,31,.13);border-color:rgba(255,106,31,.45);color:#ffab7a}
@@ -129,29 +72,24 @@ mark{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padding:
 .strip{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1460px}
 .card{background:var(--n3);border:1px solid var(--n5);border-radius:10px;padding:12px 0}
 .card .lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);padding:0 22px 6px}
-.pf{display:flex;align-items:center;height:28px;border-radius:6px;background:var(--n2);border:1px solid var(--n6);min-width:0}
-.pf:hover{border-color:var(--n7)}
-.pf .pi{width:28px;align-self:stretch;display:grid;place-items:center;color:var(--n9);flex:none}
-.pf .pt{flex:1;min-width:0;display:block;line-height:26px;white-space:nowrap;overflow:hidden;direction:rtl;text-align:left;font:11.5px ui-monospace,Consolas,monospace}
-.pf .pt>span{direction:ltr;unicode-bidi:isolate}
-.pf .dir{color:var(--n9)}.pf .leaf{color:var(--n12)}
-.pf .var{color:#86d7ff}
-.pf .st{flex:none;padding:0 6px;font-size:11px}
-.pf .b{flex:none;align-self:stretch;display:grid;place-items:center;padding:0 9px;border-left:1px solid var(--n6);color:var(--n10);cursor:pointer;font-size:12px}
-.pf .b:hover{background:var(--n5);color:var(--n12)}
-.pf .b:last-child{border-radius:0 5px 5px 0}
-.pf.focus{border-color:var(--frost);box-shadow:0 0 0 3px rgba(92,200,255,.18)}
-.pf.bad{border-color:var(--bad);box-shadow:0 0 0 3px rgba(240,85,90,.15)}
+
 .pathstates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;background:var(--n3);border:1px solid var(--n5);border-radius:10px;padding:16px 22px;max-width:1460px}
 .pathstates .lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--n8);margin-bottom:6px}
-.ac{position:absolute;left:0;right:0;top:32px;background:var(--n4);border:1px solid var(--n6);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.6);padding:4px;z-index:5;font:11.5px ui-monospace,Consolas,monospace}
-.ac div{display:flex;gap:8px;align-items:center;height:24px;padding:0 8px;border-radius:5px;color:var(--n10)}
-.ac div.on{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
-.ac div i{font-style:normal;color:var(--n12)}
-.ac div em{font-style:normal;margin-left:auto;color:var(--n8);font-family:Inter,system-ui,sans-serif;font-size:11px}
-.ac .ft{border-top:1px solid var(--n6);margin-top:4px;border-radius:0;height:22px;color:var(--n8);font-family:Inter,system-ui,sans-serif}
+
 .pathstates .d{font-size:11.5px;color:var(--n9);margin-top:5px}
-.pop{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.6);z-index:5}
+
+/* kit pins: keep the accepted look where a kit rule differs */
+.win{position:static}
+.btn{flex-shrink:1}
+.slot{background-color:rgba(0, 0, 0, 0);border-bottom-color:rgb(117, 117, 126);border-bottom-style:none;border-bottom-width:0px;border-left-color:rgb(117, 117, 126);border-left-style:none;border-left-width:0px;border-right-color:rgb(117, 117, 126);border-right-style:none;border-right-width:0px;border-top-color:rgb(117, 117, 126);border-top-style:none;border-top-width:0px;column-gap:normal;min-width:auto;padding-bottom:0px;padding-left:0px;padding-right:0px;padding-top:0px;row-gap:normal}
+.isl{min-width:auto;overflow-x:visible;overflow-y:visible}
+.r{min-height:0px}
+.slider{min-width:auto}
+.f{overflow-x:visible;overflow-y:visible}
+.r + .r{margin-top:0px}
+.seg{min-width:auto}
+.tog{flex-shrink:1}
+.st{min-width:auto}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="i-find" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.3"/></symbol>
@@ -196,72 +134,72 @@ mark{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padding:
     <span class="tab" title="New…"><svg width="13" height="13" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5"/></svg></span>
   </div>
   <div class="body" style="padding-top:8px">
-    <div class="isl nav">
+    <div class="isl set-nav">
       <div class="srch"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span class="q">Search settings and values</span><kbd style="margin-left:auto">Ctrl F</kbd></div>
-      <div class="scope" title="Stored in %APPDATA%\Heliogrim\editor.toml"><b>Editor</b><span>this machine · you</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-gear"/></svg><span class="lb">General</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-paint"/></svg><span class="lb">Appearance</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-key"/></svg><span class="lb">Keymap</span></div>
-      <div class="ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-view"/></svg><span class="lb">Viewport</span></div>
-      <div class="ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; import</span></div>
-      <div class="ni open"><span class="chev">▾</span><svg width="14" height="14"><use href="#i-gauge"/></svg><span class="lb">Performance</span><span class="ov" title="Overrides a project setting"></span></div>
-      <div class="subs"><div class="ni sub sel"><span class="lb">Rendering &amp; streaming</span><span class="ov"></span></div>
-      <div class="ni sub"><span class="lb">Threads &amp; memory</span></div>
-      <div class="ni sub"><span class="lb">Background work</span></div></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-code"/></svg><span class="lb">Code &amp; IDE</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-branch"/></svg><span class="lb">Source control</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-disk"/></svg><span class="lb">Storage &amp; caches</span><span class="c">14.6 GB</span></div>
-      <div class="scope" style="padding-top:16px" title="Stored in Courtyard/project.hgproj"><b>Project</b><span>Courtyard Demo</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-info"/></svg><span class="lb">Description</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-map"/></svg><span class="lb">Maps &amp; modes</span></div>
-      <div class="ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-sun"/></svg><span class="lb">Rendering</span><span class="md" title="Unsaved changes"></span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-phys"/></svg><span class="lb">Physics</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-audio"/></svg><span class="lb">Audio</span></div>
-      <div class="ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-pad"/></svg><span class="lb">Input</span></div>
-      <div class="ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; cooking</span></div>
-      <div class="ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-pkg"/></svg><span class="lb">Platforms &amp; packaging</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-plug"/></svg><span class="lb">Plugins</span><span class="c">12</span></div>
+      <div class="set-scope" title="Stored in %APPDATA%\Heliogrim\editor.toml"><b>Editor</b><span>this machine · you</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-gear"/></svg><span class="lb">General</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-paint"/></svg><span class="lb">Appearance</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-key"/></svg><span class="lb">Keymap</span></div>
+      <div class="set-ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-view"/></svg><span class="lb">Viewport</span></div>
+      <div class="set-ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; import</span></div>
+      <div class="set-ni open"><span class="chev">▾</span><svg width="14" height="14"><use href="#i-gauge"/></svg><span class="lb">Performance</span><span class="ov" title="Overrides a project setting"></span></div>
+      <div class="set-subs"><div class="set-ni sub sel"><span class="lb">Rendering &amp; streaming</span><span class="ov"></span></div>
+      <div class="set-ni sub"><span class="lb">Threads &amp; memory</span></div>
+      <div class="set-ni sub"><span class="lb">Background work</span></div></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-code"/></svg><span class="lb">Code &amp; IDE</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-branch"/></svg><span class="lb">Source control</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-disk"/></svg><span class="lb">Storage &amp; caches</span><span class="c">14.6 GB</span></div>
+      <div class="set-scope" style="padding-top:16px" title="Stored in Courtyard/project.hgproj"><b>Project</b><span>Courtyard Demo</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-info"/></svg><span class="lb">Description</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-map"/></svg><span class="lb">Maps &amp; modes</span></div>
+      <div class="set-ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-sun"/></svg><span class="lb">Rendering</span><span class="md" title="Unsaved changes"></span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-phys"/></svg><span class="lb">Physics</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-audio"/></svg><span class="lb">Audio</span></div>
+      <div class="set-ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-pad"/></svg><span class="lb">Input</span></div>
+      <div class="set-ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; cooking</span></div>
+      <div class="set-ni"><span class="chev">▸</span><svg width="14" height="14"><use href="#i-pkg"/></svg><span class="lb">Platforms &amp; packaging</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-plug"/></svg><span class="lb">Plugins</span><span class="c">12</span></div>
     </div>
 
-    <div class="isl page">
-      <div class="crumb">Editor <span>›</span> Performance <span>›</span> <b>Rendering &amp; streaming</b></div>
-      <div class="ptitle"><h3>Rendering &amp; streaming</h3><span class="sc">Editor · this machine</span><span class="file">applies immediately · %APPDATA%\Heliogrim\editor.toml</span></div>
-      <div class="pdesc">Budgets for this machine. A value here can only lower what the project asks for, so profiling and look stay true to the project.</div>
+    <div class="isl set-page">
+      <div class="set-crumb">Editor <span>›</span> Performance <span>›</span> <b>Rendering &amp; streaming</b></div>
+      <div class="set-pt"><h3>Rendering &amp; streaming</h3><span class="sc">Editor · this machine</span><span class="file">applies immediately · %APPDATA%\Heliogrim\editor.toml</span></div>
+      <div class="set-pdesc">Budgets for this machine. A value here can only lower what the project asks for, so profiling and look stay true to the project.</div>
 
       <div class="sec">
         <div class="sh"><span class="chev">▾</span>Texture streaming<span class="cnt">4 settings</span></div>
-        <div class="r hov">
+        <div class="r set-r hov">
           <div class="l"><div class="t mod">Streaming pool size<span class="key">editor.streaming.poolSize</span><span class="rs" title="Reset to project value">↺</span></div>
             <div class="h">GPU memory for streamed texture mips.</div></div>
           <div class="inline"><div class="slider"><div class="tr"><div class="fill" style="left:0;width:25%"></div><div class="h" style="left:25%"></div><div class="cap" style="left:50%" title="Project value"></div></div></div><span class="f" style="width:92px">2<span class="u">GiB</span></span></div>
-          <div class="ovr low"><span class="ic">⚠</span>Lowers the project's <b style="font-weight:500">&nbsp;4 GiB&nbsp;</b> on this machine. Textures may look blurrier here than on target hardware.<span class="lk">Project › Rendering › Streaming ›</span></div>
+          <div class="set-ovr low"><span class="ic">⚠</span>Lowers the project's <b style="font-weight:500">&nbsp;4 GiB&nbsp;</b> on this machine. Textures may look blurrier here than on target hardware.<span class="lk">Project › Rendering › Streaming ›</span></div>
         </div>
-        <div class="r">
+        <div class="r set-r">
           <div class="l"><div class="t">Max texture resolution</div><div class="h">Caps the largest mip that streams in.</div></div>
           <div class="seg"><span>1K</span><span>2K</span><span class="on">4K</span><span>8K</span></div>
-          <div class="ovr cap"><span class="ic">ⓘ</span>No effect: the project caps at 4K, so 4K is used. Higher values here never raise the project limit.<span class="lk">Project › Rendering › Streaming ›</span></div>
+          <div class="set-ovr cap"><span class="ic">ⓘ</span>No effect: the project caps at 4K, so 4K is used. Higher values here never raise the project limit.<span class="lk">Project › Rendering › Streaming ›</span></div>
         </div>
-        <div class="r">
+        <div class="r set-r">
           <div class="l"><div class="t">Stream while the editor is in background</div><div class="h">Keeps loading mips when another window has focus.</div></div>
           <span class="tog on"></span>
         </div>
-        <div class="r">
+        <div class="r set-r">
           <div class="l"><div class="t">Mip bias</div><div class="h">Negative is sharper, positive saves memory.</div></div>
-          <div class="inline"><span class="f" style="flex:1">0</span><span class="rule" title="Editor value replaces the project value">editor replaces</span></div>
+          <div class="inline"><span class="f" style="flex:1">0</span><span class="set-rule" title="Editor value replaces the project value">editor replaces</span></div>
         </div>
       </div>
 
       <div class="sec">
         <div class="sh"><span class="chev">▾</span>Viewport rendering<span class="cnt">3 settings</span></div>
-        <div class="r">
+        <div class="r set-r">
           <div class="l"><div class="t">Frame rate limit</div><div class="h">Only for editor viewports; play-in-editor follows the project.</div></div>
           <div class="seg"><span>30</span><span class="on">60</span><span>120</span><span>Monitor</span><span>Off</span></div>
         </div>
-        <div class="r">
+        <div class="r set-r">
           <div class="l"><div class="t">Throttle when unfocused</div><div class="h">Drops viewports to 5 fps while the editor has no focus.</div></div>
           <span class="tog on"></span>
         </div>
-        <div class="r">
+        <div class="r set-r">
           <div class="l"><div class="t">Shader compile workers</div><div class="h">Background shader compilation. Leaves one core for the editor.</div></div>
           <div class="inline"><div class="slider"><div class="tr"><div class="fill" style="left:0;width:70%"></div><div class="h" style="left:70%"></div></div></div><span class="f" style="width:92px">10<span class="u">of 16</span></span></div>
         </div>
@@ -276,71 +214,71 @@ mark{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padding:
 <h2>B · Searching "cache" across both scopes</h2>
 <div class="win">
   <div class="body" style="min-height:0">
-    <div class="isl nav">
+    <div class="isl set-nav">
       <div class="srch focus"><svg width="13" height="13" class="q"><use href="#i-find"/></svg><span>cache</span><span class="cur"></span><span class="q" style="margin-left:auto;font-size:11px">9 hits</span></div>
-      <div class="scope"><b>Editor</b><em>6</em></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-gauge"/></svg><span class="lb">Performance</span><span class="c">1</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; import</span><span class="c">1</span></div>
-      <div class="ni sel"><span class="chev"></span><svg width="14" height="14"><use href="#i-disk"/></svg><span class="lb">Storage &amp; caches</span><span class="c">4</span></div>
-      <div class="scope" style="padding-top:16px"><b>Project</b><em>3</em></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-sun"/></svg><span class="lb">Rendering</span><span class="c">2</span></div>
-      <div class="ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; cooking</span><span class="c">1</span></div>
+      <div class="set-scope"><b>Editor</b><em>6</em></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-gauge"/></svg><span class="lb">Performance</span><span class="c">1</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; import</span><span class="c">1</span></div>
+      <div class="set-ni sel"><span class="chev"></span><svg width="14" height="14"><use href="#i-disk"/></svg><span class="lb">Storage &amp; caches</span><span class="c">4</span></div>
+      <div class="set-scope" style="padding-top:16px"><b>Project</b><em>3</em></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-sun"/></svg><span class="lb">Rendering</span><span class="c">2</span></div>
+      <div class="set-ni"><span class="chev"></span><svg width="14" height="14"><use href="#i-in"/></svg><span class="lb">Assets &amp; cooking</span><span class="c">1</span></div>
       <div style="padding:14px 10px 0;font-size:11.5px;color:var(--n8)">Categories without a hit are hidden. <kbd>Esc</kbd> clears.</div>
     </div>
 
-    <div class="isl page">
-      <div class="crumb" style="color:var(--n8)">Results for "cache" · matches labels, categories and current values</div>
+    <div class="isl set-page">
+      <div class="set-crumb" style="color:var(--n8)">Results for "cache" · matches labels, categories and current values</div>
 
       <div class="grp">Editor › Storage &amp; caches<span>actions and settings</span></div>
-      <div class="act">
+      <div class="set-act">
         <span class="ico"><svg width="14" height="14"><use href="#i-sun"/></svg></span>
         <div><div style="color:var(--n12)">Shader <mark>cache</mark></div><div class="path">Compiled pipelines for this GPU and driver · rebuilt on demand</div></div>
         <div class="meta"><b>1.8 GB</b> · 3 412 entries<br>last cleared 12 days ago</div>
         <span class="btn danger"><svg width="13" height="13"><use href="#i-trash"/></svg>Clear…</span>
       </div>
-      <div class="act">
+      <div class="set-act">
         <span class="ico"><svg width="14" height="14"><use href="#i-box"/></svg></span>
         <div><div style="color:var(--n12)">Derived data <mark>cache</mark></div><div class="path">Cooked meshes, mips, compressed textures</div>
           <div class="bar2"><span style="width:62%;background:var(--frost8)"></span><span style="width:18%;background:#2d6f9a"></span></div></div>
         <div class="meta"><b>12.4 GB</b> of 32 GB limit<br>8.1 GB unused for 30 days</div>
         <span class="btn"><svg width="13" height="13"><use href="#i-redo"/></svg>Trim unused</span>
       </div>
-      <div class="act">
+      <div class="set-act">
         <span class="ico"><svg width="14" height="14"><use href="#i-img"/></svg></span>
         <div><div style="color:var(--n12)">Thumbnail <mark>cache</mark></div><div class="path">Asset browser previews</div></div>
         <div class="meta"><b>410 MB</b> · 6 980 thumbnails</div>
         <span class="btn danger"><svg width="13" height="13"><use href="#i-trash"/></svg>Clear…</span>
       </div>
-      <div class="r">
+      <div class="r set-r">
         <div class="l"><div class="t">Derived data <mark>cache</mark> limit</div><div class="h">Oldest entries are trimmed when the limit is reached.</div></div>
         <span class="f">32<span class="u">GB</span></span>
       </div>
 
       <div class="grp">Editor › Performance › Rendering &amp; streaming</div>
-      <div class="r">
+      <div class="r set-r">
         <div class="l"><div class="t">Pipeline <mark>cache</mark> path</div><div class="h">Advanced · where compiled pipelines are kept</div></div>
-        <span class="pf"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="var" title="C:\Users\Julius\AppData\Local">%LOCALAPPDATA%</span><span class="dir">\Heliogrim\<mark>Cache</mark>\</span><span class="leaf">Pipelines</span></span></span><span class="st" style="color:var(--ok)" title="Folder exists · 1.8 GB">✓</span><span class="b" title="Show in Explorer"><svg width="13" height="13"><use href="#i-open"/></svg></span><span class="b">Browse…</span></span>
+        <span class="pfld"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="var" title="C:\Users\Julius\AppData\Local">%LOCALAPPDATA%</span><span class="dir">\Heliogrim\<mark>Cache</mark>\</span><span class="leaf">Pipelines</span></span></span><span class="st" style="color:var(--ok)" title="Folder exists · 1.8 GB">✓</span><span class="b" title="Show in Explorer"><svg width="13" height="13"><use href="#i-open"/></svg></span><span class="b">Browse…</span></span>
       </div>
 
       <div class="grp">Editor › Assets &amp; import</div>
-      <div class="r">
+      <div class="r set-r">
         <div class="l"><div class="t">Import source <mark>cache</mark></div><div class="h">Keep a copy of imported source files for reimport.</div></div>
         <span class="tog on"></span>
       </div>
 
       <div class="grp">Project › Rendering › Shaders</div>
-      <div class="r">
+      <div class="r set-r">
         <div class="l"><div class="t">Ship pipeline <mark>cache</mark></div><div class="h">Bundle precompiled pipelines with packaged builds.</div></div>
         <span class="tog on"></span>
       </div>
-      <div class="r">
+      <div class="r set-r">
         <div class="l"><div class="t">Shader permutation pruning</div><div class="h">Matched by value</div></div>
         <div class="seg"><span>Off</span><span class="on">Used + <mark>cache</mark>d</span><span>Aggressive</span></div>
       </div>
       <div class="grp">Project › Assets &amp; cooking</div>
-      <div class="r">
+      <div class="r set-r">
         <div class="l"><div class="t">Shared derived data <mark>cache</mark></div><div class="h">Team cache on a network share; read before building locally.</div></div>
-        <span class="pf"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 9v3M4 13h8" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">\\build-nas\</span><span class="leaf">heliogrim-ddc</span></span></span><span class="st" style="color:var(--ok)" title="Reachable · 38 ms">● online</span><span class="b">Browse…</span></span>
+        <span class="pfld"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 9v3M4 13h8" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">\\build-nas\</span><span class="leaf">heliogrim-ddc</span></span></span><span class="st" style="color:var(--ok)" title="Reachable · 38 ms">● online</span><span class="b">Browse…</span></span>
       </div>
     </div>
   </div>
@@ -350,18 +288,18 @@ mark{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padding:
 
 <h2>Path field states</h2>
 <div class="pathstates">
-  <div><div class="lbl">Idle · folder</div><span class="pf"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="var">%LOCALAPPDATA%</span><span class="dir">\Heliogrim\Cache\</span><span class="leaf">Pipelines</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b"><svg width="13" height="13"><use href="#i-open"/></svg></span><span class="b">Browse…</span></span>
+  <div><div class="lbl">Idle · folder</div><span class="pfld"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="var">%LOCALAPPDATA%</span><span class="dir">\Heliogrim\Cache\</span><span class="leaf">Pipelines</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b"><svg width="13" height="13"><use href="#i-open"/></svg></span><span class="b">Browse…</span></span>
     <div class="d">Folder icon, mono text, parent segments dim, last segment bright. Variables are tinted chips; hover shows what they resolve to. ✓ = exists.</div></div>
-  <div><div class="lbl">Long path · truncated at the front</div><span class="pf" style="width:340px"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">D:\Projects\Clients\Studio\Courtyard\Saved\Derived\</span><span class="leaf">Shaders</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b">Browse…</span></span>
+  <div><div class="lbl">Long path · truncated at the front</div><span class="pfld" style="width:340px"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">D:\Projects\Clients\Studio\Courtyard\Saved\Derived\</span><span class="leaf">Shaders</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b">Browse…</span></span>
     <div class="d">The end of the path stays visible; the cut is at the start. Full path in the tooltip.</div></div>
-  <div><div class="lbl">Focus · editing</div><div style="position:relative"><span class="pf focus"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">%LOCALAPPDATA%\Heliogrim\Cache\</span><span class="leaf">Pipe</span><span class="cur"></span></span></span><span class="b">Browse…</span></span>
-    <div class="ac"><div class="on"><svg width="13" height="13" viewBox="0 0 16 16" style="flex:none;color:var(--n9)"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pipe<i>lines</i></span><em>1.8 GB</em></div><div><svg width="13" height="13" viewBox="0 0 16 16" style="flex:none;color:var(--n9)"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pipe<i>linesOld</i></span><em>12 days</em></div><div><svg width="13" height="13" viewBox="0 0 16 16" style="flex:none;color:var(--n9)"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pipe<i>-vk1.3</i></span><em>empty</em></div><div class="ft"><kbd>Tab</kbd> complete · <kbd>↑↓</kbd> pick · <kbd>\</kbd> descend</div></div></div>
+  <div><div class="lbl">Focus · editing</div><div style="position:relative"><span class="pfld focus"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">%LOCALAPPDATA%\Heliogrim\Cache\</span><span class="leaf">Pipe</span><span class="cur"></span></span></span><span class="b">Browse…</span></span>
+    <div class="pfac"><div class="on"><svg width="13" height="13" viewBox="0 0 16 16" style="flex:none;color:var(--n9)"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pipe<i>lines</i></span><em>1.8 GB</em></div><div><svg width="13" height="13" viewBox="0 0 16 16" style="flex:none;color:var(--n9)"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pipe<i>linesOld</i></span><em>12 days</em></div><div><svg width="13" height="13" viewBox="0 0 16 16" style="flex:none;color:var(--n9)"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pipe<i>-vk1.3</i></span><em>empty</em></div><div class="ft"><kbd>Tab</kbd> complete · <kbd>↑↓</kbd> pick · <kbd>\</kbd> descend</div></div></div>
     <div class="d" style="margin-top:118px">Typing completes folder names in place (rest shown dim until Tab) and lists matching siblings; <kbd>\</kbd> steps into the folder and lists its children. Variables stay as typed. Only folders (or files of the expected type) are offered.</div></div>
-  <div><div class="lbl">Missing</div><span class="pf bad"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">E:\</span><span class="leaf">DDC</span></span></span><span class="st" style="color:#f7a3a6">not found</span><span class="b">Create</span><span class="b">Browse…</span></span>
+  <div><div class="lbl">Missing</div><span class="pfld bad"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="dir">E:\</span><span class="leaf">DDC</span></span></span><span class="st" style="color:#f7a3a6">not found</span><span class="b">Create</span><span class="b">Browse…</span></span>
     <div class="d" style="color:#f7a3a6">Drive or folder missing · the last valid path stays in use · "Create" makes the folder.</div></div>
-  <div><div class="lbl">File (not folder)</div><span class="pf"><span class="pi"><svg width="14" height="14"><use href="#i-code"/></svg></span><span class="pt"><span><span class="dir">C:\Program Files\JetBrains\CLion\bin\</span><span class="leaf">clion64.exe</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b">Browse…</span></span>
+  <div><div class="lbl">File (not folder)</div><span class="pfld"><span class="pi"><svg width="14" height="14"><use href="#i-code"/></svg></span><span class="pt"><span><span class="dir">C:\Program Files\JetBrains\CLion\bin\</span><span class="leaf">clion64.exe</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b">Browse…</span></span>
     <div class="d">Icon follows the expected kind (file type, executable); the browse dialog filters to it.</div></div>
-  <div><div class="lbl">Project-relative</div><span class="pf"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="var" title="X:\Dev\Courtyard">Project</span><span class="dir">/Content/</span><span class="leaf">Maps</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b">Browse…</span></span>
+  <div><div class="lbl">Project-relative</div><span class="pfld"><span class="pi"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="pt"><span><span class="var" title="X:\Dev\Courtyard">Project</span><span class="dir">/Content/</span><span class="leaf">Maps</span></span></span><span class="st" style="color:var(--ok)">✓</span><span class="b">Browse…</span></span>
     <div class="d">Project settings store paths relative to the project, so they work on every checkout; picking an absolute path inside the project converts it.</div></div>
 </div>
 

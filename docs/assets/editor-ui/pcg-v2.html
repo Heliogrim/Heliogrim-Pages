@@ -1,0 +1,412 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>PCG graph, layers and volumes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg{flex:none}
+/* one opaque badge style (graph-material-v3) */
+.badge.bad{background:#3d1618;color:#f7a3a6}.badge.warn{background:#3a3112;color:#f5dc8e}.badge.ok{background:#16392a;color:#8fe0b6}.badge.info{background:#0d3a57;color:var(--f3)}
+.gbx,.wb{box-shadow:0 0 0 2px var(--n2)}
+.wb{position:absolute;transform:translate(-50%,-50%);z-index:2}
+/* clipping boxes */
+.tx1{min-width:0;overflow:hidden;text-overflow:ellipsis}.li .m{flex:none}
+.li>span:not(.m):not(.ln):not(.thm):not(.badge):not(.cb){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.r.stk{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 12px}
+.cw{display:flex;flex-wrap:wrap;gap:4px;max-height:48px;overflow:hidden}
+.ln{width:22px;height:16px;border-radius:4px;background:var(--n6);color:var(--n11);font:600 10.5px/16px var(--mono);text-align:center;flex:none}
+.li.ind{padding-left:24px}.li.off{color:var(--n8)}
+.rmp{width:44px;height:10px;border-radius:2px;flex:none;background:linear-gradient(90deg,var(--n6) var(--a),var(--f6) var(--b))}
+/* pcg categories and stat strip */
+.c-pin{--c:var(--n11)}.c-smp{--c:var(--d7)}.c-flt{--c:var(--d3)}.c-xf{--c:var(--d8)}.c-spn{--c:var(--d6)}.c-lay{--c:var(--d5)}.c-ctx{--c:var(--d4)}
+.gst{margin:5px 8px 0;height:20px;border-top:1px solid var(--n5);display:flex;align-items:center;gap:8px;padding-top:4px;font:10.5px var(--mono);color:var(--n9);white-space:nowrap;overflow:hidden}
+.gst b{color:var(--n12);font-weight:500}.gst .k{margin-left:auto;display:flex;align-items:center;gap:3px;flex:none}
+.gst.old b{color:var(--n9);text-decoration:line-through dotted}.gst .prog{width:40px}
+.gn.insp .gh .ge{color:var(--frost)}
+.gcw{height:52px;align-items:flex-start;padding-top:3px}
+/* graph kit (graph-material-v3) */
+.gc{position:relative;overflow:hidden;background-color:var(--n2);background-image:linear-gradient(var(--n4) 1px,transparent 1px),linear-gradient(90deg,var(--n4) 1px,transparent 1px),linear-gradient(var(--n3) 1px,transparent 1px),linear-gradient(90deg,var(--n3) 1px,transparent 1px);background-size:128px 128px,128px 128px,16px 16px,16px 16px}
+.gw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gw path{fill:none;stroke:var(--t);stroke-width:2;opacity:.9}.gw .s{stroke-width:3;opacity:1;filter:drop-shadow(0 0 3px rgba(92,200,255,.55))}
+.ti{--t:var(--d7)}.tv{--t:var(--d3)}.tc{--t:var(--d5)}.th{--t:var(--d2)}
+.gn{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:11.5px;color:var(--n11);padding-bottom:6px}
+.gn.sel{border-color:var(--frost);box-shadow:0 0 0 1px var(--frost),0 6px 16px rgba(0,0,0,.45)}
+.gn.bad{border-color:var(--bad)}.gn.wrn{border-color:rgba(242,201,76,.6)}
+.gn.cl{padding-bottom:0}.gn.cl .gh{border-radius:7px;border-bottom:0}
+.gh{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--n12);font-weight:600;font-size:12px;border-radius:7px 7px 0 0;position:relative;white-space:nowrap;background:linear-gradient(var(--c),var(--c)) top/100% 3px no-repeat,color-mix(in srgb,var(--c) 13%,var(--n5));border-bottom:1px solid color-mix(in srgb,var(--c) 30%,var(--n6))}
+.gh>svg{width:14px;height:14px;color:var(--c)}
+.gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gs{flex:none;max-width:50%;overflow:hidden;text-overflow:ellipsis;font:400 10.5px var(--mono);color:var(--n9)}
+.gh .ge{color:var(--n9);display:flex;flex:none}.gh .ge.on{color:var(--n12)}
+.gh+.gp{margin-top:4px}
+.gp{position:relative;height:22px;display:flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap}
+.gp>span:not(.gv):not(.badge){min-width:0;overflow:hidden;text-overflow:ellipsis}.gp .o{margin-left:auto}
+.gp .x2{font:11px var(--mono);color:var(--n10)}
+.pi{position:absolute;top:6px;left:-6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--t);background:var(--n4)}
+.pi.ro{left:auto;right:-6px}.pi.on{background:var(--t)}.pi.a{border-radius:2px}.pi.m{border-radius:1px;transform:rotate(45deg) scale(.86)}
+.gv{margin-left:auto;height:18px;line-height:16px;padding:0 5px;background:var(--n2);border:1px solid var(--n6);border-radius:4px;font:11px var(--mono);color:var(--n12);display:inline-flex;gap:4px;align-items:center;flex:none;max-width:62%;overflow:hidden}
+.gbx{position:absolute;top:-10px;right:8px;z-index:2}
+.gk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--t);box-shadow:0 0 0 2px var(--n2)}
+.gf{position:absolute;border:1px solid color-mix(in srgb,var(--c,var(--n8)) 70%,transparent);background:color-mix(in srgb,var(--c,var(--n8)) 9%,transparent);border-radius:10px}
+.gf b{display:block;height:26px;line-height:26px;padding:0 10px;font-weight:500;color:var(--n12);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gn.z3 .gh{height:20px;font-size:11px;padding:0 5px;border-radius:4px}
+.gbc{display:flex;align-items:center;gap:6px}.gbc .p{color:var(--n9)}.gbc .sep{color:var(--n8)}
+/* viewport toolbars (viewport-tools) */
+.vp svg{display:block}
+.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
+.vtb .grpb,.vtb .tbg{background:rgba(17,17,19,.86)}
+.sp{flex:1}
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.strip{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;background:var(--n3);border-top:1px solid var(--n5);font-size:12px;color:var(--n10)}
+.strip>label{color:var(--n9);font-size:11.5px;flex:none}.strip .seg{flex:none}.strip .seg>span{padding:3px 10px}
+/* screen parts */
+.dr{border-top:1px solid var(--n5)}.dr .tb{border-bottom:1px solid var(--n5)}
+.tbl td.n{font-family:var(--mono);font-size:11px;color:var(--n11)}.tbl td.i{color:var(--n8);width:40px}
+.wbar{height:6px;border-radius:3px;background:var(--n6);width:80px;position:relative;flex:none}
+.wbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--d7)}
+.pct{width:40px;text-align:right;font:11.5px var(--mono);color:var(--n12);flex:none}
+.thm{width:20px;height:20px;border-radius:4px;flex:none;background:var(--n5);display:grid;place-items:center;color:var(--n10)}
+.gr{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;margin:4px 6px 0;border-radius:6px;background:var(--n4);color:var(--n12);font-weight:500;white-space:nowrap}
+.gr .m{margin-left:auto;font-weight:400;color:var(--n9);font-size:11.5px}
+.mk{position:absolute;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(11,11,13,.85);border:1px solid var(--n7);color:var(--n11)}
+.inh{color:var(--n9)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1376px;margin-top:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--n9);padding:6px 10px}.legend span{display:inline-flex;gap:5px;align-items:center}
+.ins{position:absolute;right:10px;top:46px;width:220px;height:160px;border:1px solid var(--n6);border-radius:8px;overflow:hidden;background:#20261d}
+.ins .cap{position:absolute;left:0;right:0;bottom:0;padding:3px 8px;font-size:11px;color:var(--n10);background:rgba(11,11,13,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* kit pins: keep this page's own variant where a kit rule of the same name differs */
+.vtb{flex-wrap:nowrap}
+.grpb{flex-shrink:1}
+.grpb span.i{column-gap:normal;justify-content:normal;min-width:auto;padding-left:0px;padding-right:0px;row-gap:normal}
+.strip{border-bottom-color:rgb(154, 154, 162);border-bottom-style:none;border-bottom-width:0px}
+.strip .f{height:28px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-pcg" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="5" height="4" rx="1"/><rect x="9.5" y="9.5" width="5" height="4" rx="1"/><path d="M6.5 4.5h2a1.5 1.5 0 0 1 1.5 1.5v3.5"/></g></symbol>
+<symbol id="i-in" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 5l6-3 6 3v6l-6 3-6-3z"/><path d="M2 5l6 3 6-3M8 8v6"/></g></symbol>
+<symbol id="i-smp" viewBox="0 0 16 16"><g fill="currentColor"><circle cx="3.5" cy="4" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="12.5" cy="5" r="1.3"/><circle cx="5" cy="8.5" r="1.3"/><circle cx="10.5" cy="9.5" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13.5" r="1.3"/><circle cx="13" cy="13" r="1.3"/></g></symbol>
+<symbol id="i-flt" viewBox="0 0 16 16"><path d="M2 3h12l-4.5 5.5V13l-3 1.5v-6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-xf" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M14.5 8l-2-2M14.5 8l-2 2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-spn" viewBox="0 0 16 16"><path d="M8 1.5L3.5 8h2.5L3 12.5h10L10 8h2.5zM8 12.5v2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-pop" viewBox="0 0 16 16"><path d="M5 14V9M5 9L2.5 11M5 9l2.5-2M11 14V6M11 6l-3 2.5M11 6l3-2.5M11 9.5l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-log" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 11.5l9-6"/><path d="M4.5 13.5l9-6"/><ellipse cx="12.8" cy="6.5" rx="1.3" ry="1.2"/><path d="M3 11.5c-.8.6-.3 2.2 1.5 2"/></g></symbol>
+<symbol id="i-rock" viewBox="0 0 16 16"><path d="M2 13l2-6 4-3 4 2 2 7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-moss" viewBox="0 0 16 16"><path d="M1.5 12.5c2-3 4-3 6.5-1.5s4.5 1 6.5-1.5M3 9c1-1 2-1 3 0M10 7.5c1-1 2-1 3 0" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-grass" viewBox="0 0 16 16"><path d="M3 14c0-4 1-7 2-9M7 14c0-3 0-6 1-10M11 14c0-3 1-5 3-7M2 14h12" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-mush" viewBox="0 0 16 16"><path d="M2.5 8a5.5 4.5 0 0 1 11 0zM6.5 8v5h3V8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 16 16"><path d="M3 13C3 6 7 3 13.5 2.5 13 9 10 13 3 13zM3 13l6-6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-lay" viewBox="0 0 16 16"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-ctx" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2"/><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.4 2"/></g></symbol>
+<symbol id="i-spl" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 12C5 12 5 4 8 4s3 8 6 8"/><circle cx="2" cy="12" r="1"/><circle cx="14" cy="12" r="1"/></g></symbol>
+<symbol id="i-vol" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 4.5C5 2 11 2 13 4.5s1 7-2 8.5-7 1-8.5-1.5S1 7 3 4.5z"/><path d="M5.5 7c1-1 4-1 5 0s0 3-2.5 3S4.5 8 5.5 7z" stroke-dasharray="2 1.6"/></g></symbol>
+<symbol id="i-aud" viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2zM11.5 5.5c1.3 1.3 1.3 3.7 0 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-fx" viewBox="0 0 16 16"><path d="M8 1.5l1.5 4.5 4.5 1.5-4.5 1.5L8 13.5 6.5 9 2 7.5 6.5 6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-brush" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6" stroke-dasharray="2.4 2"/><circle cx="8" cy="8" r="2.2"/></g></symbol>
+<symbol id="i-box" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></symbol>
+<symbol id="i-pin" viewBox="0 0 16 16"><path d="M10 1.5l4.5 4.5-2.5 1-3 3 .5 3L8 14.5 1.5 8 3 6.5l3 .5 3-3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-dice" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><circle cx="5.5" cy="5.5" r="1.1"/><circle cx="10.5" cy="10.5" r="1.1"/><circle cx="8" cy="8" r="1.1"/></g></symbol>
+<symbol id="i-rf" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-ok" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-wn" viewBox="0 0 16 16"><path d="M8 2L1.5 13.5h13zM8 6.5v3.5M8 11.6v.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-stl" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 2"/></symbol>
+<symbol id="i-run" viewBox="0 0 16 16"><path d="M8 2.5a5.5 5.5 0 1 1-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="i-raise" viewBox="0 0 16 16"><path d="M1.5 13c3-1 3.5-8 6.5-8s3.5 7 6.5 8" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-paint" viewBox="0 0 16 16"><path d="M10 2l4 4-6 6-4-4zM4 8l-2 6 6-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-mv" viewBox="0 0 16 16"><path d="M3 8h10M10 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="i-scn" viewBox="0 0 16 16"><path d="M1.5 12.5L6 6l3 4 2-2.5 3.5 5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-set" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><path d="M11.5 9v5M9 11.5h5"/></g></symbol>
+<pattern id="trees" width="22" height="16" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.2" fill="#2e4a30"/><circle cx="15" cy="11" r="2.6" fill="#3a5a34"/><circle cx="18" cy="3" r="1.6" fill="#4f6a3a"/></pattern>
+<pattern id="dots" width="14" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="#2dd4bf"/><circle cx="10" cy="8" r="1.7" fill="#2dd4bf"/></pattern>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v8" stroke="#5cc8ff" stroke-width="2" opacity=".35"/></pattern>
+<pattern id="unl" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#0b0b0d" opacity=".55"/><path d="M0 0v6" stroke="#3d3d44"/></pattern>
+<linearGradient id="terr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4433"/><stop offset="1" stop-color="#262b22"/></linearGradient>
+<linearGradient id="wetg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc8ff" stop-opacity="0"/><stop offset=".5" stop-color="#5cc8ff" stop-opacity=".28"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></linearGradient>
+</defs></svg>
+
+<h1>PCG graph, layers and volumes</h1>
+<p class="lead">v2 after owner feedback round 3. One PCG graph spawns several asset sets as an ordered stack of <b>layers</b>: canopy, deadwood, rocks, understory, moss, ground fill. Later layers read what earlier layers placed (avoid it, live in its shade, grow on it), child layers grow on a parent's instances, and context rules read splines and volumes (a log spans the river). <b>Volumes</b> are reusable scene objects with a 0–1 weight that PCG, audio and VFX all read. The <b>PCG brush</b> paints a weight that the graph reads, regenerating live in the scene under the cursor. Graph look follows graph-material-v3: orthogonal rounded wires, one opaque badge style, wire badges on wires, plain header icons, clipped labels, zoom LOD, kit inputs. Engine side: S33 (typed point sets, per-cell seeds, content-hashed cache), authoring through the S47 compiler, S25 foliage overrides.</p>
+
+<h2>A · PCG graph: layer stack, multi-spawn and dependency chains</h2>
+<div class="win">
+<div class="bar"><div class="menu"><span>File</span><span>Edit</span><span>Graph</span><span>View</span></div><div class="ctrlk">Search anywhere<kbd>Ctrl K</kbd></div></div>
+<div class="tabs"><span class="tab"><svg width="14" height="14"><use href="#i-scn"/></svg>World_Main</span><span class="tab on"><svg width="14" height="14"><use href="#i-pcg"/></svg>Forest_Floor<span class="dirty" title="Unsaved changes"></span></span><span class="tab"><svg width="14" height="14"><use href="#i-set"/></svg>PS_Shrubs_Temperate</span></div>
+<div class="body">
+<div class="isl" style="width:236px;flex:none">
+<div class="ih"><span class="t">Layers</span><span class="s">run top to bottom</span><div class="ib"><span class="ibtn" title="Add layer"><svg width="14" height="14"><use href="#i-plus"/></svg></span></div></div>
+<div style="padding-top:6px">
+<div class="li"><span class="ln">1</span><svg width="14" height="14"><use href="#i-spn"/></svg><span>Canopy trees</span><span class="m">4 210</span></div>
+<div class="li"><span class="ln">2</span><svg width="14" height="14"><use href="#i-log"/></svg><span>Fallen logs</span><svg width="13" height="13" style="color:var(--warn)" title="1 warning"><use href="#i-wn"/></svg><span class="m">9</span></div>
+<div class="li ind"><span class="ln">2a</span><svg width="14" height="14"><use href="#i-mush"/></svg><span>Fungi</span><span class="m">412</span></div>
+<div class="li ind"><span class="ln">2b</span><svg width="14" height="14"><use href="#i-leaf"/></svg><span>Leaf litter</span><span class="m">1 960</span></div>
+<div class="li"><span class="ln">3</span><svg width="14" height="14"><use href="#i-rock"/></svg><span>Boulders</span><span class="m">96</span></div>
+<div class="li sel"><span class="ln">4</span><svg width="14" height="14"><use href="#i-pop"/></svg><span>Understory</span><span class="m">6 880</span></div>
+<div class="li"><span class="ln">5</span><svg width="14" height="14"><use href="#i-moss"/></svg><span>Riverbank moss</span><span class="m">2 340</span></div>
+<div class="li"><span class="ln">6</span><svg width="14" height="14"><use href="#i-grass"/></svg><span>Ground fill</span><span class="m">41 k</span></div>
+</div>
+<div class="sec" style="margin-top:8px"><div class="sh"><span class="chev">▾</span>Chain of 4<span class="cnt">Understory</span></div>
+<div class="grp">Reads</div>
+<div class="li"><svg width="14" height="14"><use href="#i-smp"/></svg><span>Ground · @moisture</span><span class="m">field</span></div>
+<div class="li"><span class="ln">1</span><span>Canopy · shade</span><span class="m">points</span></div>
+<div class="grp">Avoids · priority 40</div>
+<div class="li"><span class="ln">1–3</span><span>r = extents ×1.2</span><span class="m">order</span></div>
+<div class="grp">Read by</div>
+<div class="li"><span class="ln">6</span><span>Ground fill · gaps</span><span class="m">order</span></div>
+</div>
+</div>
+<div class="col" style="flex:1">
+<div class="isl">
+<div class="gc" style="height:470px">
+<svg class="gw"><path class="tc" d="M160 80H190"/><path class="tc" d="M160 164L167.5 164Q175 164 175 156.5L175 109.5Q175 102 182.5 102L190 102"/><path class="tc" d="M160 164L167.5 164Q175 164 175 171.5L175 218Q175 226 183 226L404 226"/><path class="ti" d="M366 80H404"/><path class="ti" d="M366 80L377 80Q385 80 385 88L385 196Q385 204 393 204L404 204"/><path class="ti" d="M366 80L377 80Q385 80 385 88L385 342Q385 350 393 350L404 350"/><path class="ti" d="M385 152L604 152Q612 152 612 144L612 85Q612 80 617 80L622 80"/><path class="ti" d="M385 152L604 152Q612 152 612 160L612 227Q612 232 617 232L622 232"/><path class="ti" d="M385 152L604 152Q612 152 612 160L612 357Q612 362 617 362L622 362"/><path class="ti s" d="M592 80L596 80Q600 80 600 84L600 94Q600 102 608 102L622 102"/><path class="tc" d="M160 430L592 430Q600 430 600 422L600 262Q600 254 608 254L622 254"/></svg><span class="gk ti" style="left:385px;top:152px"></span><span class="badge info wb" style="left:380px;top:430px" title="A volume is read as its 0–1 weight field">cast → field</span><div class="gn c-pin " style="left:12px;top:36px;width:148px"><div class="gh"><svg width="14" height="14"><use href="#i-in"/></svg><span class="gt">Landscape</span></div><div class="gp"><span></span><span class="o">Surface</span><i class="pi ro on tc"></i></div></div><div class="gn c-pin " style="left:12px;top:120px;width:148px"><div class="gh"><svg width="14" height="14"><use href="#i-spl"/></svg><span class="gt">River_Main</span><span class="gs">spline</span></div><div class="gp"><span></span><span class="o">Spline</span><i class="pi ro on tc"></i></div></div><div class="gn c-pin " style="left:12px;top:386px;width:148px"><div class="gh"><svg width="14" height="14"><use href="#i-vol"/></svg><span class="gt">Riverbank_Wet</span><span class="gs">volume</span></div><div class="gp"><span></span><span class="o">Volume</span><i class="pi ro on tc"></i></div></div><div class="gn c-smp " style="left:190px;top:36px;width:176px"><div class="gh"><svg width="14" height="14"><use href="#i-smp"/></svg><span class="gt">Ground sampler</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi on tc"></i><span>Surface</span><span class="o">Ground</span><i class="pi ro a on ti"></i></div><div class="gp"><i class="pi on tc"></i><span>River</span></div><div class="gp"><span>Per m²</span><span class="gv">1.20</span></div><div class="gp gcw"><div class="cw"><span class="chip">@slope</span><span class="chip">@dWater</span><span class="chip">@moisture</span><span class="chip">@height</span><span class="chip">@curv</span><span class="chip on" title="@flow, @aspect">+2</span></div></div><div class="gst"><b>412 k</b> · 9.1 ms<span class="k">✓ cached</span></div></div><div class="gn c-lay " style="left:404px;top:36px;width:188px"><div class="gh"><svg width="14" height="14"><use href="#i-spn"/></svg><span class="gt">1 · Canopy trees</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a on ti"></i></div><div class="gp"><span class="x2">priority 90 · first</span></div><div class="gst"><b>4 210</b> · 14 ms<span class="k">✓ cached</span></div></div><div class="gn c-lay wrn " style="left:404px;top:160px;width:188px"><span class="badge warn gbx">⚠ 1 warning</span><div class="gh"><svg width="14" height="14"><use href="#i-log"/></svg><span class="gt">2 · Fallen logs</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a ti"></i></div><div class="gp"><i class="pi on tc"></i><span>River</span></div><div class="gp"><span class="x2">▸ 2 child layers</span></div><div class="gst"><b>9</b> · 6.2 ms<span class="k">✓ cached</span></div></div><div class="gn c-lay " style="left:404px;top:306px;width:188px"><div class="gh"><svg width="14" height="14"><use href="#i-rock"/></svg><span class="gt">3 · Boulders</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a ti"></i></div><div class="gp"><span class="x2">avoids 1, 2 · r ×1.1</span></div><div class="gst"><b>96</b> · 1.9 ms<span class="k">✓ cached</span></div></div><div class="gn c-lay sel insp " style="left:622px;top:36px;width:188px"><div class="gh"><svg width="14" height="14"><use href="#i-pop"/></svg><span class="gt">4 · Understory</span><span class="ge on" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a ti"></i></div><div class="gp"><i class="pi a on ti"></i><span>Canopy</span></div><div class="gp"><span class="x2">avoids 1–3 · r ×1.2</span></div><div class="gst"><b>6 880</b> · 11 ms<span class="k">✓ cached</span></div></div><div class="gn c-lay " style="left:622px;top:188px;width:188px"><div class="gh"><svg width="14" height="14"><use href="#i-moss"/></svg><span class="gt">5 · Riverbank moss</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a ti"></i></div><div class="gp"><i class="pi m on tv"></i><span>Wet</span></div><div class="gst"><b>2 340</b> · 3.0 ms<span class="k">✓ cached</span></div></div><div class="gn c-lay " style="left:622px;top:318px;width:188px"><div class="gh"><svg width="14" height="14"><use href="#i-grass"/></svg><span class="gt">6 · Ground fill</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a ti"></i></div><div class="gp"><span class="x2">gaps ≥ 0.4 m from 1–5</span></div><div class="gst"><b>41 k</b> · 22 ms<span class="k">✓ cached</span></div></div>
+<div class="vpo" style="left:10px;top:4px"><span class="chipd gbc"><svg width="13" height="13" class="p"><use href="#i-pcg"/></svg><span class="p">Forest_Floor</span><span class="sep">›</span>Layers</span></div>
+<div class="vpo" style="right:10px;top:4px"><span class="chipd"><svg width="12" height="12" style="color:var(--frost)"><use href="#i-scn"/></svg>Data: PCG_Forest_A ▾</span><span class="chipd"><svg width="12" height="12" style="color:var(--ok)"><use href="#i-ok"/></svg>Generated · 71 ms</span><span class="chipd">100 %</span></div>
+</div>
+<div class="dr">
+<div class="tb"><div class="seg in"><span class="on">Data</span><span>Timing</span><span>Problems 1</span></div><span class="sep"></span>
+<span class="chip on"><svg width="12" height="12"><use href="#i-pin"/></svg>4 Understory › Placed</span><span class="sep"></span>
+<span class="chip">Cell (3, −2) ▾</span><div class="srch" style="width:170px"><span class="tok">@shade &gt; 0.5</span></div>
+<span class="dim" style="margin-left:auto;font-size:12px;white-space:nowrap">118 of 204 rows</span></div>
+<table class="tbl"><tr><th>#</th><th>Position (m)</th><th>Entry</th><th>@shade</th><th>@moisture</th><th>Nearest occupant</th></tr>
+<tr><td class="i">0</td><td class="n">1 922.4, −1 281.1, 214.9</td><td>SM_Hazel_A</td><td class="n">0.71</td><td class="n">0.48</td><td class="n">1 · 3.2 m</td></tr>
+<tr class="sel"><td class="i">1</td><td class="n">1 925.1, −1 283.8, 216.0</td><td>SM_Fern_Large</td><td class="n">0.83</td><td class="n">0.61</td><td class="n">2 · 1.4 m</td></tr>
+<tr><td class="i">2</td><td class="n">1 930.9, −1 279.4, 218.8</td><td>SM_Elder</td><td class="n">0.56</td><td class="n">0.52</td><td class="n">1 · 4.0 m</td></tr></table>
+</div>
+</div>
+</div>
+<div class="isl" style="width:280px;flex:none">
+<div class="ih"><div class="seg" style="flex:1"><span class="on">Layer</span><span>Graph</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>4 · Understory</div>
+<div class="r stk"><label>Placement set</label><div class="slot sm"><div class="pv" style="width:36px;height:36px"><svg width="16" height="16"><use href="#i-set"/></svg></div><div class="st"><div class="n">PS_Shrubs_Temperate</div><div class="sub">5 entries · 2 groups</div></div></div></div>
+<div class="r"><label class="mod">Priority</label><div class="f num">40</div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Competition</div>
+<div class="r stk"><label>Avoid layers</label><div class="cw"><span class="chip on">1 Canopy</span><span class="chip on">2 Logs</span><span class="chip on">3 Boulders</span><span class="chip"><svg width="10" height="10"><use href="#i-plus"/></svg>add</span></div></div>
+<div class="r stk"><label>Radius from</label><div class="seg"><span class="on">Extents</span><span>Fixed</span></div></div>
+<div class="r"><label>Extents ×</label><div class="f num">1.2</div></div>
+<div class="r"><label>Self spacing</label><div class="f num">0.8<span class="u">m</span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Density<span class="cnt">2 maps</span></div>
+<div class="r"><label>@shade</label><div class="f"><span class="rmp" style="--a:20%;--b:80%"></span><span class="u">0.2 → 0.9</span></div></div>
+<div class="r"><label>@moisture</label><div class="f"><span class="rmp" style="--a:30%;--b:70%"></span><span class="u">0.3 → 0.7</span></div></div>
+<div class="r"><label>Max slope</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:45%"></div><div class="h" style="left:45%"></div></div></div><span class="f num" style="width:58px">40°</span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Seed</div>
+<div class="r stk"><label>Mode</label><div class="seg"><span class="on">Inherit</span><span>Offset</span><span>Fixed</span></div></div></div>
+</div>
+</div>
+<div class="status"><span>6 layers · 2 child layers · 34 nodes</span><span>⚠ 1 warning · 0 errors</span><span>On release</span><span class="r"><span>Saved 3 min ago</span></span></div>
+</div>
+<div class="note"><b>Layers.</b> A layer is a collapsed subgraph that ends in one Spawn with one placement set; the left island lists them in run order (drag to reorder) with child layers indented under their parent. Each layer sees everything placed above it: it avoids the layers in its <b>Avoid</b> list (radius from footprint extents, ties to the higher priority), and it can read any earlier layer's <b>Placed</b> points as an input pin (Understory reads Canopy to compute shade). The <b>Chain</b> section answers "why is this here": what the selected layer reads, avoids, and who reads it. Inputs: landscape surface, the river spline (context), the Riverbank_Wet volume (B); the Ground sampler writes abiotic attributes once (@slope, @dWater, @moisture, @height, @curv; folded to +N past two lines) and every layer ramps density from them. Pins: points squares d7, spatial circles d5, fields diamonds d3; layer headers d5, context nodes d4. The stat strip, inspect (A / eye), debug points (D), pinned drawer lists and the data-source chip work as in v1; inspecting a layer shows its Placed points.</div>
+<div class="call"><b>Claude's call</b> Multi-spawn is an <b>ordered layer stack</b>, one Spawn and one placement set per layer, rather than one Spawn with a partition-by-attribute or a multi-output spawn. Order is the thing artists reason about ("trees first, then what grows under them"), it is the Far Cry 5 and UE Biome model, and it gives each set its own density rules and its own row in stats and budget. Partition by attribute stays available inside a layer.</div>
+<div class="call"><b>Claude's call</b> Occupancy is implicit: a layer can avoid any layer above it by ticking it in Avoid, no wire needed. Wires are drawn only for real data reads (Placed into Canopy, the volume into Wet), so the top level stays readable with six layers.</div>
+
+<div class="isl" style="margin-top:14px;max-width:1376px">
+<div class="ih"><span class="t">Inside 2 · Fallen logs</span><span class="s">context rule and two child layers</span></div>
+<div class="gc" style="height:350px">
+<svg class="gw"><path class="tc" d="M162 106L172 106Q180 106 180 98L180 92Q180 84 188 84L196 84"/><path class="ti" d="M162 84L178 84Q186 84 186 92L186 101Q186 106 191 106L196 106"/><path class="ti" d="M376 84H410"/><path class="ti" d="M580 84H614"/><path class="ti" d="M162 128L168 128Q174 128 174 134L174 228Q174 236 182 236L592 236Q600 236 600 228L600 113Q600 106 607 106L614 106"/><path class="ti" d="M794 84H828"/><path class="ti" d="M1018 84L1037 84Q1040 84 1040 87L1040 87Q1040 90 1043 90L1066 90"/><path class="ti" d="M1018 84L1032 84Q1040 84 1040 92L1040 250Q1040 258 1048 258L1066 258"/><path class="ti" d="M1202 90H1224"/><path class="ti" d="M1202 258H1224"/></svg><div class="gf" style="left:1050px;top:10px;width:320px;height:160px;--c:var(--d5)"><b>2a · Fungi · child of 2</b></div><div class="gf" style="left:1050px;top:178px;width:320px;height:160px;--c:var(--d5)"><b>2b · Leaf litter · child of 2</b></div><div class="gn c-pin " style="left:12px;top:40px;width:150px"><div class="gh"><svg width="14" height="14"><use href="#i-lay"/></svg><span class="gt">Layer inputs</span></div><div class="gp"><span></span><span class="o">Ground</span><i class="pi ro a on ti"></i></div><div class="gp"><span></span><span class="o">River</span><i class="pi ro on tc"></i></div><div class="gp"><span></span><span class="o">Occupied</span><i class="pi ro a on ti"></i></div></div><div class="gn c-ctx wrn " style="left:196px;top:40px;width:180px"><span class="badge warn gbx">⚠ 2 too short</span><div class="gh"><svg width="14" height="14"><use href="#i-ctx"/></svg><span class="gt">Find spans</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi on tc"></i><span>Spline</span><span class="o">Spans</span><i class="pi ro a on ti"></i></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span></div><div class="gp"><span>Width</span><span class="gv">4–14 m</span></div><div class="gp"><span>Bank slope</span><span class="gv">≤ 35°</span></div><div class="gst"><b>14</b> of 41<span class="k">✓ cached</span></div></div><div class="gn c-xf " style="left:410px;top:40px;width:170px"><div class="gh"><svg width="14" height="14"><use href="#i-xf"/></svg><span class="gt">Orient across</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>In</span><span class="o">Out</span><i class="pi ro a on ti"></i></div><div class="gp"><span>Align X to</span><span class="gv">@spanDir</span></div><div class="gp"><span>Ends</span><span class="gv">on banks</span></div><div class="gp"><span>Sink</span><span class="gv">0.2 m</span></div><div class="gst"><b>12</b> · 0.3 ms<span class="k">✓ cached</span></div></div><div class="gn c-flt " style="left:614px;top:40px;width:180px"><div class="gh"><svg width="14" height="14"><use href="#i-flt"/></svg><span class="gt">Difference</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>In</span><span class="o">Kept</span><i class="pi ro a on ti"></i></div><div class="gp"><i class="pi a on ti"></i><span>Occupied</span></div><div class="gp"><span>Radius</span><span class="gv">extents ×1.1</span></div><div class="gp"><span>Tie</span><span class="gv">priority</span></div><div class="gst"><b>9</b> of 12 · 0.2 ms<span class="k">✓ cached</span></div></div><div class="gn c-spn " style="left:828px;top:40px;width:190px"><div class="gh"><svg width="14" height="14"><use href="#i-spn"/></svg><span class="gt">Spawn</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Points</span><span class="o">Placed</span><i class="pi ro a on ti"></i></div><div class="gp"><span>Set</span><span class="gv"><svg width="11" height="11"><use href="#i-set"/></svg>PS_Deadwood</span></div><div class="gp"><span class="x2">writes @decay @id</span></div><div class="gst"><b>9</b> · 3 meshes<span class="k">✓ cached</span></div></div><div class="gn c-ctx " style="left:1066px;top:46px;width:136px"><div class="gh"><svg width="14" height="14"><use href="#i-ctx"/></svg><span class="gt">On parent</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Parents</span><span class="o">Pts</span><i class="pi ro a on ti"></i></div><div class="gp"><span class="x2">top · @decay > 0.4</span></div><div class="gst"><b>412</b><span class="k">✓ cached</span></div></div><div class="gn c-spn " style="left:1224px;top:46px;width:136px"><div class="gh"><svg width="14" height="14"><use href="#i-spn"/></svg><span class="gt">Spawn</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Points</span></div><div class="gp"><span>Set</span><span class="gv">PS_Fungi</span></div><div class="gst"><b>412</b><span class="k">✓ cached</span></div></div><div class="gn c-ctx " style="left:1066px;top:214px;width:136px"><div class="gh"><svg width="14" height="14"><use href="#i-ctx"/></svg><span class="gt">Around parent</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Parents</span><span class="o">Pts</span><i class="pi ro a on ti"></i></div><div class="gp"><span class="x2">0.3–2.5 m · falloff</span></div><div class="gst"><b>1 960</b><span class="k">✓ cached</span></div></div><div class="gn c-spn " style="left:1224px;top:214px;width:136px"><div class="gh"><svg width="14" height="14"><use href="#i-spn"/></svg><span class="gt">Spawn</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Points</span></div><div class="gp"><span>Set</span><span class="gv">PS_Litter</span></div><div class="gst"><b>1 960</b><span class="k">✓ cached</span></div></div>
+<div class="vpo" style="left:10px;bottom:10px"><span class="chipd gbc"><svg width="13" height="13" class="p"><use href="#i-pcg"/></svg><span class="p">Forest_Floor</span><span class="sep">›</span><span class="p">Layers</span><span class="sep">›</span>2 Fallen logs</span></div>
+</div>
+</div>
+<div class="note"><b>Context rule.</b> Find spans walks the river spline and emits one point per crossing where the bed is 4–14 m wide and both banks are under 35°, with @spanDir and @spanLength; Orient across lays the log along @spanDir with its ends on the banks; Difference drops logs that hit anything already placed (extents ×1.1, ties to priority). The node warning "2 too short" stays on the node. <b>Child layers</b> live inside their parent layer and read its Placed points as <b>Parents</b>: On parent samples the parent mesh's top surface and keeps @decay above 0.4 (fungi on rotting wood); Around parent rings it at 0.3–2.5 m with falloff (leaf litter). Children carry @parent and are removed when their parent is removed or moved; that is what makes the chain a chain. The same two nodes give lianas on rockfall (On parent, side faces) and moss on boulders.</div>
+<div class="call"><b>Claude's call</b> Child layers nest inside the parent layer and are listed indented under it, instead of being free layers that wire to any parent. A child always runs right after its parent and dies with it, so nesting matches the data; reads across non-parent layers still go through Avoid and Placed pins.</div>
+<div class="states" style="margin-top:12px">
+<div><div class="lbl">Stale</div><div class="gn" style="position:relative;width:200px;padding-bottom:6px"><div class="gst old" style="border:0;margin-top:0"><b>6 880</b> · last<span class="k"><svg width="11" height="11"><use href="#i-stl"/></svg>stale</span></div></div><div class="d">A layer above changed; this layer reruns after it.</div></div>
+<div><div class="lbl">Running</div><div class="gn" style="position:relative;width:200px;padding-bottom:6px"><div class="gst" style="border:0;margin-top:0">31 of 48 cells<span class="k"><span class="prog live"><i style="width:64%"></i></span>64 %</span></div></div><div class="d">Per-cell progress; Esc in the graph cancels.</div></div>
+<div><div class="lbl">Error</div><div class="gn bad" style="position:relative;width:200px;padding:6px 0"><span class="gst" style="border:0;margin:0 8px;padding:0;color:#f7a3a6">✕ no @shade<span class="k">failed</span></span></div><div class="d">Layers below keep their last output and say stale.</div></div>
+<div><div class="lbl">Zoom 20–40 %</div><div class="gn c-lay z3 cl" style="position:relative;width:120px" title="4 · Understory"><div class="gh"><span class="gt">4 · Understory</span></div></div><div class="d">Title block only, 11 px with ellipsis; full name in the tooltip. Below 20 % only frame titles.</div></div>
+</div>
+
+<h2>B · Volumes and the PCG brush</h2>
+<div class="win">
+<div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-scn"/></svg>World_Main</span><span class="tab"><svg width="14" height="14"><use href="#i-pcg"/></svg>Forest_Floor</span></div>
+<div class="body">
+<div class="isl vp" style="flex:1;height:460px">
+<svg viewBox="0 0 900 460" width="100%" height="460" preserveAspectRatio="xMidYMid slice">
+<path d="M0 150C200 120 420 170 620 140S820 130 900 140V460H0z" fill="url(#terr)"/>
+<path d="M0 300L300 180L900 240V460H0z" fill="url(#trees)" opacity=".7"/>
+<path d="M60 460C200 360 330 300 520 260S800 210 900 200" stroke="url(#wetg)" stroke-width="120" fill="none"/>
+<path d="M60 460C200 360 330 300 520 260S800 210 900 200" stroke="#3a5566" stroke-width="26" fill="none"/>
+<g fill="none" stroke="#5cc8ff" stroke-width="1.3"><path d="M10 410C160 300 300 250 510 210S790 160 900 150"/><path d="M120 460C240 400 360 350 530 312S810 260 900 252"/></g>
+<g fill="none" stroke="#86d7ff" stroke-dasharray="5 4"><path d="M-10 380C150 270 290 220 505 185S790 130 900 122"/><path d="M150 460C260 420 380 375 540 340S815 290 900 282"/></g>
+<path d="M590 300c30-30 90-20 100 10s-40 50-80 40-40-30-20-50z" fill="#5cc8ff" opacity=".16" stroke="#86d7ff" stroke-width="1.2"/>
+<rect x="380" y="250" width="70" height="80" fill="url(#hatch)" stroke="#9a9aa2" stroke-dasharray="4 3"/>
+</svg>
+<div class="vtb"><span class="grpb"><span class="gl">Volume</span><span class="i on" title="Spline offset"><svg width="16" height="16"><use href="#i-spl"/></svg></span><span class="i" title="Box"><svg width="16" height="16"><use href="#i-box"/></svg></span><span class="i" title="Paint weight"><svg width="16" height="16"><use href="#i-paint"/></svg></span></span><span class="sp"></span><div class="tbg"><span class="on" title="Show weight">◐</span><span title="Show shape only">◯</span></div></div>
+<div class="vpo" style="left:10px;bottom:10px"><span class="chipd"><svg width="12" height="12" style="color:var(--frost)"><use href="#i-vol"/></svg>Riverbank_Wet · 2.1 km²</span><span class="chipd">solid = weight 1 · dashed = falloff end</span><span class="chipd">hatched = subtracted</span></div>
+</div>
+<div class="isl" style="width:340px;flex:none">
+<div class="ih"><span class="t">Riverbank_Wet</span><span class="s">Volume</span></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Shape stack<span class="cnt">3 · top to bottom</span></div>
+<div class="li sel"><span class="badge info">add</span><svg width="14" height="14"><use href="#i-spl"/></svg><span>Offset · River_Main</span><span class="m">0–8 m</span></div>
+<div class="li"><span class="badge info">add</span><svg width="14" height="14"><use href="#i-paint"/></svg><span>Painted weight</span><span class="m">3 strokes</span></div>
+<div class="li"><span class="badge bad">sub</span><svg width="14" height="14"><use href="#i-box"/></svg><span>Box · Bridge_Clear</span><span class="m">soft 1 m</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Offset · River_Main</div>
+<div class="r"><label>Spline</label><div class="f"><svg width="12" height="12"><use href="#i-spl"/></svg>River_Main<span class="caret">▾</span></div></div>
+<div class="r"><label class="mod">Distance</label><div class="vec" style="grid-template-columns:1fr 1fr"><div class="f num">0<span class="u">m</span></div><div class="f num focus">8<span class="cur"></span><span class="u">m</span></div></div></div>
+<div class="r"><label>Falloff</label><div class="f num">3<span class="u">m</span></div></div>
+<div class="r stk"><label>Sides</label><div class="seg"><span class="on">Both</span><span>Left</span><span>Right</span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Used by<span class="cnt">3</span></div>
+<div class="li"><svg width="14" height="14"><use href="#i-pcg"/></svg><span>Forest_Floor › 5 Riverbank moss</span><span class="m">PCG</span></div>
+<div class="li"><svg width="14" height="14"><use href="#i-aud"/></svg><span>AMB_River_Frogs · gain</span><span class="m">audio</span></div>
+<div class="li"><svg width="14" height="14"><use href="#i-fx"/></svg><span>FX_Mist_Low · spawn area</span><span class="m">VFX</span></div></div>
+</div>
+</div>
+<div class="status"><span>Volume · weight 0–1 · 1 m texels · tags wet, riverbank</span><span class="r"><span>3 users update on commit</span></span></div>
+</div>
+<div class="two">
+<div class="isl"><div class="ih"><span class="t">Plugged into a PCG graph</span><span class="s">input of layer 5</span></div>
+<div class="gc" style="height:150px"><svg class="gw"><path class="tc" d="M176 84L294 84Q300 84 300 90L300 90Q300 96 306 96L420 96"/></svg><span class="badge info wb" style="left:238px;top:84px">cast → field</span><div class="gn c-pin " style="left:16px;top:40px;width:160px"><div class="gh"><svg width="14" height="14"><use href="#i-vol"/></svg><span class="gt">Riverbank_Wet</span><span class="gs">volume</span></div><div class="gp"><span></span><span class="o">Volume</span><i class="pi ro on tc"></i></div></div><div class="gn c-lay " style="left:420px;top:30px;width:196px"><div class="gh"><svg width="14" height="14"><use href="#i-moss"/></svg><span class="gt">5 · Riverbank moss</span><span class="ge" title="Inspect (A)"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div><div class="gp"><i class="pi a on ti"></i><span>Ground</span><span class="o">Placed</span><i class="pi ro a ti"></i></div><div class="gp"><i class="pi m on tv"></i><span>Wet</span></div><div class="gst"><b>2 340</b> · 3.0 ms<span class="k">✓ cached</span></div></div></div></div>
+<div class="isl"><div class="ih"><span class="t">Plugged into an audio emitter</span><span class="s">AMB_River_Frogs</span></div>
+<div class="sec">
+<div class="r"><label>Area</label><div class="f"><svg width="12" height="12" style="color:var(--frost)"><use href="#i-vol"/></svg>Riverbank_Wet<span class="caret">▾</span></div></div>
+<div class="r"><label>Gain from weight</label><div class="f"><span class="rmp" style="--a:10%;--b:60%"></span><span class="u">0 → 1</span></div></div>
+<div class="r"><label>Outside</label><div class="seg"><span class="on">Silent</span><span>Base gain</span></div></div>
+</div></div>
+</div>
+<div class="note"><b>Volume</b> is one scene object type for "an area with a weight": a stack of shapes, each add, subtract or intersect, built from primitives (box, sphere), from other objects (offset from a spline, inside a mesh), from queries (slope, height) or painted. It evaluates to a 0–1 weight field with falloff, plus tags. Anything that needs an area takes a volume slot: a PCG graph input (cast to a field by the wire badge), an audio emitter's gain, a VFX spawn area, later nav costs or weather. <b>Used by</b> lists every consumer; Enter opens it. Edits commit like any property and consumers refresh their touched cells.</div>
+<div class="call"><b>Claude's call</b> Volumes are scene objects with a shape stack, not assets and not PCG-only. They describe a place in one world, so they live in the scene; a reusable recipe is a prefab. Alternative: per-consumer volume types (Unreal: PCG volume, audio volume, post-process volume), which makes authors draw the same riverbank three times.</div>
+
+<div class="win" style="margin-top:16px">
+<div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-scn"/></svg>World_Main</span><span class="tab"><svg width="14" height="14"><use href="#i-pcg"/></svg>Forest_Floor</span></div>
+<div class="body">
+<div class="isl" style="flex:1">
+<div class="vp" style="height:420px">
+<svg viewBox="0 0 900 420" width="100%" height="420" preserveAspectRatio="xMidYMid slice">
+<path d="M0 120C220 90 420 140 620 110S820 100 900 110V420H0z" fill="url(#terr)"/>
+<path d="M0 260L280 150L900 200V420H0z" fill="url(#trees)" opacity=".75"/>
+<path d="M200 330C300 300 380 300 470 280" stroke="#5cc8ff" stroke-width="70" stroke-linecap="round" opacity=".08" fill="none"/>
+<ellipse cx="470" cy="280" rx="110" ry="40" fill="none" stroke="#86d7ff" stroke-width="1.3" stroke-dasharray="6 5"/>
+<ellipse cx="470" cy="280" rx="55" ry="20" fill="none" stroke="#86d7ff" stroke-width="1.5"/>
+<g fill="#4f7a3e" stroke="#86d7ff" stroke-width="1"><circle cx="420" cy="270" r="5"/><circle cx="455" cy="292" r="4"/><circle cx="500" cy="268" r="5"/><circle cx="530" cy="292" r="4"/><circle cx="440" cy="300" r="3"/><circle cx="380" cy="282" r="4"/><circle cx="320" cy="305" r="4"/><circle cx="260" cy="318" r="4"/></g>
+<path d="M462 280h16M470 272v16" stroke="#ececee"/>
+</svg>
+<div class="vtb"><span class="grpb"><span class="gl">Shape</span><span class="i"><svg width="16" height="16"><use href="#i-raise"/></svg></span></span><span class="grpb"><span class="gl">Surface</span><span class="i"><svg width="16" height="16"><use href="#i-paint"/></svg></span></span><span class="grpb"><span class="gl">Populate</span><span class="i" title="Placement set brush"><svg width="16" height="16"><use href="#i-pop"/></svg></span><span class="i on" title="PCG brush"><svg width="16" height="16"><use href="#i-brush"/></svg></span></span><span class="sp"></span></div>
+<div class="ins"><svg viewBox="0 0 220 160" width="220" height="160"><rect width="220" height="160" fill="#2a3026"/><rect x="10" y="10" width="200" height="120" fill="url(#dots)" opacity=".35"/><g fill="none" stroke="#3d3d44"><path d="M60 10v120M110 10v120M160 10v120M10 50h200M10 90h200"/></g><path d="M40 110C80 90 110 80 140 70" stroke="#5cc8ff" stroke-width="22" stroke-linecap="round" opacity=".35" fill="none"/><rect x="110" y="50" width="50" height="40" fill="url(#hatch)"/><rect x="60" y="90" width="50" height="40" fill="none" stroke="#5cc8ff" stroke-width="1.5"/></svg><div class="cap">Top · brush weight · ↻ 2 cells live</div></div>
+<div class="vpo" style="left:560px;top:250px"><span class="chipd"><svg width="12" height="12" style="color:var(--frost)"><use href="#i-run"/></svg>+212 this stroke · layers 4, 5, 6</span></div>
+<div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Live scene · new instances outlined until release</span></div>
+</div>
+<div class="strip"><label>Target</label><span class="f" style="width:210px"><svg width="12" height="12"><use href="#i-pcg"/></svg>PCG_Forest_A · Forest_Floor<span class="caret">▾</span></span>
+<div class="seg"><span class="on">Paint</span><span>Erase</span><span>Smooth</span></div>
+<label>Size</label><div class="inline" style="width:150px"><div class="slider"><div class="tr"><div class="fill" style="width:40%"></div><div class="h" style="left:40%"></div></div></div><span class="f num" style="width:58px">24<span class="u">m</span></span></div>
+<label>Strength</label><div class="inline" style="width:150px"><div class="slider"><div class="tr"><div class="fill" style="width:60%"></div><div class="h" style="left:60%"></div></div></div><span class="f num" style="width:58px">0.6</span></div>
+<label>Layers</label><span class="chip on">4</span><span class="chip on">5</span><span class="chip on">6</span><span class="chip">all</span></div>
+</div>
+<div class="isl" style="width:300px;flex:none">
+<div class="ih"><span class="t">Generation</span><span class="s">PCG_Forest_A</span><div class="ib"><button class="btn sm pri"><svg width="13" height="13"><use href="#i-rf"/></svg>Regenerate</button></div></div>
+<div class="sec"><div class="r stk"><label>Regenerate</label><div class="seg"><span>Live</span><span class="on">On release</span><span>Manual</span></div></div>
+<div class="adv">Brush strokes always run live in their cells.</div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Partition</div>
+<div class="r stk"><label>Cell size</label><div class="seg"><span>64 m</span><span class="on">128 m</span><span>256 m</span></div></div>
+<div class="r"><label>Layers 1–3</label><div class="f">256 m · on load<span class="caret">▾</span></div></div>
+<div class="r"><label>Layers 4–6</label><div class="f">64 m · runtime<span class="caret">▾</span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Budget<span class="cnt">editor</span></div>
+<div class="r"><label>Per frame</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:40%"></div><div class="h" style="left:40%"></div></div></div><span class="f num" style="width:58px">4.0<span class="u">ms</span></span></div></div>
+<div class="r"><label>Used</label><div class="inline"><div class="prog" style="flex:1"><i style="width:78%"></i></div><span class="mono">3.1 ms</span></div></div></div>
+<div class="grp">Cells · 38 of 48 done</div>
+<div class="li"><svg width="14" height="14" style="color:var(--frost)"><use href="#i-run"/></svg><span>(3, −2) brush</span><span class="m">64 %</span></div>
+<div class="li"><svg width="14" height="14" style="color:var(--frost)"><use href="#i-run"/></svg><span>(4, −2) brush</span><span class="m">queued</span></div>
+<div class="li"><svg width="14" height="14" style="color:var(--ok)"><use href="#i-ok"/></svg><span>(2, −2) done</span><span class="m">4.1 ms</span></div>
+<div class="li"><svg width="14" height="14" style="color:var(--bad)"><use href="#i-x"/></svg><span>(4, −1) failed · spline</span><span class="m">—</span></div>
+</div>
+</div>
+<div class="status"><span>Stroke 3 · 212 added · Ctrl Z undoes the whole stroke</span><span>Budget 3.1 / 4.0 ms</span><span class="r"><span>Brush weight stored on PCG_Forest_A</span></span></div>
+</div>
+<div class="note"><b>PCG brush</b> (Populate group, beside the placement-set brush) paints a weight into the component's <b>Brush</b> volume, which is a graph input like any other: Paint raises it, Erase lowers it, Smooth blurs it. Layers picks which layers read the brush (others ignore it). While the button is held, the cells under the brush regenerate live in the scene within the frame budget; new instances keep a thin frost outline until release, and the chip says what this stroke added. The top-down inset shows the painted weight and which cells are live. The Generation island (status, partitioning, budget) is kept from v1; the regenerate mode is now a stacked full-width segment.</div>
+<div class="call"><b>Claude's call</b> The brush paints input, not output: strokes are a weight volume the graph reads, so painted forest follows every later rule change (layers, avoid, children). Hand-placed instances stay the placement-set brush's job. Alternative: brush that stamps the graph's output as instances, which then never update.</div>
+
+<h2>C · Placement sets (revised)</h2>
+<div class="win">
+<div class="tabs"><span class="tab"><svg width="14" height="14"><use href="#i-pcg"/></svg>Forest_Floor</span><span class="tab on"><svg width="14" height="14"><use href="#i-set"/></svg>PS_Shrubs_Temperate</span></div>
+<div class="body">
+<div class="isl" style="width:400px;flex:none">
+<div class="ih"><span class="t">Entries</span><span class="s">2 groups · 5 entries</span><div class="ib"><span class="ibtn" title="Add entry (drop meshes or actors)"><svg width="14" height="14"><use href="#i-plus"/></svg></span></div></div>
+<div class="gr"><span class="chev dim">▾</span>Shrubs<span class="badge info">by weight</span><span class="m">80 % of points</span></div>
+<div class="li ind"><span class="thm"><svg width="12" height="12"><use href="#i-pop"/></svg></span><span>SM_Hazel_A</span><span class="m"></span><div class="wbar"><i style="width:47%"></i></div><span class="pct">47 %</span></div>
+<div class="li ind sel"><span class="thm"><svg width="12" height="12"><use href="#i-pop"/></svg></span><span>SM_Fern_Large</span><span class="m"></span><div class="wbar"><i style="width:35%"></i></div><span class="pct">35 %</span></div>
+<div class="li ind"><span class="thm"><svg width="12" height="12"><use href="#i-pop"/></svg></span><span>SM_Elder</span><span class="m"></span><div class="wbar"><i style="width:18%"></i></div><span class="pct">18 %</span></div>
+<div class="gr"><span class="chev dim">▾</span>Accents<span class="badge ok">by chance</span><span class="m">each point</span></div>
+<div class="li ind"><span class="thm"><svg width="12" height="12"><use href="#i-pop"/></svg></span><span>SM_Foxglove</span><span class="m"></span><div class="wbar"><i style="width:12%"></i></div><span class="pct">12 %</span></div>
+<div class="li ind" title="Actor: spawns a scene actor, not an instance"><span class="thm"><svg width="12" height="12"><use href="#i-in"/></svg></span><span>BP_BerryBush_Harvestable</span><span class="m"></span><div class="wbar"><i style="width:4%"></i></div><span class="pct">4 %</span></div>
+<div class="adv">Weights 40 · 30 · 15 normalise to the shares shown; chance rows roll per point.</div>
+</div>
+<div class="isl vp" style="flex:1;height:440px">
+<svg viewBox="0 0 420 440" width="100%" height="440" preserveAspectRatio="xMidYMid slice"><rect width="420" height="440" fill="#2a3026"/>
+<g fill="#3d3d44" stroke="#55555d"><circle cx="90" cy="90" r="34"/><circle cx="300" cy="130" r="40"/><circle cx="150" cy="330" r="36"/><rect x="280" y="300" width="90" height="22" rx="11" transform="rotate(-20 325 311)"/></g>
+<g fill="#4f7a3e"><circle cx="200" cy="200" r="7"/><circle cx="230" cy="90" r="6"/><circle cx="60" cy="210" r="6"/><circle cx="250" cy="250" r="6"/><circle cx="370" cy="220" r="6"/><circle cx="60" cy="390" r="6"/><circle cx="240" cy="390" r="6"/></g>
+<g fill="#c9d6a8"><circle cx="190" cy="140" r="6"/><circle cx="330" cy="400" r="6"/></g>
+<g fill="none" stroke="#5cc8ff" stroke-dasharray="4 3"><circle cx="190" cy="140" r="18"/><circle cx="330" cy="400" r="18"/></g>
+</svg>
+<div class="vtb"><div class="seg in"><span>Alone</span><span class="on">In context</span></div><span class="sp"></span><span class="chipd"><svg width="12" height="12"><use href="#i-dice"/></svg>Seed 17</span></div>
+<div class="vpo" style="left:10px;bottom:10px"><span class="chipd">Grey: layers 1–3 of Forest_Floor · light: SM_Fern_Large with footprint</span></div>
+</div>
+<div class="isl" style="width:310px;flex:none">
+<div class="ih"><span class="t">SM_Fern_Large</span><span class="s">Shrubs entry</span></div>
+<div class="sec"><div class="r stk"><label>Mesh</label><div class="slot sm"><div class="pv" style="width:36px;height:36px"><svg width="16" height="16"><use href="#i-pop"/></svg></div><div class="st"><div class="n">SM_Fern_Large</div><div class="sub">Static mesh · 3 LODs</div></div></div></div>
+<div class="r"><label class="mod">Weight</label><div class="f num">30<span class="u">→ 35 %</span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Placement</div>
+<div class="r"><label>Scale</label><div class="vec" style="grid-template-columns:1fr 1fr"><div class="f num">0.8<span class="u">min</span></div><div class="f num">1.3<span class="u">max</span></div></div></div>
+<div class="r stk"><label>Align</label><div class="seg"><span>World up</span><span>Normal</span><span class="on">Blend</span></div></div>
+<div class="r"><label>Blend</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:35%"></div><div class="h" style="left:35%"></div></div></div><span class="f num" style="width:58px">0.35</span></div></div>
+<div class="r"><label class="mod">Footprint</label><div class="f num">0.9<span class="u">m</span></div></div>
+<div class="r stk"><label>Spacing within</label><div class="seg"><span>Entry</span><span class="on">Group</span><span>Set</span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▸</span>Attributes for children<span class="cnt">@age</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▸</span>Render and collision<span class="cnt">cull 80 m</span></div></div>
+</div>
+</div>
+<div class="status"><span>Used by Forest_Floor › 4 Understory · placement-set brush</span><span class="r"><span>Saved</span></span></div>
+</div>
+<div class="note"><b>Placement set</b> answers "what" for one layer; the layer answers "where and when". Groups are by weight (shares) or by chance (independent rolls), set with a segment on the group, shown on the row as a badge word. Per entry: mesh or actor, weight → share, scale, align, <b>footprint</b> (the radius other layers avoid and Self spacing uses), spacing within entry, group or set, and attributes written for child layers (logs write @decay 0.2–1.0, read by Fungi). The preview runs the set <b>In context</b>: layers above the set's layer in grey, so spacing against canopy and logs is visible before running the whole graph.</div>
+<div class="call"><b>Claude's call</b> Changes from v1: competition between sets moved to the layer (Avoid, priority) and the set keeps only within-set spacing, renamed Entry / Group / Set; footprint radius added; attributes for children added; In-context preview; group mode as badge word; asset slot and Align as kit stacked rows; actor shown by icon and tooltip, not by suffix text; the two entry-point panes removed (Spawn is inside each layer, the brushes are in B).</div>
+
+<h2>D · PCG component in the scene (revised)</h2>
+<div class="win">
+<div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-scn"/></svg>World_Main</span><span class="tab"><svg width="14" height="14"><use href="#i-pcg"/></svg>Forest_Floor</span></div>
+<div class="body">
+<div class="isl vp" style="flex:1;height:700px">
+<svg viewBox="0 0 800 700" width="100%" height="700" preserveAspectRatio="xMidYMid slice">
+<path d="M0 240C200 200 400 250 560 220S760 210 800 220V700H0z" fill="url(#terr)"/>
+<path d="M60 400L380 270L780 350L520 640H60z" fill="url(#trees)"/>
+<path d="M200 470C280 440 340 440 420 420" stroke="#5cc8ff" stroke-width="50" stroke-linecap="round" opacity=".1" fill="none"/>
+<path d="M200 470C280 440 340 440 420 420" stroke="#86d7ff" stroke-width="1" stroke-dasharray="4 4" fill="none"/>
+<g fill="none" stroke="#5cc8ff" stroke-width="1.3"><path d="M60 400L380 270L780 350L520 640H60z"/></g>
+<circle cx="300" cy="380" r="10" fill="none" stroke="#9a9aa2" stroke-dasharray="3 3"/>
+</svg>
+<span class="mk" style="left:400px;top:330px" title="Moved by hand"><svg width="11" height="11"><use href="#i-mv"/></svg></span>
+<span class="mk" style="left:291px;top:371px" title="Removed by hand"><svg width="11" height="11"><use href="#i-x"/></svg></span>
+<span class="mk" style="left:560px;top:420px;border-color:var(--warn);color:var(--warn)" title="Orphaned: its point is no longer generated"><svg width="11" height="11"><use href="#i-wn"/></svg></span>
+<div class="vtb"><span class="chipd">Perspective · Lit</span><span class="sp"></span><span class="chipd"><svg width="12" height="12"><use href="#i-eye"/></svg>Edit markers and brush weight · while selected</span></div>
+</div>
+<div class="isl" style="width:350px;flex:none">
+<div class="ih"><span class="t">PCG_Forest_A</span><span class="s">Actor</span><div class="ib"><span class="badge info" title="Authority: cosmetic, clients may regenerate">cosmetic</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>PCG component</div>
+<div class="r stk"><label>Graph</label><div class="slot sm"><div class="pv" style="width:36px;height:36px"><svg width="16" height="16"><use href="#i-pcg"/></svg></div><div class="st"><div class="n">Forest_Floor</div><div class="sub">PCG graph · 6 layers · gen v4</div></div></div></div>
+<div class="r stk"><label>State</label><div class="seg"><span class="on">Live</span><span>Baked</span></div></div>
+<div class="r stk"><label>Generate</label><div class="seg"><span>Editor</span><span class="on">On load</span><span>Streaming</span></div></div>
+<div class="r"><label>Seed</label><div class="inline"><div class="f mono" style="flex:1">0x5F3A21C4<span class="u">world</span></div><span class="ibtn" title="New seed (hand edits become orphans)"><svg width="14" height="14"><use href="#i-dice"/></svg></span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Inputs<span class="cnt">4</span></div>
+<div class="r"><label>Region</label><div class="f inh">Own bounds<span class="caret">▾</span></div></div>
+<div class="r"><label>River</label><div class="f"><svg width="12" height="12"><use href="#i-spl"/></svg>River_Main<span class="caret">▾</span></div></div>
+<div class="r"><label>Wet</label><div class="f"><svg width="12" height="12"><use href="#i-vol"/></svg>Riverbank_Wet<span class="caret">▾</span></div></div>
+<div class="r"><label>Brush</label><div class="inline"><div class="f" style="flex:1">3 strokes · 0.4 km²</div><span class="ibtn" title="Clear brush weight"><svg width="14" height="14"><use href="#i-x"/></svg></span></div></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Layers<span class="cnt">5 of 6 on · 1 overridden</span></div>
+<div class="li"><span class="cb row on"></span><span class="ln">1</span><span>Canopy trees</span><span class="m">×1.0</span></div>
+<div class="li sel"><span class="cb row on"></span><span class="ln">4</span><span>Understory</span><span class="m" style="color:var(--n12)">×1.3 ↺</span></div>
+<div class="li off"><span class="cb row"></span><span class="ln">6</span><span>Ground fill · off here</span><span class="m">—</span></div></div>
+<div class="sec"><div class="sh"><span class="chev">▾</span>Hand edits<span class="cnt">3 moved · 2 removed</span></div>
+<div class="notice warn" style="margin:0 12px 6px"><svg width="14" height="14"><use href="#i-wn"/></svg><span>1 edit is orphaned: its point stopped generating. Kept in place until you choose.</span></div>
+<div class="li sel"><svg width="14" height="14" style="color:var(--warn)"><use href="#i-wn"/></svg><span>Moved · SM_Hazel_A · orphaned</span><span class="m">(4, −1)</span></div>
+<div class="li"><svg width="14" height="14"><use href="#i-mv"/></svg><span>Moved · SM_Pine_B</span><span class="m">(3, −2)</span></div></div>
+<div class="tb" style="padding:6px 12px 10px"><button class="btn pri"><svg width="13" height="13"><use href="#i-rf"/></svg>Generate</button><button class="btn">Clean</button><button class="btn">Bake…</button></div>
+</div>
+</div>
+<div class="status"><span>55 k generated · 5 edits on generated</span><span>⚠ 1 orphaned</span><span class="r"><span>Live · not stored in the scene</span></span></div>
+</div>
+<div class="note"><b>Component.</b> Graph slot, State, Generate and Seed as in v1, with State and Generate now stacked full-width segments. <b>Inputs</b> binds each graph input to a scene object: region (own bounds by default), the river spline, the Riverbank_Wet volume, and the Brush weight painted in B (Clear empties it, Ctrl Z restores). <b>Layers</b> are the per-instance overrides: a tick turns a layer off for this component (it then counts as absent for every layer that avoids it), and the value is a density multiplier with ↺ to 1.0. Hand edits stay an override layer keyed by point id; orphans are kept, listed and marked; context menu: "Keep as hand-placed" or "Drop".</div>
+<div class="call"><b>Claude's call</b> Changes from v1: generic parameter overrides became per-layer rows (on/off plus density), because with layers that is what artists change per area; graph inputs became an Inputs section binding volumes and splines; brush weight is an input, not a hand edit, so it never orphans; the authority badge moved to the island header; painted-instance markers dropped (painting instances is the placement-set brush, stored as plain placed instances).</div>
+<div class="states" style="margin-top:12px;grid-template-columns:repeat(3,1fr)">
+<div><div class="lbl">Baked</div><div class="isl" style="padding:8px 0"><div class="r stk"><label>State</label><div class="seg"><span>Live</span><span class="on">Baked</span></div></div><div class="notice grey" style="margin:6px 12px 0">Baked 2026-11-30 · 55 k instances stored. Graph changed since (v3 → v4).</div></div><div class="d">Back to Live asks once, inline; edits made after the bake become override entries.</div></div>
+<div><div class="lbl">Clean</div><div class="isl" style="padding:8px 0"><div class="notice warn" style="margin:0 12px">Clean removes 55 k generated instances. Hand edits and brush weight are kept.</div><div class="tb" style="padding:6px 12px 0"><button class="btn dng sm">Clean</button><button class="btn ghost sm">Cancel</button></div></div><div class="d">Inline confirmation, no modal. Ctrl Z restores.</div></div>
+<div><div class="lbl">Layer off with readers</div><div class="isl" style="padding:8px 0"><div class="notice info" style="margin:0 12px">Layer 1 off: 4 Understory reads it and gets no shade here.</div></div><div class="d">Said once in the panel when a layer that others read is turned off.</div></div>
+</div>
+</body></html>

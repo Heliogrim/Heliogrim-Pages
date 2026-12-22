@@ -1,0 +1,459 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Texture Editor v2</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+svg{flex:none}
+
+/* shared from viewport-tools-v1: options strip, in-place grouped toolbar, readout, tooltip */
+.strip{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10);white-space:nowrap}
+
+.grpb span.i.off{opacity:.4}
+.grpb span.i.ch{font:600 11px var(--mono);color:var(--n8);width:28px}
+.grpb .ch.r.on{color:#ff9a95}.grpb .ch.g.on{color:#b5e38f}.grpb .ch.b.on{color:#9cc2ff}.grpb .ch.a.on,.grpb .ch.l.on{color:var(--n12)}
+.grpb .auto{font:9.5px var(--mono);color:var(--n9)}
+.vtb{position:absolute;left:12px;top:12px;display:flex;gap:6px;align-items:center}
+.vtb .grpb{background:rgba(17,17,19,.88)}
+.readout{position:absolute;background:rgba(11,11,13,.9);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font:11.5px/1.5 var(--mono);color:var(--n12);white-space:nowrap}
+
+.ttp{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--n12);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:3}
+
+.vp-mini{width:22px;height:22px;border-radius:4px;flex:none;border:1px solid var(--n6)}
+.stamp{width:46px;height:46px;border-radius:6px;border:1px solid var(--n6)}
+.stamps{display:grid;grid-template-columns:repeat(4,46px);gap:8px;padding:4px 12px}
+/* texture-specific */
+.cv{position:relative;overflow:hidden;background:#0d0d0f}
+.cv svg{display:block}
+.kv{display:grid;grid-template-columns:108px 1fr;gap:4px 8px;padding:8px 12px;font-size:12px}
+.kv>div{height:24px;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.kv>div:nth-child(odd){color:var(--n9)}.kv>div:nth-child(even){color:var(--n12)}
+.lr{overflow:hidden;display:flex;align-items:center;gap:8px;height:34px;padding:0 8px;margin:0 6px;border-radius:6px;color:var(--n11);white-space:nowrap}
+.lr:hover{background:var(--n4)}
+.lr.sel{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
+.lr .th{width:24px;height:24px;border-radius:4px;flex:none;border:1px solid var(--n6)}
+.lr .m{margin-left:auto;font:11px var(--mono);color:var(--n9)}
+.lr .eye{color:var(--n9)}.lr .eye.off{color:var(--n7)}
+.lr.dis{color:var(--n8)}
+.lst{padding:4px 0}
+.pivg{display:grid;grid-template-columns:repeat(3,14px);gap:3px;padding:3px;background:var(--n2);border:1px solid var(--n6);border-radius:6px;flex:none}
+.pivg i{width:14px;height:14px;border-radius:3px;background:var(--n5)}.pivg i.on{background:var(--frost8);box-shadow:inset 0 0 0 1px var(--frost)}
+.v2{grid-template-columns:1fr 1fr}
+.cp{display:grid;grid-template-columns:22px 1fr 112px 26px;gap:8px;align-items:center;height:38px;padding:0 12px}
+.cp .tg{font:600 11px var(--mono);height:22px;border-radius:5px;display:grid;place-items:center}
+.cp .slot{padding:3px 6px;gap:6px}.cp .slot .vp-mini{width:20px;height:20px}
+.sw{width:22px;height:22px;border-radius:6px;border:1px solid var(--n7);flex:none}
+
+.states .cell{min-width:0}
+.cell>svg{border-radius:8px;display:block;width:100%;background:#0d0d0f}
+.cell .strip{border:1px solid var(--n5);border-radius:8px;margin:0 0 8px;overflow:hidden}
+.stk{padding:4px 12px 8px}.stk .lab2{color:var(--n10);margin:6px 0 6px}
+.form{padding:10px 0 12px}
+.olc{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--n7);flex:none}
+/* channel R carries the kit form-row class .r; neutralise its row box */
+.grpb .ch.r{min-height:0;gap:5px;padding:0 6px;grid-template-columns:none}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-tex" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 11l3.5-3.5 3 3L11 8l3 3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-slice" viewBox="0 0 16 16"><path d="M5.5 1.5v13M10.5 1.5v13M1.5 5.5h13M1.5 10.5h13" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-adj" viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.3"/><circle cx="5" cy="4" r="1.6" fill="var(--n2)" stroke="currentColor" stroke-width="1.3"/><circle cx="10.5" cy="8" r="1.6" fill="var(--n2)" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="12" r="1.6" fill="var(--n2)" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-brush" viewBox="0 0 16 16"><path d="M2 14l3-1 7.5-7.5-2-2L3 11z M10.5 3.5l2-2 2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 16 16"><path d="M10 2.5l3.5 3.5-1.5 1.5-3.5-3.5zM9 5.5L3 11.5V13h1.5l6-6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-fill" viewBox="0 0 16 16"><path d="M3 8l5-5 5 5-5 5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M13.5 11c0 1-1.5 2.5-1.5 2.5S10.5 12 10.5 11a1.5 1.5 0 0 1 3 0z" fill="currentColor"/></symbol>
+<symbol id="i-cmp" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v14" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 16 16"><path d="M2 5.5h12M2 10.5h12M5.5 2v12M10.5 2v12" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="2" y="2" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-px" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="5" height="5" fill="currentColor" opacity=".9"/><rect x="8.5" y="8.5" width="5" height="5" fill="currentColor" opacity=".9"/><rect x="8.5" y="2.5" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="2.5" y="8.5" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.1"/></symbol>
+<symbol id="i-mask" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></symbol>
+<symbol id="i-clip" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-tile" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="5" height="5" fill="currentColor" opacity=".9"/><rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.5"/></symbol>
+<symbol id="i-mag" viewBox="0 0 16 16"><path d="M3.5 2.5v6a4.5 4.5 0 0 0 9 0v-6h-3v6a1.5 1.5 0 0 1-3 0v-6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M3.5 5.5h3M9.5 5.5h3" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-wand" viewBox="0 0 16 16"><path d="M2 14L10 6M9 2v2M13 7h-2M12.5 3.5l-1.5 1.5M6 3l1 1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="i-rect" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 2"/></symbol>
+<symbol id="i-pack" viewBox="0 0 16 16"><rect x="2" y="2" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="10" y="2" width="4" height="4" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="10" width="4" height="4" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="9" width="6" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-lay" viewBox="0 0 16 16"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-mat" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 6.5c2.5-2 5.5-2 8 0" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-pen" viewBox="0 0 16 16"><path d="M3 13l1-4 6-6 3 3-6 6zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-2d" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 11l6-6" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-3d" viewBox="0 0 16 16"><path d="M8 1.8l5.5 3.1v6.2L8 14.2l-5.5-3.1V4.9zM2.5 4.9L8 8l5.5-3.1M8 8v6.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-split" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.5v11" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-ext" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L8 8M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<pattern id="pg" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#000" stroke-opacity=".45" stroke-width=".6"/></pattern>
+<pattern id="bg16" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width=".7"/></pattern>
+<linearGradient id="rock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a4c"/><stop offset=".45" stop-color="#6e5440"/><stop offset=".7" stop-color="#9b7b58"/><stop offset="1" stop-color="#4c3a2c"/></linearGradient>
+<radialGradient id="bf"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".28"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+</defs></svg>
+
+<h1>Texture editor v2</h1>
+<p class="lead">Round 5 rework of texture-v1: more room, less on screen at once. Every on/off control on the canvas is an in-place toggle in the grouped icon toolbar style of the landscape tools; kind-specific options (cube face, HDR exposure) take one fixed slot in the strip instead of extra panels; slices snap to a base grid and draw with a halo overlay that stays visible on any texture; the paint views can be shown alone, side by side, or torn out to a second window.</p>
+
+<h2>A · Texture viewer</h2>
+<div class="win" style="max-width:1440px">
+ <div class="tabs"><span class="tab"><svg width="14" height="14"><use href="#i-tex"/></svg>T_Crate_ORM</span><span class="tab on"><svg width="14" height="14"><use href="#i-tex"/></svg>T_Cliff_Rock_01_BC</span><span class="tab"><svg width="14" height="14"><use href="#i-tex"/></svg>HDR_Harbour_Dusk</span></div>
+ <div class="body">
+  <div class="isl" style="flex:1">
+   <div class="strip">
+    <span class="grpb"><span class="gl">Mode</span><span class="i on" title="View (1)"><svg width="16" height="16"><use href="#i-eye"/></svg></span><span class="i off" title="Slice · needs usage Sprite or UI · change in Import settings…"><svg width="16" height="16"><use href="#i-slice"/></svg></span><span class="i" title="Adjust (3)"><svg width="16" height="16"><use href="#i-adj"/></svg></span><span class="i" title="Paint (4)"><svg width="16" height="16"><use href="#i-brush"/></svg></span></span>
+    <span class="grpb" title="Click solos a channel, Ctrl click toggles"><span class="gl">Channels</span><span class="i ch r on">R</span><span class="i ch g on">G</span><span class="i ch b on">B</span><span class="i ch a">A</span><span class="i ch l">L</span></span>
+    <span class="grpb"><span class="gl">View</span><span class="i" title="Nearest (N) · auto above 400 %"><svg width="16" height="16"><use href="#i-px"/></svg></span><span class="i" title="Alpha as mask (M)"><svg width="16" height="16"><use href="#i-mask"/></svg></span><span class="i" title="Pixel grid (G) · auto from 800 %"><svg width="16" height="16"><use href="#i-grid"/></svg></span></span>
+    <span class="vsep"></span>
+    <span class="lab">Mip</span><div class="slider" style="width:96px;flex:none"><div class="tr"><div class="fill" style="width:0"></div><div class="h" style="left:0"></div></div></div><span class="mono" style="color:var(--n12)">0 · 2048²</span>
+    <span class="sp"></span>
+    <span class="grpb"><span class="i on" title="Compare A/B (C)"><svg width="16" height="16"><use href="#i-cmp"/></svg>Compare</span></span>
+   </div>
+   <div class="cv checker" style="height:520px">
+    <svg width="100%" height="520" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet">
+     <rect x="200" y="20" width="480" height="480" fill="url(#rock)"/>
+     <path d="M200 140c90 30 160-20 240 10s130 40 240 0M200 290c130-30 210 40 320 10s100-20 160 10M200 420c80 20 170-40 260-10s130 30 220 0" fill="none" stroke="#3a2a1e" stroke-width="5" opacity=".7"/>
+     <path d="M290 20l40 130-30 150 50 200M520 20l-30 170 60 120-20 190" fill="none" stroke="#2e2117" stroke-width="2.5" opacity=".8"/>
+     <rect x="440" y="20" width="240" height="480" fill="#000" opacity=".06"/>
+     <g opacity=".35"><rect x="440" y="20" width="240" height="480" fill="url(#pg)"/></g>
+     <rect x="566" y="262" width="10" height="10" fill="none" stroke="#ececee" stroke-width="1.3"/>
+    </svg>
+    <div class="wipe" style="left:calc(50% - 10px)"><b>⇔</b></div>
+    <span class="chipd" style="position:absolute;left:14px;top:12px">A · Source PNG 8-bit</span>
+    <span class="chipd" style="position:absolute;right:14px;top:12px">B · BC7 cooked · RDO 0.5</span>
+    <div class="ttp" style="left:388px;top:8px">Nearest <kbd>N</kbd> · turns on by itself above 400 %</div>
+    <div class="readout" style="left:calc(50% + 150px);top:290px">x 1384  y 1062  <i>mip 0</i><br>B  sRGB 151 117  86 255<br>   <i>lin</i> .309 .178 .093 1.00<br>A  sRGB 153 118  85 255  <i>Δ 2</i></div>
+    <span class="chipd" style="position:absolute;left:14px;bottom:12px">PSNR 43.8 dB · max Δ 9 · mean Δ 0.7</span>
+    <span class="chipd" style="position:absolute;right:14px;bottom:12px">100 % · <kbd>F</kbd> fit · <kbd>1</kbd> 1:1</span>
+   </div>
+  </div>
+  <div class="col" style="width:340px;flex:none">
+   <div class="isl">
+    <div class="ih"><span class="t">Info</span><span class="s">T_Cliff_Rock_01_BC</span><div class="ib"><span class="ibtn">⋯</span></div></div>
+    <div class="kv">
+     <div>Source</div><div class="mono" style="font-size:11px" title="Project/Content/Source/Rock/cliff_rock_01_basecolor.png">cliff_rock_01_basecolor.png</div>
+     <div>Kind · usage</div><div>Single 2D · <span class="badge">Color</span></div>
+     <div>Size</div><div class="mono">2048 × 2048 <span class="dim">src 4096²</span></div>
+     <div>Format</div><div class="mono">BC7 · sRGB</div>
+     <div>Mips</div><div class="mono">12 · full · Kaiser</div>
+     <div>On disk</div><div class="mono">2.9 MB <span class="dim">LZ4HC 9</span></div>
+     <div>GPU memory</div><div class="mono">5.3 MB <span class="dim">all mips</span></div>
+     <div>Streaming</div><div><span class="dot ok"></span>Mip streamed · resident 1–11</div>
+     <div>Colour space</div><div>sRGB, decode on sample</div>
+     <div>Used by</div><div><span class="link">7 materials, 2 decals</span></div>
+    </div>
+    <div style="display:flex;gap:6px;padding:4px 12px 12px"><span class="btn sm">Import settings…</span><span class="btn sm ghost">Reimport <kbd>Ctrl R</kbd></span></div>
+   </div>
+   <div class="isl" style="flex:1">
+    <div class="ih"><span class="t">Compare</span><span class="s">A / B</span></div>
+    <div class="form">
+     <div class="r"><label>A</label><div class="f">Source (lossless)<span class="caret">▾</span></div></div>
+     <div class="r"><label>B</label><div class="f">Cooked · this platform<span class="caret">▾</span></div></div>
+     <div class="r"><label>Show</label><div class="seg"><span class="on">Wipe</span><span>Side</span><span>Diff ×8</span></div></div>
+     <div class="r"><label>Try format</label><div class="f">BC1 sRGB · 1.4 MB<span class="caret">▾</span></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="status"><span>Viewer forces mip 0 while this tab is open</span><span class="r"><span>Texture pool 412 / 1024 MB</span><span>2048 × 2048</span></span></div>
+</div>
+<div class="states" style="max-width:1440px;margin-top:10px">
+ <div class="cell"><div class="lbl">View toggle · Nearest</div>
+  <div class="strip"><span class="grpb"><span class="gl">View</span><span class="i on"><svg width="16" height="16"><use href="#i-px"/></svg><span class="auto">auto</span></span><span class="i"><svg width="16" height="16"><use href="#i-mask"/></svg></span><span class="i on"><svg width="16" height="16"><use href="#i-grid"/></svg><span class="auto">auto</span></span></span><span class="mono dim">1600 %</span></div>
+  <svg viewBox="0 0 300 110" height="110"><rect width="300" height="110" fill="#6e5440"/><rect width="100" height="50" fill="#7d6049"/><rect x="100" y="50" width="50" height="50" fill="#5a4334"/><rect x="200" width="50" height="100" fill="#8e7052"/><rect x="50" y="100" width="150" height="10" fill="#4f3b2d"/><rect width="300" height="110" fill="url(#pg)" transform="scale(6.25)" opacity=".8"/><rect x="150" y="50" width="50" height="50" fill="none" stroke="#ececee" stroke-width="1.5"/></svg>
+  <div class="d">Was the "nearest" panel. A View toggle: on by itself above 400 % (tag <span class="mono">auto</span>), pixel grid from 800 %; clicking pins it on or off for this tab.</div></div>
+ <div class="cell"><div class="lbl">View toggle · Alpha as mask</div>
+  <div class="strip"><span class="grpb"><span class="gl">View</span><span class="i"><svg width="16" height="16"><use href="#i-px"/></svg></span><span class="i on"><svg width="16" height="16"><use href="#i-mask"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-grid"/></svg></span></span><span class="lab">Cutoff</span><div class="f num" style="width:54px;height:26px">0.50</div></div>
+  <svg viewBox="0 0 300 110" height="110" class="checker"><path d="M40 100c30-80 80-90 110-36s60 26 110-54v90H40z" fill="#c9a07a"/><path d="M40 100c30-80 80-90 110-36s60 26 110-54" fill="none" stroke="#5cc8ff" stroke-dasharray="4 3"/></svg>
+  <div class="d">Was the "alpha as mask" panel. A View toggle: RGB over the checker, the clip edge dashed. While on, a Cutoff field joins the strip.</div></div>
+ <div class="cell"><div class="lbl">Kind slot · cube map</div>
+  <div class="strip"><span class="lab">Mip</span><span class="mono" style="color:var(--n12)">0</span><span class="grpb"><span class="gl">Face</span><span class="i">+X</span><span class="i">−X</span><span class="i">+Y</span><span class="i">−Y</span><span class="i on">+Z</span><span class="i">−Z</span><span class="i">✚</span></span></div>
+  <svg viewBox="0 0 300 110" height="110"><g fill="#3b4d63" stroke="#0d0d0f" stroke-width="2"><rect x="90" y="4" width="34" height="34"/><rect x="56" y="38" width="34" height="34" fill="#c58a52"/><rect x="90" y="38" width="34" height="34" fill="#d9a066"/><rect x="124" y="38" width="34" height="34" fill="#7a5a44"/><rect x="158" y="38" width="34" height="34" fill="#9a7353"/><rect x="90" y="72" width="34" height="34" fill="#2a2620"/></g><rect x="90" y="38" width="34" height="34" fill="none" stroke="#5cc8ff" stroke-width="2"/></svg>
+  <div class="d">Was the "cube face" panel. The strip slot after Mip depends on the kind: cubes get a Face group (✚ = cross); arrays and volumes get an index slider.</div></div>
+ <div class="cell"><div class="lbl">Kind slot · HDR</div>
+  <div class="strip"><span class="lab">EV</span><div class="f num" style="width:58px;height:26px">−2.0</div><span class="grpb"><span class="i on" title="Clip outlines"><svg width="16" height="16"><use href="#i-clip"/></svg>Clip</span></span></div>
+  <svg viewBox="0 0 300 110" height="110"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28344f"/><stop offset=".6" stop-color="#c77a4a"/><stop offset="1" stop-color="#2a221c"/></linearGradient></defs><rect width="300" height="110" fill="url(#sky)"/><circle cx="200" cy="64" r="12" fill="#fff"/><circle cx="200" cy="64" r="12" fill="none" stroke="#f0555a" stroke-dasharray="3 2"/></svg>
+  <div class="d">Was the "HDR EV −2.0" panel. HDR sources get EV and a Clip toggle in the same slot; LDR sources show nothing there.</div></div>
+</div>
+<div class="note"><b>Reading.</b> The strip has three in-place groups (Mode, Channels, View) and one kind slot (Mip, plus Face, index, or EV). Zoom moved to a canvas chip with its keys, and the compare show mode lives only in the Compare island, so the strip has no segments. The four cells under the window are not extra panels: they show other states of the same strip (v1's state panels), each with what triggers it.</div>
+<div class="call"><b>Claude's call</b> Kind-specific options take one fixed slot after Mip and are absent (not greyed) when the kind lacks them, so a 2D texture's strip stays short. Greying stays for modes only (Slice).</div>
+
+<h2>B · Slicing (sprites, atlas, UI)</h2>
+<div class="win" style="max-width:1440px">
+ <div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-tex"/></svg>UI_Panels_Atlas</span><span class="tab"><svg width="14" height="14"><use href="#i-tex"/></svg>SPR_Hero_Run</span></div>
+ <div class="body">
+  <div class="isl" style="width:250px;flex:none">
+   <div class="ih"><span class="t">Slices</span><span class="s">14</span><div class="ib"><span class="ibtn" title="Add rect (N)"><svg width="16" height="16"><use href="#i-plus"/></svg></span><span class="ibtn">⋯</span></div></div>
+   <div style="padding:8px"><div class="srch"><span class="q">Filter slices</span></div></div>
+   <div class="lst">
+   <div class="lr"><span class="th" style="background:#1f3a66"></span>panel_frame<span class="m">96×96</span></div>
+   <div class="lr sel"><span class="th" style="background:#2a5594"></span>panel_header<span class="m">160×48</span></div>
+   <div class="lr"><span class="th" style="background:#3366b0"></span>btn_ok_idle<span class="m">64×32</span></div>
+   <div class="lr"><span class="th" style="background:#4277c4"></span>btn_ok_hover<span class="m">64×32</span></div>
+   <div class="lr"><span class="th" style="background:#29497e"></span>btn_cancel<span class="m">64×32</span></div>
+   <div class="lr"><span class="th" style="background:#5b8fd6"></span>icon_coin<span class="m">32×32</span></div>
+   <div class="lr"><span class="th" style="background:#203d6e"></span>slider_track<span class="m">128×16</span></div>
+   <div class="lr"><span class="th checker"></span><span style="color:#f5dc8e">slice_09</span><span class="badge warn" style="margin-left:auto">off grid</span></div>
+   </div>
+   <div class="grp">Naming</div>
+   <div class="r" style="grid-template-columns:60px minmax(0,1fr)"><label>Pattern</label><div class="f mono" style="font-size:11px;padding:0 6px"><span class="tok">{name}</span>_<span class="tok">{i}</span></div></div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="strip">
+    <span class="grpb"><span class="gl">Mode</span><span class="i" title="View (1)"><svg width="16" height="16"><use href="#i-eye"/></svg></span><span class="i on" title="Slice (2)"><svg width="16" height="16"><use href="#i-slice"/></svg></span><span class="i" title="Adjust (3)"><svg width="16" height="16"><use href="#i-adj"/></svg></span><span class="i" title="Paint (4)"><svg width="16" height="16"><use href="#i-brush"/></svg></span></span>
+    <span class="grpb"><span class="gl">Slice</span><span class="i" title="Rect (R)"><svg width="16" height="16"><use href="#i-rect"/></svg></span><span class="i on" title="Grid (G)"><svg width="16" height="16"><use href="#i-grid"/></svg></span><span class="i" title="Auto · alpha islands (A)"><svg width="16" height="16"><use href="#i-wand"/></svg></span></span>
+    <span class="lab">Cell</span><div class="vec v2" style="width:150px"><span class="f num ax" style="height:26px"><b class="bx">W</b>32</span><span class="f num ax" style="height:26px"><b class="by">H</b>32</span></div>
+    <span class="lab">Existing</span><div class="f" style="width:84px;height:26px">Keep<span class="caret">▾</span></div>
+    <span class="sp"></span><span class="btn sm pri">Add 16 slices</span>
+   </div>
+   <div class="cv checker" style="height:500px">
+    <svg width="100%" height="500" viewBox="120 10 580 300" preserveAspectRatio="xMidYMid meet">
+     <g transform="translate(150,40)">
+      <rect width="512" height="256" fill="#0f1a2c"/>
+      <rect x="4" y="4" width="88" height="88" rx="10" fill="#1f3a66" stroke="#3d6fb8" stroke-width="3"/>
+      <rect x="112" y="0" width="160" height="48" rx="8" fill="#2a5594"/><rect x="124" y="16" width="64" height="6" rx="3" fill="#86a7c8"/>
+      <rect x="112" y="64" width="64" height="32" rx="6" fill="#3366b0"/><rect x="192" y="64" width="64" height="32" rx="6" fill="#4277c4"/><rect x="272" y="64" width="64" height="32" rx="6" fill="#29497e"/>
+      <circle cx="304" cy="16" r="12" fill="#5b8fd6"/><circle cx="371" cy="18" r="12" fill="#4a7cc0"/>
+      <rect x="288" y="40" width="128" height="16" rx="8" fill="#203d6e"/><rect x="292" y="46" width="70" height="4" rx="2" fill="#5b8fd6"/>
+      <g fill="#3a64a8"><rect x="2" y="146" width="28" height="28" rx="4"/><rect x="34" y="146" width="28" height="28" rx="4" fill="#4a7cc0"/><rect x="66" y="146" width="28" height="28" rx="4" fill="#2a5594"/><rect x="98" y="146" width="28" height="28" rx="4" fill="#5b8fd6"/><rect x="130" y="146" width="28" height="28" rx="4"/><rect x="162" y="146" width="28" height="28" rx="4" fill="#4a7cc0"/><rect x="194" y="146" width="28" height="28" rx="4" fill="#2a5594"/><rect x="226" y="146" width="28" height="28" rx="4" fill="#5b8fd6"/>
+       <rect x="2" y="178" width="28" height="28" rx="4" fill="#5b8fd6"/><rect x="34" y="178" width="28" height="28" rx="4"/><rect x="66" y="178" width="28" height="28" rx="4" fill="#4a7cc0"/><rect x="98" y="178" width="28" height="28" rx="4" fill="#2a5594"/></g>
+      <rect width="512" height="256" fill="url(#bg16)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".75" stroke-width="3.6"><rect x="0" y="0" width="96" height="96"/><rect x="112" y="64" width="64" height="32"/><rect x="192" y="64" width="64" height="32"/><rect x="272" y="64" width="64" height="32"/><rect x="288" y="0" width="32" height="32"/><rect x="288" y="40" width="128" height="16"/><path d="M0 144h256M0 176h256M0 208h256M32 144v64M64 144v64M96 144v64M128 144v64M160 144v64M192 144v64M224 144v64M0 144v64M256 144v64"/></g>
+      <g fill="none" stroke="#f472b6" stroke-width="1.3"><rect x="0" y="0" width="96" height="96"/><rect x="112" y="64" width="64" height="32"/><rect x="192" y="64" width="64" height="32"/><rect x="272" y="64" width="64" height="32"/><rect x="288" y="0" width="32" height="32"/><rect x="288" y="40" width="128" height="16"/></g>
+      <path d="M0 144h256M0 176h256M0 208h256M32 144v64M64 144v64M96 144v64M128 144v64M160 144v64M192 144v64M224 144v64M0 144v64M256 144v64" stroke="#f472b6" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <rect x="352" y="0" width="32" height="32" fill="none" stroke="#ececee" stroke-width="1" stroke-dasharray="2 2"/>
+      <rect x="355" y="3" width="32" height="32" fill="none" stroke="#000" stroke-opacity=".75" stroke-width="3.6"/><rect x="355" y="3" width="32" height="32" fill="none" stroke="#f2c94c" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <rect x="112" y="0" width="160" height="48" fill="none" stroke="#000" stroke-opacity=".75" stroke-width="4.5"/><rect x="112" y="0" width="160" height="48" fill="none" stroke="#f472b6" stroke-width="2.2"/>
+      <g stroke="#000" stroke-opacity=".6" stroke-width="3"><path d="M126 0v48M258 0v48M112 10h160M112 40h160"/></g><g stroke="#fbb6d9" stroke-dasharray="4 3"><path d="M126 0v48M258 0v48M112 10h160M112 40h160"/></g>
+      <g fill="#ececee" stroke="#000" stroke-width="1.2"><rect x="108" y="-4" width="8" height="8"/><rect x="188" y="-4" width="8" height="8"/><rect x="268" y="-4" width="8" height="8"/><rect x="108" y="20" width="8" height="8"/><rect x="268" y="20" width="8" height="8"/><rect x="108" y="44" width="8" height="8"/><rect x="188" y="44" width="8" height="8"/><rect x="268" y="44" width="8" height="8"/></g>
+      <g stroke-width="1.5"><circle cx="192" cy="48" r="4" fill="none" stroke="#ececee"/><path d="M185 48h14M192 41v14" stroke="#ececee"/></g>
+     </g>
+    </svg>
+    <div class="vtb"><span class="grpb"><span class="gl">Grid</span><span class="i on" title="Snap to base grid (S)"><svg width="16" height="16"><use href="#i-mag"/></svg></span><span class="i on" title="Show base grid"><svg width="16" height="16"><use href="#i-grid"/></svg></span><span class="i mono" title="Base grid size">16 px</span></span><span class="grpb"><span class="gl">Overlay</span><span class="i" title="Overlay colour · Auto picks a contrasting hue"><span class="olc" style="background:#f472b6"></span>Auto<span class="dimmer">▾</span></span></span></div>
+    <span class="chipd" style="position:absolute;right:14px;top:12px">Grid preview · 16 new · 0 replaced</span>
+    <div class="readout" style="left:14px;bottom:50px">panel_header  <i>x</i>112 <i>y</i>0 <i>w</i>160 <i>h</i>48  <i>on grid</i><br><i>border</i> L14 R14 T10 B8 · <i>pivot</i> bottom centre</div>
+    <span class="chipd" style="position:absolute;left:14px;bottom:12px"><span class="dot warn"></span>1 slice off grid · slice_09 by 3, 3 px · <kbd>S</kbd> snaps it</span>
+    <span class="chipd" style="position:absolute;right:14px;bottom:12px">512 × 256 · 280 %</span>
+   </div>
+  </div>
+  <div class="isl" style="width:320px;flex:none">
+   <div class="ih"><span class="t">Slice</span><span class="s">panel_header</span></div>
+   <div class="sec form">
+    <div class="r"><label>Name</label><div class="f">panel_header</div></div>
+    <div class="r"><label>Position</label><div class="vec v2"><span class="f num ax"><b class="bx">X</b>112</span><span class="f num ax"><b class="by">Y</b>0</span></div></div>
+    <div class="r"><label>Size</label><div class="vec v2"><span class="f num ax"><b class="bx">W</b>160</span><span class="f num ax"><b class="by">H</b>48</span></div></div>
+    <div class="r"><label>Grid</label><span><span class="badge ok">on grid</span> <span class="dim">16 px cells · 10 × 3</span></span></div>
+    <div class="r"><label class="mod">Pivot</label><div class="inline"><span class="pivg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i></span><div class="vec v2" style="flex:1"><span class="f num ax"><b class="bx">X</b>0.50</span><span class="f num ax"><b class="by">Y</b>1.00</span></div></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>9-slice borders<span class="cnt"><span class="tog on"></span></span></div>
+    <div class="r"><label class="mod">Left · right</label><div class="vec v2"><span class="f num">14</span><span class="f num">14</span></div></div>
+    <div class="r"><label class="mod">Top · bottom</label><div class="vec v2"><span class="f num">10</span><span class="f num bad">44</span></div></div>
+    <div class="r"><label></label><span class="err">T + B must be ≤ 48 · 8 kept</span></div>
+    <div class="r"><label>Centre</label><div class="seg"><span class="on">Stretch</span><span>Tile</span><span>Hollow</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▸</span>Preview<span class="cnt">stretched</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▸</span>Auto (alpha islands)<span class="cnt">min 4 px</span></div></div>
+  </div>
+ </div>
+</div>
+<div class="states" style="max-width:1440px;margin-top:10px;grid-template-columns:1fr 1.4fr 1.4fr">
+ <div class="cell"><div class="lbl">Overlay menu</div>
+  <div style="background:var(--n4);border:1px solid var(--n6);border-radius:10px;padding:4px 0">
+   <div class="mi act"><span>✓</span><span style="display:flex;gap:8px;align-items:center"><span class="olc" style="background:#f472b6"></span>Auto (contrast)</span><span class="k">magenta</span></div>
+   <div class="mi"><span></span><span style="display:flex;gap:8px;align-items:center"><span class="olc" style="background:#5cc8ff"></span>Frost</span><span></span></div>
+   <div class="mi"><span></span><span style="display:flex;gap:8px;align-items:center"><span class="olc" style="background:#2dd4bf"></span>Teal</span><span></span></div>
+   <div class="mi"><span></span><span style="display:flex;gap:8px;align-items:center"><span class="olc" style="background:#ececee"></span>White</span><span></span></div>
+   <div class="msep"></div>
+   <div class="mi"><span>✓</span><span>Dark halo</span><span class="k">H</span></div>
+  </div>
+  <div class="d">Auto takes the palette hue farthest from the texture's mean hue. The overlay colour is per user, the halo is on by default. Warnings stay amber with a word.</div></div>
+ <div class="cell"><div class="lbl">Same blue 9-slice · frost without halo vs auto with halo</div>
+  <svg viewBox="0 0 420 140" height="140"><g><rect x="10" y="10" width="190" height="120" fill="#1f3a66"/><rect x="18" y="18" width="174" height="104" rx="10" fill="#2a5594" stroke="#3d6fb8" stroke-width="3"/><g fill="none" stroke="#5cc8ff" stroke-width="1.2"><rect x="18" y="18" width="174" height="104"/><path d="M36 18v104M174 18v104M18 34h174M18 106h174" stroke-dasharray="4 3"/></g></g>
+  <g transform="translate(210,0)"><rect x="10" y="10" width="190" height="120" fill="#1f3a66"/><rect x="18" y="18" width="174" height="104" rx="10" fill="#2a5594" stroke="#3d6fb8" stroke-width="3"/><g fill="none" stroke="#000" stroke-opacity=".75" stroke-width="3.6"><rect x="18" y="18" width="174" height="104"/><path d="M36 18v104M174 18v104M18 34h174M18 106h174"/></g><g fill="none" stroke="#f472b6" stroke-width="1.3"><rect x="18" y="18" width="174" height="104"/><path d="M36 18v104M174 18v104M18 34h174M18 106h174" stroke-dasharray="4 3"/></g></g></svg>
+  <div class="d">Left is v1 (frost lines on blue, barely visible). Right: 1.3 px overlay colour over a 3.6 px dark halo; readable on light, dark and same-hue texels.</div></div>
+ <div class="cell"><div class="lbl">Base grid · why slices snap</div>
+  <svg viewBox="0 0 420 140" height="140"><rect width="420" height="140" fill="#0f1a2c"/><g stroke="#fff" stroke-opacity=".12"><path d="M20 10v120M52 10v120M84 10v120M116 10v120M148 10v120M180 10v120M20 10h160M20 42h160M20 74h160M20 106h160"/></g><rect x="52" y="42" width="64" height="32" fill="#3366b0"/><rect x="52" y="42" width="64" height="32" fill="none" stroke="#f472b6" stroke-width="1.3"/><rect x="128" y="80" width="32" height="32" fill="#4277c4"/><rect x="122" y="74" width="32" height="32" fill="none" stroke="#ececee" stroke-dasharray="2 2"/><rect x="128" y="80" width="32" height="32" fill="none" stroke="#f2c94c" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <text x="200" y="40" fill="#c4c4ca" font-size="11.5" font-family="Segoe UI,system-ui,sans-serif">Origins and sizes on multiples of 16 px</text><text x="200" y="58" fill="#9a9aa2" font-size="11" font-family="Segoe UI,system-ui,sans-serif">BC blocks (4 px) never straddle two slices;</text><text x="200" y="74" fill="#9a9aa2" font-size="11" font-family="Segoe UI,system-ui,sans-serif">mips 0–4 keep slice edges on texel borders;</text><text x="200" y="90" fill="#9a9aa2" font-size="11" font-family="Segoe UI,system-ui,sans-serif">uniform cells are addressed by index.</text><text x="200" y="112" fill="#f5dc8e" font-size="11" font-family="Segoe UI,system-ui,sans-serif">Off grid: amber dashed + dotted snap target</text></svg>
+  <div class="d">Snap is on by default; Alt drag places a slice off grid, which keeps a word badge in the list and a canvas chip until snapped.</div></div>
+</div>
+<div class="note"><b>Reading.</b> The slice method is an in-place tool group (Rect, Grid, Auto) instead of a segment; the cell size is a standard vector field. The base grid and the overlay colour sit in the in-place toolbar on the canvas, like the landscape tools. All outlines draw with a dark halo in the overlay colour; the selected slice is thicker with white handles, and off-grid slices are amber and dashed with a word in the list and on the canvas. Position, size and pivot use the standard vector field at full field height.</div>
+<div class="call"><b>Claude's call</b> Base grid defaults to 16 px (a multiple of the 4 px BC block, so mips 0 to 4 keep slice edges on texel borders) and Grid slicing only offers cell sizes that are multiples of it. Uniform cells make the atlas addressable by index in a shader. Alternative: 4 px only (fewer constraints, mips bleed earlier).</div>
+<div class="call"><b>Claude's call</b> Auto overlay picks magenta (palette <span class="mono">--d6</span>) on this blue atlas; selection on the canvas is thickness plus handles, not a different hue, so it works with any overlay colour. The list keeps the standard frost selection.</div>
+
+<h3 style="font-weight:400;color:var(--n11);margin:26px 0 8px">B2 · Pack atlas</h3>
+<div class="win" style="max-width:1440px"><div class="body">
+ <div class="isl" style="flex:1">
+  <div class="ih"><svg width="16" height="16"><use href="#i-pack"/></svg><span class="t">Pack atlas</span><span class="s">from 23 sprites in UI/Icons · new asset UI_Icons_Atlas</span></div>
+  <div style="display:flex;gap:24px;padding:0 12px 0 0">
+   <div class="form" style="width:480px;flex:none">
+    <div class="r"><label>Max size</label><div class="seg"><span>512</span><span class="on">1024</span><span>2048</span><span>4096</span></div></div>
+    <div class="r"><label>Cells</label><div class="seg"><span class="on">On base grid</span><span>Uniform</span><span>Tight</span></div></div>
+    <div class="r"><label>Base grid</label><div class="f num">16<span class="u">px</span></div></div>
+    <div class="r"><label>Padding</label><div class="f num">2<span class="u">px</span></div></div>
+    <div class="r"><label>Extrude edges</label><span class="cb on"></span></div>
+    <div class="r"><label>Trim</label><div class="seg"><span>None</span><span class="on">Alpha</span><span>Alpha + rotate</span></div></div>
+    <div class="r"><label>Shape</label><div class="seg"><span class="on">Power of two</span><span>Square</span><span>Any</span></div></div>
+   </div>
+   <svg viewBox="0 0 160 160" width="200" height="200" class="checker" style="border-radius:6px;margin-top:12px"><g fill="#5a7aa0"><rect x="2" y="2" width="60" height="60"/><rect x="66" y="2" width="44" height="28" fill="#7c9a5a"/><rect x="114" y="2" width="28" height="28" fill="#a07848"/><rect x="66" y="34" width="28" height="28" fill="#8a5a9a"/><rect x="98" y="34" width="44" height="28" fill="#a05a5a"/><rect x="2" y="66" width="44" height="44" fill="#6b5a2e"/><rect x="50" y="66" width="28" height="28"/><rect x="82" y="66" width="28" height="28" fill="#7c9a5a"/><rect x="114" y="66" width="28" height="44" fill="#2e5a6b"/></g><rect width="160" height="160" fill="url(#bg16)" transform="scale(.5)"/></svg>
+   <div class="kv" style="width:250px;margin-top:4px"><div>Result</div><div class="mono">1024 × 512</div><div>Fill</div><div class="mono">84 %</div><div>Did not fit</div><div>none</div><div>On disk</div><div class="mono">≈ 0.4 MB</div><div>Names</div><div class="dim">file stem · refs kept</div></div>
+   <div class="sp"></div>
+   <div style="align-self:flex-end;display:flex;gap:8px;padding-bottom:12px"><span class="btn">Cancel</span><span class="btn pri">Create atlas</span></div>
+  </div>
+ </div>
+</div></div>
+<div class="note"><b>Reading.</b> Same dialog as v1, laid out as a standard form: one control per row, rows stacked 4 px apart (design doc 5, Decided), Extrude as its own checkbox row. New: Cells (on base grid, uniform, or tight) and the base grid size, so a packed atlas follows the same alignment rule as slicing.</div>
+
+<h2>C · Adjust (non-destructive processing)</h2>
+<div class="win" style="max-width:1440px">
+ <div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-tex"/></svg>T_Crate_ORM<span class="dirty" title="Unsaved changes"></span></span><span class="tab"><svg width="14" height="14"><use href="#i-tex"/></svg>T_Cliff_Rock_01_BC</span></div>
+ <div class="body">
+  <div class="isl" style="width:300px;flex:none;display:flex;flex-direction:column">
+   <div class="ih"><span class="t">Processing</span><span class="s">6 steps</span><div class="ib"><span class="ibtn" title="Add step"><svg width="16" height="16"><use href="#i-plus"/></svg></span></div></div>
+   <div class="lst">
+   <div class="lr sel"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg>Channel pack<span class="m">AO·R·M</span></div>
+   <div class="lr"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg>Resize<span class="m">2048²</span></div>
+   <div class="lr"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg>Levels · G<span class="m">12 · 0.9 · 240</span></div>
+   <div class="lr dis"><svg class="eye off" width="14" height="14"><use href="#i-eye"/></svg>Curves · R<span class="m">off</span></div>
+   <div class="lr"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg>Flip<span class="m">V</span></div>
+   <div class="lr"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg>Seam offset<span class="m">50 % · 50 %</span></div>
+   </div>
+   <div class="grp">Add step</div>
+   <div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px"><span class="chip">Levels</span><span class="chip">Curves</span><span class="chip">Hue/Sat</span><span class="chip">Invert</span><span class="chip">Swizzle</span><span class="chip">Crop</span><span class="chip">Rotate</span></div>
+   <div class="sp"></div>
+   <div class="sec stk">
+    <div class="lab2">Where edits live</div>
+    <div class="seg"><span class="on">Import processing</span><span>New source file</span></div>
+    <div class="notice grey" style="margin-top:8px">Runs on every reimport; source files stay untouched.</div>
+   </div>
+   <div class="mf"><span class="l">cooked 2 min ago</span><span class="btn">Revert</span><span class="btn pri">Save</span></div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="strip">
+    <span class="grpb"><span class="gl">Mode</span><span class="i" title="View (1)"><svg width="16" height="16"><use href="#i-eye"/></svg></span><span class="i off" title="Slice · needs usage Sprite or UI"><svg width="16" height="16"><use href="#i-slice"/></svg></span><span class="i on" title="Adjust (3)"><svg width="16" height="16"><use href="#i-adj"/></svg></span><span class="i" title="Paint (4)"><svg width="16" height="16"><use href="#i-brush"/></svg></span></span>
+    <span class="grpb"><span class="gl">Channels</span><span class="i ch r on">R</span><span class="i ch g on">G</span><span class="i ch b on">B</span><span class="i ch a">A</span><span class="i ch l">L</span></span>
+    <span class="grpb"><span class="gl">View</span><span class="i on" title="Tile 3 × 3 (T)"><svg width="16" height="16"><use href="#i-tile"/></svg></span><span class="i on" title="Seam guides"><svg width="16" height="16"><use href="#i-grid"/></svg></span></span>
+    <span class="sp"></span>
+    <span class="grpb"><span class="i" title="Before / after wipe (C)"><svg width="16" height="16"><use href="#i-cmp"/></svg>Before</span></span>
+   </div>
+   <div class="cv" style="height:520px">
+    <svg width="100%" height="520" viewBox="0 0 700 520" preserveAspectRatio="xMidYMid meet">
+     <defs><pattern id="orm" width="150" height="150" patternUnits="userSpaceOnUse" x="125" y="35"><rect width="150" height="150" fill="#b88a3a"/><rect x="10" y="10" width="130" height="130" fill="#c79a52"/><path d="M10 55h130M10 95h130" stroke="#8a6a2e" stroke-width="4"/><rect x="4" y="4" width="142" height="142" fill="none" stroke="#5f6a2e" stroke-width="8"/><circle cx="20" cy="20" r="5" fill="#6aa0b0"/><circle cx="130" cy="20" r="5" fill="#6aa0b0"/><circle cx="20" cy="130" r="5" fill="#6aa0b0"/><circle cx="130" cy="130" r="5" fill="#6aa0b0"/></pattern></defs>
+     <rect x="125" y="35" width="450" height="450" fill="url(#orm)"/>
+     <rect x="275" y="185" width="150" height="150" fill="none" stroke="#ececee" stroke-width="1.5"/>
+     <g stroke="#5cc8ff" stroke-dasharray="4 4" opacity=".7"><path d="M275 35v450M425 35v450M125 185h450M125 335h450"/></g>
+     <ellipse cx="425" cy="250" rx="22" ry="22" fill="none" stroke="#f2c94c" stroke-dasharray="3 2"/>
+    </svg>
+    <span class="chipd" style="position:absolute;left:14px;bottom:12px"><span class="dot warn"></span>Seam: edge Δ 18 % on the right border</span>
+   </div>
+  </div>
+  <div class="isl" style="width:390px;flex:none;display:flex;flex-direction:column">
+   <div class="ih"><span class="t">Channel pack</span><span class="s">selected step</span></div>
+   <div class="cp" style="height:26px;color:var(--n8);font-size:11px;margin-top:6px"><span>Out</span><span>Source texture</span><span>Channel</span><span title="Invert">Inv</span></div>
+   <div class="cp"><span class="tg bx">R</span><div class="slot"><span class="vp-mini" style="background:#ddd"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_AO</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb"></span></div>
+   <div class="cp"><span class="tg by">G</span><div class="slot"><span class="vp-mini" style="background:#888"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_Gloss</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb on" title="Gloss inverted to roughness"></span></div>
+   <div class="cp"><span class="tg bz">B</span><div class="slot"><span class="vp-mini" style="background:#333"></span><span class="st"><span class="n" style="font-size:12px">T_Crate_Metal</span></span></div><span class="seg" style="font-size:11px"><span class="on">R</span><span>G</span><span>B</span><span>A</span></span><span class="cb"></span></div>
+   <div class="cp"><span class="tg" style="background:var(--n5);color:var(--n10)">A</span><div class="f sm dim">None · constant 1.0</div><span></span><span></span></div>
+   <div class="form">
+    <div class="r"><label>Size from</label><div class="seg"><span>Largest</span><span class="on">R source</span><span>Fixed</span></div></div>
+    <div class="r"><label>Tiling preview</label><div class="seg"><span>1 × 1</span><span class="on">3 × 3</span><span>5 × 5</span></div></div>
+   </div>
+   <div style="padding:0 12px"><div class="notice warn">T_Crate_Metal is 1024²; it is upscaled to 2048² (bilinear).</div></div>
+  </div>
+ </div>
+ <div class="status"><span>Preview 1024² · full resolution cooks on save</span><span class="r"><span>Ctrl Z walks this asset's history</span><span>2048 × 2048 · BC1 + BC4</span></span></div>
+</div>
+<div class="states" style="max-width:1440px;margin-top:10px;grid-template-columns:repeat(3,1fr)">
+ <div class="cell"><div class="lbl">Inspector when Levels is selected</div><svg viewBox="0 0 300 120" height="120"><path d="M10 100L10 90 30 70 50 40 70 30 90 45 110 60 130 50 150 30 170 20 190 35 210 60 230 75 250 85 270 92 290 96V100z" fill="#55555d"/><path d="M22 100v10M150 100v10M272 100v10" stroke="#ececee" stroke-width="2"/><g fill="#ececee"><path d="M22 104l-5 8h10z"/><path d="M150 104l-5 8h10z" fill="#9a9aa2"/><path d="M272 104l-5 8h10z"/></g></svg><div class="d">The right island always shows the selected step. Levels shows its histogram with black, gamma and white handles.</div></div>
+ <div class="cell"><div class="lbl">Stack footer · New source file chosen</div><div class="notice warn" style="margin-top:4px"><span>Writes <span class="mono">crate_orm_edited.png</span> next to the source and points the asset at it. The original stays; the stack is cleared.</span></div><div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end"><span class="btn sm">Cancel</span><span class="btn sm pri">Write new source</span></div><div class="d">The footer's primary follows the segment; the confirm is in place, no modal.</div></div>
+ <div class="cell"><div class="lbl">Stack row · step error</div><div class="lr sel" style="margin:4px 0"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg>Channel pack<span class="badge bad" style="margin-left:auto">missing input</span></div><div class="d">A deleted or moved input marks the step with a word; the asset keeps its last cooked result (last valid value rule).</div></div>
+</div>
+<div class="note"><b>Reading.</b> The strip has in-place groups only (Mode, Channels, View) and a Before toggle, so nothing can wrap. The canvas carries one chip, the seam warning; the preview resolution and the cook state moved to the status footer. Secondary controls (tiling count, size source) live in the step inspector. The storage choice and Save belong to the whole stack, so they moved to the stack's footer. The cells under the window are other states of this screen: the inspector for another step, the footer after choosing "New source file", and a broken step.</div>
+<div class="call"><b>Claude's call</b> The History island is gone: Ctrl Z and the global Edit > History cover it, and the stack itself is the readable record of what the texture does. Alternative: keep History as a collapsed section under the stack.</div>
+
+<h2>D · Paint (2D texture view, 3D mesh view, separable)</h2>
+<div class="win" style="max-width:1440px">
+ <div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-mat"/></svg>M_Crate · Paint<span class="dirty" title="Unsaved changes"></span></span><span class="tab"><svg width="14" height="14"><use href="#i-tex"/></svg>T_Crate_ORM</span></div>
+ <div class="body">
+  <div class="isl" style="width:300px;flex:none">
+   <div class="ih"><svg width="14" height="14"><use href="#i-lay"/></svg><span class="t">Layers</span><span class="s">2048²</span><div class="ib"><span class="ibtn" title="Add layer"><svg width="16" height="16"><use href="#i-plus"/></svg></span><span class="ibtn">⋯</span></div></div>
+   <div class="lst">
+   <div class="lr"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg><span class="th" style="background:#3a2e22"></span>Dirt<span class="m">Mult 60</span></div>
+   <div class="lr sel"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg><span class="th checker"></span>Scratches<span class="m">Normal 100</span></div>
+   <div class="lr"><svg class="eye off" width="14" height="14"><use href="#i-eye"/></svg><span class="th" style="background:#7a3a2a"></span><span class="dim">Paint red</span><span class="m">Normal 100</span></div>
+   <div class="lr"><svg class="eye" width="14" height="14"><use href="#i-eye"/></svg><span class="th" style="background:#b88a3a"></span>Base (imported)<span class="m">locked</span></div>
+   </div>
+   <div class="sec form">
+    <div class="r"><label>Blend</label><div class="f">Normal<span class="caret">▾</span></div></div>
+    <div class="r"><label>Opacity</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:100%"></div><div class="h" style="left:100%"></div></div></div><div class="f num" style="width:52px">100</div></div></div>
+    <div class="r"><label>Mask</label><div class="f dim">None · add mask<span class="caret">▾</span></div></div>
+   </div>
+   <div class="sec"><div class="grp" style="padding-top:6px">Paints into</div>
+    <div class="r"><label><span class="cb on"></span>Base colour</label><div class="inline"><span class="vp-mini" style="background:#d8d2c4"></span><span class="mono dim">T_Crate_BC</span></div></div>
+    <div class="r"><label><span class="cb on"></span>Roughness</label><div class="inline"><div class="f num" style="width:64px">0.72</div><span class="mono dim">ORM.G</span></div></div>
+    <div class="r"><label><span class="cb"></span>Metallic</label><div class="inline"><div class="f num dis" style="width:64px">0.00</div><span class="mono dim">ORM.B</span></div></div>
+    <div class="r"><label><span class="cb on"></span>Height</label><div class="inline"><div class="f num" style="width:64px">−0.20</div><span class="mono dim">→ normal</span></div></div>
+    <div class="r"><label><span class="cb dis"></span>Emissive</label><span class="dim">not in this material</span></div>
+   </div>
+  </div>
+  <div class="isl" style="flex:1">
+   <div class="strip">
+    <span class="grpb"><span class="gl">Tool</span><span class="i on" title="Brush (B)"><svg width="16" height="16"><use href="#i-brush"/></svg></span><span class="i" title="Eyedropper (I)"><svg width="16" height="16"><use href="#i-drop"/></svg></span><span class="i" title="Fill (G)"><svg width="16" height="16"><use href="#i-fill"/></svg></span></span>
+    <span class="sw" style="background:#d8d2c4" title="Primary colour"></span><span class="sw" style="background:#2a2420;width:16px;height:16px;margin:12px 0 0 -12px" title="Secondary colour (X swaps)"></span>
+    <span class="vsep"></span>
+    <span class="lab">Size</span><div class="f num" style="width:66px;height:26px">32<span class="u">px</span></div>
+    <span class="lab">Opacity</span><div class="f num" style="width:58px;height:26px">0.80</div>
+    <span class="grpb"><span class="i on" title="Pressure drives opacity"><svg width="16" height="16"><use href="#i-pen"/></svg></span></span>
+    <span class="sp"></span>
+    <span class="grpb"><span class="gl">View</span><span class="i on" title="2D texture view (Ctrl 1)"><svg width="16" height="16"><use href="#i-2d"/></svg>2D</span><span class="i" title="3D mesh view (Ctrl 2)"><svg width="16" height="16"><use href="#i-3d"/></svg>3D</span><span class="i" title="Side by side (Ctrl 3)"><svg width="16" height="16"><use href="#i-split"/></svg></span></span>
+    <span class="ibtn" title="Open the other view in a new window"><svg width="16" height="16"><use href="#i-ext"/></svg></span>
+   </div>
+   <div class="cv" style="height:540px;background:#151518">
+    <svg width="100%" height="540" viewBox="0 -26 700 566" preserveAspectRatio="xMidYMid meet">
+     <rect x="110" y="30" width="480" height="480" fill="#b88a3a"/>
+     <g fill="#c79a52"><rect x="122" y="42" width="216" height="216"/><rect x="362" y="42" width="216" height="216"/><rect x="122" y="282" width="216" height="216"/></g>
+     <g fill="#a37a3c"><rect x="362" y="282" width="100" height="100"/><rect x="478" y="282" width="100" height="100"/><rect x="362" y="398" width="100" height="100"/></g>
+     <g fill="none" stroke="#5f6a2e" stroke-width="6"><rect x="128" y="48" width="204" height="204"/><rect x="368" y="48" width="204" height="204"/><rect x="128" y="288" width="204" height="204"/></g>
+     <g fill="none" stroke="#000" stroke-opacity=".6" stroke-width="3"><rect x="122" y="42" width="216" height="216"/><rect x="362" y="42" width="216" height="216"/><rect x="122" y="282" width="216" height="216"/><rect x="362" y="282" width="100" height="100"/><rect x="478" y="282" width="100" height="100"/><rect x="362" y="398" width="100" height="100"/></g>
+     <g fill="none" stroke="#ececee" stroke-opacity=".55"><rect x="362" y="42" width="216" height="216"/><rect x="122" y="282" width="216" height="216"/><rect x="362" y="282" width="100" height="100"/><rect x="478" y="282" width="100" height="100"/><rect x="362" y="398" width="100" height="100"/></g>
+     <rect x="122" y="42" width="216" height="216" fill="none" stroke="#5cc8ff" stroke-width="1.8"/>
+     <path d="M160 100l56 44 30-9 44 60" fill="none" stroke="#e8e0d0" stroke-width="2.5"/>
+     <circle cx="252" cy="160" r="44" fill="url(#bf)"/><circle cx="252" cy="160" r="44" fill="none" stroke="#86d7ff" stroke-width="1.3" stroke-dasharray="6 5"/><circle cx="252" cy="160" r="22" fill="none" stroke="#86d7ff" stroke-width="1.5"/><path d="M246 160h12M252 154v12" stroke="#ececee"/>
+    </svg>
+    <div class="vtb"><span class="grpb"><span class="gl">Shows</span><span class="i on">Base colour</span><span class="i">Roughness</span><span class="i">Height</span></span><span class="grpb"><span class="i on" title="Lock to UV island"><svg width="16" height="16"><use href="#i-rect"/></svg>Lock island</span></span></div>
+    <span class="chipd" style="position:absolute;left:14px;bottom:12px">Island 1 of 6 · UV wire on</span>
+    <span class="chipd" style="position:absolute;right:14px;bottom:12px">T_Crate_BC · 2048² · 50 %</span>
+   </div>
+  </div>
+  <div class="isl" style="width:300px;flex:none">
+   <div class="ih"><span class="t">Brush</span><span class="s">Texture paint</span><div class="ib"><span class="ibtn">⋯</span></div></div>
+   <div class="sec form">
+    <div class="r"><label>Preset</label><div class="f">Scratch fine<span class="caret">▾</span></div></div>
+    <div class="r"><label class="mod">Size</label><div class="f num">32<span class="u">px</span></div></div>
+    <div class="r"><label>Size in</label><div class="seg"><span>World</span><span class="on">Screen</span></div></div>
+    <div class="r"><label>Hardness</label><div class="f num">0.50</div></div>
+    <div class="r"><label>Spacing</label><div class="f num">10<span class="u">%</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Stamp</div>
+    <div class="stamps"><div class="stamp" style="background:radial-gradient(circle,#eee,#111 70%)"></div><div class="stamp sel" style="background:repeating-linear-gradient(60deg,#ddd 0 2px,#222 2px 6px)"></div><div class="stamp" style="background:conic-gradient(#ddd,#222,#ddd,#222,#ddd)"></div><div class="stamp checker" title="None"></div></div>
+    <div class="r" style="margin-top:8px"><label>Projection</label><div class="seg"><span class="on">Brush</span><span>Stencil</span><span>Planar</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▾</span>Symmetry</div>
+    <div class="r"><label>Mirror</label><div class="seg"><span class="on">X</span><span>Y</span><span>Z</span><span>UV U</span></div></div>
+   </div>
+   <div class="sec"><div class="sh"><span class="chev">▸</span>Stroke<span class="cnt">stabilise 0.3</span></div></div>
+   <div class="sec"><div class="sh"><span class="chev">▸</span>Mask<span class="cnt">UV island</span></div></div>
+  </div>
+ </div>
+ <div class="status"><span>Stroke 14 · 3 channels</span><span class="r"><span>Layers 96 / 512 MB</span><span>UV 0.31 0.43 · texel 634, 880</span><span>Pressure 0.62</span></span></div>
+</div>
+<div class="states" style="max-width:1440px;margin-top:10px;grid-template-columns:1fr 2fr">
+ <div class="cell"><div class="lbl">Side by side · one screen</div>
+  <svg viewBox="0 0 420 230" height="230"><rect x="6" y="6" width="408" height="218" rx="8" fill="#151518" stroke="#2e2e34"/><rect x="6" y="6" width="408" height="22" rx="8" fill="#1b1b1f"/><text x="16" y="21" fill="#9a9aa2" font-size="10.5" font-family="Segoe UI,system-ui,sans-serif">View  2D | 3D | ◫ on</text>
+   <g transform="translate(14,36)"><path d="M40 60l70-34 76 34-70 40z" fill="#c79a52"/><path d="M40 60v86l76 40V100z" fill="#a37a3c"/><path d="M116 100v86l70-40V60z" fill="#8a6430"/><circle cx="90" cy="120" r="14" fill="none" stroke="#86d7ff" stroke-dasharray="4 3"/></g>
+   <path d="M210 30v190" stroke="#2e2e34"/>
+   <g transform="translate(226,44)"><rect width="170" height="170" fill="#b88a3a"/><rect x="5" y="5" width="76" height="76" fill="#c79a52" stroke="#5cc8ff" stroke-width="1.4"/><circle cx="50" cy="52" r="14" fill="none" stroke="#86d7ff" stroke-dasharray="4 3"/></g></svg>
+  <div class="d">Split for touch-ups on one screen; one cursor in both. The divider drags; each half keeps its own zoom.</div></div>
+ <div class="cell"><div class="lbl">Two windows · 3D view torn out to the second screen</div>
+  <svg viewBox="0 0 860 230" height="230"><g><rect x="6" y="6" width="420" height="200" rx="8" fill="#0b0b0d" stroke="#3d3d44"/><rect x="190" y="206" width="52" height="16" fill="#2e2e34"/><text x="16" y="24" fill="#c4c4ca" font-size="11" font-family="Segoe UI,system-ui,sans-serif">Screen 1 · main editor · M_Crate · Paint (2D)</text>
+   <rect x="16" y="34" width="70" height="162" rx="5" fill="#151518" stroke="#2e2e34"/><text x="24" y="50" fill="#75757e" font-size="9.5" font-family="Segoe UI,system-ui,sans-serif">Layers</text>
+   <rect x="92" y="34" width="256" height="162" rx="5" fill="#151518" stroke="#2e2e34"/><rect x="160" y="54" width="120" height="120" fill="#b88a3a"/><rect x="164" y="58" width="54" height="54" fill="#c79a52" stroke="#5cc8ff"/><circle cx="196" cy="88" r="12" fill="none" stroke="#86d7ff" stroke-dasharray="3 3"/>
+   <rect x="354" y="34" width="62" height="162" rx="5" fill="#151518" stroke="#2e2e34"/><text x="362" y="50" fill="#75757e" font-size="9.5" font-family="Segoe UI,system-ui,sans-serif">Brush</text></g>
+   <g transform="translate(434,0)"><rect x="6" y="6" width="420" height="200" rx="8" fill="#0b0b0d" stroke="#3d3d44"/><rect x="190" y="206" width="52" height="16" fill="#2e2e34"/><text x="16" y="24" fill="#c4c4ca" font-size="11" font-family="Segoe UI,system-ui,sans-serif">Screen 2 · window "M_Crate · 3D view" (linked)</text>
+   <rect x="16" y="34" width="400" height="162" rx="5" fill="#151518" stroke="#2e2e34"/><path d="M150 90l60-30 70 30-60 36z" fill="#c79a52"/><path d="M150 90v70l70 34v-68z" fill="#a37a3c"/><path d="M220 126v68l60-34V90z" fill="#8a6430"/><circle cx="196" cy="140" r="12" fill="none" stroke="#86d7ff" stroke-dasharray="3 3"/><text x="26" y="52" fill="#9a9aa2" font-size="10" font-family="Segoe UI,system-ui,sans-serif">Same cursor · strokes land in both · closing it docks the view back</text></g></svg>
+  <div class="d">The tear-out button opens the other view in its own window (shell tear-out, design doc). The 2D tab switches to 2D only; tools, layers and brush stay in the main window and drive both.</div></div>
+</div>
+<div class="note"><b>Reading.</b> Paint shows one view by default, here the 2D texture view: one texture centred and filling the canvas height, the active UV island framed, others in a thin wire. The View group switches 2D, 3D or side by side; the tear-out button moves the other view to its own window for a second screen. "Shows" picks which channel the 2D view displays. The layer column fills its height (layers, layer settings, Paints into), and spacing, stamp and mirror moved from the strip into the brush panel.</div>
+<div class="call"><b>Claude's call</b> The first open of a material starts in 3D, of a texture in 2D (no mesh needed); after that the tab remembers the last layout per user, including a torn-out window and the screen it was on.</div>
+<div class="call"><b>Claude's call</b> A torn-out view is a linked view of the same document, not a second document: one undo stack, one selection, one cursor. Closing it docks the view back into the tab.</div>
+</body></html>

@@ -4,7 +4,7 @@
 Usage: python -I tools/gen_progress.py [output]
 
 Reads the systems catalog (docs/plan/systems.md), short names from the roadmap diagram
-and every chunk heading `### W<sys>.<n> <title> · <kind> · <status>` on docs/plan/work/*.md.
+and every chunk heading `### W<sys>.<n> <title> · <kind> · <status>` on docs/topics/*/work.md.
 The status grammar is in docs/guides/work-and-release.md; unknown statuses print a warning.
 """
 import re
@@ -68,14 +68,18 @@ def load():
             systems[sid] = dict(name=name, ms=ms, track=t.group(1) if t else "?", chunks=[])
         if t:
             tracks[t.group(1)] = t.group(2)
-    for page in sorted((PLAN / "work").glob("*.md")):
-        for wid, sys_no, title, kind, status in CHUNK.findall(page.read_text(encoding="utf8")):
+    for page in sorted(PLAN.parent.glob("topics/*/work.md")):
+        text = page.read_text(encoding="utf8")
+        for m in CHUNK.finditer(text):
+            wid, sys_no, title, kind, status = m.groups()
+            body = re.split(r"^#{2,3} ", text[m.end():], maxsplit=1, flags=re.M)[0]
             sid = "S" + sys_no
             if sid not in systems:
-                print(f"warning: {wid} on {page.name} has no system {sid}", file=sys.stderr)
+                print(f"warning: {wid} on topics/{page.parent.name}/work.md has no system {sid}", file=sys.stderr)
                 continue
-            systems[sid]["chunks"].append(dict(id=wid, page=page.name, kind=phase(kind.strip()),
-                                               state=state(status.strip()), land=landing(status), status=status))
+            systems[sid]["chunks"].append(dict(id=wid, page=page.parent.name, kind=phase(kind.strip()), title=title,
+                                               state=state(status.strip()), land=landing(status), status=status,
+                                               syspage=any(k in body or k in status for k in ("systems/", "No system page"))))
     # "after W.." whose chunks are all done is ready, even if its heading was not updated yet.
     done = {c["id"] for s in systems.values() for c in s["chunks"] if c["state"] == "done"}
     for c in (c for s in systems.values() for c in s["chunks"]):
@@ -102,7 +106,7 @@ def now(chunks):
         hit = [x for x in chunks if x["state"] in states]
         if hit:
             label = "in flight" if "review" in states else "ready"
-            ids = ", ".join(f"[{x['id']}](work/{x['page']})" for x in hit[:3]) + (" …" if len(hit) > 3 else "")
+            ids = ", ".join(f"[{x['id']}](../topics/{x['page']}/work.md)" for x in hit[:3]) + (" …" if len(hit) > 3 else "")
             return f"{label}: {ids}"
     if chunks and all(x["state"] in ("done", "deferred") for x in chunks):
         return "complete"
@@ -114,7 +118,7 @@ def render(tracks, systems):
         "# Progress Board",
         "",
         '**Status**: <span class="hg-status summary">generated</span> from the [systems catalog](systems.md), '
-        "the [roadmap](roadmap.md) and the chunk headings on the [work pages](work/index.md). "
+        "the [roadmap](roadmap.md) and the chunk headings on the [work pages](work-packages.md). "
         "Do not edit by hand; run `python -I tools/gen_progress.py` (CI runs it before every build). "
         "A chunk counts as its heading says, except that an `after` chunk whose listed chunks are all done counts as ready.",
         "",
@@ -149,6 +153,15 @@ def render(tracks, systems):
             out.append(f"| {sid} {s['name']} | {s['track']} | {done} / {len(ch)} | `{bar(done, len(ch), 6)}` "
                        f"| {cell(ch, 'explore')} | {cell(ch, 'design')} | {cell(ch, 'execute')} | {landed} | {now(ch)} |")
     out += ["", "Tracks: " + " · ".join(f"**{k}** {v.lower()}" for k, v in sorted(tracks.items())) + ".", ""]
+    # An execute chunk is done only once its system page describes the merged code (work-and-release guide).
+    owed = [(sid, c) for sid, s in sorted(systems.items()) for c in s["chunks"]
+            if c["kind"] == "execute" and c["state"] == "done" and not c["syspage"]]
+    out += ["## System pages owed", "",
+            "Execute chunks marked done whose heading or body links no page under `systems/`. Each one owes a system page "
+            "(new, or an update with a current **Verified against** commit) and a link to it in the chunk's Result line. "
+            "A chunk that changes no system's behaviour (a rename, a build decision) says `**No system page**: <reason>` instead.", ""]
+    out += [f"- [{c['id']}](../topics/{c['page']}/work.md) {c['title']} ({sid} {systems[sid]['name']})" for sid, c in owed] or ["None."]
+    out.append("")
     return "\n".join(out)
 
 

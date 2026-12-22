@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viewport tools v1</title>
+<link rel="stylesheet" href="editor-kit.css">
+<style>
+.vp svg{display:block}
+.vtb{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
+.vtb .tbg,.vtb .grpb{background:rgba(17,17,19,.86)}
+.sp{flex:1}
+.snap{display:inline-flex;align-items:center;height:28px;border-radius:7px;border:1px solid var(--n6);background:rgba(17,17,19,.86);overflow:hidden}
+.snap>span{display:flex;align-items:center;gap:5px;height:100%;padding:0 7px;color:var(--n10);white-space:nowrap}
+.snap>span+span{border-left:1px solid var(--n6);font:11.5px var(--mono)}
+.snap.on>span:first-child{background:var(--frost9);color:var(--frost)}.snap.on>span+span{color:var(--n12)}
+.snap.held{box-shadow:0 0 0 1px var(--frost) inset;border-style:dashed}
+.ro{position:absolute;background:rgba(11,11,13,.88);border:1px solid var(--n6);border-radius:6px;padding:3px 8px;font:11.5px var(--mono);color:var(--n12);white-space:nowrap}
+.ro i{font-style:normal;color:var(--n9)}
+.cell svg{background:radial-gradient(ellipse at 50% 70%,#25282e,#131417 80%);border-radius:8px;display:block;width:100%}
+.grpb{display:flex;align-items:center;gap:2px;border:1px solid var(--n6);border-radius:8px;padding:2px 2px 2px 0}
+.grpb .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding:0 6px 0 8px}
+.grpb span.i{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--n10)}
+.grpb span.i.on{background:var(--frost9);color:var(--frost);box-shadow:inset 0 -2px 0 var(--frost)}
+.strip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;background:var(--n3);border-bottom:1px solid var(--n5);font-size:12px;color:var(--n10)}
+.strip .f{height:26px}
+.strip .lab{color:var(--n9);font-size:11.5px}
+.mini{width:22px;height:22px;border-radius:4px;flex:none}
+.stamp{width:54px;height:54px;border-radius:6px;border:1px solid var(--n6)}
+.stamp.sel{box-shadow:0 0 0 2px var(--frost)}
+.sg{display:grid;grid-template-columns:repeat(6,54px);gap:6px;padding:4px 12px}
+.ttp{position:absolute;background:var(--n4);border:1px solid var(--n6);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--n12);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ttp kbd{margin-left:6px}
+.spec td{white-space:normal;height:auto;padding:4px 8px;max-width:none}
+.tbl .seg{height:22px;padding:1px}.tbl .seg>span{padding:1px 6px;font-size:11px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-sel" viewBox="0 0 16 16"><path d="M3 2l9 5-4 1-2 4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-mov" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M14.5 8l-2-2M14.5 8l-2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-rot" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-scl" viewBox="0 0 16 16"><rect x="2" y="7" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2h6v6M14 2L9 7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-uni" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.5v7M4.5 8h7" stroke="currentColor" stroke-width="1.3"/><rect x="12" y="12" width="2.5" height="2.5" fill="currentColor"/></symbol>
+<symbol id="i-glb" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8h12M8 2c-2.5 3-2.5 9 0 12M8 2c2.5 3 2.5 9 0 12" fill="none" stroke="currentColor" stroke-width="1.1"/></symbol>
+<symbol id="i-grid" viewBox="0 0 16 16"><path d="M2 5.5h12M2 10.5h12M5.5 2v12M10.5 2v12" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-ang" viewBox="0 0 16 16"><path d="M2 14h12M2 14L11 4M7 14a5 5 0 0 0-1.3-3.4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-sstep" viewBox="0 0 16 16"><path d="M2 14V9h4V5h4V2h4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-surf" viewBox="0 0 16 16"><path d="M1.5 13c3-3 9-3 13 0" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 11V3M5.5 5.5L8 3l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-vtx" viewBox="0 0 16 16"><path d="M2 13l6-10 6 10z" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="3" r="2" fill="currentColor"/></symbol>
+<symbol id="i-cam" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="9" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 7l4-2v6l-4-2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.2"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></symbol>
+<symbol id="i-flt" viewBox="0 0 16 16"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-srch" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-dn" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-raise" viewBox="0 0 16 16"><path d="M1.5 13c3 0 3-7 6.5-7s3.5 7 6.5 7M8 1.5v3M6.5 3L8 1.5 9.5 3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-smooth" viewBox="0 0 16 16"><path d="M1.5 10c2-3 4 1 6.5-1s4.5-2 6.5 0M1.5 13.5h13" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-flat" viewBox="0 0 16 16"><path d="M1.5 12c2 0 2-4 4-4h5c2 0 2 4 4 4M5 5.5h6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-ramp" viewBox="0 0 16 16"><path d="M1.5 13h3l7-8h3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-erode" viewBox="0 0 16 16"><path d="M1.5 12c2-4 3-6 6.5-6s4.5 2 6.5 6M6 9v3M9 8v4M11.5 10v2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-noise" viewBox="0 0 16 16"><path d="M1.5 10l2-3 2 4 2-6 2 5 2-3 3 3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-region" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 2"/><path d="M6 6h4v4H6z" fill="currentColor" opacity=".6"/></symbol>
+<symbol id="i-paint" viewBox="0 0 16 16"><path d="M2 14l3-1 7.5-7.5-2-2L3 11z" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="10" y="10" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".7"/></symbol>
+<symbol id="i-pop" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/><circle cx="6" cy="6.5" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="7.5" cy="10.5" r="1.2" fill="currentColor"/></symbol>
+<symbol id="i-pen" viewBox="0 0 16 16"><path d="M3 13l1-3.5 7-7 2.5 2.5-7 7zM10 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-ext" viewBox="0 0 16 16"><path d="M9 3h4v4M13 3L7 9M11 10v3H3V5h3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="context-stroke"/></marker>
+<radialGradient id="bfill"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".34"/><stop offset=".55" stop-color="#5cc8ff" stop-opacity=".2"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="terr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f45"/><stop offset="1" stop-color="#25282a"/></linearGradient>
+</defs></svg>
+
+<h1>Viewport tools v1</h1>
+<p class="lead">The shared viewport tool language: transform gizmos, component visualisers, the viewport toolbar, the landscape brush in place, and one brush settings panel that texture painting and sculpting reuse. Gizmos stay a constant size on screen, every snap state is visible on the toolbar and in the drag readout, and the brush cursor is the same in every tool that paints.</p>
+
+<!-- ============ A ============ -->
+<h2>A · Transform gizmos</h2>
+<div class="win" style="max-width:1440px">
+ <div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-glb"/></svg>Harbour_District</span><span class="tab"><svg width="14" height="14"><use href="#i-cam"/></svg>M_Crate_Oak</span></div>
+ <div class="body"><div class="isl" style="flex:1">
+  <div class="vp" style="height:470px">
+   <svg width="100%" height="470" viewBox="0 0 1416 470" preserveAspectRatio="xMidYMid slice">
+    <g stroke="#3a3d44" stroke-width="1" opacity=".7"><path d="M0 330L1416 330M0 380L1416 380M0 440L1416 440M200 470L560 280M520 470L640 280M840 470L720 280M1180 470L800 280"/></g>
+    <!-- ghost start position -->
+    <path d="M420 300l70-28 70 28v80l-70 28-70-28z" fill="none" stroke="#9a9aa2" stroke-dasharray="4 4" opacity=".6"/>
+    <!-- crate at new position -->
+    <path d="M620 300l70-28 70 28-70 28z" fill="#6b5a44"/><path d="M620 300l70 28v80l-70-28z" fill="#54462f"/><path d="M760 300l-70 28v80l70-28z" fill="#43382a"/>
+    <path d="M620 300l70-28 70 28v80l-70 28-70-28z M690 328v80" fill="none" stroke="#86d7ff" stroke-width="1.5"/>
+    <!-- constraint line -->
+    <path d="M120 245L1300 380" stroke="#f0564f" stroke-width="1" stroke-dasharray="6 5" opacity=".7"/>
+    <!-- pillar in front -->
+    <path d="M598 330h34v140h-34z" fill="#3b3e44"/>
+    <!-- gizmo at 690,340 -->
+    <g stroke-width="2.5" stroke-linecap="round">
+     <path d="M690 340L830 356" stroke="#ececee"/><path d="M830 356l-14-9v18z" fill="#ececee" stroke="none" transform="rotate(6 830 356)"/>
+     <path d="M690 340V218" stroke="#7cc24f" opacity=".3"/><path d="M684 226l6-14 6 14z" fill="#7cc24f" opacity=".3" stroke="none"/>
+     <path d="M690 340L632 382" stroke="#4a8ff0" opacity=".3"/><path d="M632 382L610 398" stroke="#4a8ff0" opacity=".12" stroke-dasharray="3 3"/>
+    </g>
+    <rect x="682" y="332" width="16" height="16" fill="none" stroke="#ececee" stroke-width="1.5" opacity=".35"/>
+    <path d="M720 343l0-28 30 3v28z" fill="#f0564f" opacity=".1"/>
+    <path d="M818 354l-8 0" stroke="#f0564f"/>
+    <circle cx="806" cy="353" r="4" fill="#ececee"/>
+   </svg>
+   <div class="vpo" style="left:10px;top:10px"><span class="chipd"><svg width="14" height="14"><use href="#i-mov"/></svg>Move · 1 object</span><span class="chipd dim">Esc or right-click cancels</span></div>
+   <div class="ro" style="left:822px;top:300px">X <b>+2.50 m</b> <i>· step 0.25 m · World</i></div>
+   <div class="ro" style="left:822px;top:326px;color:var(--n10)">→ (12.50, 0.00, −4.00)</div>
+   <div class="vpo" style="right:10px;bottom:10px"><span class="chipd">Grid 0.25 m</span><span class="chipd">Pivot: Median</span><span class="chipd">Space: World</span></div>
+  </div>
+ </div></div>
+</div>
+<div class="note"><b>Translate drag on X</b> with grid snap on. The dragged axis turns n12 white; the other handles fade to 30 %. A dashed line in the axis colour shows the constraint through the start point; the dashed ghost marks the start position. The readout follows the cursor at a fixed 16 px offset: axis, delta, the step in effect (or <code>free</code>), and the space. The second line shows the absolute result. The part of the Z arrow behind the pillar is drawn at 12 % and dashed. Gizmo radius is constant on screen (96 px at 100 % UI scale, editor setting 64 to 160 px).</div>
+
+<div class="states" style="margin-top:12px;grid-template-columns:repeat(4,1fr)">
+ <div class="cell"><div class="lbl">Rotate, dragging Y</div>
+  <svg viewBox="0 0 300 200" height="200">
+   <circle cx="150" cy="100" r="82" fill="none" stroke="#9a9aa2" stroke-width="1.5"/>
+   <circle cx="150" cy="100" r="66" fill="#ececee" opacity=".05"/>
+   <ellipse cx="150" cy="100" rx="66" ry="22" fill="none" stroke="#ececee" stroke-width="2.5"/>
+   <ellipse cx="150" cy="100" rx="22" ry="66" fill="none" stroke="#f0564f" stroke-width="2" opacity=".3"/>
+   <ellipse cx="150" cy="100" rx="60" ry="56" fill="none" stroke="#4a8ff0" stroke-width="2" opacity=".3"/>
+   <path d="M150 100L216 100A66 22 0 0 1 196.7 115.6z" fill="#7cc24f" opacity=".28" stroke="#7cc24f"/>
+      <text x="150" y="150" fill="#ececee" font-size="12" font-family="Consolas,monospace">+45° · step 15°</text>
+  </svg>
+  <div class="d">Rings X, Y, Z; outer view ring (n10, rotates about the view axis); faint trackball disc inside (free rotation, Blender/Godot 4.7 style). While dragging, a pie wedge in the axis colour fills from start to current angle, with tick marks at every snap step.</div></div>
+ <div class="cell"><div class="lbl">Scale, uniform centre hovered</div>
+  <svg viewBox="0 0 300 200" height="200">
+   <g stroke-width="2.5"><path d="M150 110L250 122" stroke="#f0564f"/><path d="M150 110V24" stroke="#7cc24f"/><path d="M150 110L96 150" stroke="#4a8ff0"/></g>
+   <rect x="244" y="115" width="12" height="12" fill="#f0564f"/><rect x="144" y="16" width="12" height="12" fill="#7cc24f"/><rect x="90" y="144" width="12" height="12" fill="#4a8ff0"/>
+   <path d="M180 114l0-24 26 3v24z" fill="#f0564f" opacity=".18"/>
+   <rect x="141" y="101" width="18" height="18" fill="#ececee" opacity=".9"/>
+   <text x="166" y="148" fill="#ececee" font-size="12" font-family="Consolas,monospace">×1.20 uniform</text>
+  </svg>
+  <div class="d">Boxes at the axis tips, plane handles scale two axes, the centre cube scales uniformly. Hover = the handle brightens to its light tint (n12 for the centre); size never changes.</div></div>
+ <div class="cell"><div class="lbl">Axis handle states</div>
+  <svg viewBox="0 0 300 200" height="200">
+   <g stroke-width="2.5" font-size="11" font-family="'IBM Plex Sans',sans-serif">
+    <path d="M24 30h110" stroke="#f0564f"/><text x="150" y="34" fill="#9a9aa2" stroke="none">idle</text>
+    <path d="M24 62h110" stroke="#ff9a95"/><text x="150" y="66" fill="#9a9aa2" stroke="none">hover (light tint)</text>
+    <path d="M24 94h110" stroke="#ececee"/><text x="150" y="98" fill="#9a9aa2" stroke="none">active (n12, others 30 %)</text>
+    <path d="M24 126h110" stroke="#75757e" stroke-dasharray="5 4"/><text x="150" y="130" fill="#9a9aa2" stroke="none">locked (tooltip says why)</text>
+    <path d="M24 158h110" stroke="#f0564f" opacity=".15"/><text x="150" y="162" fill="#9a9aa2" stroke="none">grazing: faded, not pickable</text>
+    <path d="M24 186h110" stroke="#f0564f" opacity=".3" stroke-dasharray="3 3"/><text x="150" y="190" fill="#9a9aa2" stroke="none">behind geometry</text>
+   </g>
+  </svg>
+  <div class="d">An axis whose screen length drops below 25 % of the radius fades out and stops taking picks; the plane handles take over. Same for a plane handle seen edge-on.</div></div>
+ <div class="cell"><div class="lbl">Multi-selection pivot</div>
+  <svg viewBox="0 0 300 200" height="200">
+   <g fill="#3d3d44" stroke="#86d7ff" stroke-width="1.2"><rect x="40" y="120" width="40" height="40"/><rect x="130" y="60" width="36" height="36"/><rect x="220" y="110" width="44" height="44"/></g>
+   <g fill="#86d7ff"><circle cx="60" cy="140" r="3"/><circle cx="148" cy="78" r="3"/><circle cx="242" cy="132" r="3"/></g>
+   <g stroke-width="2.5"><path d="M150 117h44" stroke="#f0564f"/><path d="M150 117V73" stroke="#7cc24f"/><path d="M150 117l-26 18" stroke="#4a8ff0"/></g>
+   <circle cx="150" cy="117" r="4" fill="#ececee"/>
+   <text x="12" y="190" fill="#9a9aa2" font-size="11" font-family="'IBM Plex Sans',sans-serif">Median · dots = each origin (Individual uses them)</text>
+  </svg>
+  <div class="d">Pivot modes: Median (default), Bounds centre, Active object, Individual origins (each object rotates and scales about its own origin; translate is unaffected). Space for multi-select = the active object's axes when Local.</div></div>
+</div>
+<div class="call"><b>Claude's call</b> Hover and active states change colour only, never thickness or length, so the gizmo obeys the same no-shift rule as the UI. The hit area is 8 px around each handle regardless of its drawn width. When handles overlap in screen space, priority is centre, plane, tip, shaft, and among equals the nearest to the cursor wins.</div>
+<div class="call"><b>Claude's call</b> Universal (T) shows translate arrows, rotate rings and scale boxes at once only for single objects; arrows sit outside the rings so no handle shares pixels with another (Unreal's combined gizmo overlaps them, a known complaint).</div>
+
+<!-- ============ B ============ -->
+<h2>B · Component visualisers and icons</h2>
+<div class="win" style="max-width:1440px"><div class="body">
+ <div class="isl" style="flex:1"><div class="vp" style="height:470px">
+  <svg width="100%" height="470" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMid slice" font-family="'IBM Plex Sans',sans-serif" font-size="11">
+   <path d="M0 360H1000M0 420H1000" stroke="#3a3d44"/>
+   <!-- reflection probe -->
+   <g fill="none" stroke="#9a9aa2" stroke-width="1"><path d="M40 250h200v150H40z" stroke-dasharray="6 4"/><path d="M70 275h140v100H70z"/></g>
+   <circle cx="140" cy="325" r="14" fill="#55555d"/><circle cx="140" cy="325" r="14" fill="none" stroke="#c4c4ca"/><text x="48" y="244" fill="#75757e">Probe: influence (dashed), capture box</text>
+   <!-- spot light selected -->
+   <g stroke="#b3e7ff" fill="none" stroke-width="1.3"><path d="M340 90L262 300M340 90L418 300"/><ellipse cx="340" cy="300" rx="78" ry="18"/><path d="M340 90L296 300M340 90L384 300" stroke-dasharray="4 4" opacity=".7"/><ellipse cx="340" cy="300" rx="44" ry="10" stroke-dasharray="4 4" opacity=".7"/></g>
+   <g fill="#ececee"><rect x="414" y="296" width="8" height="8"/><rect x="380" y="296" width="8" height="8"/><rect x="336" y="314" width="8" height="8"/></g>
+   <circle cx="340" cy="90" r="15" fill="#1b1b1f" stroke="#5cc8ff" stroke-width="1.5"/><path d="M335 84h10l-2 8h-6zM337 95h6" stroke="#ececee" fill="none" stroke-width="1.3"/>
+   <text x="430" y="300" fill="#b3e7ff">outer 38° · inner 22° · range 12 m</text>
+   <!-- point light unselected -->
+   <circle cx="530" cy="110" r="13" fill="#1b1b1f" stroke="#75757e"/><path d="M526 105h8l-2 7h-4z" stroke="#c4c4ca" fill="none" stroke-width="1.2"/>
+   <!-- sun -->
+   <circle cx="70" cy="60" r="13" fill="#1b1b1f" stroke="#75757e"/><circle cx="70" cy="60" r="4" fill="none" stroke="#c4c4ca"/><path d="M80 70l40 34" stroke="#9a9aa2" marker-end="url(#ah)"/>
+   <!-- camera frustum -->
+   <g fill="none" stroke="#9a9aa2"><rect x="640" y="150" width="26" height="18" rx="3"/><path d="M666 159L760 120M666 159L760 210M666 159L760 120M760 120V210" /><path d="M666 159l94-39v90z" opacity=".25" fill="#9a9aa2"/></g>
+   <!-- audio -->
+   <g fill="none" stroke="#9a9aa2"><circle cx="880" cy="200" r="34"/><circle cx="880" cy="200" r="80" stroke-dasharray="5 5"/></g>
+   <circle cx="880" cy="200" r="13" fill="#1b1b1f" stroke="#75757e"/><path d="M874 196h4l5-4v16l-5-4h-4z" fill="#c4c4ca"/>
+   <!-- character + capsule (collision) -->
+   <path d="M600 420c0-40 8-70 20-80 12 10 20 40 20 80z" fill="#3d3d44"/><circle cx="620" cy="330" r="12" fill="#3d3d44"/>
+   <rect x="596" y="312" width="48" height="110" rx="24" fill="none" stroke="#2dd4bf" stroke-width="1.3"/>
+   <text x="652" y="410" fill="#2dd4bf">Capsule r 0.34 h 1.80</text>
+   <!-- bounds brackets -->
+   <path d="M466 330h48l30 20v60h-48l-30-20z" fill="#4b4b52"/>
+   <g stroke="#75757e" fill="none"><path d="M456 336v-12h12M546 324h12v12M456 404v12h12M546 416h12v-12"/></g>
+   <!-- spline -->
+   <path d="M180 440C280 380 380 470 520 430S700 380 780 440" fill="none" stroke="#c4c4ca" stroke-width="1.5"/>
+   <g fill="#c4c4ca"><rect x="176" y="436" width="8" height="8"/><rect x="776" y="436" width="8" height="8"/></g>
+   <rect x="515" y="425" width="10" height="10" fill="#5cc8ff"/><path d="M460 446L580 414" stroke="#5cc8ff"/><circle cx="460" cy="446" r="4" fill="#0b3550" stroke="#5cc8ff"/><circle cx="580" cy="414" r="4" fill="#0b3550" stroke="#5cc8ff"/>
+   <!-- nav link -->
+   <path d="M820 420Q880 330 950 380" fill="none" stroke="#e2b84a" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+   <g fill="none" stroke="#e2b84a"><ellipse cx="820" cy="420" rx="14" ry="5"/><ellipse cx="950" cy="384" rx="14" ry="5"/></g>
+   <text x="860" y="446" fill="#e2b84a">Nav link · jump · both ways</text>
+   <!-- cluster -->
+   <circle cx="960" cy="60" r="13" fill="#1b1b1f" stroke="#75757e"/><text x="951" y="64" fill="#c4c4ca">+12</text>
+   <!-- area light -->
+   <g fill="none" stroke="#9a9aa2"><path d="M720 40h70l-12 26h-70z"/><path d="M750 53v24" marker-end="url(#ah)"/></g>
+  </svg>
+  <div class="ttp" style="left:902px;top:78px">12 icons beyond 120 m · click to frame them</div>
+ </div></div>
+ <div class="isl" style="width:420px;flex:none">
+  <div class="ih"><span class="t">Visualisers</span><span class="s">this viewport</span><div class="ib"><span class="ibtn">↺</span></div></div>
+  <table class="tbl"><tr><th>System</th><th style="width:44px">Icon</th><th style="width:200px">Shape</th></tr>
+   <tr><td>Lights</td><td><span class="cb on"></span></td><td><span class="seg"><span>Always</span><span class="on">Selected</span><span>Off</span></span></td></tr>
+   <tr><td>Cameras</td><td><span class="cb on"></span></td><td><span class="seg"><span class="on">Always</span><span>Selected</span><span>Off</span></span></td></tr>
+   <tr><td>Audio sources</td><td><span class="cb on"></span></td><td><span class="seg"><span class="on">Always</span><span>Selected</span><span>Off</span></span></td></tr>
+   <tr class="sel"><td>Collision shapes</td><td><span class="cb"></span></td><td><span class="seg"><span class="on">Always</span><span>Selected</span><span>Off</span></span></td></tr>
+   <tr><td>Bounds</td><td>·</td><td><span class="seg"><span>Always</span><span class="on">Selected</span><span>Off</span></span></td></tr>
+   <tr><td>Nav links</td><td><span class="cb on"></span></td><td><span class="seg"><span class="on">Always</span><span>Selected</span><span>Off</span></span></td></tr>
+   <tr><td>Splines</td><td>·</td><td><span class="seg"><span class="on">Always</span><span>Selected</span><span>Off</span></span></td></tr>
+   <tr><td>Reflection probes</td><td><span class="cb on"></span></td><td><span class="seg"><span>Always</span><span class="on">Selected</span><span>Off</span></span></td></tr>
+  </table>
+  <div class="sec" style="margin-top:6px">
+   <div class="r"><label>Icon size</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:45%"></div><div class="h" style="left:45%"></div></div></div><div class="f num sm" style="width:64px">24<span class="u">px</span></div></div></div>
+   <div class="r"><label>Hide icons beyond</label><div class="f num">120<span class="u">m</span></div></div>
+   <div class="r"><label>Max icons on screen</label><div class="f num">64<span class="u">rest cluster</span></div></div>
+   <div class="r"><label>Icons</label><div class="seg"><span class="on">Constant size</span><span>Shrink with distance</span></div></div>
+  </div>
+ </div>
+</div></div>
+<div class="note"><b>Visibility rules.</b> Unselected visualisers are n10 wire at 1 px; the selected object's visualisers turn frost 300 and show editable handles (8 px white squares: cone angle, range, radii, box faces). Spline points: selected point frost with tangent handles; others n11. Icons are 24 px billboards on an n4 disc, always pickable, drawn on top; selected icon gets a frost ring. Beyond the distance cut or the on-screen cap, icons merge into a cluster disc with a count. Collision uses teal (data series d7) and nav links amber (d3) so they never read as selection; neither is a status colour.</div>
+<div class="call"><b>Claude's call</b> The rules table lives per viewport (a second viewport can show collision while the first does not), opened from the toolbar's Show menu. The engine side is Q44.1: each system owns its overlay and richness level; this table is only the toggle surface.</div>
+
+<!-- ============ C ============ -->
+<h2>C · Viewport toolbar and gizmo options</h2>
+<div class="win" style="max-width:1440px"><div class="body"><div class="isl" style="flex:1"><div class="vp" style="height:380px">
+ <div class="vtb">
+  <span class="tbg"><span><svg width="16" height="16"><use href="#i-sel"/></svg></span><span class="on"><svg width="16" height="16"><use href="#i-mov"/></svg></span><span><svg width="16" height="16"><use href="#i-rot"/></svg></span><span><svg width="16" height="16"><use href="#i-scl"/></svg></span><span><svg width="16" height="16"><use href="#i-uni"/></svg></span></span>
+  <span class="seg in" style="background:rgba(17,17,19,.86)"><span class="on">World</span><span>Local</span><span>Parent</span></span>
+  <span class="btn sm ghost" style="background:rgba(17,17,19,.86);border-color:var(--n6)">Pivot: Median<svg width="12" height="12"><use href="#i-dn"/></svg></span>
+  <span class="sep" style="width:1px;height:18px;background:var(--n6)"></span>
+  <span class="snap on"><span><svg width="14" height="14"><use href="#i-grid"/></svg></span><span>0.25 m</span></span>
+  <span class="snap on held"><span><svg width="14" height="14"><use href="#i-ang"/></svg></span><span>15°</span></span>
+  <span class="snap"><span><svg width="14" height="14"><use href="#i-sstep"/></svg></span><span>×0.1</span></span>
+  <span class="snap"><span><svg width="14" height="14"><use href="#i-surf"/></svg></span><span>align</span></span>
+  <span class="snap"><span><svg width="14" height="14"><use href="#i-vtx"/></svg></span><span>hold V</span></span>
+  <span class="sp"></span>
+  <span class="snap"><span><svg width="14" height="14"><use href="#i-cam"/></svg></span><span>speed 4</span></span>
+  <span class="btn sm" style="background:rgba(17,17,19,.86)"><svg width="14" height="14"><use href="#i-sun"/></svg>Lit<svg width="12" height="12"><use href="#i-dn"/></svg></span>
+  <span class="btn sm" style="background:var(--n6);color:var(--n12)"><svg width="14" height="14"><use href="#i-flt"/></svg>Show<svg width="12" height="12"><use href="#i-dn"/></svg></span>
+ </div>
+ <div class="ttp" style="left:298px;top:46px">Angle snap · held by Ctrl (inverts while held) <kbd>Ctrl</kbd></div>
+ <div class="pop menu-c" style="right:8px;top:46px;width:300px">
+  <div style="padding:4px 8px 6px"><div class="srch focus"><svg width="14" height="14"><use href="#i-srch"/></svg>col<span class="cur"></span><span class="q" style="margin-left:auto;font-size:11px">4 hits</span></div></div>
+  <div class="grp">Physics</div>
+  <div class="mi"><span class="cb on"></span><span><mark>Col</mark>lision shapes</span><span class="k"></span></div>
+  <div class="mi act"><span class="cb"></span><span><mark>Col</mark>lision, complex</span><span class="k"></span></div>
+  <div class="grp">Visualise</div>
+  <div class="mi"><span class="cb"></span><span>Vertex <mark>col</mark>ors</span><span class="k"></span></div>
+  <div class="mi"><span class="cb on"></span><span>Light <mark>col</mark>or on icons</span><span class="k"></span></div>
+  <div class="msep"></div>
+  <div class="mi"><svg width="14" height="14"><use href="#i-eye"/></svg><span>Visualisers…</span><span class="k">see B</span></div>
+  <div class="mi"><span></span><span>Reset to defaults</span><span class="k"></span></div>
+ </div>
+ <div class="vpo" style="left:8px;bottom:8px"><span class="chipd"><kbd>Q</kbd> Select <kbd>W</kbd> Move <kbd>E</kbd> Rotate <kbd>R</kbd> Scale <kbd>T</kbd> Universal</span><span class="chipd"><kbd>`</kbd> cycle space <kbd>.</kbd> pivot menu</span><span class="chipd"><kbd>Ctrl</kbd> invert snap while dragging <kbd>V</kbd> vertex <kbd>Shift</kbd> surface</span><span class="chipd"><kbd>F</kbd> frame <kbd>End</kbd> drop to surface</span></div>
+</div></div></div></div>
+<div class="note"><b>Toolbar</b> floats over the viewport top edge, left to right: tool segment, space segment, pivot dropdown, snap split buttons (icon toggles, value opens the step list), then camera speed, view mode and the searchable Show menu. Every snap toggle always shows its value, dim when off, so the snap state is never hidden. A modifier held during a drag inverts that snap and marks its button with a dashed frost ring (angle snap above, Ctrl held), and the drag readout (A) names the step in effect. Show flags: search filters live, groups stay as headers, matches highlighted; checkbox rows are 26 px, one action each.</div>
+<div class="states" style="margin-top:12px;grid-template-columns:repeat(3,1fr)">
+ <div><div class="lbl">Snap value list (grid)</div>
+  <div class="pop menu-c" style="position:relative;width:200px;box-shadow:none">
+   <div class="mi"><span></span><span>0.01 m</span><span class="k"></span></div><div class="mi"><span></span><span>0.1 m</span><span class="k"></span></div>
+   <div class="li sel" style="height:26px;margin:0 4px"><span style="width:16px"></span><span>0.25 m</span></div>
+   <div class="mi"><span></span><span>1 m</span><span class="k"></span></div><div class="mi"><span></span><span>Custom…</span><span class="k"></span></div></div>
+  <div class="d"><kbd>[</kbd> <kbd>]</kbd> step grid down and up while the Move tool is active (no brush in use).</div></div>
+ <div><div class="lbl">Camera speed popup</div>
+  <div class="pop" style="position:relative;width:260px;padding:8px;box-shadow:none">
+   <div class="r" style="padding:0"><label>Speed</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:38%"></div><div class="h" style="left:38%"></div></div></div><b style="color:var(--n12)">4</b></div></div>
+   <div class="r" style="padding:0"><label>Multiplier</label><div class="f num">1.0<span class="u">×</span></div></div></div>
+  <div class="d">Wheel while flying (right mouse held) changes speed; a toast-free readout shows briefly in the toolbar button.</div></div>
+ <div><div class="lbl">View mode menu</div>
+  <div class="pop menu-c" style="position:relative;width:220px;box-shadow:none">
+   <div class="li sel" style="height:26px;margin:0 4px"><span>Lit</span><span class="m">Alt 4</span></div><div class="mi"><span></span><span>Unlit</span><span class="k">Alt 3</span></div><div class="mi"><span></span><span>Wireframe</span><span class="k">Alt 2</span></div><div class="mi"><span></span><span>Lighting only</span><span class="k"></span></div><div class="mi"><span></span><span>Buffers ▸</span><span class="k"></span></div></div>
+  <div class="d">Buffer views list what the render graph exposes (albedo, normals, depth, visibility IDs).</div></div>
+</div>
+
+<!-- ============ D ============ -->
+<h2>D · Landscape brush in place</h2>
+<div class="win" style="max-width:1440px">
+ <div class="tabs"><span class="tab on"><svg width="14" height="14"><use href="#i-glb"/></svg>Harbour_District</span></div>
+ <div class="body">
+  <div class="isl" style="flex:1">
+   <div class="strip"><svg width="16" height="16"><use href="#i-raise"/></svg><b style="color:var(--n12);font-weight:500">Sculpt</b><span class="sep" style="width:1px;height:18px;background:var(--n6)"></span>
+    <span class="lab">Size</span><div class="f num" style="width:74px">24.0<span class="u">m</span></div>
+    <span class="lab">Strength</span><div class="f num" style="width:62px">0.35</div>
+    <span class="ibtn on" title="Pressure drives strength"><svg width="14" height="14"><use href="#i-pen"/></svg></span>
+    <span class="lab">Falloff</span><span class="seg in"><span class="on">Smooth</span><span>Linear</span><span>Sphere</span><span>Tip</span><span>Custom</span></span><div class="f num" style="width:54px">0.50</div>
+    <span class="lab">Spacing</span><div class="f num" style="width:62px">15<span class="u">%</span></div>
+    <span class="lab">Stamp</span><span class="mini" style="background:radial-gradient(circle,#ddd,#444 55%,#111 70%)"></span><div class="f num" style="width:54px">0<span class="u">°</span></div>
+    <span class="sp"></span><span class="ibtn">⋯</span></div>
+   <div class="vp" style="height:430px">
+    <svg width="100%" height="430" viewBox="0 0 980 430" preserveAspectRatio="xMidYMid slice">
+     <path d="M0 230C120 170 220 210 330 180S560 120 700 170S900 200 980 160V430H0z" fill="url(#terr)"/>
+     <path d="M0 290C160 250 300 300 460 262S760 240 980 270" fill="none" stroke="#5d6356" opacity=".5"/>
+     <path d="M0 350C200 320 380 360 560 330S820 320 980 340" fill="none" stroke="#5d6356" opacity=".5"/>
+     <ellipse cx="500" cy="300" rx="150" ry="56" fill="url(#bfill)"/>
+     <ellipse cx="500" cy="300" rx="150" ry="56" fill="none" stroke="#86d7ff" stroke-width="1.3" stroke-dasharray="6 5"/>
+     <ellipse cx="500" cy="300" rx="75" ry="28" fill="none" stroke="#86d7ff" stroke-width="1.5"/>
+     <path d="M492 300h16M500 292v16" stroke="#ececee"/><path d="M500 300V256" stroke="#ececee" marker-end="url(#ah)"/>
+    </svg>
+    <div class="vtb">
+     <span class="grpb"><span class="gl">Shape</span><span class="i on"><svg width="16" height="16"><use href="#i-raise"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-smooth"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-flat"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-ramp"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-erode"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-noise"/></svg></span><span class="i"><svg width="16" height="16"><use href="#i-region"/></svg></span></span>
+     <span class="grpb"><span class="gl">Surface</span><span class="i"><svg width="16" height="16"><use href="#i-paint"/></svg></span></span>
+     <span class="grpb"><span class="gl">Populate</span><span class="i"><svg width="16" height="16"><use href="#i-pop"/></svg></span></span>
+     <span class="sp"></span><span class="chipd">Editing Terrain_Main · <kbd>Esc</kbd> leaves</span>
+    </div>
+    <div class="ttp" style="left:92px;top:44px">Smooth <kbd>2</kbd> · or hold Shift with any Shape tool</div>
+    <div class="ro" style="left:660px;top:250px">Raise <i>· 24 m · 0.35 × pen 0.62</i></div>
+   </div>
+   <div class="status"><span>6 tiles touched</span><span>stroke 38 dabs</span><span>undo 14.2 MB of 256 MB</span><span class="r"><span>Pen <b style="color:var(--n12)">0.62</b></span><span>height 112.4 m at cursor</span></span></div>
+  </div>
+  <div class="isl" style="width:300px;flex:none">
+   <div class="ih"><span class="t">Landscape</span><span class="s">Terrain_Main · 64 tiles</span></div>
+   <div class="grp">Shape</div>
+   <div class="li sel"><svg width="16" height="16"><use href="#i-raise"/></svg>Sculpt (raise / lower)<span class="m">1</span></div>
+   <div class="li"><svg width="16" height="16"><use href="#i-smooth"/></svg>Smooth<span class="m">2</span></div>
+   <div class="li"><svg width="16" height="16"><use href="#i-flat"/></svg>Flatten<span class="m">3</span></div>
+   <div class="li"><svg width="16" height="16"><use href="#i-ramp"/></svg>Ramp<span class="m">4</span></div>
+   <div class="li"><svg width="16" height="16"><use href="#i-erode"/></svg>Erosion<span class="m">5</span></div>
+   <div class="li"><svg width="16" height="16"><use href="#i-noise"/></svg>Noise<span class="m">6</span></div>
+   <div class="li"><svg width="16" height="16"><use href="#i-region"/></svg>Region (select, copy, paste)<span class="m">7</span></div>
+   <div class="sec" style="margin-top:6px"><div class="sh">Sculpt options</div>
+    <div class="r"><label>Direction</label><div class="seg"><span class="on">Raise</span><span>Lower</span></div></div>
+    <div class="r"><label>Clamp to</label><div class="f num">none<span class="u">m</span></div></div>
+    <div class="r"><label>Edit layer</label><div class="f">Base sculpt<span class="caret">▾</span></div></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="note"><b>In place.</b> Entering edit on a landscape swaps the transform toolbar for the grouped icon toolbar and the properties panel for the Landscape panel; the tool options strip sits under the document tabs above the viewport, one row, never wraps (extra options go to ⋯). <b>Cursor:</b> projected onto the terrain surface, outer dashed ring = size, inner solid ring = where falloff starts, frost fill whose opacity scales with strength (and live pen pressure), centre cross and a direction glyph (up arrow = raise, down = lower, flat disc = flatten target, arrow along the surface = ramp). The cursor readout names tool, size and effective strength. <b>Stats</b> sit in the status footer, updated per dab, never as popups.</div>
+<div class="states" style="margin-top:12px;grid-template-columns:repeat(4,1fr)">
+ <div class="cell"><div class="lbl">Flatten, target picked</div><svg viewBox="0 0 300 150" height="150"><path d="M0 100C60 60 120 120 180 80S260 70 300 90V150H0z" fill="url(#terr)"/><ellipse cx="150" cy="95" rx="90" ry="30" fill="none" stroke="#86d7ff" stroke-dasharray="5 4"/><ellipse cx="150" cy="80" rx="60" ry="18" fill="#5cc8ff" opacity=".15" stroke="#ececee"/><text x="190" y="40" fill="#ececee" font-size="11" font-family="Consolas,monospace">target 112.4 m</text></svg><div class="d">Flat disc at the target height; Ctrl click picks the height under the cursor.</div></div>
+ <div class="cell"><div class="lbl">Ramp</div><svg viewBox="0 0 300 150" height="150"><path d="M0 110C80 80 200 120 300 70V150H0z" fill="url(#terr)"/><path d="M50 112L250 76" stroke="#86d7ff" stroke-width="18" opacity=".18"/><path d="M50 112L250 76" stroke="#ececee" marker-end="url(#ah)"/><circle cx="50" cy="112" r="5" fill="#ececee"/><circle cx="250" cy="76" r="5" fill="#ececee"/><text x="110" y="58" fill="#ececee" font-size="11" font-family="Consolas,monospace">width 8 m · 14.2°</text></svg><div class="d">Two clicks set start and end; endpoints stay draggable; Enter applies, Esc drops.</div></div>
+ <div class="cell"><div class="lbl">Alt drag: resize on screen</div><svg viewBox="0 0 300 150" height="150"><ellipse cx="150" cy="80" rx="110" ry="40" fill="none" stroke="#86d7ff" stroke-dasharray="5 4"/><ellipse cx="150" cy="80" rx="70" ry="25" fill="none" stroke="#9a9aa2" stroke-dasharray="2 3"/><path d="M150 80H260" stroke="#ececee"/><text x="160" y="72" fill="#ececee" font-size="11" font-family="Consolas,monospace">24 → 31 m</text></svg><div class="d">Alt drag sideways = size, up and down = strength. The cursor stays pinned where the drag began.</div></div>
+ <div class="cell"><div class="lbl">Ctrl held: invert</div><svg viewBox="0 0 300 150" height="150"><ellipse cx="150" cy="80" rx="110" ry="40" fill="url(#bfill)"/><ellipse cx="150" cy="80" rx="110" ry="40" fill="none" stroke="#86d7ff" stroke-dasharray="5 4"/><ellipse cx="150" cy="80" rx="55" ry="20" fill="none" stroke="#86d7ff"/><path d="M150 70v26" stroke="#ececee" marker-end="url(#ah)"/><text x="200" y="40" fill="#ececee" font-size="11" font-family="Consolas,monospace">Lower (Ctrl)</text></svg><div class="d">Direction glyph flips and the readout names the effective tool; Shift shows Smooth the same way.</div></div>
+</div>
+<div class="states" style="margin-top:12px;grid-template-columns:1fr 1fr 2fr">
+ <div><div class="lbl">Surface: layer list</div>
+  <div class="isl"><div class="ih"><span class="t">Layers</span><div class="ib"><span class="ibtn on" title="Weight preview on"><svg width="14" height="14"><use href="#i-eye"/></svg></span></div></div>
+   <div class="li"><span class="mini" style="background:#6d7a4a"></span>Grass<span class="m">41 %</span></div>
+   <div class="li sel"><span class="mini" style="background:#7a6a55"></span>Dirt path<span class="m">22 %</span></div>
+   <div class="li"><span class="mini" style="background:#8a8a88"></span>Rock<span class="m">30 %</span></div>
+   <div class="li"><span class="mini" style="background:#c9c3b2"></span>Sand<span class="m">7 %</span></div></div>
+  <div class="d">Right column = share under the brush. Weight preview tints the terrain with the selected layer's weight (0 to 1, grey to frost).</div></div>
+ <div><div class="lbl">Populate: hand-off</div>
+  <div class="isl"><div class="li"><svg width="16" height="16"><use href="#i-pop"/></svg>Foliage brush<svg width="14" height="14" style="margin-left:auto;color:var(--n8)"><use href="#i-ext"/></svg></div><div class="li"><svg width="16" height="16"><use href="#i-pop"/></svg>Place asset<svg width="14" height="14" style="margin-left:auto;color:var(--n8)"><use href="#i-ext"/></svg></div></div>
+  <div class="d">Rows open the placement tools (particles-foliage task); they reuse this cursor and the panel in E. Instances come from scatter, hand-placed ones are overrides (S25).</div></div>
+ <div><div class="lbl">Keys and pen</div>
+  <table class="tbl"><tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>size down / up by 10 %; Shift = strength</td></tr><tr><td><kbd>Ctrl</kbd></td><td>invert (raise ↔ lower, paint ↔ erase)</td></tr><tr><td><kbd>Shift</kbd></td><td>smooth while held</td></tr><tr><td><kbd>Alt</kbd> drag</td><td>resize (sideways), strength (vertical)</td></tr><tr><td><kbd>1</kbd>…<kbd>7</kbd></td><td>tool in the current group</td></tr><tr><td>Pen</td><td>pressure on strength (default) and size (toggle); eraser end = invert</td></tr><tr><td><kbd>Ctrl Z</kbd></td><td>undo one stroke (one op-log entry per stroke)</td></tr></table></div>
+</div>
+<div class="call"><b>Claude's call</b> Ctrl inverts and Shift smooths (Blender's sculpt keys), not Shift inverts (Unreal, Unity), so landscape, sculpt and texture paint share one set. Owner question 1.</div>
+<div class="call"><b>Claude's call</b> Undo is per stroke: one brush op per tile set per stroke in the S28 op log; the footer shows undo memory against a budget so a long session never silently drops history.</div>
+
+<!-- ============ E ============ -->
+<h2>E · Shared brush settings panel</h2>
+<div class="win" style="max-width:1440px"><div class="body">
+ <div class="isl" style="width:400px;flex:none">
+  <div class="ih"><span class="t">Brush</span><span class="s">Sculpt · terrain</span><div class="ib"><span class="ibtn">⋯</span></div></div>
+  <div class="sec">
+   <div class="r"><label>Preset</label><div class="f">Soft hills<span class="caret">▾</span></div></div>
+   <div class="r"><label class="mod">Size</label><div class="inline"><div class="f num" style="flex:1">24.0<span class="u">m</span></div><span class="seg in"><span class="on">World</span><span>Screen</span></span></div></div>
+   <div class="r"><label>Strength</label><div class="inline"><div class="slider"><div class="tr"><div class="fill" style="width:35%"></div><div class="h" style="left:35%"></div></div></div><div class="f num sm" style="width:56px">0.35</div></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Falloff</div>
+   <div style="padding:0 12px"><div class="seg"><span class="on">Smooth</span><span>Linear</span><span>Sphere</span><span>Tip</span><span>Const</span><span>Custom</span></div>
+   <svg viewBox="0 0 376 120" width="100%" height="120" style="margin-top:6px;background:var(--n2);border:1px solid var(--n6);border-radius:6px">
+    <path d="M0 30H376M0 60H376M0 90H376M94 0V120M188 0V120M282 0V120" stroke="#232328"/>
+    <path d="M0 12H120C220 12 230 108 376 108" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+    <g fill="#ececee"><circle cx="0" cy="12" r="4"/><circle cx="120" cy="12" r="4"/><circle cx="376" cy="108" r="4"/></g>
+    <path d="M120 0V120" stroke="#86d7ff" stroke-dasharray="3 3" opacity=".6"/>
+    <text x="126" y="24" fill="#75757e" font-size="10" font-family="'IBM Plex Sans',sans-serif">inner ring 0.50</text>
+   </svg></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Stroke</div>
+   <div class="r"><label>Spacing</label><div class="f num">15<span class="u">% of size</span></div></div>
+   <div class="r"><label>Stabilise</label><div class="f num">0.20</div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Stamp</div>
+   <div class="sg"><div class="stamp" style="background:radial-gradient(circle,#eee,#111 70%)"></div><div class="stamp sel" style="background:radial-gradient(circle at 40% 45%,#ddd,#555 30%,#222 45%,#000 70%)"></div><div class="stamp" style="background:repeating-radial-gradient(circle,#ccc 0 4px,#222 5px 9px)"></div><div class="stamp" style="background:conic-gradient(#ddd,#222,#ddd,#222,#ddd)"></div><div class="stamp" style="background:linear-gradient(90deg,#000,#ddd,#000)"></div><div class="stamp checker" title="None"></div></div>
+   <div class="r"><label>Rotation</label><div class="inline"><div class="f num" style="flex:1">0<span class="u">°</span></div><span class="seg in"><span class="on">Fixed</span><span>Follow stroke</span><span>Random</span></span></div></div>
+  </div>
+  <div class="sec"><div class="sh"><span class="chev">▾</span>Pen pressure</div>
+   <div class="r"><label>Strength</label><div class="inline"><span class="tog on"></span><span class="link">curve…</span></div></div>
+   <div class="r"><label>Size</label><div class="inline"><span class="tog"></span></div></div>
+  </div>
+ </div>
+ <div class="isl" style="flex:1;padding:10px 12px">
+  <table class="tbl spec"><tr><th style="width:120px">Part</th><th style="width:120px">Landscape (now)</th><th style="width:110px">Texture paint</th><th style="width:100px">Sculpt</th><th>Spec</th></tr>
+   <tr><td>Brush cursor</td><td>on terrain</td><td>on mesh / UV</td><td>on mesh</td><td>outer ring size, inner ring falloff start, fill opacity = strength × pressure, direction glyph</td></tr>
+   <tr><td>Size</td><td>World</td><td>Screen default</td><td>Screen default</td><td>World (m) or Screen (px) segment; [ ] steps 10 %</td></tr>
+   <tr><td>Strength</td><td>✓</td><td>= opacity</td><td>✓</td><td>0 to 1, slider + field; Shift [ ] steps</td></tr>
+   <tr><td>Falloff</td><td>✓</td><td>= hardness</td><td>✓</td><td>presets + editable curve, x = centre to rim, y = weight</td></tr>
+   <tr><td>Spacing, stabilise</td><td>✓</td><td>✓</td><td>✓</td><td>% of size; stabilise lags the dab behind the pointer</td></tr>
+   <tr><td>Stamp</td><td>✓ (R channel)</td><td>✓ (RGBA)</td><td>✓</td><td>6-up grid of greyscale textures, any texture asset by drop</td></tr>
+   <tr><td>Pressure</td><td>✓</td><td>✓</td><td>✓</td><td>per-parameter toggle + curve popup</td></tr>
+   <tr><td>Symmetry</td><td>no</td><td>mirror UV</td><td>X / Y / Z</td><td>owner tool adds its own section below Stamp</td></tr>
+   <tr><td>Masks</td><td>height, slope (later)</td><td>UV island</td><td>mask paint</td><td>tool-specific section, not shared</td></tr>
+  </table>
+  <div class="notice grey" style="margin-top:10px">Presets are assets (BrushPreset): size, strength, falloff curve, spacing, stamp and pressure. A modified preset shows the changed dot on each field; the ⋯ menu saves or reverts.</div>
+ </div>
+</div></div>
+<div class="note"><b>One panel, three tools.</b> The panel is built from existing parts (fields, segments, slider, toggle) plus two new ones: the falloff curve editor (presets segment over a 120 px curve well, points draggable, double-click adds, Delete removes, x snaps to 0.05) and the stamp grid (54 px tiles, selection = 2 px frost ring). The options strip in D is a one-row projection of this panel: Size, Strength, Falloff preset, Spacing, Stamp, pressure toggle.</div>
+<div class="call"><b>Claude's call</b> Size defaults to World on terrain (metres matter for tiles and nav) and Screen on meshes (Blender's habit); the segment is shared, the default is per tool. Owner question 3.</div>
+</body></html>

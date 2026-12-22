@@ -1,9 +1,9 @@
 # Affine Threads
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. Built in PR [#164](https://github.com/Heliogrim/Heliogrim-Engine/pull/164).
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7), 2026-12-05, for Recipes, Reference, the two threads and their posters, the shutdown order and the IO thread's status (`AffineThread` and `IoThread` differ from `a7252c7f` only in includes and imports); the platform loop, drag nudge and inbox internals last verified at [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), the head of `feat/wip`, 2026-11-16. Built in PR [#164](https://github.com/Heliogrim/Heliogrim-Engine/pull/164).
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.Async` ([`Affine/AffineThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Affine/AffineThread.hpp)), `Support.Platform.Win32` ([`WinPlatform`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Support.Platform.Win32/WinPlatform.cpp)), `Engine.IO.Dispatcher` ([`IoThread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.IO.Dispatcher/IoThread.cpp)), `Engine.Scheduler` (the affine flag in [`Thread/Thread`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Thread/Thread.hpp))
-**Related**: [affine threads design](../../architecture/affine-thread-design.md) (the reasoning and the measurements), [engine stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84). Scheduler pages: [overview](index.md), [fibers and workers](fibers-and-workers.md), [waitables](waitables.md), [futures](futures.md).
+**Related**: [affine threads design](../../topics/concurrency-fibers/affine-thread-design.md) (the reasoning and the measurements), [engine stop teardown exploration](../../topics/engine-loop/engine-stop-teardown-exploration.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84). Scheduler pages: [overview](index.md), [fibers and workers](fibers-and-workers.md), [waitables](waitables.md), [futures](futures.md).
 
 ## Purpose
 
@@ -29,11 +29,98 @@ Two affine threads exist in the code today:
 | Thread | Owner | Waits in | Waker | Running in the engine |
 |--------|-------|----------|-------|----------------------|
 | `Platform Thread` | `WinPlatform`, reached through `Platform::platformThread()` | `MsgWaitForMultipleObjectsEx(QS_ALLINPUT)` | `PostMessageW(hwnd, WM_APP_DRAIN)` to a message-only window | yes, from `WinPlatform::setup` |
-| `IO Thread` | `io::IoThread` | `GetQueuedCompletionStatusEx`, up to 64 entries | `PostQueuedCompletionStatus` with `IoThread::wake_key` | no: nothing constructs it outside its tests |
+| `IO Thread` | `io::IoThread`, owned by `io::IoSystem`, owned by `StorageModule` | `GetQueuedCompletionStatusEx`, up to 64 entries | `PostQueuedCompletionStatus` with `IoThread::wake_key` | yes, from `StorageModule::setup` (`IoSystem::start`) in the editor; the game engine never calls `setup` ([storage](../storage/index.md)) |
 
 Both start at OS priority `thread::priority::eHigh`.
 
 Posters today: `WinPlatform::makeNativeWindow` and `destroyNativeWindow` (`post`), the import file dialog in `Editor.Assets.Actions/UnknownImport.cpp` (`post(...).then(...)`), `Win32DragDropSender::dispatchDragDrop` (`postDetached`), and `WinPlatform::eventWatch` for SDL events pushed from another thread (`postDetached`).
+On the IO thread at `f4ed2f8db`: `IoSystem` (eight request and control paths, among them `stop`) and `IoQueue` (two) post with `postDetached`; `IocpBackend` associates file handles with `IoThread::port()`.
+
+## Using it
+
+Illustrative:
+
+```cpp
+// From a fiber: create a window on the platform thread and park until it exists.
+auto future = platform->makeNativeWindow("Viewport", extent);
+auto result = await(std::move(future)); // Result<uptr<NativeWindow>, Fail<...>>
+
+// Fire and forget, from any thread:
+platform->platformThread().postDetached([] { /* Win32 or OLE call */ });
+```
+
+- Capture by value what must outlive the call site. `makeNativeWindow` copies its `string_view` title into a `std::string` for this reason.
+- A callable that captures more than 128 bytes must box its payload (see `eventWatch`).
+- `then` continuations hop through `engine::Scheduler::get()`, so they need a live engine with a scheduler. Tests use plain `Promise`/`Future` without `then`.
+- For a new affine thread: construct with an empty waker, create the OS object inside the loop, `setWaker`, then follow the loop contract verbatim. Stop it before the scheduler is destroyed.
+
+## Recipes
+
+### Run a call on the platform thread and await it
+
+From [`Support.Platform.Win32/WinPlatform.cpp` L139-L146](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Support.Platform.Win32/WinPlatform.cpp#L139-L146), trimmed (the window construction is left out):
+
+```cpp
+hg::Future<uptr<NativeWindow>> WinPlatform::makeNativeWindow(
+	const string_view title_,
+	cref<math::Extent2i32> extent_
+) {
+	// Copy the title, the view must not dangle until the platform thread runs.
+	return _platformThread.post(
+		[this, title = std::string { title_ }, extent = extent_]() -> uptr<NativeWindow> {
+			// SDL_CreateWindow ... on the platform thread
+		}
+	);
+}
+```
+
+The caller, on a fiber, awaits the returned future; the platform thread resolves it, which puts the fiber back on a worker queue.
+
+Pitfall: capture by value. The item runs later on another thread; a `string_view`, a reference to a stack local or a raw `this` whose owner may die first dangles. Captures over 128 bytes do not fit the item; box them (`uptr`).
+
+### Chain the result instead of awaiting
+
+From [`Editor.Assets.Actions/UnknownImport.cpp` L258-L261](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Editor.Assets.Actions/UnknownImport.cpp#L258-L261): the file dialog runs on the platform thread; its result continues as a scheduler task.
+
+```cpp
+// A closed platform inbox surfaces as Broken, which the caller treats as a cancelled selection.
+return platform->platformThread().post([filters = ::hg::move(filter_), select] { return select(filters); }).then(
+	[](Result<FileUrl, std::runtime_error>&& result_) { return ::hg::move(result_); }
+);
+```
+
+Pitfall: a `post` after the thread stopped fails the future with `Broken { eRejected }` at once; treat that as cancellation, not as an error to retry.
+
+### Fire and forget
+
+From [`Support.Input.Win32/DragDrop/Win32DragDropSender.cpp` L28-L37](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Support.Input.Win32/DragDrop/Win32DragDropSender.cpp#L28-L37):
+
+```cpp
+void Win32DragDropSender::dispatchDragDrop() {
+	// startDragDrop tidies on every path; the guard only releases `_cur` when a stopped thread destroys the item unrun.
+	using tidy_guard = std::unique_ptr<this_type, decltype([](ptr<this_type> self_) { self_->tidyDragDrop(); })>;
+	engine::Platform::get()->platformThread().postDetached(
+		[guard = tidy_guard { this }]() mutable {
+			// Disarm first: a later destruction must not tidy a `_cur` set by a newer send.
+			guard.release()->startDragDrop();
+		}
+	);
+}
+```
+
+Pitfall: after `stop` a detached item is destroyed unrun. Anything that must be released either way belongs in a capture whose destructor does it, as the guard here.
+
+## Reference
+
+| Function or type | What it does | Header at `f4ed2f8db` |
+|---|---|---|
+| `AffineThread(name, waker, priority)`, `start(loop)`, `stop()` | own one OS thread with an inbox | [`Affine/AffineThread.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Affine/AffineThread.hpp) |
+| `post(fn)`, `postDetached(fn)` | queue a call; `post` returns a `Future` of its result | same |
+| `drain()`, `stopping()`, `setWaker(waker)` | the loop's side, owning thread only (`stopping` from any) | same |
+| `current()`, `isCurrent()`, `depth()` | which affine thread runs here; inbox depth | same |
+| `Platform::get()->platformThread()` | the platform thread | [`Engine.Platform/Platform.hpp` L59](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Platform/Platform.hpp#L59) |
+| `io::IoThread`: `start`, `stop`, `port()`, `thread()` | the IO completion thread | [`Engine.IO.Dispatcher/IoThread.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.IO.Dispatcher/IoThread.hpp) |
+| `thread::self::isAffine()` | true on an affine thread | [`Engine.Scheduler/Thread/Thread.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Thread/Thread.hpp) |
 
 ## How it works
 
@@ -140,29 +227,12 @@ On exit the loop removes the event watch, sets an empty waker (a late `stop()` w
 
 ### The IO thread skeleton
 
-`IoThread::start` creates a completion port with concurrency 1 and starts the loop. The waker posts a packet with `wake_key`; the loop asserts that every packet carries that key. `port()` exposes the handle for a future storage backend. The port stays open until the destructor, so a late wake from a producer after `stop()` never reaches a closed handle.
+`IoThread::start` creates a completion port with concurrency 1 and starts the loop. The waker posts a packet with `wake_key`; the loop asserts that every packet carries that key. `port()` exposes the handle; `IocpBackend` associates every opened file with it. The port stays open until the destructor, so a late wake from a producer after `stop()` never reaches a closed handle.
 
 ### Shutdown order
 
 `EditorEngine::shutdown` and `GameEngine::shutdown` call `_platform->tidy()` before `_resources->destroy()` and `_scheduler->destroy()` ([`EditorEngine.cpp:386-391`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Editor.Core/EditorEngine.cpp#L386-L391)). The platform thread's final drain resolves promises and may call `scheduler::exec` (the SDL quit event does), so the scheduler must still run. `WinPlatform::tidy` stops the thread, reports undestroyed windows (with a debug breakpoint) and calls `SDL_Quit`.
-
-## Using it
-
-Illustrative:
-
-```cpp
-// From a fiber: create a window on the platform thread and park until it exists.
-auto future = platform->makeNativeWindow("Viewport", extent);
-auto result = await(std::move(future)); // Result<uptr<NativeWindow>, Fail<...>>
-
-// Fire and forget, from any thread:
-platform->platformThread().postDetached([] { /* Win32 or OLE call */ });
-```
-
-- Capture by value what must outlive the call site. `makeNativeWindow` copies its `string_view` title into a `std::string` for this reason.
-- A callable that captures more than 128 bytes must box its payload (see `eventWatch`).
-- `then` continuations hop through `Engine::getEngine()->getScheduler()`, so they need a live engine. Tests use plain `Promise`/`Future` without `then`.
-- For a new affine thread: construct with an empty waker, create the OS object inside the loop, `setWaker`, then follow the loop contract verbatim. Stop it before the scheduler is destroyed.
+At `f4ed2f8db` both engines call `_storage.stopIo()` first, which stops the IO thread, then `_platform->tidy()`, `_resources->destroy()` and `_scheduler->destroy()` ([`EditorEngine.cpp` L379-L386](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Editor.Core/EditorEngine.cpp#L379-L386), [`GameEngine.cpp` L323-L330](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Core.Game/GameEngine.cpp#L323-L330)).
 
 ## Debugging
 
@@ -180,13 +250,13 @@ The threads are named (`SetThreadDescription`), so they show as `Platform Thread
 
 ## Limits and known issues
 
-- **The IO thread is not wired.** `IoThread` is tested but nothing in the engine starts it. File reads still run on the calling fiber.
+- **The IO thread runs only where storage is set up.** `StorageModule::setup` starts it in the editor; `GameEngine` constructs the storage module but never calls `setup`, so the game runtime has no IO thread. Reads and writes through `IoSystem` complete on the IO thread and park the calling fiber ([storage](../storage/index.md)).
 - **No bound on the inbox.** By design (pressure belongs to the producers); the depth warning is the only signal.
 - **Await is caught only in debug.** In release, a wait on an affine thread deadlocks instead of asserting.
 - **Not observed with real input** at the time of the design's as-built record: the drag nudge, the import dialog and live resize on the new loop. The design records them as owner checks.
 - **Window destroyed during its own drag** is not handled (design section 9).
 - **Events from inside `SDL_CreateWindow`** precede the window's registration and are dropped (comment in `makeNativeWindow`).
-- **Teardown races with frames** (R1 to R5 in the [stop teardown exploration](../../architecture/engine-stop-teardown-exploration.md)) are outside this seam.
+- **Teardown races with frames** (R1 to R5 in the [stop teardown exploration](../../topics/engine-loop/engine-stop-teardown-exploration.md)) are outside this seam.
 
 ## Changing it
 

@@ -46,7 +46,7 @@ All three are SIL OFL 1.1 and served from `assets/fonts/`. Body text is set smal
 | Component | Markup |
 |-----------|--------|
 | Status chip | `<span class="hg-status exploration">exploration</span>` (also `design`, `accepted`, `planned`, `placeholder`, `closed`, `summary`) |
-| Button | `<a class="hg-btn primary" href="...">Label</a>`, without `primary` for the outline form |
+| Button | `<a class="hg-btn primary" href="">Label</a>`, without `primary` for the outline form |
 | Hero, flow, index rows | `.hg-hero`, `.hg-flow`, `.hg-index > .hg-row` (see `docs/index.md`) |
 | Module cards | `.hg-modgrid > .hg-mod` (generated, see [Module map](../architecture/modules.md)) |
 | Diagram | a ` ```hg-diagram ` fence with Mermaid source |

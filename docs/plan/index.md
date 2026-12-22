@@ -1,6 +1,6 @@
 # Battle Plan
 
-**Status**: <span class="hg-status summary">plan</span>. A working plan, not a decision record. Accepted parts move to an [ADR](../adr/README.md); designs move to `architecture/*-design.md`.
+**Status**: <span class="hg-status summary">plan</span>. A working plan, not a decision record. Accepted parts move to an [ADR](../decisions/adr/README.md); designs move to `topics/<topic>/<name>-design.md`.
 
 **Date**: 2026-11-07. Written against engine commit `d1aeb790` (branch `build/ankerl-v5-3-3`) and the pages on this site. Bundle sizes and file lists were checked in the source; behaviour claims cite the page that checked them.
 
@@ -13,15 +13,17 @@ This section turns that brief into a plan that survives sessions and people:
 | Page | Answers |
 |------|---------|
 | [Vision](vision.md) | What "done" means per target, refined and extended, with the acceptance bar for each |
-| [Target architecture](architecture.md) | Layers, process topologies, execution model and data flow the systems must fit |
+| [Target architecture](../architecture/target-architecture.md) | Layers, process topologies, execution model and data flow the systems must fit |
 | [Required modules](modules.md) | Every bundle the target needs, mapped to what exists today |
 | [Gap analysis](gap-analysis.md) | Per target: what the engine has, what is missing, how far the distance is |
 | [Systems to build](systems.md) | The catalog of systems with IDs, dependencies, track, milestone and issue |
 | [Roadmap](roadmap.md) | Dependency line and milestones; which order the work can go in and why |
 | [Progress board](progress.md) | Generated: per milestone and system, chunks done, in flight, ready and blocked, and how much code is on `master` |
-| [Topics](topics/index.md) | One page per topic: research with sources, and guidance for building it here |
-| [Sources](sources/index.md) | Raw research reports behind the topic pages |
-| [Work packages](work/index.md) | Per topic: cross-reference with the explorations and designs, architecture and code design, chunks of work (explore, design, execute) with status, and the [questions](work/questions.md) for the owner in batches |
+| [Topics](../topics/index.md) | One page per topic: research with sources, and guidance for building it here |
+| [Research](../topics/research-index.md) | Evidence base per topic: sources with Should / Can / Revisit / Ignore verdicts |
+| [Sources](../sources/index.md) | Raw research reports behind the topic pages |
+| [Legal register](legal-register.md) | Every licence, patent, format, data set and trademark risk the plan touches, with the lawyer batch for a freedom-to-operate review (a web screen, not legal advice) |
+| [Work packages](work-packages.md) | Per topic: cross-reference with the explorations and designs, architecture and code design, chunks of work (explore, design, execute) with status, and the [questions](../decisions/questions.md) for the owner in batches |
 
 ## How to read it
 
@@ -36,11 +38,11 @@ These come from the engine project's `CLAUDE.md`, `STYLE.md` and the owner's rec
 
 - The GitHub issue is the spec. Each system here has, or gets, an issue with "done when" and "covered now / left for later" sections.
 - Measure before design. A system whose benefit rests on an unmeasured claim starts with a benchmark or a spike, listed in its issue.
-- The stages from vision to code, branches, history and releases: [work and release workflow](../guides/work-and-release.md), [ADR-0012](../adr/0012-trunk-based-linear-history.md) to [ADR-0014](../adr/0014-security-policy.md).
+- The stages from vision to code, branches, history and releases: [work and release workflow](../guides/work-and-release.md), [ADR-0012](../decisions/adr/0012-trunk-based-linear-history.md) to [ADR-0014](../decisions/adr/0014-security-policy.md).
 - No ephemeral specs or plans on `master`. Designs live here; implementation plans stay untracked in the engine checkout.
 - A problem found mid-change becomes its own issue; its fix is an atomic commit.
-- Enterprise grade means: every public contract documented and tested, every failure path returns a diagnostic a human can act on, every subsystem observable, every change reviewable in isolation. [Quality and process](topics/quality-and-process.md) spells it out.
+- Enterprise grade means: every public contract documented and tested, every failure path returns a diagnostic a human can act on, every subsystem observable, every change reviewable in isolation. [Quality and process](../topics/quality-and-process/index.md) spells it out.
 
 ## Recovery
 
-This plan was written by an autonomous run on 2026-11-07; the work packages were added by a second run on 2026-11-08. The state is the set of files under `docs/plan/`; the next thing to do is always a `ready` chunk in [work packages](work/index.md) or a question batch in [questions](work/questions.md). Issues [#83 to #145](https://github.com/Heliogrim/Heliogrim-Engine/issues?q=label%3Abattle-plan) carry the label `battle-plan` on the engine repository so they can be listed, reviewed or bulk-closed; the [systems catalog](systems.md) maps each system to its issue.
+This plan was written by an autonomous run on 2026-11-07; the work packages were added by a second run on 2026-11-08. The state is the set of files under `docs/plan/`; the next thing to do is always a `ready` chunk in [work packages](work-packages.md) or a question batch in [questions](../decisions/questions.md). Issues [#83 to #145](https://github.com/Heliogrim/Heliogrim-Engine/issues?q=label%3Abattle-plan) carry the label `battle-plan` on the engine repository so they can be listed, reviewed or bulk-closed; the [systems catalog](systems.md) maps each system to its issue.

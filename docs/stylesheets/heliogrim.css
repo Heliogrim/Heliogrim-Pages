@@ -193,3 +193,17 @@
 .hg-chunk.ready { background: transparent; }
 .hg-chunk.blocked { border-color: var(--md-default-fg-color--lighter); border-style: dotted; }
 .hg-chunk.deferred { border-color: var(--md-default-fg-color--lightest); background: var(--md-default-fg-color--lightest); }
+
+/* Colour swatch before hex colour codes (javascripts/swatches.js). */
+.md-typeset .hg-colour {
+  white-space: nowrap;
+}
+.md-typeset .hg-swatch {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+  border-radius: 0.2em;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.45);
+}

@@ -186,5 +186,5 @@ The pivot. Everything photoreal or large-scale depends on it.
 | Scheduler v2 changes the shape of every system | M2 items built on the old scheduler get rewritten | Finish S02 first; design its waitable API with S03 and S38 as the first consumers |
 | Direct SPIR-V backend takes longer than expected | S12 to S16 wait | Keep the glslang-gated path as the fallback; S12 can start on it |
 | GPU minimum spec undecided | Mesh shaders, ray queries, 64-bit atomics may be unavailable | Decide the baseline in S15's issue; every GPU feature has a compute fallback or is optional |
-| Research claims unverified | A system is designed on a wrong number | Each issue starts with a spike or benchmark; the [sources](sources/index.md) list what to re-open |
+| Research claims unverified | A system is designed on a wrong number | Each issue starts with a spike or benchmark; the [sources](../sources/index.md) list what to re-open |
 | Single owner | Parallel tracks stall | Milestones are small; a track can pause without blocking others except through the line above |

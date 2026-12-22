@@ -1,9 +1,9 @@
 # Work and Release Workflow
 
-**Status**: <span class="hg-status accepted">guide</span>, partly open. Accepted by the owner on 2026-11-19: branches and history ([ADR-0012](../adr/0012-trunk-based-linear-history.md)), releases and versions ([ADR-0013](../adr/0013-versioned-forward-only-releases.md)), security policy ([ADR-0014](../adr/0014-security-policy.md)). Still open: [D7, D8, D10 to D12](#owner-decisions).
+**Status**: <span class="hg-status accepted">guide</span>, partly open. Accepted by the owner on 2026-11-19: branches and history ([ADR-0012](../decisions/adr/0012-trunk-based-linear-history.md)), releases and versions ([ADR-0013](../decisions/adr/0013-versioned-forward-only-releases.md)), security policy ([ADR-0014](../decisions/adr/0014-security-policy.md)). Still open: [D7, D8, D10 to D12](#owner-decisions).
 **Date**: 2026-11-19. GitHub settings checked on 2026-11-18 against the GitHub API for `Heliogrim/Heliogrim-Engine` and `Heliogrim/Heliogrim-Pages`; GitHub behaviour checked against docs.github.com, and CRA points against the Commission's CRA pages and secondary summaries, on 2026-11-19. Not legal advice. Statements not checked are marked *unverified*.
 
-This page says how an idea becomes code on the default branch, and what "released" means. It builds on the [battle plan](../plan/index.md) (vision, systems, milestones), the [work packages](../plan/work/index.md) (chunks and their kinds), [writing an exploration](writing-explorations.md) and [writing an ADR](writing-adrs.md); where those pages already say something, this page links them and does not repeat them. The [progress board](../plan/progress.md) shows where each system and milestone stands.
+This page says how an idea becomes code on the default branch, and what "released" means. It builds on the [battle plan](../plan/index.md) (vision, systems, milestones), the [work packages](../plan/work-packages.md) (chunks and their kinds), [writing an exploration](writing-explorations.md) and [writing an ADR](writing-adrs.md); where those pages already say something, this page links them and does not repeat them. The [progress board](../plan/progress.md) shows where each system and milestone stands.
 
 ## From vision to code
 
@@ -12,12 +12,12 @@ Every system goes through the same stages. A stage may be skipped when its quest
 | Stage | Answers | Artifact | Leaves the stage when |
 |---|---|---|---|
 | **Vision** | What "done" means for a target | [Vision](../plan/vision.md) | The owner states the target and its acceptance bar |
-| **Topic** | Which systems the target needs, in what order | [Topic page](../plan/topics/index.md), a row in the [systems catalog](../plan/systems.md) with milestone, a `battle-plan` issue on the engine | The system has an ID, a milestone and an issue with "done when" |
-| **Research** | What others do and what is known | [Sources](../plan/sources/index.md), `architecture/sources/`; each claim marked `verified` or `unverified` | Never on its own: research informs, it does not decide |
-| **Exploration** | What is true in our engine, with evidence | `explore` chunk, `architecture/<topic>-exploration.md`, numbers with hardware stated; open points become Q ids on the [questions page](../plan/work/questions.md) | The owner answers the questions; a cross-cutting answer becomes an [ADR](../adr/README.md) |
-| **Design** | How we build it | `design` chunk, `architecture/<topic>-design.md`, builder-checked | The owner accepts it; the page's Status line says so |
+| **Topic** | Which systems the target needs, in what order | [Topic page](../topics/index.md), a row in the [systems catalog](../plan/systems.md) with milestone, a `battle-plan` issue on the engine | The system has an ID, a milestone and an issue with "done when" |
+| **Research** | What others do and what is known | [Sources](../sources/index.md) (raw reports, one library) and `topics/<topic>/research.md` (verdicts); each claim marked `verified` or `unverified` | Never on its own: research informs, it does not decide |
+| **Exploration** | What is true in our engine, with evidence | `explore` chunk, `topics/<topic>/<name>-exploration.md`, numbers with hardware stated; open points become Q ids on the [questions page](../decisions/questions.md) | The owner answers the questions; a cross-cutting answer becomes an [ADR](../decisions/adr/README.md) |
+| **Design** | How we build it | `design` chunk, `topics/<topic>/<name>-design.md`, builder-checked | The owner accepts it; the page's Status line says so, and its rulings show up in the [decision register](../decisions/index.md) |
 | **Planning** | In which atomic steps | `execute` chunks on the work page; the implementation plan stays untracked in the engine checkout | Each execute chunk has inputs and a "done when" |
-| **Execution** | The code | Engine branch, pull request into the default branch, system page from the [template](../systems/template.md) | The pull request is merged |
+| **Execution** | The code | Engine branch, pull request into the default branch, system page under `systems/<system>/` from the [template](../systems/template.md) | The pull request is merged **and** the system page describes the merged code |
 | **Milestone** | Whether the milestone's systems pass their "done when" | [Roadmap](../plan/roadmap.md) records the commit | Every listed system passes on one commit of the default branch |
 
 Who decides: the owner closes exploration, design and milestone. An agent session or contributor may do any chunk, and states the assumption when it uses a suggested default instead of an answer.
@@ -43,9 +43,11 @@ The [progress board](../plan/progress.md) is generated from chunk headings, so h
 
 Write where the code is: `on master` once it is on the default branch. `feat/wip` was retired on 2026-11-24; older statuses that said `into feat/wip` now read `on master`.
 
+**An execute chunk is done only when its system page is.** In the same session that lands the code: write or update `systems/<system>/` (quick start, recipes, how it works, limits; see the [template](../systems/template.md)), set its **Verified against** line to the merged commit, and link the page in the chunk's **Result** line. The design page keeps the reasons and gets `Status: built` with a link to the system page. The [progress board](../plan/progress.md#system-pages-owed) lists every done execute chunk whose body links no system page. A chunk that changes no system's behaviour (a rename, a build decision) writes `**No system page**: <reason>` instead.
+
 ## Branches and pull requests
 
-Accepted as [ADR-0012](../adr/0012-trunk-based-linear-history.md):
+Accepted as [ADR-0012](../decisions/adr/0012-trunk-based-linear-history.md):
 
 - The default branch is the only long-lived branch. Every change reaches it through a pull request. The engine's default branch stays `master` for now; renaming it to `main` comes later.
 - Branch names: `<type>/<slug>` with the commit types (`feat/`, `fix/`, `refactor/`, `docs/`, `build/`, `test/`). No issue or PR numbers in branch names; those go in the PR.
@@ -73,7 +75,7 @@ On 2026-11-18 `feat/wip` was 414 commits ahead of `master` and 18 behind, and mo
 
 ## History and merging
 
-Accepted as [ADR-0012](../adr/0012-trunk-based-linear-history.md): linear history, no merge commits.
+Accepted as [ADR-0012](../decisions/adr/0012-trunk-based-linear-history.md): linear history, no merge commits.
 
 | Pull request | Lands as |
 |---|---|
@@ -100,7 +102,7 @@ Also part of D8 (checked 2026-11-24): commits signed with the owner's key `DE610
 
 ## Releases
 
-Accepted as [ADR-0013](../adr/0013-versioned-forward-only-releases.md):
+Accepted as [ADR-0013](../decisions/adr/0013-versioned-forward-only-releases.md):
 
 - **Versions**: Semantic Versioning 2.0.0, tags `vMAJOR.MINOR.PATCH`, pre-releases `-rc.N`. While the major is `0`, a minor bump may break. Each build embeds version, commit and configuration (from `git describe`, for example `0.2.0-dev.14+g1a2b3c4` for an untagged build); the crash handler (S06), logs and the editor's about box report it. The existing tag `v0.1.7-dev.483` is a lightweight tag on an old commit; it stays.
 - **Next version** follows from the commits since the last tag: `fix` bumps the patch, `feat` the minor, `!` the major (the minor while the major is `0`). Release notes are generated from the same commits; git-cliff does this without a bot *(tool not evaluated)*.
@@ -109,7 +111,7 @@ Accepted as [ADR-0013](../adr/0013-versioned-forward-only-releases.md):
 - **Immutable**: the engine's "Release Tags" ruleset already covers every tag. It forbids creation, update and deletion for everyone except the bypass roles, and requires signed tags (checked 2026-11-18). Switch on GitHub immutable releases for the repository too: a published release's tag and assets then cannot be changed or deleted, the tag name is never reusable, and GitHub adds a release attestation.
 - **Consumers** pin a commit hash or a release tag.
 - **Support**: `master` and the latest release. Fixes land on `master` and ship in the next release; no release branches or backports.
-- **Data**: stored formats migrate forward ([ADR-0003](../adr/0003-record-schema-versioning.md)). Each format states its direct-load window (how many versions back); older data goes through a chained, multi-step migration. The window per format is D11.
+- **Data**: stored formats migrate forward ([ADR-0003](../decisions/adr/0003-record-schema-versioning.md)). Each format states its direct-load window (how many versions back); older data goes through a chained, multi-step migration. The window per format is D11.
 
 **Revisit when** any of these becomes true; then add release branches `release/vX.Y` cut from the release tag. Fixes land on `master` first and are cherry-picked with `git cherry-pick -x`; nothing is fixed on a release branch alone. The pipeline already runs from a tag on any branch, so nothing else changes.
 
@@ -118,7 +120,7 @@ Accepted as [ADR-0013](../adr/0013-versioned-forward-only-releases.md):
 
 ## Security
 
-Accepted as [ADR-0014](../adr/0014-security-policy.md). To do in the engine repository:
+Accepted as [ADR-0014](../decisions/adr/0014-security-policy.md). To do in the engine repository:
 
 - Add `SECURITY.md`: supported versions (`master`, latest release), private reporting, no backports. Response times are added later.
 - Switch on private vulnerability reporting (off on 2026-11-18).
@@ -180,7 +182,7 @@ Left for when it applies (D12): the legal entity, the support period per release
 
 | Repository | Rules on the default branch (2026-11-18) | Recommended |
 |---|---|---|
-| Engine | PR with review, linear history, signed commits, no force push; admins may bypass; no required checks; no workflows | Add the S62 build and test workflow ([W62.1](../plan/work/quality-and-process.md)) as a required check on every PR; until then the PR states which builds and suites the author ran |
+| Engine | PR with review, linear history, signed commits, no force push; admins may bypass; no required checks; no workflows | Add the S62 build and test workflow ([W62.1](../topics/quality-and-process/work.md)) as a required check on every PR; until then the PR states which builds and suites the author ran |
 | Pages | No protection | PR required, linear history, required check `mkdocs build --strict` (the `Pages` workflow already runs it on PRs) |
 
 CI on every pull request is the default, as in any enterprise setup. What it tests is the PR's head commit, or the merge result with the base. A PR that lands as a rebase of several commits puts every intermediate commit on `master`, and CI never built those. Each such commit must build, so that `git bisect` and reverting single commits work. Ways to cover the gap:
@@ -201,12 +203,12 @@ Nothing before 2026-11-24 guaranteed that every commit builds, so old history ca
 
 | ID | Decision | State |
 |---|---|---|
-| D1 | Integration model | Accepted 2026-11-19, [ADR-0012](../adr/0012-trunk-based-linear-history.md); `feat/wip` retired 2026-11-24; rename to `main` later |
+| D1 | Integration model | Accepted 2026-11-19, [ADR-0012](../decisions/adr/0012-trunk-based-linear-history.md); `feat/wip` retired 2026-11-24; rename to `main` later |
 | D2 | Rename `master` to `main` | Deferred |
-| D3 | History | Accepted 2026-11-19, [ADR-0012](../adr/0012-trunk-based-linear-history.md) |
-| D4 | Release model | Accepted 2026-11-19 with versions, tag pipeline and assets, [ADR-0013](../adr/0013-versioned-forward-only-releases.md) |
-| D5 | Milestone marker | Accepted 2026-11-19: milestones are release tags, [ADR-0013](../adr/0013-versioned-forward-only-releases.md) |
-| D6 | Security policy | Accepted 2026-11-19, [ADR-0014](../adr/0014-security-policy.md); response times later |
+| D3 | History | Accepted 2026-11-19, [ADR-0012](../decisions/adr/0012-trunk-based-linear-history.md) |
+| D4 | Release model | Accepted 2026-11-19 with versions, tag pipeline and assets, [ADR-0013](../decisions/adr/0013-versioned-forward-only-releases.md) |
+| D5 | Milestone marker | Accepted 2026-11-19: milestones are release tags, [ADR-0013](../decisions/adr/0013-versioned-forward-only-releases.md) |
+| D6 | Security policy | Accepted 2026-11-19, [ADR-0014](../decisions/adr/0014-security-policy.md); response times later |
 | D7 | License and contribution terms | Open; recommendation: CLA now, MPL-2.0 or Apache-2.0 after legal advice |
 | D8 | Keeping signatures with rebase landing | Open; recommendation: option A, land locally with a checking script. Signing cause found 2026-11-24: the agent subkey is not registered |
 | D9 | Per-commit check | Proposal: every commit builds from the cutoff after `286b99d2` (`feat/wip` landed 2026-11-24); tests at PR head; checked at landing with `rebase --exec` |

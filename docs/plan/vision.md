@@ -53,7 +53,8 @@ Each target below has an outcome a reviewer can check. "Systems" refers to the [
 | Cloth | XPBD cloth with character collision and LOD | S35 |
 | Animation with morphing and DCC integration | Skeletal pipeline with compression, blend graphs, inertialised transitions, motion matching, morph targets, IK and retargeting; imports from Blender, Maya, 3ds Max | S36, S49 |
 | Navigation at MMO scale | Tiled, streamed, hierarchical navmesh; crowds; volumes for flying agents; multi-level terrain aware; cheap enough for servers | S37 |
-| Fully integrated sound engine | The audio runtime [design](../architecture/audio-runtime-design.md) built, integrated with game events and the editor | S38 |
+| NPC behaviour | Behaviour trees, state machines and blackboards authored as editor graphs (emitted as C++ via S47), debuggable live in play-in-editor, cheap enough to run many agents on servers | S37, S47; own system id open |
+| Fully integrated sound engine | The audio runtime [design](../topics/audio/audio-runtime-design.md) built, integrated with game events and the editor | S38 |
 | Dynamic weather | A simulation that drives S21, wind for foliage, precipitation for terrain and ocean | S32 |
 
 ### Editor and tooling
@@ -96,6 +97,6 @@ Targets the brief does not list but the listed ones cannot be reached without:
 ## Non-goals for now
 
 - Consoles and mobile. Windows desktop first, Linux server second. Vulkan only.
-- C# or another managed scripting runtime. Visual scripting emits C++ ([exploration](../architecture/scripting-native-codegen-exploration.md)); a managed runtime stays a separate decision.
+- C# or another managed scripting runtime. Visual scripting emits C++ ([exploration](../topics/visual-scripting-hmr/scripting-native-codegen-exploration.md)); a managed runtime stays a separate decision.
 - A non-code render-graph editor for end users. The default pipeline is composed in code.
-- Economy, NPC behaviour and other game-layer systems above the engine.
+- Economy and other game-layer systems above the engine. NPC behaviour is not one of them: the engine covers it (see World and simulation).

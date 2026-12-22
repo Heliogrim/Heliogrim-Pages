@@ -1,9 +1,9 @@
 # Waitables and Locks
 
 **Status**: <span class="hg-status accepted">implemented</span>
-**Verified against**: engine commit [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16
-**Modules**: `Engine.Scheduler` ([`Fiber/Park`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Park.cpp), [`Waitable/ParkQueue`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Waitable/ParkQueue.hpp), [`Waitable/Signal`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Waitable/Signal.cpp), [`Waitable/JoinCounter`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Waitable/JoinCounter.cpp)), `Engine.Async` ([`Primitive/FiberMutex`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Primitive/FiberMutex.cpp), [`Primitive/FiberSharedMutex`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Primitive/FiberSharedMutex.cpp), [`Primitive/SpinLock`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Primitive/SpinLock.hpp), [`Lock/UniqueLock`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Lock/UniqueLock.hpp), [`Lock/SharedLock`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Lock/SharedLock.hpp)), `Heliogrim/Async` (`Await.hpp`, `Waitable.hpp`)
-**Related**: [waitables design](../../architecture/scheduler-waitable-design.md) (PRs [#159](https://github.com/Heliogrim/Heliogrim-Engine/pull/159), [#165](https://github.com/Heliogrim/Heliogrim-Engine/pull/165); section 13 is PR [#185](https://github.com/Heliogrim/Heliogrim-Engine/pull/185)), [promise and future design](../../architecture/promise-future-design.md)
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7), 2026-12-05, for Which one to use, Recipes, Reference, the header paths and the tests (the primitives' sources differ from `a7252c7f` only in includes and imports); the mechanism sections last verified at [`a7252c7f`](https://github.com/Heliogrim/Heliogrim-Engine/tree/a7252c7f1d4b86b25784025fa1cfabc633134350), 2026-11-16
+**Modules**: `Engine.Scheduler` ([`Fiber/Park`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Fiber/Park.cpp), [`Waitable/ParkQueue`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Waitable/ParkQueue.hpp), [`Waitable/Signal`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Waitable/Signal.cpp), [`Waitable/JoinCounter`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Scheduler/Waitable/JoinCounter.cpp)), `Engine.Async` ([`Primitive/FiberMutex`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Primitive/FiberMutex.cpp), [`Primitive/FiberSharedMutex`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Primitive/FiberSharedMutex.cpp), [`Lock/UniqueLock`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Lock/UniqueLock.hpp), [`Lock/SharedLock`](https://github.com/Heliogrim/Heliogrim-Engine/blob/a7252c7f1d4b86b25784025fa1cfabc633134350/src/Engine.Async/Lock/SharedLock.hpp)), `Engine.Common` ([`Concurrent/SpinLock`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Common/Concurrent/SpinLock.hpp); in `Engine.Async/Primitive/SpinLock.hpp` until `2fe686b28` moved it), `Heliogrim/Async` (`Await.hpp`, `Waitable.hpp`)
+**Related**: [waitables design](../../topics/concurrency-fibers/scheduler-waitable-design.md) (PRs [#159](https://github.com/Heliogrim/Heliogrim-Engine/pull/159), [#165](https://github.com/Heliogrim/Heliogrim-Engine/pull/165); section 13 is PR [#185](https://github.com/Heliogrim/Heliogrim-Engine/pull/185)), [promise and future design](../../topics/concurrency-fibers/promise-future-design.md)
 
 How a task waits without holding a worker, and which primitive to pick. Part of the [fiber scheduler](index.md); the worker side of the handshake is on [fibers and workers](fibers-and-workers.md#the-worker-loop).
 
@@ -16,10 +16,105 @@ How a task waits without holding a worker, and which primitive to pick. Part of 
 | wait for a value or an error from another task | `Future` / `Promise` ([futures](futures.md)) | `Engine.Async/Future/*.hpp`, `Heliogrim/Async/Future.hpp` |
 | guard state that a task may hold across a suspension, or for long | `FiberMutex` | `Engine.Async/Primitive/FiberMutex.hpp` |
 | the same, with many readers | `FiberSharedMutex` | `Engine.Async/Primitive/FiberSharedMutex.hpp` |
-| guard a few instructions, never suspending inside | `concurrent::SpinMutex` + `SpinLock` | `Engine.Async/Primitive/SpinLock.hpp` |
+| wait until every part of a batch has run | `Batch` (`hg::Batch`, [fibers and workers](fibers-and-workers.md#start-parts-now-wait-later-batch)) | `Engine.Scheduler/Task/Batch.hpp` |
+| guard a few instructions, never suspending inside | `concurrent::SpinMutex` + `SpinLock` | `Engine.Common/Concurrent/SpinLock.hpp` |
 | RAII around any of the mutexes | `concurrent::UniqueLock`, `concurrent::SharedLock` | `Engine.Async/Lock/*.hpp` |
 
 All parking primitives work from a fiber and from a plain thread; the caller does not say which. Avoid `std::mutex`, `std::condition_variable` and `UnfairSpinLock` in code that may run on a fiber (see [Pitfalls](#pitfalls)).
+
+```hg-diagram
+flowchart TD
+    Q{"what do you wait for?"} -- "one event, once" --> S["Signal"]
+    Q -- "N tasks you start" --> J["JoinCounter<br/>(or parallelFor / batch for indexed work)"]
+    Q -- "a value or an error" --> F["Promise / Future"]
+    Q -- "exclusive access to state" --> L{"may the holder suspend<br/>or hold it long?"}
+    L -- "yes" --> M["FiberMutex / FiberSharedMutex"]
+    L -- "no, a few instructions" --> SP["SpinMutex + SpinLock"]
+```
+
+## Recipes
+
+### Wait for one event from a task
+
+From [`Engine.Scheduler.Test/Waitable.cpp` L350-L366](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler.Test/Waitable.cpp#L350-L366), trimmed: the task parks on a `Signal` that the test thread sets later.
+
+```cpp
+struct State {
+	::hg::Signal event {};
+	std::atomic_bool started { false };
+	std::atomic_bool done { false };
+};
+
+auto state = std::make_shared<State>();
+
+s_->exec(
+	task::make_task(
+		[state] {
+			state->started = true;
+			::hg::await(state->event);
+			state->done = true;
+		}
+	)
+);
+// later, from any thread: state->event.set();
+```
+
+Pitfall: the `Signal` must outlive every waiter (here a `shared_ptr` captured by the task holds it). `set()` runs once; a second `set()` asserts unless `reset()` ran with no waiter queued.
+
+### Wait for N tasks you start
+
+From [`Engine.Scheduler.Test/Waitable.cpp` L273-L302](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler.Test/Waitable.cpp#L273-L302), trimmed (the watchdog is left out) and folded onto fewer lines; also the [first example](index.md#a-first-example):
+
+```cpp
+engine::scheduler::JoinCounter counter { 3 };
+for (u32 i = 0; i < 3; ++i) {
+	s_->exec(task::make_task([&] { ++finished; counter.done(); }));
+}
+counter.wait();
+```
+
+Pitfall: when the number of children grows while you start them, call `add(n)` **before** starting the extra children; a child that finishes before the matching `add` would otherwise complete the counter early (`JoinCounter.ChildFinishingBeforeNextAddDoesNotComplete` pins the guard).
+
+### Guard state a task holds across a suspension
+
+From [`Engine.Async.Test/FiberMutex.cpp` L64-L80](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async.Test/FiberMutex.cpp#L64-L80), trimmed: eight tasks count under one `FiberMutex` and yield while holding it.
+
+```cpp
+for (u32 t = 0; t < 8; ++t) {
+	s_->exec(
+		engine::scheduler::task::make_task(
+			[shared] {
+				for (u32 i = 0; i < 10'000; ++i) {
+					shared->mtx.lock();
+					++shared->counter;
+					if (i % 100 == 0) {
+						::hg::yield();
+					}
+					shared->mtx.unlock();
+				}
+			}
+		)
+	);
+}
+```
+
+Prefer the RAII form `concurrent::UniqueLock<concurrent::FiberMutex> guard { mtx };` ([`FiberMutex.cpp` L38](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async.Test/FiberMutex.cpp#L38)), or `concurrent::SharedLock` on a `FiberSharedMutex` for readers ([Variant cache example](#fibersharedmutex)).
+
+Pitfall: holding a fiber mutex across a yield is allowed but slows every waiter, and holding it in a lower lane while a Frame task waits for it is not boosted ([lanes](lanes.md#pitfalls)). Neither fiber mutex is recursive.
+
+## Reference
+
+| Type or function | What it does | Header at `f4ed2f8db` |
+|---|---|---|
+| `scheduler::Signal`: `set`, `wait`, `isSet`, `reset` | one-shot event | [`Waitable/Signal.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Waitable/Signal.hpp) |
+| `scheduler::JoinCounter(children)`: `add(n)`, `done`, `wait`, `isDone` | fork-join counter with a creator guard | [`Waitable/JoinCounter.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Waitable/JoinCounter.hpp#L15-L24) |
+| `scheduler::park`, `unpark`, `currentParkNode` | the parking calls a new primitive builds on | [`Fiber/Park.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Fiber/Park.hpp#L11-L20) |
+| `scheduler::ParkNode`, `ParkQueue` | the waiter node and the intrusive FIFO | [`Waitable/ParkQueue.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Scheduler/Waitable/ParkQueue.hpp) |
+| `concurrent::FiberMutex`: `lock`, `try_lock`, `unlock` | exclusive, parks after 32 spins | [`Primitive/FiberMutex.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Primitive/FiberMutex.hpp) |
+| `concurrent::FiberSharedMutex`: plus `lock_shared`, `unlock_shared` | readers and writers with handoff | [`Primitive/FiberSharedMutex.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Primitive/FiberSharedMutex.hpp) |
+| `concurrent::UniqueLock<M>`, `SharedLock<M>` | RAII guards | [`Lock/UniqueLock.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Lock/UniqueLock.hpp), [`Lock/SharedLock.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Async/Lock/SharedLock.hpp) |
+| `concurrent::SpinMutex`, `SpinLock`, `UnfairSpinLock` | spin locks, never across a suspension | [`Engine.Common/Concurrent/SpinLock.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Common/Concurrent/SpinLock.hpp) |
+| `hg::await(Signal&)`, `await(JoinCounter&)`, `await(Batch&)` | public wait | [`Heliogrim/Async/Await.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Heliogrim/Async/Await.hpp) |
 
 ## Parking
 
@@ -116,6 +211,7 @@ void JoinCounter::wait() {
 - `wait()` is the creator's call and runs once: it drops the guard, then waits. Other parties can poll `isDone()`.
 
 `hg::await(ref<JoinCounter>)` and `hg::await(ref<Signal>)` in `Heliogrim/Async/Await.hpp` are the same as calling `wait()`.
+`hg::await(ref<Batch>)` is the same as `Batch::wait()`, which waits on the batch's `Signal`.
 
 ## FiberMutex
 

@@ -1,13 +1,45 @@
 # ASL Language
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4), 2026-11-08
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) (`master`), 2026-12-05: keywords, types, annotation keys, builtins, conversions, reserved names, the error messages in the tables and every snippet that links `f4ed2f8db`. First written against [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4) (2026-11-08); the borrow and region rules were not rerun against the tests line by line. Shader files under `assets/shader/` are in the separate asset checkout, not in the engine repository, so they have no permalink; they were read on 2026-12-05.
 **Source of truth**: [`Ir/Lexer.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Lexer.cpp), [`Ir/Parser.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Parser.cpp), [`Ir/Parser.Body.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Parser.Body.cpp), [`Ir/Typecheck.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Typecheck.cpp), [`Ir/Builtin.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Builtin.hpp)
+
+**Related**: [ASL design](../../topics/accel-lang/accel-lang-design.md) (sections 2 to 5, 7.2 language core, 7.3 references), [diagnostics](../diagnostics/index.md) (the code table).
 
 ASL (Accel Shading Language) is the engine's shader language. It reads like GLSL with Rust-style declarations. One `.asl` file is one **module**; a module with `fn main` is a shader stage, a module without one is a library. Part of the [Accel shader toolchain](index.md).
 
 !!! note "What ASL is for"
     ASL exists so that a shader states its own interface. You name every input, output and binding with a string id; the toolchain assigns set, binding, location and `constant_id` numbers. You never write a number for any of them.
+
+## Overview
+
+Write ASL for every engine shader: there is no other shader source. Use it when a render graph pass, a GPU harness test or an editor default effect needs a vertex, fragment, geometry, tessellation or compute stage.
+
+Do not use it (yet) for mesh, task or ray-tracing stages (no entry kind exists), and do not expect a compute module to become a Vulkan pipeline: it compiles and validates to SPIR-V, but `VkPipelineCompiler` builds graphics pipelines only ([limits](index.md#limits-and-known-issues)). How a module is compiled is on the [IR page](ir.md) and the [compiler page](compiler.md).
+
+## Quick start
+
+The smallest complete stage: one output, one function, a `main`. It is the stage source the compile tests use, from [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L44-L56) at `f4ed2f8db`, as ASL text (the test holds it as C++ string literals). The first block is a profile module that supplies the body of `Tint`; the second is the shader, which only declares it:
+
+```c
+// profile module
+@input (mode = bind, id = "camera", class = uniform) block camera { f32vec4 tint; };
+@input (mode = bind, id = "block", class = push) block push { u32 cascade; };
+fn Tint() -> f32vec4 { return camera.tint * f32(push.cascade); }
+```
+
+```c
+// fragment stage
+@output (mode = forward, id = "color") f32vec4 color;
+@output (mode = forward, id = "other") f32vec4 other;
+fn Tint() -> f32vec4;
+fn main() {
+	color = Tint();
+	other = f32vec4(0.0, 0.0, 0.0, 1.0);
+}
+```
+
+`f32(push.cascade)` is an explicit conversion: `camera.tint * push.cascade` would be `implicit-conversion` (`ASL0069`). To compile a file and use it in a pass, follow the [toolchain quick start](index.md#quick-start).
 
 ## Module structure
 
@@ -45,7 +77,20 @@ fn main() { color = f32vec4(shade(lights.items[0u]), 1.0); }      // entry point
 | Sampler | `sampler` | |
 | Storage image | `image2d<rgba8>` | formats `rgba8`, `rgba16f`, `r32f`, `r32ui` |
 
-There are **no implicit numeric conversions**. An untyped literal adapts to its context (`0` compared to an `f32` is `0.0`), but `s32 * f32` is an error. Types narrower or wider than 32 bits make the emitter enable the matching GLSL extension and report the Vulkan feature they need (for example `shaderInt8`, `storageBuffer16BitAccess`).
+There are **no implicit numeric conversions**. An untyped literal adapts to its context (`0` compared to an `f32` is `0.0`), but `s32 * f32` is an error. Types narrower or wider than 32 bits make the SPIR-V emitter declare the capability they need (`Int8`, `Float16`, `StorageBuffer16BitAccess`, `StoragePushConstant8`, ...; [`SpirvFeatures.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Spirv/SpirvFeatures.cpp#L43-L86)). An 8-bit type in a stage input or output is `unsupported-feature` (`ASL0073`); 16-bit ones need `StorageInputOutput16`.
+
+Convert with a constructor, reinterpret bits with `bitcast<T>`. From [`IrConversionTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrConversionTest.cpp#L65-L145) at `f4ed2f8db`, lines combined from several tests, each a statement inside `fn main`:
+
+```c
+let i: s32 = 1;
+let x = f32(i);                    // constructor converts; s32vec2 -> u32vec2 and bool -> u32 work the same way
+let f: f32 = 1.0;
+let v = s32vec2(s32(f), 1);        // constructor arguments convert explicitly too
+let bits = bitcast<u32>(f);        // same size only; bitcast<u64>(f) is bitcast-size (ASL0070)
+let b: u8 = 300;                   // literal-out-of-range (ASL0068)
+```
+
+`bool(x)` from a number is a `type-mismatch`; write a comparison. The `implicit-conversion` error carries a fix such as ``write `f32(a)` ``.
 
 ## Inputs, outputs and bindings
 
@@ -123,11 +168,13 @@ fn GetWorldNormal() -> f32vec4;   // forward declaration: a body must come from 
 
 Everything is immutable unless you say otherwise.
 
-| Parameter | Meaning | Emitted GLSL |
+| Parameter | Meaning | Emitted GLSL (before W11.3) |
 |-----------|---------|--------------|
 | `x: T` | immutable value | `const in T x` |
 | `x: &T` | immutable reference | `const in T x` |
 | `x: &mut T` | mutable reference | `inout T x` |
+
+Since W11.3 there is no GLSL: `lowerReferences` rewrites a reference parameter before SPIR-V is emitted. A reference into a global (binding, `workgroup` variable, constant, builtin) disappears and the callee reads the place itself; a reference into a local keeps a parameter of the root's type; each runtime index becomes an extra `u32` parameter. One copy of the callee is made per argument shape ([`References.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/References.hpp#L12-L31)).
 
 Locals:
 
@@ -151,7 +198,7 @@ fn main() {
 }
 ```
 
-A local reference is an **alias**, not a variable: the emitter replaces every use with the place expression and hoists a non-constant index into a `const` temporary at the alias point. `let L = &lights.items[i]; L.color` therefore costs no copy of the struct.
+A local reference is an **alias**, not a variable: reference lowering (the GLSL emitter before W11.3) replaces every use with the place expression and freezes a non-constant index into a `const` temporary at the alias point. `let L = &lights.items[i]; L.color` therefore costs no copy of the struct.
 
 Rules that keep references safe without lifetimes:
 
@@ -213,7 +260,7 @@ Conditions combine with `&&`, `||`, `!`, `any(...)`, `all(...)` and `none(...)`.
 
 Values are fixed from four sources, strongest first: **pass > profile > material > module default**. A weaker source that disagrees with a stronger one is a warning and the stronger value wins; an unknown toggle or a value outside the declared set is an error.
 
-Exhaustiveness is checked for code that is actually used. `spec/defined.asl` declares `fn GetWorldNormal() -> f32vec4;` next to `toggle MeshType : { Static, Skeletal }`. If a shader includes it and calls `GetWorldNormal()`, but only `defined.static.asl` is merged in, resolving `MeshType = Skeletal` fails with `no body for 'GetWorldNormal()' at MeshType=Skeletal`. A forward declaration nobody calls needs no body. Calling a function that no included module declares fails earlier, at parse: `Unknown function 'GetWorldNormal'.`
+Exhaustiveness is checked for code that is actually used. `spec/defined.asl` declares `fn GetWorldNormal() -> f32vec4;` next to `toggle MeshType : { Static, Skeletal }`. If a shader includes it and calls `GetWorldNormal()`, but only `defined.static.asl` is merged in, resolving `MeshType = Skeletal` fails with `no body for 'GetWorldNormal()' at MeshType=Skeletal`. A forward declaration nobody calls needs no body. Calling a function that no included module declares fails earlier, at parse: `unknown function 'GetWorldNormal'` (`ASL0031`).
 
 ## Stage attributes
 
@@ -270,7 +317,7 @@ Rules:
 - the root must be a storage buffer or a `workgroup` array; a local or parameter array is an error;
 - the root itself may not carry a runtime index (`buf.data[i][0 .. 4]` is rejected);
 - while a region is live, other borrows of the same root must be provably disjoint (different fields, constant indices, non-intersecting constant ranges, or ranges where one's `hi` is literally the other's `lo`); anything unprovable counts as an overlap;
-- names ending in the suffixes the lowering generates (`__off`, `__len`, `__end`, `__i<k>`, and `__r<k>` for functions) and names starting with `_hg_` are reserved.
+- no user name is reserved for the lowering: since W11.3 the generated names contain `$` (`v$off`, `v$len`, `v$end`, `p$i<k>`; [`References.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/References.cpp#L365-L372)), which no identifier can contain. Reserved are the keywords and the builtin `bitcast` (`reserved-name`, `ASL0011`). At `d0c66b4a` the suffixes `__off`, `__len`, `__end`, `__i<k>`, `__r<k>` and the prefix `_hg_` were reserved.
 
 The [IR page](ir.md#lowerregions-borrows-become-index-math) shows what this lowers to.
 
@@ -282,11 +329,136 @@ Builtin variables use readable names and map to GLSL:
 |-----|------|--------|
 | `position` | `gl_Position` | vertex, geometry, tessellation |
 | `frag_coord`, `front_facing`, `frag_depth` | `gl_FragCoord`, `gl_FrontFacing`, `gl_FragDepth` | fragment |
-| `vertex_index`, `instance_index`, `view_index` | `gl_VertexIndex`, ... | vertex |
+| `vertex_index`, `instance_index` | `gl_VertexIndex`, `gl_InstanceIndex` | vertex |
+| `view_index` | `gl_ViewIndex` | all graphics stages; needs multiview |
+| `input_position[i]`, `output_position[i]` | `gl_in[i].gl_Position`, `gl_out[i].gl_Position` | input: geometry, tessellation; output: tessellation control |
 | `global_invocation_id`, `local_invocation_id`, `local_invocation_index`, `workgroup_id`, `num_workgroups` | `gl_GlobalInvocationID`, ... | compute |
 | `tess_level_outer`, `tess_level_inner`, `tess_coord`, `patch_vertices`, `invocation_id`, `primitive_id`, `layer` | `gl_TessLevelOuter`, ... | geometry, tessellation |
 
 Builtin functions: GLSL math (`abs`, `clamp`, `mix`, `smoothstep`, `pow`, `dot`, `cross`, `normalize`, `reflect`, `inverse`, ...), derivatives, sampling (`sample`, `sample_lod`, `sample_sparse`, `sample_sparse_clamp`, `sparse_resident`, `texture_size`), images (`image_load`, `image_store`, `image_size`), atomics (`atomic_add`, `atomic_min`, ..., `atomic_comp_swap`), `barrier`, `memory_barrier_shared`, and `emit_vertex`/`end_primitive` for geometry. Using a builtin the stage does not have is an error on the merged stage.
+
+## Recipes
+
+### Write a compute shader
+
+A workgroup reduction, from [`IrSpirvGateTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/IrSpirvGateTest.cpp#L318-L337) at `f4ed2f8db` (the test composes it as a compute stage and requires `spirv-val` to accept it):
+
+```c
+@input (mode = bind, id = "data", class = storage, access = read_write) block data { f32[] values; };
+workgroup scratch: f32[64];
+@compute (local_size = [64, 1, 1])
+fn main() {
+	let lid = local_invocation_index;
+	scratch[lid] = data.values[global_invocation_id.x];
+	barrier();
+	for (let stride = 32u; stride > 0u; stride = stride / 2u) {
+		if (lid < stride) { scratch[lid] += scratch[lid + stride]; }
+		barrier();
+	}
+	if (lid == 0u) { data.values[workgroup_id.x] = scratch[0]; }
+}
+```
+
+The module is compiled with `EntryKind::eCompute`; the stage kind is not in the file. **Pitfalls**: every `barrier()` must be reached by the whole workgroup. Moving the second `barrier()` into the `if (lid < stride)` block is `divergent-control` (`ASL0045`), and so is a `return` or `break` under a condition on `local_invocation_id` before a barrier. A condition on `workgroup_id` is uniform and allowed. A storage image (`class = image`) is accepted only in a compute module. There is no Vulkan compute pipeline yet, so a compute module ends at validated SPIR-V.
+
+### Add a shader variant toggle
+
+Declare the toggle and its values in the module, put the variant code under `@when`, and fix the value from the profile. From [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L253-L267) at `f4ed2f8db`, the ASL as text, then the C++ that picks the value:
+
+```c
+toggle Quality : { Low, High } = Low;
+@output (mode = forward, id = "color") f32 color;
+@when (Quality == High) fn Pick() -> f32 { return 1.0; }
+@when (Quality == Low) fn Pick() -> f32 { return 0.5; }
+fn main() { color = Pick(); }
+```
+
+```cpp
+auto high = EffectProfile {};
+high._toggles.emplace_back("Quality", "High");
+
+const auto lowVariant = resolveStageIr(toggledStage, EffectProfile {}, spec, StageFlagBits::eFragment, cache);
+const auto highVariant = resolveStageIr(toggledStage, high, spec, StageFlagBits::eFragment, cache);
+```
+
+Each value is its own cached variant (`lowVariant` and `highVariant` are different objects; asking again for `High` returns the same one). **Pitfalls**: toggle names and values are case-sensitive; a profile that sets `quality` to `high` is an error, not a new variant (`unknown-toggle`). Every function that live code calls needs exactly one body per combination: a missing one is `no body for 'Pick()' at Quality=...`, two active ones are `overlapping bodies`. Only the profile feeds toggle values today; pass and material values are not wired ([compiler limits](compiler.md#limits)).
+
+### Give each invocation a window of a buffer
+
+A region borrow instead of index arithmetic. From [`IrSpirvGateTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/IrSpirvGateTest.cpp#L339-L358) at `f4ed2f8db`:
+
+```c
+@input (mode = bind, id = "result", class = storage, access = read_write) block result { f32[] data; };
+workgroup tile: f32[324];
+@compute (local_size = [16, 16, 1])
+fn main() {
+	let x = local_invocation_id.x;
+	let row = local_invocation_id.y;
+	let base = (workgroup_id.x * 16u + row) * 16u;
+	tile[local_invocation_index] = 1.0;
+	barrier();
+	let src = &tile[row * 18u .. row * 18u + 18u];
+	let acc = src[x] + src[x + 1u] + src[x + 2u];
+	let dst = &mut result.data[base .. base + 16u];
+	dst[x] = acc;
+}
+```
+
+**Pitfall**: the root of a region must be a storage buffer member or a `workgroup` array; a local array is `region-not-rooted` (`ASL0047`). Two live `&mut` regions of one root must be provably disjoint, so close the first one's block before taking an overlapping one (see [region borrows](#compute-workgroup-memory-and-region-borrows)).
+
+## Reference
+
+### Keywords
+
+`fn`, `struct`, `block`, `toggle`, `when`, `return`, `if`, `else`, `let`, `implicit`, `mut`, `const`, `for`, `while`, `break`, `continue`, `discard` (the 17 entries of the lexer table, [`Lexer.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Lexer.cpp#L22-L34)). `workgroup`, `true`, `false`, `bitcast` and `len` are recognised by the parser, not the lexer; `bitcast` may not be declared as a name. There is no `switch`, `do`, `loop`, `enum` or generic syntax.
+
+### Declarations and annotations
+
+| Annotation | Goes on | Keys |
+|---|---|---|
+| `@input`, `@output` | a module-scope variable or `block` | `mode` (`forward`, `bind`), `id`, `class` (`uniform`, `storage`, `texture`, `sampler`, `push`, `image`), `access` (`read`, `write`, `read_write`), `packing` (`std140`, `std430`), `patch` |
+| `@spec` | a module `const` | `id` |
+| `@when (cond)` | a declaration, a `{ }` group of declarations, or a statement | toggle condition with `==`, `&&`, `||`, `!`, `any(...)`, `all(...)`, `none(...)` |
+| `@redefine (allow = true)` | a function | lets a later module replace the body |
+| `@compute`, `@geometry`, `@tess_ctrl`, `@tess_eval`, `@fragment` | `fn main` | see [stage attributes](#stage-attributes) |
+
+The key spellings are checked in [`Parser.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Parser.cpp#L720-L747); an unknown key is `unknown-annotation` (`ASL0012`).
+
+### Builtin functions
+
+From the builtin table, [`Builtin.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Builtin.hpp#L119-L209) at `f4ed2f8db`. `genF` is `f32` or `f32vec2` to `f32vec4` (all arguments of one call alike), `genI` the same for `s32`, `genU` for `u32`; `&` marks a `&mut` argument.
+
+| Group | Functions | Stages and notes |
+|---|---|---|
+| Sampling | `sample(tex, smp, coord)`, `sample_lod(tex, smp, coord, f32)`, `texture_size(tex, smp, s32)` | `sample` needs uniform control (warning otherwise) |
+| Sparse | `sample_sparse(tex, smp, coord, &f32vec4) -> s32`, `sample_sparse_clamp(tex, smp, coord, f32, &f32vec4) -> s32`, `sparse_resident(s32) -> bool` | need the sparse device features; `sample_sparse*` need uniform control |
+| Common | `abs`, `sign`, `floor`, `ceil`, `fract`, `mod`, `min`, `max`, `clamp`, `mix`, `step`, `smoothstep` | `abs`, `min`, `max`, `clamp` also for `genI`; `min`, `max`, `clamp` for `genU` |
+| Exponential | `sqrt`, `inversesqrt`, `pow`, `exp`, `log` | float only |
+| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan` (one or two arguments) | float only |
+| Geometry | `length`, `distance`, `dot`, `cross` (`f32vec3` only), `normalize`, `reflect` | float only |
+| Matrix | `transpose`, `inverse` | square `f32` matrices |
+| Derivatives | `dFdx`, `dFdy`, `fwidth` | fragment only; uniform control (warning otherwise) |
+| Synchronisation | `barrier`, `memory_barrier_shared` | compute and tessellation control; error under divergent control |
+| Geometry stage | `emit_vertex`, `end_primitive` | geometry only |
+| Images | `image_load(img, icoord)`, `image_store(&img, icoord, value)`, `image_size(img)` | storage images, compute modules only; `image_store` needs `access = write` or `read_write` |
+| Atomics | `atomic_add`, `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or`, `atomic_xor`, `atomic_exchange` (`&u32`/`&s32`, value), `atomic_comp_swap` (`&u32`/`&s32`, compare, value) | the place must be a storage buffer or `workgroup` variable, not a local or a parameter |
+| Language | `bitcast<T>(x)`, `len(region)` | `bitcast` between numeric types of equal size |
+
+### Diagnostic codes of the errors above
+
+| Message | Code and key |
+|---|---|
+| `unknown function 'F'` | `ASL0031` `unknown-function` |
+| `no body for 'F()' at A=x` | `ASL0021` `missing-variant-body` |
+| `overlapping bodies for 'F' at ...` | `ASL0022` `overlapping-variant-bodies` |
+| `'&mut' argument ... overlaps ...` | `ASL0041` `borrow-conflict` |
+| `cannot take '&mut' into a 'const' alias`, `cannot assign through immutable reference 'x'` | `ASL0038` `not-assignable` |
+| `loop condition is always true` | `ASL0044` `constant-loop-condition` |
+| `'barrier' needs every invocation ...`, `'sample' picks its detail level ...` | `ASL0045` `divergent-control` (error for barriers, warning for derivatives) |
+| `... must be rooted in a buffer or workgroup array` | `ASL0047` `region-not-rooted` |
+| `... shadows the root of live region '...'` | `ASL0048` `region-root-shadowed` |
+
+The full list with one rendered example each is the golden table in [`IrDiagnosticGoldenTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrDiagnosticGoldenTest.cpp); the code table is described on the [diagnostics page](../diagnostics/index.md#the-asl-code-table).
 
 ## Errors you will meet
 
@@ -294,16 +466,23 @@ Diagnostics carry the file, line and column of the offending token. Parsing cont
 
 | Message (shortened) | Cause |
 |---------------------|-------|
-| `Unknown function 'F'.` | a call to a function no included module declares |
+| `unknown function 'F'` | a call to a function no included module declares |
 | `no body for 'F()' at A=x` | a called function has no body for that toggle combination |
 | `overlapping bodies for 'F' at ...` | two `@when` bodies are active at once |
 | `cannot assign through immutable reference 'x'` | write through a `&T` parameter or alias |
 | `cannot take '&mut' into a 'const' alias` | `const l = &mut x;` |
 | `'&mut' argument 'a' overlaps argument 'a' of call to 'F'` | two arguments of one call share a root |
 | `'&mut' argument '...' overlaps live borrow '...' of call to 'F'` | passing a region that may overlap a live borrow |
-| `cannot index type block { ... }` | indexing a block instead of its array member (`buf[i]` instead of `buf.data[i]`) |
-| `loop condition is constant; ...` | `while (true)` / `for (;;)` |
-| `'barrier' under lane-dependent control; ...` | barrier inside a lane-dependent branch |
-| `'...' uses implicit derivatives under lane-dependent control; ...` | warning: derivative or implicit-LOD sample in a lane-dependent branch or loop |
+| `cannot index type '...'` | indexing a block instead of its array member (`buf[i]` instead of `buf.data[i]`) |
+| `loop condition is always true` | `while (true)` / `for (;;)` |
+| `'barrier' needs every invocation of a group together but runs under a condition that can differ between invocations` | barrier inside a lane-dependent branch; a label points at the condition |
+| `'sample' picks its detail level automatically under a condition that can differ between invocations` | warning: derivative or implicit-LOD sample in a lane-dependent branch or loop; the note says to use `sample_lod` |
 | `... must be rooted in a buffer or workgroup array` | region over a local array |
 | `... shadows the root of live region '...'` | a local, or a parameter of a region-taking function, named like the root of a live region (reported by region lowering) |
+
+## Debugging
+
+- **Read the whole report.** A diagnostic names the file (the module or the include it came from), line and column, and often a second place as a label (`this condition can differ between invocations`, `overlaps the '&mut' argument`). The log shows it without the source line; a test that renders with a `SourceLookup` shows the caret ([diagnostics](../diagnostics/index.md#text-rendering)).
+- **See the SPIR-V of a module.** The test helper `spirvOf` in [`IrSpirvText.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrSpirvText.hpp#L21-L39) lowers references, lays out, emits at the Dev tier (names, `OpLine`, validation) and disassembles with SPIRV-Tools. Parse a module in a `Lang.Test`, call it, and print `text`. The [IR page](ir.md#debugging) has the steps.
+- **A warning appears once and then never again.** Module warnings are logged when a variant is built; a cache hit does not log them again.
+- **The shader compiles in a test but not in the game.** Includes resolve through the reader the pass was given (`ShaderReader` for render graph passes, `read_shader_file` for the editor's default effects), both rooted at `shader/` below the asset path. A missing include is `unknown-include` (`ASL0008`). The render graph's `makeStageEffect` returns an empty effect on a parse error without logging it ([compiler page](compiler.md#recipes)).

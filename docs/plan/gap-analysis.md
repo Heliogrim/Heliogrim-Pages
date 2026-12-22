@@ -2,7 +2,7 @@
 
 **Status**: <span class="hg-status summary">plan</span>. Per target: what the engine has, what is missing, and how far away it is. Checked against the source on 2026-11-07 (bundle file lists and sizes, the test notes from 2026-10, and the explorations on this site). [Documentation and project](#documentation-and-project) covers this site and the repository around the code.
 
-This page is a dated snapshot, not a tracker. Progress is tracked on the [work packages](work/index.md). The page is re-run when a milestone closes, and the date above changes with it.
+This page is a dated snapshot, not a tracker. Progress is tracked on the [work packages](work-packages.md). The page is re-run when a milestone closes, and the date above changes with it.
 
 Distance: **near** a bounded change on existing code · **mid** a new subsystem on existing foundations · **far** new subsystem plus foundation changes · **research** the approach itself must be chosen by measurement first.
 
@@ -13,7 +13,7 @@ Distance: **near** a bounded change on existing code · **mid** a new subsystem 
 | Enterprise-grade code | `STYLE.md`, clang-format, ReSharper rules, 28 test executables, review workflow (issue = spec) | A written coding standard with tooling (clang-tidy profile), sanitizer and static-analysis gates, CI at all (#38 open), contract comments on public types, removal of `todo_panic` paths (storage async, `RegisterActorClass` before #81) and the 25 logged production bugs | mid |
 | Diagnostics with fix info | `Engine.Accel.Lang/Ir/Diagnostic.hpp` (ASL compiler), `Result` type in Common, logging | An engine-wide `Diagnostic` type with codes and fixes; adoption by importers, storage, serialisation, editor | mid |
 | Crash handlers | none | Out-of-process minidump handler, fiber-aware stacks, crash IDs, symbol store | mid |
-| Fiber parallelism | `Engine.Scheduler` fibers, workers, tick stages, `FiberAwaitable` as a flag; `IO.Dispatcher` stub | Waitables, task dependencies, priorities, IO/platform bridges, deterministic mode ([exploration](../architecture/fiber-scheduler-exploration.md)) | mid |
+| Fiber parallelism | `Engine.Scheduler` fibers, workers, tick stages, `FiberAwaitable` as a flag; `IO.Dispatcher` stub | Waitables, task dependencies, priorities, IO/platform bridges, deterministic mode ([exploration](../topics/concurrency-fibers/fiber-scheduler-exploration.md)) | mid |
 | Flawless streaming | Storage registries, archives, packages, resource load/store pipelines, sparse textures for cube maps | Async request path (all sync today), residency budgets, priorities, cancellation, Windows batching backend, page-level streaming for textures and geometry | far |
 | Test suite | ~600 unit tests, `Performance.Test`, GPU harness design approved but not built | GPU golden tests, scene fixtures, editor workflow tests, fuzzing of loaders, test runs in CI | mid |
 | Headless mode | `Heliogrim.Main` and `Editor.Main` entries; `GameEngine` | Role selection, null render device, capability flags, server loop without window | mid |
@@ -51,7 +51,7 @@ Distance: **near** a bounded change on existing code · **mid** a new subsystem 
 | Physics quality | Jolt vendored (shared build, determinism off), `PhysicsSceneSystem`, box and sphere models, schedule stage | Full shape and constraint surface, characters, vehicles, deterministic build decision, double precision decision, job-system bridge to fibers, server islands | mid |
 | Animation + DCC | assimp import (`Editor.Graphics.Loader`), skeletal vertex shader | Runtime animation system, compression, blend, IK, retargeting, morphs, glTF/USD pipeline, live link | far |
 | Navigation | none | Recast/Detour-class navmesh with tiles, crowds, volumes | far |
-| Sound engine | importers; [runtime design](../architecture/audio-runtime-design.md) drafted | Runtime, device backend, DSP graph, scene system, game-event integration, editor UI | mid |
+| Sound engine | importers; [runtime design](../topics/audio/audio-runtime-design.md) drafted | Runtime, device backend, DSP graph, scene system, game-event integration, editor UI | mid |
 | Dynamic weather | none | State simulation, wind field, precipitation | mid (after volumetrics) |
 
 ## Editor and tooling
@@ -63,11 +63,11 @@ Distance: **near** a bounded change on existing code · **mid** a new subsystem 
 | Uikit | Atoms and layouts (4k lines); molecules and organisms declared only | Inputs (#27 to #36), lists, trees, docking, dialogs, accessibility tree | mid |
 | Undo/redo workflows | `ActionManager`, `ActionLog`, delegate and import actions; `reapply` broken | Transactions, coalescing, multi-object, asset edits, replay from the log | mid |
 | Asset search engine | `AssetRegistry` with GUID and type lookups | Index, tags, references, full text, query language, watcher | mid |
-| Visual coding to C++ | `Editor.Graphics.Graphs` node definitions (82 files), no compiler; [exploration](../architecture/scripting-native-codegen-exploration.md) | Graph IR, type checker, C++ and ASL emitters, build integration, debugging source maps | far |
+| Visual coding to C++ | `Editor.Graphics.Graphs` node definitions (82 files), no compiler; [exploration](../topics/visual-scripting-hmr/scripting-native-codegen-exploration.md) | Graph IR, type checker, C++ and ASL emitters, build integration, debugging source maps | far |
 | HMR for C++ | none; build flags not set for patching | Module boundaries, reflection-driven state migration, build integration | far |
 | DCC live link | assimp import | glTF 2.0 importer, watcher, GUID-preserving reimport, Blender add-on, transform/animation live link | mid |
 | Plugins | none | Descriptor, discovery, load phases, C-ABI boundary | mid |
-| VCS integration | none; [serializer exploration](../architecture/serialization-evolution-exploration.md) proposes text manifests | Provider API, Git/LFS, locking, status in the editor | mid |
+| VCS integration | none; [serializer exploration](../topics/serialization-and-reflection/serialization-evolution-exploration.md) proposes text manifests | Provider API, Git/LFS, locking, status in the editor | mid |
 | Localisation | none | ICU, string tables, gather/compile tooling, pseudo-locale, font fallback | mid |
 | Game-project build system | `Heliogrim-Project-Template` beside the engine, CMake macros | Project descriptor, cook, package, sign, SDK export, platform presets | mid |
 | In-editor test automation | none | Replay driver on the action log and input recording, fixtures, profile capture | mid (after S45, S39) |
@@ -127,7 +127,7 @@ Topics without an exploration and without a target above: accessibility (UI, inp
 Enterprise and open-source projects publish these. None exists in the engine repository (checked 2026-11-16):
 
 - `LICENSE`, `SECURITY.md`, a code of conduct, and a contribution sign-off (DCO or CLA)
-- Governance: who accepts an ADR (see the [ADR index](../adr/README.md))
+- Governance: who accepts an ADR (see the [ADR index](../decisions/adr/README.md))
 - Releases: version scheme, changelog, deprecation policy
 - A supported toolchain, OS and GPU matrix
 - Docs versioned per engine release, once releases exist
@@ -145,6 +145,6 @@ Enterprise and open-source projects publish these. None exists in the engine rep
 |------|-----|-------|
 | License | Blocks adoption, contributions and publishing code excerpts ([code documentation](../architecture/code-documentation.md)) | engine owner |
 | Feature baseline against UE5, Unity 6, Godot 4, O3DE | Separates deliberate gaps from missing work | open |
-| Target hardware and OS matrix | Already open in [storage](../architecture/storage-exploration.md) | open |
+| Target hardware and OS matrix | Already open in [storage](../topics/storage-streaming/storage-exploration.md) | open |
 | clang-doc spike | The only route to a symbol-level reference | open |
 | Available media | The landing page needs screenshots that are true today | engine owner |
