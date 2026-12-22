@@ -2,14 +2,15 @@
    Values come from the accepted screens (properties-v3, settings-v4, search-anywhere-v4) and
    docs/architecture/editor-ui-design.md section 5. Mockups link it: <link rel="stylesheet" href="editor-kit.css">
    Add screen-specific CSS in the mockup's own <style>; change this file only for shared parts. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300..700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 :root{--n0:#060607;--n1:#0b0b0d;--n2:#111113;--n3:#151518;--n4:#1b1b1f;--n5:#232328;--n6:#2e2e34;--n7:#3d3d44;--n8:#55555d;--n9:#75757e;--n10:#9a9aa2;--n11:#c4c4ca;--n12:#ececee;
 --e9:#2a0e05;--e8:#4d1907;--e7:#7a2609;--e6:#b5390d;--ember:#ff6a1f;--e4:#ff8a4a;--e3:#ffab7a;--e2:#ffd3b8;
 --f9:#06202f;--frost9:#0b3550;--frost8:#115079;--f6:#1f7cb5;--frost:#5cc8ff;--f4:#86d7ff;--f3:#b3e7ff;--f2:#daf3ff;
 --ok:#3fbf7f;--warn:#f2c94c;--bad:#f0555a;--info:#5cc8ff;--x:#f0564f;--y:#7cc24f;--z:#4a8ff0;
 --d1:#ff6a1f;--d2:#5cc8ff;--d3:#e2b84a;--d4:#3fbf7f;--d5:#a78bfa;--d6:#f472b6;--d7:#2dd4bf;--d8:#94a3b8;
---mono:ui-monospace,Consolas,monospace}
+--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 Inter,"IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
+body{margin:0;background:var(--n0);color:var(--n11);font:13px/1.4 "IBM Plex Sans",system-ui,sans-serif;padding:28px 32px 60px}
 /* page chrome (the mockup document, not the editor) */
 h1{font-weight:300;letter-spacing:.3em;text-transform:uppercase;font-size:15px;color:var(--n12);margin:0 0 4px}
 .lead{color:var(--n9);margin:0 0 22px;max-width:1100px}
@@ -238,7 +239,7 @@ mark,.hl{background:rgba(92,200,255,.22);color:var(--n12);border-radius:2px;padd
 .gf{position:absolute;border:1px solid color-mix(in srgb,var(--c,var(--n8)) 70%,transparent);background:color-mix(in srgb,var(--c,var(--n8)) 9%,transparent);border-radius:10px}
 .gf b{display:block;height:26px;line-height:26px;padding:0 10px;font-weight:500;color:var(--n12);font-size:12.5px}
 .gfr{position:absolute;border:1px solid color-mix(in srgb,var(--c,var(--n8)) 70%,transparent);background:color-mix(in srgb,var(--c,var(--n8)) 9%,transparent);border-radius:6px}
-.gfr b{display:block;padding:2px 6px;font:500 12px/16px Inter,system-ui,sans-serif;color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gfr b{display:block;padding:2px 6px;font:500 12px/16px "IBM Plex Sans",system-ui,sans-serif;color:var(--n12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gdv{position:absolute;height:18px;line-height:16px;padding:0 5px;border-radius:4px;font:10.5px var(--mono);background:var(--frost9);border:1px solid var(--frost8);color:var(--f3);z-index:3}
 .gbp{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px rgba(240,85,90,.3)}
 .gmm{position:absolute;right:10px;bottom:10px;width:180px;height:108px;background:rgba(11,11,13,.85);border:1px solid var(--n6);border-radius:8px;overflow:hidden}
@@ -406,7 +407,7 @@ svg.eqp.foc .b:not(.f),svg.eqp:has(.b:hover) .b:not(:hover){opacity:.16}
 .dv .qb.s{fill:color-mix(in srgb,var(--c) 35%,transparent);stroke:var(--c)}
 .dv .hd{fill:color-mix(in srgb,var(--c) 28%,var(--n3));stroke:var(--c);stroke-width:1.5}
 .dv .hd.s{fill:var(--c);stroke:var(--n12);stroke-width:2}
-.dv text.hn{font:600 9px Inter,system-ui,sans-serif;fill:var(--n12)}
+.dv text.hn{font:600 9px "IBM Plex Sans",system-ui,sans-serif;fill:var(--n12)}
 .dv .xh{stroke:var(--n9);stroke-dasharray:3 3}
 .dv .hp{fill:var(--n12)}
 .dv .tip rect{fill:var(--n5);stroke:var(--n7)}
@@ -452,7 +453,7 @@ svg.eqp.foc .b:not(.f),svg.eqp:has(.b:hover) .b:not(:hover){opacity:.16}
 .dv .lst0{fill:var(--n12)}
 .dv .src{fill:var(--d2);stroke:var(--n12);stroke-width:2}
 .dv .srcd{stroke:var(--n12);stroke-width:2;stroke-linecap:round}
-.dv text.lb{fill:var(--n11);font:11px Inter,system-ui,sans-serif}
+.dv text.lb{fill:var(--n11);font:11px "IBM Plex Sans",system-ui,sans-serif}
 .dv .er{stroke:var(--d3);stroke-width:2}
 .dv .dc{fill:none;stroke:var(--d5);stroke-width:1.5;stroke-dasharray:5 3}
 .dv .nz{fill:color-mix(in srgb,var(--d6) 20%,transparent);stroke:var(--d6);stroke-dasharray:3 2}
@@ -890,8 +891,8 @@ svg.dv.byp .cv,svg.dv.byp .cf,svg.dv.byp .hd,svg.dv.byp .qb,svg.dv.byp .bf,svg.d
 .pfac div{display:flex;gap:8px;align-items:center;height:24px;padding:0 8px;border-radius:5px;color:var(--n10)}
 .pfac div.on{background:var(--frost9);color:var(--n12);box-shadow:inset 2px 0 0 var(--frost)}
 .pfac div i{font-style:normal;color:var(--n12)}
-.pfac div em{font-style:normal;margin-left:auto;color:var(--n8);font-family:Inter,system-ui,sans-serif;font-size:11px}
-.pfac .ft{border-top:1px solid var(--n6);margin-top:4px;border-radius:0;height:22px;color:var(--n8);font-family:Inter,system-ui,sans-serif}
+.pfac div em{font-style:normal;margin-left:auto;color:var(--n8);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:11px}
+.pfac .ft{border-top:1px solid var(--n6);margin-top:4px;border-radius:0;height:22px;color:var(--n8);font-family:"IBM Plex Sans",system-ui,sans-serif}
 /* sa-qbar (source: search-anywhere-v4; .qbar -> .sa-qbar) */
 .sa-qbar{display:flex;align-items:center;gap:10px;padding:12px 14px 10px}
 /* sa-qf (source: search-anywhere-v4; .qf -> .sa-qf) */
@@ -1049,12 +1050,12 @@ svg.dv.byp .cv,svg.dv.byp .cf,svg.dv.byp .hd,svg.dv.byp .qb,svg.dv.byp .bf,svg.d
 .imp-ugrp{display:flex;align-items:flex-start;gap:10px;margin:6px 0}
 .imp-ugrp>.lbl{width:92px;flex:none;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--n8);padding-top:6px}
 /* imp-u (source: import-v4; .u -> .imp-u) */
-.imp-u .k{font-size:10px;color:var(--n8);font-family:ui-monospace,Consolas,monospace}
+.imp-u .k{font-size:10px;color:var(--n8);font-family:var(--mono)}
 /* imp-rules (source: import-v4; .rules -> .imp-rules) */
 .imp-rules{width:100%;border-collapse:collapse;font-size:12px}
 .imp-rules td,.imp-rules th{padding:5px 8px;border-bottom:1px solid var(--n5);text-align:left}
 .imp-rules th{color:var(--n9);font-weight:500;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
-.imp-rules code{color:#86d7ff;font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.imp-rules code{color:#86d7ff;font-family:var(--mono);font-size:11.5px}
 /* imp-u (source: import-v4; .u -> .imp-u) */
 .imp-u.on{border-color:var(--frost);color:var(--n12);background:var(--frost9)}
 .imp-u .cnt{font-size:10px;color:var(--n9)}
@@ -1128,7 +1129,7 @@ svg.dv.byp .cv,svg.dv.byp .cf,svg.dv.byp .hd,svg.dv.byp .qb,svg.dv.byp .bf,svg.d
 .ri-src{margin:4px 18px 12px;padding:8px 10px;border-radius:8px;background:var(--n2);border:1px solid var(--n5);font:11.5px ui-monospace,Consolas,monospace;color:var(--n9);display:flex;gap:8px;align-items:center}
 .ri-src .leaf{color:var(--n12)}
 .ri-src .var{color:#86d7ff}
-.ri-src .st{margin-left:auto;font-family:Inter,system-ui,sans-serif;font-size:11px;color:#f5dc8e}
+.ri-src .st{margin-left:auto;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:11px;color:#f5dc8e}
 /* pp-comp (source: properties-v3; .comp -> .pp-comp) */
 .pp-comp{display:flex;gap:4px;padding:0 12px 8px;flex-wrap:wrap}
 /* pp-cc (source: properties-v3; .cc -> .pp-cc) */

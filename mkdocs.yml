@@ -274,6 +274,8 @@ nav:
           - Editor tool screens (exploration): topics/editor-ui/editor-tools-exploration.md
           - Editor UI and UX (exploration): topics/editor-ui/editor-ui-exploration.md
           - Editor UI screens (design): topics/editor-ui/editor-ui-design.md
+          - Editor icon inventory: assets/editor-ui/icons/README.md
+          - Editor icon picks: assets/editor-ui/icons/picks.md
       - Editor workflows:
           - topics/editor-workflows/index.md
           - Research: topics/editor-workflows/research.md
