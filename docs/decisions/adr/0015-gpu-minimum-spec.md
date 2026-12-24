@@ -27,6 +27,14 @@ Decided by the owner on 2026-12-18 (OC8 = A, [gpu-driven-design.md 14.0](../../t
 - lavapipe (Mesa 24.1.0, read from source): all three features supported; `maxDrawIndirectCount` 4294967295; both storage-buffer limits 1000000; `maxStorageBufferRange` 2^27, so its legacy pool buffers would clamp to 128 MiB.
 - The full section 3.2 check stays with its own row (W15.23, OC-P6 = A).
 
+### Amendment 2026-12-24: non-uniform indexing of storage-image arrays (#552 A)
+
+Decided by the owner on 2026-12-24 (#552, option A). First user: B5 (W11.9), which already requires and enables the feature at startup; this amendment brings the ADR in line with that check.
+
+- The admission check also requires `shaderStorageImageArrayNonUniformIndexing` (Vulkan 1.2). The message names the missing feature. Section 3.2 lists it beside the sampled-image and storage-buffer bits.
+- Checked on 2026-12-24: RTX 4070 Laptop (G33043, 560.94), RTX 4070 (G52754), RTX 4050 Laptop (G38395, 570.133.7), RX 7600 (G24407, 2.0.283; G51900, Mesa 26.2.2), RX 7900 XTX (G40820, Mesa 25.1.6), Radeon 780M (G40620, Mesa 25.1.4): all support it. lavapipe Mesa 24.1.0 sets it true (`lvp_device.c:377`). RTX 4060 desktop is not verified.
+- The storage-image update-after-bind feature stays deferred with its first user (design 11.1, "Storage images deferred").
+
 ## Alternatives Considered
 
 ### Class gate with a vendor and architecture allowlist
