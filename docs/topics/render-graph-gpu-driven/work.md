@@ -87,6 +87,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W14.3 Implement host read (queue lanes C3) · execute · after W14.2
 
 - **Goal** (accepted 2026-12-18, from [W15.1 section 17](gpu-driven-design.md#17-left-for-later-and-row-changes-applied-2026-12-18)): chunk C3 of the [queue lanes and host access design](queue-lanes-host-access-design.md#8-migration-one-plan-per-chunk): `Access::eHostRead`, `readback()` for buffers and images, the readback ring at adoption, the `eWhenReadbackSlotFree` run policy, the `FrameResult` readback list, the host barrier and `ReadbackProbe`; `SceneGpu::readImage` and `IblHelpers` move to it. Consumers: the Dev overflow counters (W15.2), editor picking (W44.3), virtual-texture and page feedback (W18.7); C7 (test migration) follows it. It needs a single lane only.
+- **Condition (owner, 2026-12-25)**: slots of the GPU scene tables are reused as soon as the freeing frame retires. Record the frame in which a slot was handed out, and ignore readback results from older frames, for instance and geometry ids. Test it with a slot that is freed and reused while a readback is in flight.
 - **Output**: code on its own branch; section in the render graph system page.
 - **Done when**: the tests that read back today read back by awaiting the frame's timeline value, with no `waitIdle` (queue lanes C3 done-when).
 
