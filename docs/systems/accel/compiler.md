@@ -1,10 +1,9 @@
 # Accel Compiler Integration
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) (`master`), 2026-12-05: the load helpers, `EffectCompiler`, `StageComposer`, `StageIr`, the artifact, the pipeline cache (W13.2), the logged messages and every snippet that links `f4ed2f8db`. First written against [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4) (2026-11-08); the GLSL path of that commit is kept under [History](#history-the-glsl-path-at-d0c66b4a).
-**Modules**: `Engine.Accel.Compile` ([`Stage/StageIr`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Compile/Stage/StageIr.hpp), [`Stage/StageComposer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Compile/Stage/StageComposer.cpp), [`EffectCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Compile/EffectCompiler.cpp), [`Module/SpirvCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Compile/Module/SpirvCompiler.cpp)), `Engine.Accel.Lang` ([`Emitter/GlslEmitter`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Emitter/GlslEmitter.hpp), [`Ir/Lower`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Lower.hpp))
-**Modules at `f4ed2f8db`** (the links above are `d0c66b4a`; `Module/SpirvCompiler` and `Emitter/GlslEmitter` no longer exist): `Engine.Accel.Compile` ([`Stage/StageIr`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.hpp), [`Stage/StageComposer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageComposer.cpp), [`EffectCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/EffectCompiler.cpp), [`Pass/VkPipelineCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Pass/VkPipelineCompiler.cpp), [`Pass/VkPipelineBackend`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Pass/VkPipelineBackend.cpp), [`Cache/CacheFile`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Cache/CacheFile.hpp)), `Engine.Accel.Lang` ([`Ir/Lower`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Lower.hpp), [`Ir/Spirv/SpirvEmitter`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Spirv/SpirvEmitter.hpp)), `Engine.Accel.Pipeline` ([`PipelineArtifact`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Pipeline/PipelineArtifact.hpp), [`PipelineBackend`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Pipeline/PipelineBackend.hpp)), `Engine.Accel.Storage` ([`Cache/`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache): `PipelineCache`, `ArtifactStore`, `PipelineCacheFiles`, `PipelineStateKey`, `VariantPolicy`).
-**Related**: [pipeline cache design](../../topics/accel-lang/pipeline-cache-design.md) (section 13 is the as-built record of W13.2), [ASL design section 7](../../topics/accel-lang/accel-lang-design.md#7-spir-v-backend) (SPIR-V backend), [render graph pipelines](../render-graph/index.md#pipelines) (the consumer), [diagnostics](../diagnostics/index.md).
+**Verified against**: engine commit [`8b499b96d`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60) (`master`), 2026-12-26, checked by reading the code; nothing was built or run. Rechecked: quick start, vocabulary, steps 1 to 4, the pipeline cache, all recipes, the reference table, the logged messages and the limits. Not rechecked: the performance numbers (recorded with W11.3) and [History](#history-the-glsl-path-at-d0c66b4a), which describes [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4) (2026-11-08).
+**Modules**: `Engine.Accel.Compile` ([`Stage/StageIr`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.hpp), [`Stage/StageComposer`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageComposer.cpp), [`EffectCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/EffectCompiler.cpp), [`Pass/VkPipelineCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Pass/VkPipelineCompiler.cpp), [`Pass/VkPipelineBackend`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Pass/VkPipelineBackend.cpp), [`Cache/CacheFile`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Cache/CacheFile.hpp)), `Engine.Accel.Effect` ([`PipelineKind`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Effect/PipelineKind.hpp)), `Engine.Accel.Lang` ([`Ir/Lower`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Lower.ccm), [`Ir/Spirv/SpirvEmitter`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Spirv/SpirvEmitter.ccm)), `Engine.Accel.Pipeline` ([`PipelineArtifact`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Pipeline/PipelineArtifact.hpp), [`PipelineBackend`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Pipeline/PipelineBackend.hpp)), `Engine.Accel.Storage` ([`Cache/`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache): `PipelineCache`, `ArtifactStore`, `PipelineCacheFiles`, `PipelineStateKey`, `VariantPolicy`). `Lang` and `Storage` are hand-written C++ modules since [#508](https://github.com/Heliogrim/Heliogrim-Engine/pull/508): `import Engine.Accel.Lang;`, there is no header to include.
+**Related**: [pipeline cache design](../../topics/accel-lang/pipeline-cache-design.md) (section 13 is the as-built record of W13.2), [pipeline kinds design](../../topics/accel-lang/pipeline-kinds-design.md) (compute, mesh, work graphs), [ASL design section 7](../../topics/accel-lang/accel-lang-design.md#7-spir-v-backend) (SPIR-V backend), [render graph pipelines](../render-graph/index.md#pipelines) (the consumer), [diagnostics](../diagnostics/index.md).
 
 How an `.asl` file becomes a Vulkan pipeline: who calls what, which caches are hit, and where to look when it fails. Part of the [Accel shader toolchain](index.md); the passes themselves are on the [IR page](ir.md).
 
@@ -27,12 +26,12 @@ flowchart LR
     BE --> EC["EffectCompiler"]
     EC -->|"miss"| SC["StageComposer<br/>composePipelineIr, artifactOf"]
     EC -->|"hit or composed artifact"| VK["VkPipelineCompiler"]
-    VK --> PIPE["VkGraphicsPipeline"]
+    VK --> PIPE["VkGraphicsPipeline<br/>or VkComputePipeline"]
 ```
 
 ## Quick start
 
-Compose one fragment stage from source and check that it produced valid SPIR-V. The helpers are from [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L28-L159) at `f4ed2f8db`, trimmed (`stageSource` and the profile module are the two ASL blocks of the [ASL quick start](asl.md#quick-start); `TestSpecification` is the test's `EffectSpecification` with a list of target symbols):
+Compose one fragment stage from source and check that it produced valid SPIR-V. The helpers are from [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L28-L159) at `8b499b96d`, trimmed (`stageSource` and the profile module are the two ASL blocks of the [ASL quick start](asl.md#quick-start); `TestSpecification` is the test's `EffectSpecification` with a list of target symbols):
 
 ```cpp
 [[nodiscard]] Intermediate intermediateOf(StringView source_, EntryKind entry_) {
@@ -58,7 +57,7 @@ Compose one fragment stage from source and check that it produced valid SPIR-V. 
 }
 
 /* a single stage is its own pipeline; a fresh layout cache unless one is given */
-[[nodiscard]] std::expected<smr<StageDerivat>, Diagnostics> composeStageIr(
+[[nodiscard]] Result<smr<StageDerivat>, Diagnostics> composeStageIr(
 	ref<const Intermediate> stage_,
 	ref<const EffectProfile> profile_,
 	ref<const EffectSpecification> spec_,
@@ -72,7 +71,7 @@ Compose one fragment stage from source and check that it produced valid SPIR-V. 
 	auto composed = composePipelineIr(stages, flags, profile_, spec_, cache_, layouts, pipeline_);
 
 	if (not composed.has_value()) {
-		return std::unexpected(std::move(composed).error());
+		return Unexpected { std::move(composed).error() };
 	}
 	return composed->front();
 }
@@ -89,30 +88,31 @@ TEST(StageIrTest, UsesProfileModuleBodiesInsteadOfTextConcat) {
 }
 ```
 
-`(*derivat)->getIntermediate()->spirv` holds the words; `spirvValid` (from [`IrSpirvGate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/IrSpirvGate.hpp#L161-L177)) runs `spirv-val` on them. `composePipelineIr` defaults to `Tier::eDev` (validated, named); the cache builds at `Tier::eBuild`.
+`(*derivat)->getIntermediate()->spirv` holds the words; `spirvValid` (from [`IrSpirvGate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile.Test/IrSpirvGate.hpp#L166-L181)) runs `spirv-val` on them. `composePipelineIr` defaults to `Tier::eDev` (validated, named); the cache builds at `Tier::eBuild`. `Result` is `hg::Result`, the engine's value-or-error type; it replaced `std::expected` in [#439](https://github.com/Heliogrim/Heliogrim-Engine/pull/439), and an error is returned with `Unexpected { ... }`.
 
 ## Vocabulary
 
 | Type | What it is |
 |------|------------|
-| `AccelerationEffect` | an ordered list of `Stage`s (vertex, fragment, ...) with a name and guid |
+| `AccelerationEffect` | an ordered list of `Stage`s (vertex, fragment, ..., or one compute stage) with a name and guid |
+| `PipelineKind` | `eGraphics`, `eCompute`, `eMesh`, `eRaytracing`, `eWorkGraph`. Never set by hand for a pass: `pipelineKindOf(effect)` derives it from the stages (one compute stage alone is `eCompute`, no compute stage is `eGraphics`, a mix has no kind) |
 | `Stage` | one shader stage; holds a `lang::Intermediate` whose `ir` member is the parsed `.asl` module |
 | `EffectProfile` | pass-wide context: profile modules injected into every stage, and the toggle values the profile fixes |
 | `EffectSpecification` | the pass kind and fixed-function state, plus `targetSymbols()`: the output ids the pass needs |
 | `EffectCompileRequest` | effect + profile + specification |
 | `StageDerivat` | one compiled stage: the resolved intermediate and, later, its SPIR-V module |
 | `BindLayout` | descriptor sets and push ranges of the pipeline, built from the IR layout |
-| `EffectCompileRequest::tier` | `Tier::eDev` in `_DEBUG` builds, `Tier::eBuild` otherwise ([`EffectCompileRequest.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/EffectCompileRequest.hpp#L13-L22)); the pipeline cache always asks for `eBuild` |
+| `EffectCompileRequest::tier` | `Tier::eDev` in `_DEBUG` builds, `Tier::eBuild` otherwise ([`EffectCompileRequest.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/EffectCompileRequest.hpp#L13-L22)); the pipeline cache always asks for `eBuild` |
 | `EffectSpecification::stageContract()` | optional pass declaration (`StageContract`): what the pass provides and requires, by id |
-| `PipelineArtifact` | everything needed to build the pipeline without composing: SPIR-V per stage, stage flags, layout record (id to set, binding, type), push ranges, `InterfaceDesc` per stage, vertex input, spec constants |
+| `PipelineArtifact` | everything needed to build the pipeline without composing: `PipelineKind`, SPIR-V per stage, stage flags, layout record (id to set, binding, type and descriptor count, 0 for a runtime array), push ranges, `InterfaceDesc` per stage, vertex input, spec constants |
 | `PipelineCache`, `PipelineHandle` | asynchronous, deduplicating cache in `Engine.Accel.Storage`; `request` returns a handle, `resolve` returns the pipeline or null |
 | `PipelineBackend`, `VkPipelineBackend` | the creation seam under the cache; the Vulkan one owns the driver `VkPipelineCache` and an `EffectCompiler` |
 
 ## Step 1: load the shader
 
-A pass builds its effect at setup. Today the loader is a helper, `makeIrIntermediate` (`Engine.Graphics.Render.Subpass/Impl/__tmp_helper.hpp`), which reads the file below `assets/shader/`, resolves `#include`s the same way and stores the parsed module:
+A pass builds its effect at setup. There are two loaders, and both build vertex plus fragment effects. Render graph passes use `makeStageEffect` in `Engine.Graphics.Render.Passes` (below). The editor's default effects (`makeBrdfBaseEffect`, `makeSkyboxEffect`, `UIBase`) use `makeIrIntermediate` in [`Effects/IrIntermediate.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Render.Predefined/Effects/IrIntermediate.ccm#L110). No engine helper builds a compute effect; the [compute recipe](#compile-and-dispatch-a-compute-shader) shows the few lines.
 
-At `f4ed2f8db` there are two loaders. Render graph passes use `makeStageEffect` in `Engine.Graphics.Render.Passes` (below). The editor's default effects (`makeBrdfBaseEffect`, `makeSkyboxEffect`, `UIBase`) still use `makeIrIntermediate`, now in [`Engine.Graphics.Render.Predefined/Effects/IrIntermediate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.Render.Predefined/Effects/IrIntermediate.hpp#L50-L117). The legacy subpasses, including the post-process pass this snippet came from, were deleted (`75ab03fd2`), so the snippet is the `d0c66b4a` form:
+`makeIrIntermediate` reads one file below `assets/shader/`, resolves `#include`s the same way and stores the parsed module. This snippet is the `d0c66b4a` form, from a post-process pass that was deleted with the legacy subpasses (`75ab03fd2`):
 
 ```cpp
 auto vertexStage = make_smr<Stage>(StageFlagBits::eVertex);
@@ -128,7 +128,7 @@ return make_smr<AccelerationEffect>(
 	std::vector { std::move(vertexStage), std::move(fragmentStage) });
 ```
 
-The render graph form at `f4ed2f8db`, from [`BrdfLutPass.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.Render.Passes/Ibl/BrdfLutPass.cpp#L31-L51). `reader_` is a `ShaderReaderRef` (`FnRef<Opt<String>(StringView)>`) that returns the text of a file below `shader/`; it reads the stages and resolves their includes:
+The render graph form, from [`BrdfLutPass.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Render.Passes/Ibl/BrdfLutPass.cpp#L31-L51). `reader_` is a `ShaderReaderRef` (`FnRef<Opt<String>(StringView)>`) that returns the text of a file below `shader/`; it reads the stages and resolves their includes:
 
 ```cpp
 EffectRef hg::engine::render::graph::makeStageEffect(
@@ -160,7 +160,7 @@ With `makeStageEffect` the same data is one `VertexInput { id, location, offset,
 
 ## Step 2: compile the effect
 
-At `f4ed2f8db` the render graph path goes through the pipeline cache; `EffectCompiler::compile` either builds from a stored artifact or composes one. The `d0c66b4a` sequence (module builder, glslang) is under [History](#history-the-glsl-path-at-d0c66b4a).
+The render graph path goes through the pipeline cache; `EffectCompiler::compile` either builds from a stored artifact or composes one. The `d0c66b4a` sequence (module builder, glslang) is under [History](#history-the-glsl-path-at-d0c66b4a).
 
 ```hg-diagram
 sequenceDiagram
@@ -193,7 +193,7 @@ sequenceDiagram
 
 `StageComposer::compose` refuses an effect if any stage has no `ir` ("legacy text stages are not supported"). An empty result from `compose` makes `EffectCompiler::compile` return `eFailed`; the diagnostics are already logged.
 
-A stored artifact is used only if `isValidArtifact` accepts it and `spirv-val` accepts every stage, at every tier, because the cache directory is user-writable ([`EffectCompiler.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/EffectCompiler.cpp#L84-L102)). Otherwise it logs `Stored pipeline artifact could not be built; composing in full.` and composes.
+A stored artifact is used only if `isValidArtifact` accepts it and `spirv-val` accepts every stage, at every tier, because the cache directory is user-writable ([`EffectCompiler.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/EffectCompiler.cpp#L84-L103)). Otherwise it logs `Stored pipeline artifact could not be built; composing in full.` and composes.
 
 ## Step 3: inside composePipelineIr
 
@@ -208,18 +208,18 @@ For each stage, `resolveStageIr` builds or fetches a `Resolved` variant:
 
 The variant key is computed from the input before any of this, so a cache hit skips all six steps.
 
-At `f4ed2f8db` step 5 also keeps every output the specification's `stageContract()` requires, and step 6 checks against that contract when there is one; bindings it does not name count as provided by the stage ([`StageIr.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.cpp#L99-L151)). The contract's ids, classes and type names are part of the variant key; its source locations are not.
+Step 5 also keeps every output the specification's `stageContract()` requires, and step 6 checks against that contract when there is one; bindings it does not name count as provided by the stage ([`StageIr.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.cpp#L108-L149)). The contract's ids, classes and type names are part of the variant key; its source locations are not.
 
 Then, for the pipeline as a whole (cached in `PipelineLayoutCache` by the stages' variant keys):
 
 1. `checkStageChain` over adjacent IR stages.
-2. `assignPipelineLayout`: one slot per id across all stages. `assignPipelineSpecConstants`: one `constant_id` numbering.
+2. `assignPipelineLayout`: one slot per id across all stages; a `bindless.*` id goes to set 0 and every other binding then starts at set 1. `assignPipelineSpecConstants`: one `constant_id` numbering.
 3. Inputs of a stage directly behind another take the producer's output locations.
 4. `lowerToIntermediate` per stage: `lowerReferences`, `spirv::emit` at the requested tier, and `describeInterface` (at `d0c66b4a`: `lowerRegions`, `GlslEmitter::emit` and a fresh legacy `Representation` with one variable per interface entry).
 
 The pipeline key is a `PipelineKey`: the stages' variant keys, a follow mask (which stage directly follows its predecessor) and the `Tier`. `pipelineKeyOf` computes it from the inputs alone, so a pipeline hit resolves no stage (`PipelineHitResolvesNoStage`).
 
-Finally `artifactOf` turns the resolved pipeline into a `PipelineArtifact`: SPIR-V and interface per stage, the layout as the sorted union of the stages' slots with a bind type per class, merged push ranges, spec constants and the vertex input record ([`StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.hpp#L78-L87)). At `d0c66b4a`, `appendBindLayout` did this step and produced a `BindLayout` directly. `VkPipelineCompiler` builds the descriptor set layouts and the pass's `BindLayout` from the artifact on every build. Bindings must be dense per set (0 to n-1), so a gap inside a set is an error.
+Finally `artifactOf` turns the resolved pipeline into a `PipelineArtifact`: SPIR-V and interface per stage, the layout as the sorted union of the stages' slots with a bind type per class, merged push ranges, spec constants, the vertex input record and the kind ([`StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.hpp#L78-L87)). A compute stage next to any other stage fails here with `a compute stage cannot be mixed with other stages`. At `d0c66b4a`, `appendBindLayout` did this step and produced a `BindLayout` directly. `VkPipelineCompiler` builds the descriptor set layouts and the pass's `BindLayout` from the artifact on every build. Bindings must be dense per set (0 to n-1), so a gap inside a set is an error. The exception is a bindless set 0: its bindings are the fixed numbers of the device table, and the set layout is borrowed from the device's `BindlessSet`.
 
 ## Step 4: SPIR-V and the pipeline artifact
 
@@ -231,9 +231,15 @@ Finally `artifactOf` turns the resolved pipeline into a `PipelineArtifact`: SPIR
 | `eDev` | keeps names and `OpLine` debug lines, no optimisation, runs `spirv-val` (a failure is `internal-spirv-invalid`) | Debug `EffectCompileRequest`s, `composePipelineIr` by default, the tests |
 | `eDeep` | emits as `eDev` | reserved for the deep checks |
 
-Capabilities and extensions follow from what the module uses (for example `StorageBuffer16BitAccess` for a 16-bit storage member). `VkPipelineCompiler::compile(spec, pass, artifact, feedback)` checks the artifact against the graphics shape (2 to 5 stages, vertex first, fragment last), creates the shader modules, the layouts and the pipeline with the backend's `VkPipelineCache`, and reports `VkPipelineCreationFeedback` through `feedback` when the driver gives it.
+Capabilities and extensions follow from what the module uses (for example `StorageBuffer16BitAccess` for a 16-bit storage member). `VkPipelineCompiler::compile(spec, pass, artifact, feedback)` picks the path by pipeline kind. Graphics needs 2 to 5 stages, vertex first, fragment last (geometry and tessellation stages are part of this path); compute needs exactly one compute stage. It then creates the shader modules, the layouts and the pipeline with the backend's `VkPipelineCache`, and reports `VkPipelineCreationFeedback` through `feedback` when the driver gives it.
 
-`IrSpirvGateTest` (in `Heliogrim-Engine.Accel.Compile.Test`) is the guard on the emitter at `f4ed2f8db`: it composes representative modules (vertex sampling, depth-only fragment, light loops, toggle variants per mesh type and pass context, compute reductions and regions, geometry and tessellation) and every engine shader under `assets/shader`, and requires `spirv-val` to accept them. `SpirvOptBuild.EngineShadersOptimizedAreValid` does the same for the Build tier.
+`IrSpirvGateTest` (in `Heliogrim-Engine.Accel.Compile.Test`) is the guard on the emitter: it composes representative modules (vertex sampling, depth-only fragment, light loops, toggle variants per mesh type and pass context, compute reductions and regions, geometry and tessellation, a fragment stage with descriptor arrays and `nonuniform`) and every engine shader under `assets/shader`, and requires `spirv-val` to accept them. `SpirvOptBuild.EngineShadersOptimizedAreValid` does the same for the Build tier.
+
+## Material functions (W16.9)
+
+Checked at [`ad9cc5081`](https://github.com/Heliogrim/Heliogrim-Engine/tree/ad9cc5081d3c2863d9bbad6bd165947ddceade6a), 2026-12-27; the rest of this page was not rechecked.
+
+`EffectCompileRequest`, `BackendRequest` and `PassPipelineDesc` carry an optional `material` ([`MaterialFunctionSetRef`](https://github.com/Heliogrim/Heliogrim-Engine/blob/ad9cc5081d3c2863d9bbad6bd165947ddceade6a/src/Engine.Accel.Effect/MaterialFunctionSet.hpp)); how one is built is on the [Materials](../materials/index.md) page. `StageComposer::compose` and `keyOf` pass it on to each stage. A stage merges the material module, after the profile modules and before the stage module, only if it declares a function the module has a body for and no body for it is fixed ([`StageIr.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/ad9cc5081d3c2863d9bbad6bd165947ddceade6a/src/Engine.Accel.Compile/Stage/StageIr.cpp)). The module's content hash is then part of that stage's variant key, and so of the pipeline key. The `PipelineCache` also compares the material hash when it looks up a request. No engine pass sets a material yet.
 
 ## Caches and their keys
 
@@ -256,7 +262,7 @@ These two are the in-memory tier T0a of the [pipeline cache design](../../topics
 
 ## Pipeline cache (W13.2)
 
-`PipelineCache` (`Engine.Accel.Storage/Cache`) sits above the compiler and is what the render graph uses. One instance, with one `VkPipelineBackend`, one `ArtifactStore` and one `PipelineCacheFiles`, is shared by every renderer a `makeGraphRenderers` call makes ([`GraphFrameDriver.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.RenderGraph.Renderer/GraphFrameDriver.cpp#L18-L73)).
+`PipelineCache` (`Engine.Accel.Storage/Cache`) sits above the compiler and is what the render graph uses. One instance, with one `VkPipelineBackend`, one `ArtifactStore` and one `PipelineCacheFiles`, is shared by every renderer a `makeGraphRenderers` call makes ([`GraphFrameDriver.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.RenderGraph.Renderer/GraphFrameDriver.cpp#L18-L73)).
 
 | Tier | Holds | Key | Where |
 |---|---|---|---|
@@ -278,20 +284,22 @@ stateDiagram-v2
 How to use it correctly:
 
 - **`request(desc, urgency)` never compiles inline.** It returns a `PipelineHandle` at once; equal descriptions share one entry. `Urgency::eVisible` compiles on the interactive lane, `ePrewarm` on the background lane (`QueuedVisibleRunsOnInteractiveAfterPrewarm`).
-- **`resolve(handle)` is the per-frame call.** Lock-free on the entry state; it returns the pipeline, else the `fallback` handle's pipeline if that is ready, else null. A null means: skip the pass this frame.
+- **`resolve(handle)` is the per-frame call.** It takes a short spin lock to find the entry and then reads its atomic state; it returns the pipeline, else the `fallback` handle's pipeline if that is ready, else null. A null means: skip the pass this frame.
 - **`await(handle)`** returns a future for tests, load screens and the editor; it must not run on the frame lane.
 - **`attachLoad(future)`** must come before the first `request`: compile tasks wait for the disk load, the frame never does. A failed load starts cold.
+- **The kind is in the key.** The render graph derives it from the effect. An effect that mixes compute with other stages has no kind: the prewarm logs `Effect '...' mixes compute with other stages; no pipeline.` and the pass gets null. A work graph request fails at once: `Pipeline kind work graph has no creation path; effect '...' is not retried.`
+- **`outstanding()`** counts queued entries plus driver creates running now; a load screen can wait for it to reach 0.
 - **Graph features are not in the key.** Two feature sets with the same shaders share one entry (`FeaturesShareEntryUntilTheShaderKeyDiffers`).
 - **A failure is final** for that key in this run: `Failed to create pipeline for effect '...' (key 0x...); it is not retried.` A description that cannot be keyed fails the same way (`Failed to key pipeline for effect '...'`).
 - **An optional `VariantPolicy`** decides once per new key: compile, alias another key's pipeline, or fallback only. No engine policy exists yet; the tests use a fixed one.
 
-On disk: the directory is `%LOCALAPPDATA%\Heliogrim\Cache\Pipelines` (`defaultPipelineCacheDir()`, empty and persistence off where there is none). Each file starts with a fingerprint of `accelToolchainVersion` (2), a hash of the SPIRV-Tools version and `cacheFormatVersion` (4) ([`CacheFile.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Cache/CacheFile.hpp#L10-L21)); a mismatch discards the whole file. Files above 256 MiB (artifacts) or 64 MiB (driver blob) load as missing. Entries unused for 16 runs or 30 days are dropped on save (`RetirePolicy`). The load runs on a background task when the shared pipelines are created; the save runs once, when they are torn down, so a crash loses the session's new pipelines (#308).
+On disk: the directory is `%LOCALAPPDATA%\Heliogrim\Cache\Pipelines` (`defaultPipelineCacheDir()`, empty and persistence off where there is none). Each file starts with a fingerprint of `accelToolchainVersion` (2), a hash of the SPIRV-Tools version and `cacheFormatVersion` (7) ([`CacheFile.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Cache/CacheFile.hpp#L10-L21)); a mismatch discards the whole file. Files above 256 MiB (artifacts) or 64 MiB (driver blob) load as missing. Entries unused for 16 runs or 30 days are dropped on save (`RetirePolicy`). The load runs on a background task when the shared pipelines are created; the save runs once, when they are torn down, so a crash loses the session's new pipelines (#308).
 
 ## Recipes
 
 ### Give a render graph pass a shader
 
-Make the effect once (it parses the `.asl` files), hand it to the block, and name it on the pass. From [`SkyBlock.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.Render.Passes/Sky/SkyBlock.cpp#L64-L75) and [`SkyPass.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.Render.Passes/Sky/SkyPass.cpp#L15-L17) at `f4ed2f8db`, trimmed:
+Make the effect once (it parses the `.asl` files), hand it to the block, and name it on the pass. From [`SkyBlock.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Render.Passes/Sky/SkyBlock.cpp#L64-L75) and [`SkyPass.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Render.Passes/Sky/SkyPass.cpp#L15-L17) at `8b499b96d`, trimmed:
 
 ```cpp
 EffectRef hg::engine::render::graph::makeSkyEffect(const ShaderReaderRef reader_) {
@@ -314,9 +322,96 @@ pass.before(slot("lighting"));
 
 The ids in `.bind` and `.provides` are the `id`s of the shader's `@input`s (`"mat-static-0"`, `"view"`, `"mat-static-0-sampler"` in `sky.vs.asl` and `sky.fs.asl`). The body gets the pipeline from `context_.pipeline()` and binds the provided ids by name. **Pitfalls**: `makeStageEffect` returns an empty effect when a file is missing or does not parse, and logs nothing; check for null where you build it (`SkyBlock` throws on a null effect). An id the body provides that the interface does not have is `RG0016` at graph compile. Until the pipeline is ready the pass is skipped, so a body must not assume it ran.
 
+### Compile and dispatch a compute shader
+
+The shader is the [ASL compute recipe](asl.md#write-a-compute-shader). No engine pass dispatches compute yet, so the callers to copy are the GPU tests of [#426](https://github.com/Heliogrim/Heliogrim-Engine/pull/426).
+
+1. **Build a one-stage effect.** Parse with `EntryKind::eCompute`, then make one `eCompute` stage. From [`ComputeEffect.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Gpu.Test/Harness/ComputeEffect.cpp#L13-L29) at `8b499b96d`; `parseStage` is the harness helper around `parseModule` ([`ParseStage.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Gpu.Test/Harness/ParseStage.cpp#L45-L72)):
+
+    ```cpp
+    auto parsed = parseStage(name_, source_, ir::EntryKind::eCompute);
+    if (parsed.intermediate == nullptr) {
+    	return {};
+    }
+
+    auto stage = make_smr<accel::Stage>(accel::StageFlagBits::eCompute);
+    stage->setIntermediate(std::move(parsed.intermediate));
+
+    auto guid = Guid {};
+    GuidGenerate(guid);
+    return make_smr<const accel::AccelerationEffect>(
+    	new accel::AccelerationEffect { std::move(guid), String { name_ }, Vector<smr<accel::Stage>> { std::move(stage) } }
+    );
+    ```
+
+2. **Dispatch it from a render graph pass.** The graph derives `PipelineKind::eCompute` from the effect, compiles through the pipeline cache and places the barriers from the declared accesses. From [`ComputeKindTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Gpu.Test/Test/ComputeKindTest.cpp#L64-L93) at `8b499b96d` (`src` and `dst` are buffers imported in the same `declare`):
+
+    ```cpp
+    builder_.pass(
+    	"smoke", [src, dst] {
+    		return makeBody<LambdaBody>(
+    			[=](ref<PassContext> c_) {
+    				const auto pipeline = c_.pipeline();
+    				if (pipeline == nullptr) {
+    					return;
+    				}
+
+    				auto& cmd = c_.commands();
+    				const auto n = count;
+    				cmd.bindPipeline(pipeline);
+    				cmd.bindBuffer(StringView { "src" }, src, 0uLL, srcBytes);
+    				cmd.bindBuffer(StringView { "dst" }, dst, 0uLL, dstBytes);
+    				cmd.pushConstants(0u, std::as_bytes(std::span { &n, 1uz }));
+    				cmd.dispatch((n + 63uL) / 64uL, 1uL, 1uL);
+    			}
+    		);
+    	}
+    )
+    .effect(effect)
+    .kind(PassKind::eCompute)
+    .reads(src, Access::eStorageRead)
+    .writes(dst, Access::eStorageWrite);
+    ```
+
+3. **Or dispatch with a count written by the GPU.** Declare the argument buffer as an indirect read and build a view on it. From the same file, [lines 209 to 226](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Gpu.Test/Test/ComputeKindTest.cpp#L209-L226):
+
+    ```cpp
+    const auto argsBuffer = c_.buffer(args);
+    const auto argsView = engine::graphics::IndirectBufferView::forDispatch(
+    	argsBuffer.buffer,
+    	argsBuffer.size,
+    	0uLL
+    );
+    cmd.dispatchIndirect(argsView);
+    // on the pass: .reads(args, Access::eIndirectRead)
+    ```
+
+To check only that the shader compiles, without a device, compose it and look at the artifact. From `StageIrTest.ComputeEffectComposesToAComputeArtifact` in [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L596-L631):
+
+```cpp
+const std::array<StageFlagBits, 1> computeFlags { StageFlagBits::eCompute };
+const auto artifact = artifactOf(*pipeline, computeFlags);
+ASSERT_TRUE(artifact.has_value());
+EXPECT_EQ(artifact->kind, PipelineKind::eCompute);
+```
+
+**Pitfalls**: `dispatch` takes group counts, so divide by the shader's `local_size` and round up. Test the pipeline for null: the pass runs before the compile is ready. Do not add a compute stage to a graphics effect; such an effect has no pipeline kind. When a shader id and a graph resource have different names, map them with `.bind("id", resource)`. `PassContext::buffer` does not resolve imported buffers, so the argument buffer must be a graph resource.
+
+### Compile a shader with descriptor arrays
+
+Nothing changes in the compile path: the count travels in the layout record of the artifact and becomes the `descriptorCount` of the set layout. From [`VkPipelineBackendTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Gpu.Test/Test/VkPipelineBackendTest.cpp#L494-L524) (`DescriptorArrayLayoutHasItsCount`), trimmed, for a `texture2d[4]` binding:
+
+```cpp
+const auto& elements = result->getBindingLayout().groups.front().elements;
+const auto textures = std::ranges::find_if(elements, [](const auto& e_) { return e_.id == "textures"; });
+EXPECT_EQ(textures->count, 4uL);
+```
+
+`count` is 0 for `T[]`; `boundCount()` gives the number to bind (4 for a runtime array). **Pitfalls**: the counts of a stage are checked against the device limits at pipeline creation (`exceeds the descriptor count limits of the device`), not at shader compile. A pipeline with a bindless set may push 64 bytes at most; more fails with `Pipeline artifact pushes N bytes, a bindless layout holds 64.` The shader side is the [ASL descriptor array recipe](asl.md#index-a-descriptor-array-with-nonuniform).
+
 ### Supply the vertex layout of a vertex stage
 
-From [`ForwardMaterialPass.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.Render.Passes/Material/ForwardMaterialPass.cpp#L17-L24) at `f4ed2f8db`:
+From [`ForwardMaterialPass.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.Render.Passes/Material/ForwardMaterialPass.cpp#L17-L24) at `8b499b96d`:
 
 ```cpp
 EffectRef hg::engine::render::graph::makeBrdfMaterialEffect(const ShaderReaderRef reader_) {
@@ -333,7 +428,7 @@ EffectRef hg::engine::render::graph::makeBrdfMaterialEffect(const ShaderReaderRe
 
 ### Declare what a pass provides and requires
 
-A `SimpleEffectSpecification` carries an optional `StageContract`; `declared(...)` records the C++ source line, so a mismatch points at the shader and at the declaration. From [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L479-L488) at `f4ed2f8db`:
+A `SimpleEffectSpecification` carries an optional `StageContract`; `declared(...)` records the C++ source line, so a mismatch points at the shader and at the declaration. From [`StageComposerIrTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile.Test/StageComposerIrTest.cpp#L522-L529) at `8b499b96d`:
 
 ```cpp
 auto symbol = make_smr<Symbol>(new Symbol {});
@@ -350,7 +445,7 @@ The target symbol `color` slices the export stage, and the required `normal` sur
 
 ### Serve something while a variant compiles
 
-Pass a ready handle as `fallback` in the description. From [`PipelineCacheTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile.Test/PipelineCacheTest.cpp#L300-L312) at `f4ed2f8db` (`descOf` and `effectOf` are test helpers that build a `PassPipelineDesc` and an effect):
+Pass a ready handle as `fallback` in the description. From [`PipelineCacheTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile.Test/PipelineCacheTest.cpp#L390-L401) at `8b499b96d` (`descOf` and `effectOf` are test helpers that build a `PassPipelineDesc` and an effect):
 
 ```cpp
 const auto base = cache.request(descOf(effectOf("base")), Urgency::eVisible);
@@ -371,25 +466,27 @@ waitFor([&] { return cache.resolve(variant) != basePipeline; });
 
 ## Reference
 
-| API | What it does | Source at `f4ed2f8db` |
+| API | What it does | Source at `8b499b96d` |
 |---|---|---|
-| `resolveStageIr(stage, profile, spec, flags, cache, exportStage)` | one stage: merge, toggles, slice, contract; cached by `VariantKey` | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.hpp#L16-L39) |
-| `pipelineKeyOf(stages, flags, profile, spec, exportLast, follows, tier)` | the pipeline content key, hashing inputs only | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.hpp#L41-L54) |
-| `composePipelineIr(stages, flags, profile, spec, cache, layouts, pipeline, exportLast, follows, tier)` | all stages: resolve, chain check, layout, lower, emit; cached by `PipelineKey` | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.hpp#L56-L76) |
-| `artifactOf(pipeline, flags)` | the `PipelineArtifact` of a composed pipeline | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageIr.hpp#L78-L87) |
-| `StageComposer::compose(profile, spec, pass, tier)`, `keyOf` | compose an effect's stages into an artifact (logs failures); its key | [`Stage/StageComposer.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Stage/StageComposer.hpp) |
-| `EffectCompiler::compile(request)`, `compile(request, hit, capture, feedback)` | build a pipeline, from a stored artifact or by composing | [`EffectCompiler.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/EffectCompiler.hpp) |
-| `EffectCompileRequest` | effect, profile, spec, tier | [`EffectCompileRequest.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/EffectCompileRequest.hpp) |
-| `EffectSpecification::targetSymbols`, `stageContract`; `SimpleEffectSpecification::setStageContract` | what the pass exports and declares | [`Spec/EffectSpecification.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Spec/EffectSpecification.hpp), [`Spec/SimpleEffectSpecification.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Spec/SimpleEffectSpecification.hpp) |
-| `PipelineArtifact`, `isValidArtifact` | the stored build input and its loader rules | [`Engine.Accel.Pipeline/PipelineArtifact.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Pipeline/PipelineArtifact.hpp#L95-L108) |
-| `PipelineBackend`, `BackendRequest`, `CreationFeedback` | the creation seam under the cache | [`Engine.Accel.Pipeline/PipelineBackend.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Pipeline/PipelineBackend.hpp) |
-| `PipelineCache::request`, `resolve`, `await`, `attachLoad`, `counters`, `inflight` | the asynchronous cache | [`Engine.Accel.Storage/Cache/PipelineCache.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache/PipelineCache.hpp#L52-L118) |
-| `CacheCounters` | `driverCreates`, create micros (max, p50, p95 over the last 256), `hitsT0`, `hitsT1a`, `fullCompiles`, `hitsT1bDriver`, `misses`, `failures`, time to variant | [`CacheCounters.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache/CacheCounters.hpp) |
-| `PipelineStateKey`, `PipelineKind`, `writeKeyBytes`, `diskHashOf` | memory key and the explicit disk bytes | [`PipelineStateKey.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache/PipelineStateKey.hpp) |
-| `ArtifactStore`, `RetirePolicy` | T1a store and retirement (16 runs, 30 days) | [`ArtifactStore.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache/ArtifactStore.hpp) |
-| `PipelineCacheFiles`, `defaultPipelineCacheDir` | file load and save, caps 256 MiB and 64 MiB | [`PipelineCacheFiles.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache/PipelineCacheFiles.hpp) |
-| `VariantPolicy`, `Admission`, `Admit` | per-key compile, alias or fallback-only decision | [`VariantPolicy.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Storage/Cache/VariantPolicy.hpp) |
-| `accelToolchainVersion`, `cacheFormatVersion`, `currentFingerprint` | disk compatibility (2 and 4 at `f4ed2f8db`) | [`Ir/Toolchain.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Toolchain.hpp), [`Cache/CacheFile.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Compile/Cache/CacheFile.hpp) |
+| `resolveStageIr(stage, profile, spec, flags, cache, exportStage)` | one stage: merge, toggles, slice, contract; cached by `VariantKey` | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.hpp#L16-L39) |
+| `pipelineKeyOf(stages, flags, profile, spec, exportLast, follows, tier)` | the pipeline content key, hashing inputs only | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.hpp#L41-L54) |
+| `composePipelineIr(stages, flags, profile, spec, cache, layouts, pipeline, exportLast, follows, tier)` | all stages: resolve, chain check, layout, lower, emit; cached by `PipelineKey` | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.hpp#L56-L76) |
+| `artifactOf(pipeline, flags)` | the `PipelineArtifact` of a composed pipeline, `kind` included | [`Stage/StageIr.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageIr.hpp#L78-L87) |
+| `StageComposer::compose(profile, spec, pass, tier)`, `keyOf` | compose an effect's stages into an artifact (logs failures); its key | [`Stage/StageComposer.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Stage/StageComposer.hpp) |
+| `EffectCompiler::compile(request)`, `compile(request, hit, capture, feedback)` | build a pipeline, from a stored artifact or by composing | [`EffectCompiler.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/EffectCompiler.hpp) |
+| `EffectCompileRequest` | effect, profile, spec, tier | [`EffectCompileRequest.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/EffectCompileRequest.hpp) |
+| `EffectSpecification::targetSymbols`, `stageContract`; `SimpleEffectSpecification::setStageContract` | what the pass exports and declares | [`Spec/EffectSpecification.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Spec/EffectSpecification.hpp), [`Spec/SimpleEffectSpecification.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Spec/SimpleEffectSpecification.hpp) |
+| `PipelineArtifact`, `isValidArtifact` | the stored build input and its loader rules | [`Engine.Accel.Pipeline/PipelineArtifact.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Pipeline/PipelineArtifact.hpp#L95-L111) |
+| `pipelineKindOf(effect)`, `pipelineKindOf(flags)` | the kind of an effect, `None` for a mix with compute | [`Engine.Accel.Effect/PipelineKind.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Effect/PipelineKind.hpp#L14-L28) |
+| `BindLayout`, `BindElement::boundCount`, `runtimeArrayBound`, `gpuDrivenPushSize` | the bind layout of a built pipeline, descriptor counts and the bindless push limit | [`Engine.Accel.Pipeline/Bind/BindLayout.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Pipeline/Bind/BindLayout.hpp#L18-L39) |
+| `PipelineBackend`, `BackendRequest`, `CreationFeedback` | the creation seam under the cache | [`Engine.Accel.Pipeline/PipelineBackend.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Pipeline/PipelineBackend.hpp) |
+| `PipelineCache::request`, `resolve`, `await`, `attachLoad`, `counters`, `inflight`, `outstanding` | the asynchronous cache | [`Engine.Accel.Storage/Cache/PipelineCache.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache/PipelineCache.ccm#L120-L143) |
+| `CacheCounters` | `driverCreates`, create micros (max, p50, p95 over the last 256), `hitsT0`, `hitsT1a`, `fullCompiles`, `hitsT1bDriver`, `misses`, `failures`, time to variant | [`CacheCounters.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache/CacheCounters.ccm) |
+| `PipelineStateKey`, `writeKeyBytes`, `diskHashOf` | memory key and the explicit disk bytes | [`PipelineStateKey.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache/PipelineStateKey.ccm) |
+| `ArtifactStore`, `RetirePolicy` | T1a store and retirement (16 runs, 30 days) | [`ArtifactStore.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache/ArtifactStore.ccm) |
+| `PipelineCacheFiles`, `defaultPipelineCacheDir` | file load and save, caps 256 MiB and 64 MiB | [`PipelineCacheFiles.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache/PipelineCacheFiles.ccm) |
+| `VariantPolicy`, `Admission`, `Admit` | per-key compile, alias or fallback-only decision | [`VariantPolicy.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Storage/Cache/VariantPolicy.ccm) |
+| `accelToolchainVersion`, `cacheFormatVersion`, `currentFingerprint` | disk compatibility (2 and 7 at `8b499b96d`) | [`Ir/Toolchain.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Toolchain.ccm#L10), [`Cache/CacheFile.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Compile/Cache/CacheFile.hpp) |
 
 ## Performance
 
@@ -419,12 +516,16 @@ What follows from the code, not from a measurement:
 | glslang error at SPIR-V compile | an emitter bug: add the construct to `IrSpirvGateTest` |
 | Warnings about implicit derivatives | expected in `brdf/gbuffer.fs.asl` and the shadow PCF loops; see [uniformity](asl.md#control-flow) |
 
-The first two rows and the glslang row describe `d0c66b4a`. At `f4ed2f8db`:
+The first two rows and the glslang row describe `d0c66b4a`. At `8b499b96d`:
 
 | Symptom | Where to look |
 |---------|---------------|
 | an `error[ASL....]` block in the log ending in `= note: while composing effect '<name>'` | `StageComposer::compose` logs every compose error through `LogSink` with that note; the code names the failure kind, the `-->` line the module and position |
 | `Failed to lay out ir stages: <message>` (no code) | `artifactOf` rejected the composed pipeline: a stage flag that disagrees with its interface, a slot with no or conflicting classes, a vertex input without location or format |
+| `error[ASL0077]` to `error[ASL0081]` | descriptor arrays, `nonuniform` or a texture used as a value: [the ASL page has each fix](asl.md#asl0077-to-asl0081-descriptor-arrays-and-opaque-values) |
+| `a compute stage cannot be mixed with other stages`, `Effect '...' mixes compute with other stages; no pipeline.` | an effect holds a compute stage and another stage; split it into two effects and two passes |
+| `Pipeline artifact is not a compute pipeline.` | the artifact does not hold exactly one compute stage. From a stored artifact it is followed by a full compile |
+| `... the array binding has N of M views.` thrown at record | fewer views bound than the descriptor array has elements; `bindMaterialImages` needs all of them |
 | `error[ASL0071]: ...` (`internal-spirv-invalid`) | `spirv-val` rejected the emitter's output: an emitter bug; reproduce with `IrSpirvGate` and add the construct to `IrSpirvGateTest` |
 | `Stored pipeline artifact could not be built; composing in full.` or `... is unusable; compiled in full.` | the T1a entry failed validation or the build; it is replaced by the new capture. Harmless once; every run means the producer and the loader disagree |
 | `Failed to key pipeline for effect '...'; it is not retried.` | `shaderKeyOf` failed: the pass could not be built or a stage has no `ir`. The pass stays skipped for the run |
@@ -438,16 +539,18 @@ Module warnings (from parse and typecheck) never fail a compose; they are logged
 ## Limits
 
 - **Only profile toggles are fed.** `resolveStageIr` passes empty pass and material toggle sources; the precedence rules are implemented in `fixToggles` but nothing supplies those values yet.
-- **Inert pass contract.** The pass side is built as "provides every bind input, requires nothing". Hooking the render-graph declarations (`declareInputs`, `declareOutputs`) into `StageContract` is open. Since W11.4 (`2795a882`, after the verified commit) a specification can declare a contract through `EffectSpecification::stageContract()` and `resolveStageIr` checks it (`ASL0075`, `ASL0076`); none declares one yet, render-graph wiring is W14.
-- **Pass contract, at `f4ed2f8db`.** Still no specification declares a contract. The render graph v2 bind step (`Engine.Graphics.RenderGraph/Compile/Bind.cpp`) now builds a `StageContract` from the resources each pass binds and runs `checkContract` on the effect's interface, so v2 passes are checked at graph compile, not in `resolveStageIr`.
-- **Graphics only.** `VkPipelineCompiler` builds graphics pipelines; compute, geometry and tessellation modules emit and pass `spirv-val` but have no pipeline creation (the compute `linkVk` returns the pass unchanged).
-- **Legacy loader.** `makeIrIntermediate` is a temporary helper reading files directly; `Engine.Accel.Loader` (`EffectLoader`, `EffectCache`) does not know about `.asl` yet.
+- **Inert pass contract.** A specification can declare a contract through `EffectSpecification::stageContract()` and `resolveStageIr` checks it (`ASL0075`, `ASL0076`), but no engine specification declares one. Render graph passes are checked at graph compile instead: the bind step ([`Bind.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Graphics.RenderGraph/Compile/Bind.cpp)) builds a `StageContract` from the resources each pass binds and runs `checkContract` on the effect's interface.
+- **Graphics and compute only.** Mesh and ray tracing have a `PipelineKind` but no specification and no creation: `VkPipelineBackend` returns null for them, and no effect resolves to them. A work graph request fails in the cache. Mesh and ray query are W12.3.
+- **No engine compute pass.** Compute is exercised by the GPU tests; there is no effect helper for it next to `makeStageEffect`.
+- **A stored artifact's layout is trusted.** Its counts are range-checked, but not compared with the SPIR-V decorations, so a damaged file with a wrong set, binding or count can pass ([#515](https://github.com/Heliogrim/Heliogrim-Engine/issues/515)).
+- **Dynamic indexing is not checked on the device.** A shader with a non-constant index into a descriptor array needs `shaderSampledImageArrayDynamicIndexing` or `shaderStorageImageArrayDynamicIndexing`; the device setup checks the non-uniform features only ([#514](https://github.com/Heliogrim/Heliogrim-Engine/issues/514)).
+- **Legacy loader.** `makeIrIntermediate` reads files directly; `Engine.Accel.Loader` (`EffectLoader`, `EffectCache`) does not know about `.asl` yet.
 - **Leftover TODOs** in `EffectCompiler::compile` describe the old design (text composition, symbol aliasing as a "temporary solution"); they predate the IR and are not a plan.
 - **Pipeline cache shortcuts** (W13.2): no eviction of T0b entries; the disk files go through `std` streams, not `IoSystem`; saved only at teardown (#308); `VkPipelineBackend::seed` and `release` are not synchronised with a running compile. Open items are listed in [design section 13](../../topics/accel-lang/pipeline-cache-design.md#13-as-built-w132-2026-11-30).
 
 ## History: the GLSL path at `d0c66b4a`
 
-Removed in W11.3 (SPIR-V emitter) and W13.2 (artifact-driven build). Kept because other pages and old reviews refer to it.
+Removed in W11.3 (SPIR-V emitter) and W13.2 (artifact-driven build). Kept because other pages and old reviews refer to it. The files that no longer exist are [`Module/SpirvCompiler`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Compile/Module/SpirvCompiler.cpp) and [`Emitter/GlslEmitter`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Emitter/GlslEmitter.hpp).
 
 The `d0c66b4a` sequence of step 2:
 

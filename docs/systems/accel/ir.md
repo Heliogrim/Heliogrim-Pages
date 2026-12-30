@@ -1,10 +1,10 @@
 # Accel IR and Passes
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) (`master`), 2026-12-05: the `Module` fields, the pass order inside `resolveStageIr` and `lowerToIntermediate`, reference lowering, the layout header, the variant and pipeline keys and caches, and every snippet that links `f4ed2f8db`. First written against [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4) (2026-11-08); the merge, resolve, slice, uniformity and compact descriptions were not rechecked line by line, and the GLSL listing below is the `d0c66b4a` output.
-**Module**: `Engine.Accel.Lang`, namespace `hg::engine::accel::lang::ir`, folder [`src/Engine.Accel.Lang/Ir`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir)
+**Verified against**: engine commit [`8b499b96d`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60) (`master`), 2026-12-26, checked by reading the code; nothing was built or run. Rechecked: the module files and their names, the `Module` fields, the expression kinds, signatures and result types, `lowerToIntermediate`, the layout pass, uniformity, the variant and pipeline keys and caches, the recipes and every snippet that links `8b499b96d`. Not rechecked: the descriptions of merge, toggle resolution, slice and compact, which are from [`d0c66b4a`](https://github.com/Heliogrim/Heliogrim-Engine/tree/d0c66b4a10d9f2e1395b4f134044fa228f330ea4) (2026-11-08), as is the GLSL listing below.
+**Module**: `Engine.Accel.Lang`, namespace `hg::engine::accel::lang::ir`, folder [`src/Engine.Accel.Lang/Ir`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir). Since [#508](https://github.com/Heliogrim/Heliogrim-Engine/pull/508) it is a hand-written C++ module: each part is a partition file (`Ir/Layout.ccm`), [`CxxModule.ixx`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/CxxModule.ixx) exports them all, and a user writes `import Engine.Accel.Lang;`.
 
-The IR is what a parsed [ASL](asl.md) module becomes, and what every step between parsing and GLSL emission reads and writes. This page describes the data model, then each pass in the order the compiler runs them. Part of the [Accel shader toolchain](index.md).
+The IR is what a parsed [ASL](asl.md) module becomes, and what every step between parsing and SPIR-V emission reads and writes. This page describes the data model, then each pass in the order the compiler runs them. Part of the [Accel shader toolchain](index.md).
 
 ## Overview
 
@@ -23,7 +23,7 @@ flowchart LR
 
 ## Quick start
 
-Parse a module and slice it to one output. From [`IrResolveTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrResolveTest.cpp#L342-L352) at `f4ed2f8db` (`parse` is the test's wrapper around `parseModule(name, source, EntryKind::eFragment, resolver)`; `sliceChecked` calls `slice` and checks that the input was not changed):
+Parse a module and slice it to one output. From [`IrResolveTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang.Test/IrResolveTest.cpp#L344-L354) at `8b499b96d` (`parse` is the test's wrapper around `parseModule(name, source, EntryKind::eFragment, resolver)`; `sliceChecked` calls `slice` and checks that the input was not changed):
 
 ```cpp
 TEST(SliceTest, DropsUnusedConstant) {
@@ -92,13 +92,15 @@ flowchart LR
     E0 --> B2
 ```
 
-The picture is `color = f32vec4(src, 1.0);` from the post-processing shader. `Expr` and `Stmt` are flat tagged structs: one `kind`, and only the members that kind uses are meaningful (see the comments in [`Ir/Module.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Module.hpp)).
+The picture is `color = f32vec4(src, 1.0);` from the post-processing shader. `Expr` and `Stmt` are flat tagged structs: one `kind`, and only the members that kind uses are meaningful (see the comments in [`Ir/Module.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Module.ccm)).
 
 | Arena | Kinds |
 |-------|-------|
-| `ExprKind` | literal, name ref, call, field (incl. swizzle), index, unary, binary, construct, builtin, ternary, range (`base[lo .. hi]`) |
+| `ExprKind` | literal, name ref, call, field (incl. swizzle), index, unary, binary, construct, builtin, ternary, range (`base[lo .. hi]`), non-uniform (`nonuniform(index)`, typed as its operand) |
 | `StmtKind` | declare local, declare ref (alias), assign (`=`, `+=`, ...), expression, return, block, when, if, for, while, break, continue, discard |
 | `TypeKind` | scalar, vector, matrix, array, struct, texture, sampler, image, region |
+
+A descriptor array is an ordinary `array` type whose element is a texture, sampler or image (`isOpaque`); its count is 0 for `T[]`.
 
 Every node keeps a `SourceLoc` for diagnostics; locations are never part of the content hash.
 
@@ -108,7 +110,7 @@ A `Toggle` is a name, its value list and a default. Declarations and `when` stat
 
 ### The legacy bridge: `lang::Intermediate`
 
-The older parts of the engine (module builder, pipeline compiler, effects) speak `lang::Intermediate`: a `Language` (dialect plus GLSL text blocks) and a `Representation` (variables with `SymbolId`, linkage and Vulkan location annotations). The IR rides along inside it as `smr<const ir::Module> ir`. Loading an `.asl` file fills `ir` (and the loaders mirror the declared interface into `rep`, so effect-level symbol enumeration still works). At `f4ed2f8db`, after composition, `lowerToIntermediate` fills `spirv` (the emitted words), `interface` (the `InterfaceDesc`), `warnings` and `ir`; it no longer builds a lowered `rep` (the adapter was removed in `84d4a21ae`). At `d0c66b4a` it filled `lang` and `rep` from the resolved module so the older code kept working. ([`Intermediate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Intermediate.hpp#L28-L37), [`Lower.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Lower.cpp#L115-L148))
+The older parts of the engine (module builder, pipeline compiler, effects) speak `lang::Intermediate`: a `Language` (dialect plus GLSL text blocks) and a `Representation` (variables with `SymbolId`, linkage and Vulkan location annotations). The IR rides along inside it as `smr<const ir::Module> ir`. Loading an `.asl` file fills `ir` (and the loaders mirror the declared interface into `rep`, so effect-level symbol enumeration still works). After composition, `lowerToIntermediate` fills `spirv` (the emitted words), `interface` (the `InterfaceDesc`), `warnings` and `ir`; it no longer builds a lowered `rep` (the adapter was removed in `84d4a21ae`). At `d0c66b4a` it filled `lang` and `rep` from the resolved module so the older code kept working. ([`Intermediate.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Intermediate.ccm#L30-L38), [`Lower.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Lower.cpp#L114-L147))
 
 ## The passes, in order
 
@@ -121,20 +123,22 @@ Each pass takes a module by `const` reference and returns a new one (or diagnost
 
 ### parseModule
 
-[`Ir/Parser.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Parser.hpp)
+[`Ir/Parser.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Parser.ccm)
 
 ```cpp
 using ModuleResolver = FnRef<Opt<String>(StringView name_)>;
 
-std::expected<Module, Diagnostics> parseModule(
+Result<Module, Diagnostics> parseModule(
 	StringView name_, StringView source_, EntryKind entry_, ModuleResolver includes_);
 ```
 
-The lexer and a hand-written recursive-descent parser build the arenas. `#include <x>` asks the resolver for the source of `x` and parses it into the same module first. Parsing does not stop at the first error. `typecheck` then types every expression, infers `let` types, resolves overloaded calls by exact parameter types, and enforces the mutability, reference and loop rules from the [language page](asl.md).
+`Result` is `hg::Result`; it replaced `std::expected` across the engine in [#439](https://github.com/Heliogrim/Heliogrim-Engine/pull/439).
+
+The lexer and a hand-written recursive-descent parser build the arenas. `#include <x>` asks the resolver for the source of `x` and parses it into the same module first. Parsing does not stop at the first error. `typecheck` then types every expression, infers `let` types, resolves overloaded calls by exact parameter types, and enforces the mutability, reference and loop rules from the [language page](asl.md). Two checks run only on a module without other errors, because they need the uniformity result: derivatives and barriers under divergent control, and unmarked or needlessly marked descriptor indices (`ASL0077`, `ASL0080`).
 
 ### merge
 
-[`Ir/Merge.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Merge.hpp)
+[`Ir/Merge.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Merge.ccm)
 
 An `EffectProfile` injects library modules into every stage it compiles (for example the mesh-type bodies of `spec/defined.static.asl`). `merge` combines them with the stage module, profile modules first and the shader last:
 
@@ -156,7 +160,7 @@ Merge holds no state and is deterministic for the same input order. It replaced 
 
 ### fixToggles and resolveToggles
 
-[`Ir/Resolve.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Resolve.hpp)
+[`Ir/Resolve.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Resolve.ccm)
 
 `fixToggles` picks one value per declared toggle from the `ToggleSources` (pass, profile, material, default; first wins and conflicts are warnings). `resolveToggles` then produces the module for exactly that combination:
 
@@ -169,7 +173,7 @@ For `brdf/gbuffer.vs.asl` at `PassContext = DepthOnly`, the three `@output` decl
 
 ### lowerReferences: references become places (since W11.3)
 
-[`Ir/References.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/References.hpp)
+[`Ir/References.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/References.ccm)
 
 `lowerReferences(mod)` replaced `lowerRegions`. It runs inside `lowerToIntermediate`, right before `spirv::emit`, so every earlier pass and the content hash still see references and regions as written. The result has no range expression, region-typed value or reference declaration left:
 
@@ -177,7 +181,7 @@ For `brdf/gbuffer.vs.asl` at `PassContext = DepthOnly`, the three `@output` decl
 - A region borrow `&mut P[lo .. hi]` becomes `a$off` and `a$len`; `a[i]` becomes `P[a$off + i]`, `len(a)` becomes `a$len`.
 - A call that passes a reference or region to a function with a body is retargeted to a specialisation, one per callee and argument shape. A reference into a global root removes the parameter (each runtime index becomes a `u32` parameter `p$i<k>`); one into a local root passes the whole root; a region becomes `p$off, p$end` and `p$len` in the prologue.
 
-`$` cannot appear in an ASL identifier, so these names never collide with user names (the reason the `__off` reservation went away). The header comment still spells them `a__off`; the code (`References.cpp`) uses `$`. A Dev-tier disassembly shows them sanitised, for example `%r_off` in `RegionTest.LowerRewritesIndex` ([`IrRegionTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrRegionTest.cpp#L83-L97)).
+`$` cannot appear in an ASL identifier, so these names never collide with user names (the reason the `__off` reservation went away). The header comment still spells them `a__off`; the code (`References.cpp`) uses `$`. A Dev-tier disassembly shows them sanitised, for example `%r_off` in `RegionTest.LowerRewritesIndex` ([`IrRegionTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang.Test/IrRegionTest.cpp#L85-L99)).
 
 ### lowerRegions: borrows become index math
 
@@ -247,7 +251,7 @@ The right tab is the emitter's actual output for the left tab (checked 2026-11-0
 
 ### slice
 
-[`Ir/Slice.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Slice.hpp)
+[`Ir/Slice.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Slice.ccm)
 
 A pass rarely needs everything a shader can produce. `slice(mod, requiredOutputIds)` keeps only what the required outputs depend on, using a def-use walk over the function bodies:
 
@@ -276,15 +280,23 @@ The slice is conservative. A function that passes anything by `&mut`, whether to
 
 An empty list keeps the module as it is. Slicing comes after toggle resolution because unresolved `@when` variants can name the wrong function.
 
+### sliceResult
+
+Added by W16.9; checked at [`ad9cc5081`](https://github.com/Heliogrim/Heliogrim-Engine/tree/ad9cc5081d3c2863d9bbad6bd165947ddceade6a), 2026-12-27. [`Ir/SliceResult.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/ad9cc5081d3c2863d9bbad6bd165947ddceade6a/src/Engine.Accel.Lang/Ir/SliceResult.ccm)
+
+`sliceResult(mod, function, field)` rewrites a function that returns a struct so it returns only that member, and drops what it no longer needs. Toggles must be resolved first. It cuts only the named function. Where the whole struct is still built (`?:`, some constructors, a call that returns the struct) that work stays, and a `whole-struct-result` warning says so. Materials use it to make `coverage` from `surface`.
+
+One `merge` rule changed with it: a later `@redefine (allow = true)` body no longer conflicts with an earlier fixed body; the fixed body stays. This is what lets a material replace a stage's default.
+
 ### computeInterface
 
-[`Ir/Interface.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Interface.hpp)
+[`Ir/Interface.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Interface.ccm)
 
-Lists every binding of the resolved, sliced module as an `InterfaceEntry` (id, type, mode, class, direction, implicit, arrayed, patch, and a module-independent `typeName`), sorted inputs first, then by id. Implicit outputs are entries too. This list is what tests assert and what the layout and contract checks read.
+Lists every binding of the resolved, sliced module as an `InterfaceEntry` (id, type, mode, class, direction, implicit, arrayed, patch, the declaration's source location `at`, `access` for storage buffers and images, and a module-independent `typeName`), sorted inputs first, then by id. Implicit outputs are entries too. This list is what tests assert and what the layout and contract checks read. The render graph uses `access` to derive a pass's reads and writes from its shader.
 
 ### checkContract and checkStageChain
 
-[`Ir/Contract.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Contract.hpp)
+[`Ir/Contract.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Contract.ccm)
 
 ```hg-diagram
 flowchart LR
@@ -296,17 +308,18 @@ flowchart LR
 - `checkContract`: every bind input must have a class and be provided by the material or the pass; every requirement of the pass must be met by some shader output.
 - `checkStageChain`: every forward input of stage N+1 must match a non-implicit forward output of stage N by id and type. Extra outputs are fine; vertex inputs are attributes and not checked.
 
-Intended rule (battle plan S11): when the pass and the shader disagree, the shader interface is the contract and the pass gets the diagnostic. At `f4ed2f8db` there are two callers. `resolveStageIr` uses the specification's `stageContract()` when it has one and treats every bind input the contract does not name as provided by the stage (a `shortcut:` until material bindings are wired); without a contract that is "provides every bind input, requires nothing", so only a missing bind class and unknown target symbols fail. The render graph's bind step (`Engine.Graphics.RenderGraph/Compile/Bind.cpp`) builds a `StageContract` per interface from the resources a pass binds and runs `checkContract` on it. Since W11.4 (`2795a882`) entries carry their declaration span and contract and stage-chain errors label both sides; see [compiler integration](compiler.md#limits) for the declared contract.
+Intended rule (battle plan S11): when the pass and the shader disagree, the shader interface is the contract and the pass gets the diagnostic. There are two callers. `resolveStageIr` uses the specification's `stageContract()` when it has one and treats every bind input the contract does not name as provided by the stage (a `shortcut:` until material bindings are wired); without a contract that is "provides every bind input, requires nothing", so only a missing bind class and unknown target symbols fail. The render graph's bind step (`Engine.Graphics.RenderGraph/Compile/Bind.cpp`) builds a `StageContract` per interface from the resources a pass binds and runs `checkContract` on it. Since W11.4 (`2795a882`) entries carry their declaration span and contract and stage-chain errors label both sides; see [compiler integration](compiler.md#limits) for the declared contract.
 
 ### assignLayout and assignPipelineLayout
 
-[`Ir/Layout.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Layout.hpp)
+[`Ir/Layout.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Layout.ccm)
 
-This is where every number comes from. `assignPipelineLayout` runs one layout over the union of all stages, so an id used by vertex and fragment stage has the same slot in both.
+This is where every number comes from. `assignPipelineLayout` runs one layout over the union of all stages, so an id used by vertex and fragment stage has the same slot in both. An id with another class, type or array count in two stages is an error that names both.
 
 | Output | Rule |
 |--------|------|
-| Descriptor slots | set 0, ordered by class (uniform, storage, texture, sampler) then id, packed from binding 0 |
+| Descriptor slots | set 0, ordered by class (uniform, storage, texture, sampler) then id, packed from binding 0. An array is one slot with a `count`: 1 for a single binding, N for `T[N]`, 0 for `T[]` |
+| Bindless slots | an id in `bindlessIds` (`bindless.texture2d`, `.texture2darray`, `.texturecube`, `.texture3d`, `.sampler`) takes set 0 with its position in that list as binding. If a pipeline has one, every other slot is laid out from set 1 |
 | Push ranges | packed in id order, offsets aligned to `max(alignment, 4)`, size = std430 size rounded to 4 |
 | Input locations | ascending from 0 in id order; a matrix takes one per column, an array one per element. A stage directly behind another IR stage instead reads each input at the location its producer writes it |
 | Output locations | numbered in interface (id) order, each taking its location count |
@@ -324,23 +337,37 @@ struct LayoutWeights {
 
 A slot of an existing layout with the same class and structural type is reused if `unusedSlotCost * skipped < extraLayoutCost`. Example: an existing layout has `camera` (uniform, `f32mat4`) at binding 3; a new shader with a structurally equal uniform reuses binding 3 and skips 0..2 (cost 3 < 4). Had it been at binding 5, skipping 5 numbers costs more than a new binding, so it gets binding 0 instead. Output is deterministic for the same entries and weights, whatever their order.
 
-std430 rules used for blocks and push ranges: `vec3` is 12 bytes aligned to 16, `mat4` is 64 bytes, array stride is the element size rounded to its alignment, structs are not rounded to `vec4` (unlike std140).
+std430 rules used for blocks and push ranges: `vec3` is 12 bytes aligned to 16, `mat4` is 64 bytes, array stride is the element size rounded to its alignment, structs are not rounded to `vec4` (unlike std140). An unsized array is valid only as the last member of a block; elsewhere the type is not laid out and no diagnostic says so ([#521](https://github.com/Heliogrim/Heliogrim-Engine/issues/521)).
 
 ### Uniformity and analysis
 
-[`Ir/Uniformity.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Uniformity.hpp), [`Ir/Analysis.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Analysis.hpp)
+[`Ir/Uniformity.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Uniformity.ccm), [`Ir/Analysis.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Analysis.ccm)
 
-`analyzeUniformity` marks per statement whether it may run under lane-dependent control (a condition built from a per-lane builtin such as `local_invocation_id`, a forward input, a user function result, or anything assigned from those; uniform, push and storage block reads with uniform indices count as uniform) and per function whether it needs uniform control (contains `barrier`, directly or through calls). The typechecker uses it for the barrier error and the derivative warnings. `usageOf` and `reachableFunctions` give per-function call and read/write sets; slicing and merge build on them.
+`analyzeUniformity(mod, needsUniform)` answers three questions at once:
+
+| Result | Per | Meaning |
+|---|---|---|
+| `uniformStmt`, `divergedBy` | statement | whether it can run under lane-dependent control, and the outermost condition that causes it |
+| `uniformExpr`, `laneSource`, `laneKind`, `laneLeaf` | expression | whether the value is the same in every invocation of the group, and if not, the first operand that differs, where it is and why (`LaneSource`: forward input, builtin variable or call, user call, parameter, storage read, local, workgroup, resource) |
+| `requiresUniform` | function | whether it holds a builtin that needs uniform control (`barrier`), directly or through calls |
+
+The typechecker uses the first and the last for the barrier error and the derivative warnings, and the per-expression verdicts (new with [#522](https://github.com/Heliogrim/Heliogrim-Engine/pull/522)) for `nonuniform`: an index into a descriptor array whose verdict is lane-dependent needs the mark. What counts as uniform is listed on the [language page](asl.md#control-flow). Three rules are easy to miss:
+
+- A read of a writable storage buffer is lane-dependent even at a uniform index; a read of an `access = read` one is uniform.
+- A `return` or `break` makes the rest of the function or loop lane-dependent only when it stands under a lane-dependent condition.
+- The result of a user function call is always lane-dependent (a `shortcut:` until there is a return-uniformity pass).
+
+`usageOf` and `reachableFunctions` give per-function call and read/write sets; slicing and merge build on them.
 
 ### compact
 
-[`Ir/Compact.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Compact.hpp)
+[`Ir/Compact.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Compact.ccm)
 
 The shared back half of `resolveToggles` and `slice`: given which functions, bindings, constants and statements survive, it rebuilds the arenas in one canonical order (pre-order per body, functions in order). Equal surviving code gives equal arenas whatever was dropped, which keeps content hashes stable.
 
 ## Variants and caching
 
-[`Ir/Variant.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/d0c66b4a10d9f2e1395b4f134044fa228f330ea4/src/Engine.Accel.Lang/Ir/Variant.hpp)
+[`Ir/Variant.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Variant.ccm)
 
 ```cpp
 struct VariantKey {
@@ -359,7 +386,7 @@ struct VariantKey {
 
 Both build outside the lock; if two threads build the same key, the first result is kept and returned to both. A null build result is not cached, so a failing variant is retried (and reported) on the next request.
 
-At `f4ed2f8db` both caches guard their map with a `FiberSharedMutex`: a lookup takes the shared lock, only an insert takes the exclusive one ([`Variant.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Variant.cpp#L236-L277)). The disk cache above them is on the [compiler page](compiler.md#pipeline-cache-w132).
+Both caches guard their map with a `FiberSharedMutex`: a lookup takes the shared lock, only an insert takes the exclusive one ([`Variant.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Variant.cpp#L238-L278)). The disk cache above them is on the [compiler page](compiler.md#pipeline-cache-w132).
 
 ## Testing a pass
 
@@ -380,13 +407,13 @@ TEST(IrSliceTest, DropsUnrequestedOutput) {
 
 (Illustrative; the real tests live in `src/Engine.Accel.Lang.Test/Ir*Test.cpp`.)
 
-A real one at `f4ed2f8db`, [`SliceTest.DepthOnlyDropsLightingAndItsFunctionsAndBindings`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrResolveTest.cpp#L319-L340), slices a lit shader to `depth` and asserts the surviving functions (`Depth`, `main`) and bindings. There is no `IrSliceTest.cpp`; the slice tests live in `IrResolveTest.cpp`.
+A real one, [`SliceTest.DepthOnlyDropsLightingAndItsFunctionsAndBindings`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang.Test/IrResolveTest.cpp#L321-L342), slices a lit shader to `depth` and asserts the surviving functions (`Depth`, `main`) and bindings. There is no `IrSliceTest.cpp`; the slice tests live in `IrResolveTest.cpp`.
 
 ## Recipes
 
 ### Run a module through the whole back end in a test
 
-Parse, lower references, lay out, emit at the Dev tier and disassemble. This is the helper the Lang tests use, [`IrSpirvText.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrSpirvText.hpp#L21-L39) at `f4ed2f8db`:
+Parse, lower references, lay out, emit at the Dev tier and disassemble. This is the helper the Lang tests use, [`IrSpirvText.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang.Test/IrSpirvText.hpp#L23-L41) at `8b499b96d`:
 
 ```cpp
 [[nodiscard]] inline SpirvText spirvOf(hg::ref<const hg::engine::accel::lang::ir::Module> parsed_) {
@@ -414,40 +441,40 @@ Parse, lower references, lay out, emit at the Dev tier and disassemble. This is 
 
 ### Add an IR pass
 
-1. Write it as a free function over values in `Engine.Accel.Lang/Ir/<Name>.{hpp,cpp}`: `ref<const Module>` in, `Module` or `std::expected<Module, Diagnostics>` out. Never mutate the input; `sliceChecked` in `IrResolveTest.cpp` asserts exactly that for `slice`.
+1. Write it as a free function over values in `Engine.Accel.Lang`: declare it in a partition `Ir/<Name>.ccm` (`export module Engine.Accel.Lang:Ir.<Name>;`), define it in `Ir/<Name>.cpp`, and add `export import :Ir.<Name>;` to `CxxModule.ixx`. `ref<const Module>` in, `Module` or `Result<Module, Diagnostics>` out. Never mutate the input; `sliceChecked` in `IrResolveTest.cpp` asserts exactly that for `slice`.
 2. If it drops code, finish through `compact` so equal surviving code gives equal arenas and equal content hashes.
-3. Report failures as `Diagnostic`s with a code from `Diagnostic/Codes.hpp` and a span from `spanIn(mod, loc)` ([diagnostics walkthrough](../diagnostics/index.md#walkthrough-add-a-code-emit-it-word-it-test-it)); add the golden row.
+3. Report failures as `Diagnostic`s with a code from `Diagnostic/Codes.ccm` and a span from `spanIn(mod, loc)` ([diagnostics walkthrough](../diagnostics/index.md#walkthrough-add-a-code-emit-it-word-it-test-it)); add the golden row.
 4. Call it from `resolveStageIr` (per stage, before the variant is cached) or from `lowerToIntermediate` (per pipeline, after layout), in `Engine.Accel.Compile/Stage/StageIr.cpp` or `Ir/Lower.cpp`.
 5. Test it alone in a new `Ir<Name>Test.cpp` with parsed modules, as the quick start does.
 
-**Pitfall**: a pass that changes what is emitted for the same input changes shipped pipelines. Bump `accelToolchainVersion` in [`Ir/Toolchain.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Toolchain.hpp), or players keep stale SPIR-V from the disk cache. A new IR field must go into `contentHash` in `Ir/Variant.cpp`, or two different modules share one cached variant.
+**Pitfall**: a pass that changes what is emitted for the same input changes shipped pipelines. Bump `accelToolchainVersion` in [`Ir/Toolchain.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Toolchain.ccm#L10), or players keep stale SPIR-V from the disk cache. A new IR field must go into `contentHash` in `Ir/Variant.cpp`, or two different modules share one cached variant.
 
 ### Check what a variant resolves to
 
-Call `fixToggles(mod, ToggleSources { .pass = ..., .profile = ..., .material = ... })` and then `resolveToggles(mod, fixed->toggles)`; `ResolveTest.PassValueWinsOverMaterialWithWarning` in [`IrResolveTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang.Test/IrResolveTest.cpp#L243-L254) shows the precedence and the warning. **Pitfall**: in the engine only the profile source is fed (`StageIr.cpp` passes empty pass and material sources), so a test that sets `.pass` shows behaviour the engine does not use yet.
+Call `fixToggles(mod, ToggleSources { .pass = ..., .profile = ..., .material = ... })` and then `resolveToggles(mod, fixed->toggles)`; `ResolveTest.PassValueWinsOverMaterialWithWarning` in [`IrResolveTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang.Test/IrResolveTest.cpp#L245-L256) shows the precedence and the warning. **Pitfall**: in the engine only the profile source is fed (`StageIr.cpp` passes empty pass and material sources), so a test that sets `.pass` shows behaviour the engine does not use yet.
 
 ## Reference
 
-All in namespace `hg::engine::accel::lang::ir`, folder [`Ir/`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir) at `f4ed2f8db`.
+All in namespace `hg::engine::accel::lang::ir`, folder [`Ir/`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir) at `8b499b96d`.
 
-| Function or type | What it does | Header |
+| Function or type | What it does | Module file |
 |---|---|---|
-| `Module`, `Expr`, `Stmt`, `TypeDesc`, `BindingDecl`, `FunctionDecl`, `spanIn` | the data model; `spanIn` turns a `SourceLoc` into a `diag::SourceSpan` | [`Module.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Module.hpp) |
-| `parseModule(name, source, entry, includes)`, `ModuleResolver` | lex, parse, includes, typecheck | [`Parser.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Parser.hpp) |
-| `merge(modules)` | profile modules first, shader last | [`Merge.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Merge.hpp) |
-| `fixToggles`, `resolveToggles`, `ToggleSources` | pick one combination, drop inactive code | [`Resolve.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Resolve.hpp) |
-| `slice(mod, requiredOutputIds)` | keep what the outputs need | [`Slice.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Slice.hpp) |
-| `computeInterface`, `describeInterface`, `InterfaceEntry`, `InterfaceDesc` | the interface list; the per-entry description stored in the intermediate | [`Interface.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Interface.hpp) |
-| `checkContract`, `checkStageChain`, `StageContract`, `ContractEntry`, `declared` | interface checks against the pass and the previous stage | [`Contract.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Contract.hpp) |
-| `assignLayout`, `assignPipelineLayout`, `assignSpecConstants`, `assignPipelineSpecConstants`, `Layout`, `LayoutWeights` | every set, binding, location, push offset and `constant_id` | [`Layout.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Layout.hpp) |
-| `lowerReferences` | references and regions to places | [`References.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/References.hpp) |
-| `lowerToIntermediate(resolved, layout, tier, vertexOffsets)` | `lowerReferences`, `spirv::emit`, `describeInterface`; checks vertex offsets | [`Lower.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Lower.hpp) |
-| `spirv::emit(lowered, layout, tier)`, `EmitResult` | SPIR-V words for `main`; `eBuild` runs `spirv-opt`, `eDev` keeps names and `OpLine` and validates | [`Spirv/SpirvEmitter.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Spirv/SpirvEmitter.hpp) |
-| `spirv::validate`, `spirv::optimize` | `spirv-val` and the `spirv-opt` performance recipe, Vulkan 1.3 | [`SpirvValidate.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Spirv/SpirvValidate.hpp), [`SpirvOptimize.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Spirv/SpirvOptimize.hpp) |
-| `Tier` | `eBuild`, `eDev`, `eDeep` (emits as `eDev`) | [`Tier.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Tier.hpp) |
-| `contentHash`, `VariantKey`, `makeVariantKey`, `PipelineKey`, `VariantCache`, `PipelineLayoutCache`, `Resolved`, `ResolvedPipeline` | content keys and the in-memory caches | [`Variant.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Variant.hpp) |
-| `accelToolchainVersion` | bump when emitted output changes for the same input | [`Toolchain.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Toolchain.hpp) |
-| `analyzeUniformity`, `usageOf`, `reachableFunctions` | per-statement uniformity; per-function call and read/write sets | [`Uniformity.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Uniformity.hpp), [`Analysis.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Accel.Lang/Ir/Analysis.hpp) |
+| `Module`, `Expr`, `Stmt`, `TypeDesc`, `BindingDecl`, `FunctionDecl`, `spanIn` | the data model; `spanIn` turns a `SourceLoc` into a `diag::SourceSpan` | [`Module.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Module.ccm) |
+| `parseModule(name, source, entry, includes)`, `ModuleResolver` | lex, parse, includes, typecheck | [`Parser.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Parser.ccm) |
+| `merge(modules)` | profile modules first, shader last | [`Merge.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Merge.ccm) |
+| `fixToggles`, `resolveToggles`, `ToggleSources` | pick one combination, drop inactive code | [`Resolve.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Resolve.ccm) |
+| `slice(mod, requiredOutputIds)` | keep what the outputs need | [`Slice.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Slice.ccm) |
+| `computeInterface`, `describeInterface`, `InterfaceEntry`, `InterfaceDesc` | the interface list; the per-entry description stored in the intermediate | [`Interface.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Interface.ccm) |
+| `checkContract`, `checkStageChain`, `StageContract`, `ContractEntry`, `declared` | interface checks against the pass and the previous stage | [`Contract.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Contract.ccm) |
+| `assignLayout`, `assignPipelineLayout`, `assignSpecConstants`, `assignPipelineSpecConstants`, `bindlessBinding`, `Layout`, `LayoutWeights` | every set, binding, descriptor count, location, push offset and `constant_id` | [`Layout.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Layout.ccm) |
+| `lowerReferences` | references and regions to places | [`References.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/References.ccm) |
+| `lowerToIntermediate(resolved, layout, tier, vertexOffsets)` | `lowerReferences`, `spirv::emit`, `describeInterface`; checks vertex offsets | [`Lower.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Lower.ccm) |
+| `spirv::emit(lowered, layout, tier)`, `EmitResult` | SPIR-V words for `main`; `eBuild` runs `spirv-opt`, `eDev` keeps names and `OpLine` and validates | [`Spirv/SpirvEmitter.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Spirv/SpirvEmitter.ccm) |
+| `spirv::validate`, `spirv::optimize` | `spirv-val` and the `spirv-opt` performance recipe, Vulkan 1.3 | [`SpirvValidate.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Spirv/SpirvValidate.ccm), [`SpirvOptimize.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Spirv/SpirvOptimize.ccm) |
+| `Tier` | `eBuild`, `eDev`, `eDeep` (emits as `eDev`) | [`Tier.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Tier.ccm) |
+| `contentHash`, `VariantKey`, `makeVariantKey`, `PipelineKey`, `VariantCache`, `PipelineLayoutCache`, `Resolved`, `ResolvedPipeline` | content keys and the in-memory caches | [`Variant.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Variant.ccm) |
+| `accelToolchainVersion` | bump when emitted output changes for the same input | [`Toolchain.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Toolchain.ccm) |
+| `analyzeUniformity`, `usageOf`, `reachableFunctions` | uniformity per statement and per expression; per-function call and read/write sets | [`Uniformity.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Uniformity.ccm), [`Analysis.ccm`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Accel.Lang/Ir/Analysis.ccm) |
 
 ## Debugging
 
@@ -459,5 +486,6 @@ All in namespace `hg::engine::accel::lang::ir`, folder [`Ir/`](https://github.co
 ## Changing it
 
 - Tests: `Heliogrim-Engine.Accel.Lang.Test` (one `Ir*Test.cpp` per area, plus `IrSpirvEmitTest`, `IrSpirvWriterTest`, `IrReferenceTest`, `IrConversionTest`, the diagnostic goldens) and `Heliogrim-Engine.Accel.Compile.Test` (`IrSpirvGateTest` validates composed modules and every engine shader; it needs the asset checkout at `assets/shader`).
-- A new statement or expression kind must be handled by `Analysis`, `Slice`, `Compact`, `Resolve`, `References`, the SPIR-V emitter (`Spirv/SpirvFunctions.cpp`) and `contentHash`.
+- A new statement kind must be handled by `Analysis`, `Slice`, `Compact`, `Resolve`, `References`, `Uniformity`, the SPIR-V emitter (`Spirv/SpirvFunctions.cpp`) and `contentHash`.
+- A new expression kind that only has operands is walked generically by most passes. `eNonUniform` shows the places that need code: `Parser.Body.cpp`, `Typecheck.cpp`, `Uniformity.cpp`, `Spirv/SpirvFunctions.cpp` and `Spirv/SpirvTypes.cpp`.
 - Anything that changes emitted words for an unchanged input bumps `accelToolchainVersion`.
