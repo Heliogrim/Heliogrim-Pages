@@ -543,7 +543,7 @@ The YAML report is the place to read a failure in detail: `errorMap` shows the e
 
 ## Limits and known issues
 
-- **Debug only.** In Release the validation layers and `VK_EXT_debug_utils` are not enabled, so every validated fixture test fails in `SetUp` (benches with `validated()` returning `false` run). This is on purpose (no validation means no leak check), but there is no Release story yet.
+- **Debug only** (checked before 2026-12-26; at `094d2f3bc` `Application` also enables the layer and `VK_EXT_debug_utils` in other build types when the caller requests validation, so this limit is likely out of date; not run). In Release the validation layers and `VK_EXT_debug_utils` are not enabled, so every validated fixture test fails in `SetUp` (benches with `validated()` returning `false` run). This is on purpose (no validation means no leak check), but there is no Release story yet.
 - **Included `@input` bindings break the draw.** With no target symbols nothing is sliced, so a library such as `shared/lighting.brdf.asl` brings its bindings along without descriptors; the test aborts before submit. Today only `shared/math.asl` and `shared/pbr.asl` are safe ([#192](https://github.com/Heliogrim/Heliogrim-Engine/issues/192)).
 - **Compiler-stage diagnostics are not in the report**, only in the log ([#191](https://github.com/Heliogrim/Heliogrim-Engine/issues/191)).
 - **Fragment path only.** No compute tier (the engine has no compute pipeline creation), no pipeline tier, no image comparison, no probes inside a function.

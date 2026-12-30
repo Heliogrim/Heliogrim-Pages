@@ -8,7 +8,8 @@ Markers: **(measured)** = this harness, this machine, numbers below. **(calc)** 
 
 - **Machine.** AMD Radeon RX 9070 XT (RDNA4, 0x1002 / 0x7550), driver 26.12.1 (LLPC, Vulkan driver 2.0.424, API 1.4.367). Clocks only read, never set. Subgroup size 64, quad operations present, `maxComputeWorkGroupInvocations` 1024, shared memory 32 KB, `samplerFilterMinmax` present, `VK_EXT_device_generated_commands` present.
 - **Harness.** A standalone Vulkan 1.3 program on a local spike branch (never merged): no engine bundles. Shaders are ASL, compiled by a small command-line wrapper around `Engine.Accel.Lang`; GLSL only where this page says so.
-- **Build.** RelWithDebInfo (optimized). Never Debug.
+- **Build.** Host program: RelWithDebInfo. **Shaders: not optimized (found 2026-12-25).** The ASL wrapper emitted the development tier, which skips `spirv-opt`, and the GLSL variants were compiled without an optimizer.
+- **Validity (2026-12-25).** The project measures performance on optimized builds only, so **every GPU time on this page is invalid until it is re-run with optimized shaders and at least 7 repeats**. The rulings based on these times stay "for now" and wait for that re-run. Counts, sizes and the correctness checks do not depend on shader optimization. Replaced since (2026-12-26): the build times of run (b), the build times of spike round b item 2 and the shading-bin times of run (g), see the [re-measurement](#re-measurement-with-optimized-shaders-2026-12-26).
 - **Method.** Timestamps around each pass. 200 timed frames after 50 warm-up frames, one submit per frame, 3 repeats per configuration. Tables give the median of the 3 repeat medians, the spread of the repeat medians, and the worst p95. Nothing else ran during a measurement (no builds, no indexing).
 - **Correctness.** Every measured configuration is checked against a CPU reference on one extra counted frame: the visible set and the node and read counters must be equal. All rows below were exact unless a row says otherwise.
 - **Scene.** The synthetic scene of 18.14: 64 cells of 128 m, static blocks of 256 (or 32), a `noBlockCull` dynamic pool of 10 % (raised to the moving share), 1 000 geometries with 2 sections, cull classes (80 % unlimited, 16 % 300 m, 4 % 120 m), 5 % of instances on a layer the main view excludes. About 28.5 % of instances lie inside the main frustum (measured). The occluder wall belongs to run (b) and is not in run (a).
@@ -101,6 +102,8 @@ C variants (blocks of 256):
 ## Run (b): HZB build (OC13)
 
 A synthetic R32 depth target (sloped ground, a wall of large occluders, random boxes) is reduced to the HZB of 18.7: mip 0 at half size, Vulkan floor sizes above, odd edges with 3-wide footprints. Variants: A (one dispatch per level), D with 128 and with 256 invocations (round 1 writes levels 0 to 5 per tile through workgroup memory, round 2 one workgroup for the rest), D-q (D with quad operations, GLSL), and the C modifier (min/max sampler reduction) on A and on D. B (SPD-style single pass) was not built. Every level of every variant matched a CPU reference bitwise at 1917 x 1077, 1440p and 4K, and with the reversed reduction (MIN) at 1917 x 1077 (measured).
+
+**Replaced (2026-12-26):** the times in this table and in the line below it are replaced by the [re-measurement](#re-measurement-with-optimized-shaders-2026-12-26).
 
 Two builds per frame, ms (median of 3 repeats):
 
@@ -263,6 +266,8 @@ OC20 B (previous-frame shadow HZB) is only partly covered: building the HZB over
 **Raster bins: not measurable on this driver.** `VK_EXT_device_generated_commands` is present (sequence count up to 16 M, 32 tokens, `deviceGeneratedCommandsMultiDrawIndirectCount` false, pipeline-binding stages 0, preprocess size 0), and creating the indirect commands layout and the preprocess buffer raises no validation message. But on a device created with the `deviceGeneratedCommands` feature enabled, ordinary graphics draws render no pixels: the plain count-draw and the CPU-driven reference draw both cover 0 pixels, with no validation message. The cause is isolated to the feature bit (the extension with maintenance5 and the feature off draws correctly; the feature on with maintenance5 off fails). With no correct plain draw on such a device, DGC and plain indirect cannot be compared, so the gate stopped the raster part. Not tried: pipelines created with the indirect-bindable flag, or a layout with an explicit pipeline layout; either might avoid it. The driver is 26.12.1 (LLPC).
 
 **Shading bins.** N bins of synthetic work (1 K to 64 K items each, a 64-step integer hash per item), per-bin `vkCmdDispatchIndirect` against one flattened dispatch whose threads find their bin with a bounded binary search. Runs on a device without the DGC feature. Every run exact (output equal to a CPU table bitwise). Medians of 3 repeats, 200 frames (ms):
+
+**Replaced (2026-12-26):** the times in this table are replaced by the [re-measurement](#re-measurement-with-optimized-shaders-2026-12-26).
 
 | Bins | Per-bin (p95) | Flattened (p95) |
 |---|---|---|
@@ -519,6 +524,8 @@ The occluded share of the main view's candidates (depth wall) was 45.7 % at 1M (
 | Median diff | (A minus A + C) / A | % | median of the 9 paired repeats | as above |
 | Faster | by the rule above | - | rule above | as above |
 
+**Replaced (2026-12-26):** the build times in this table are replaced by the [re-measurement](#re-measurement-with-optimized-shaders-2026-12-26). The test-side table further down is not.
+
 | Size | A | A + C | Spread A / A + C | Wins A + C | Median diff | Faster |
 |---|---|---|---|---|---|---|
 | 2560 x 1440 | 0.0616 | 0.0506 | 0.0180 / 0.0130 | 9 | 17.7 % | - |
@@ -554,3 +561,374 @@ The gain on the test side is 0.002 ms and does not pass the rule.
 - **OC13 C modifier.** Taken for the HZB build (compared within the same clock state, see the note). The test side stays 4-tap. Open check: the device needs `samplerFilterMinmax`; whether the ADR-0015 minimum spec guarantees it is not checked.
 
 See [design 18.15.0](gpu-driven-design.md#18150-rulings-2026-12-19).
+
+## Run (k): light culling structures (OC28)
+
+**Status: complete (2026-12-25).** OC28 ruled for now, see [19.14, OC28](gpu-driven-design.md#oc28-light-culling-structure-qsg7).
+
+**Question.** Which structure should local lights be culled into, so that building it and reading it (opaque, transparent layers, fog) costs least in total?
+
+**Setup, where it differs from the page's Setup.** Host RelWithDebInfo, shaders optimized with `spirv-opt`; the loader refuses unoptimized SPIR-V. GPU clock pinned (Radeon Developer Panel, Device Clocks "Stable"). 7 repeats per configuration, options interleaved, 200 timed frames after 50 warm-up frames. Runs waited until CPU load was below 80 %; one partly finished repeat taken at 64 to 100 % load was set aside and run again. The scene is a ground plane with 240 boxes set out like city blocks, not real content. Every option gave exactly the same lights per sample as brute force: the first series in all 8 of its setups, the final series at 640 x 360 with 1024 spread, 4096 clustered and 4096 flower-field lights (measured). Depth slices are purely logarithmic from 0.1 m to 1000 m, without a separate near slice; other limits make the timings not comparable.
+
+| Option | Structure |
+|---|---|
+| M16, M32 | Screen tiles of 16 or 32 pixels and 1024 depth bins, one bit per light in each; a sample visits the bits set in both |
+| MS16, MS32 | As M, with the lights sorted by depth on the CPU first |
+| S16, S32 | As MS, but a depth bin stores only its first and last light |
+| A64, A32 | 3D cells: tiles of 64 or 32 pixels times 32 depth slices, each with a list of light ids |
+| A64Z64, A32Z64 | As A64 and A32, with 64 depth slices |
+
+- **Spread**: light positions uniform over the visible ground out to 300 m. **Clustered**: 80 % of the lights in 6 groups of 15 m radius. Range 3 to 12 m for 90 % of the lights, 20 to 50 m for the rest; every second light is a spot.
+- **Coherent layers**: four transparent layers at fixed fractions of the surface depth, like glass or smoke. **Random layers**: four layers at a random depth per pixel, a worst case.
+- **Flower field**: flat ground, one small point light per square metre, range 2 m, no boxes.
+
+### Final series: up to 4096 lights
+
+Total GPU ms with coherent layers (build + opaque + coherent layers + fog, median of 7; bold = lowest). "Behind the fastest" compares each option with the lowest value of its row.
+
+| Lights, placement, size | MS32 | A64 | A32 | A64Z64 | A32Z64 |
+|---|---|---|---|---|---|
+| 256 spread, 1440p | 0.353 | 0.373 | 0.353 | **0.347** | 0.354 |
+| 256 clustered, 1440p | **0.380** | 0.394 | 0.392 | 0.387 | 0.394 |
+| 1024 spread, 1440p | **0.437** | 0.474 | 0.463 | 0.440 | 0.443 |
+| 1024 clustered, 1440p | **0.543** | 0.634 | 0.592 | 0.587 | 0.591 |
+| 1024 spread, 4K | 0.860 | 0.842 | 0.876 | **0.819** | 0.891 |
+| 1024 clustered, 4K | **0.886** | 0.948 | 0.972 | 0.920 | 0.956 |
+| 4096 spread, 1440p | 1.316 | 1.233 | 1.138 | 1.060 | **1.018** |
+| 4096 clustered, 1440p | **1.414** | 1.738 | 1.571 | 1.463 | 1.478 |
+| 1024 flower field, 1440p | 0.992 | 0.997 | 0.964 | 0.900 | **0.881** |
+| 4096 flower field, 1440p | 1.319 | 1.409 | 1.311 | 1.252 | **1.184** |
+| Behind the fastest: worst / mean | 29 % / 6 % | 23 % / 12 % | 12 % / 8 % | 8 % / 3 % | 9 % / 4 % |
+
+Total GPU ms with random layers (build + opaque + random layers + fog, median of 7; bold = lowest):
+
+| Lights, placement, size | MS32 | A64 | A32 | A64Z64 | A32Z64 |
+|---|---|---|---|---|---|
+| 256 spread, 1440p | 0.401 | 0.409 | 0.389 | **0.387** | 0.391 |
+| 256 clustered, 1440p | **0.400** | 0.426 | 0.431 | 0.427 | 0.449 |
+| 1024 spread, 1440p | 0.566 | 0.549 | 0.534 | 0.520 | **0.517** |
+| 1024 clustered, 1440p | **0.650** | 0.707 | 0.686 | 0.674 | 0.696 |
+| 1024 spread, 4K | 1.125 | 1.017 | 1.035 | **0.997** | 1.067 |
+| 1024 clustered, 4K | 1.017 | 1.001 | 1.032 | **0.997** | 1.075 |
+| 4096 spread, 1440p | 2.192 | 1.637 | 1.559 | 1.520 | **1.484** |
+| 4096 clustered, 1440p | 2.193 | 2.130 | 1.953 | **1.915** | 1.917 |
+| 1024 flower field, 1440p | 1.786 | 1.795 | 1.708 | 1.586 | **1.529** |
+| 4096 flower field, 1440p | 2.486 | 2.472 | 2.235 | 2.120 | **1.958** |
+| Behind the fastest: worst / mean | 48 % / 13 % | 26 % / 9 % | 14 % / 6 % | 8 % / 3 % | 12 % / 4 % |
+
+Memory used, MB (measured). Cells reserve more than they use; the pool size is a setting. The spread between repeats of the final series is at most 2.5 %.
+
+| Lights, placement, size | MS32 | A64 | A32 | A64Z64 | A32Z64 |
+|---|---|---|---|---|---|
+| 256 spread, 1440p | 0.2 | 0.3 | 1.1 | 0.5 | 2.1 |
+| 256 clustered, 1440p | 0.2 | 0.3 | 1.1 | 0.5 | 2.1 |
+| 1024 spread, 1440p | 0.6 | 0.4 | 1.6 | 0.7 | 2.8 |
+| 1024 clustered, 1440p | 0.6 | 0.4 | 1.6 | 0.7 | 2.8 |
+| 1024 spread, 4K | 1.2 | 0.9 | 3.5 | 1.6 | 6.3 |
+| 1024 clustered, 4K | 1.2 | 0.9 | 3.5 | 1.6 | 6.3 |
+| 4096 spread, 1440p | 2.5 | 1.3 | 4.9 | 2.3 | 8.4 |
+| 4096 clustered, 1440p | 2.5 | 1.1 | 3.8 | 1.7 | 6.3 |
+| 1024 flower field, 1440p | 0.6 | 0.6 | 2.2 | 1.0 | 3.7 |
+| 4096 flower field, 1440p | 2.5 | 0.7 | 2.6 | 1.2 | 4.2 |
+
+Memory in use at full light count, MB per view, fullest of the three scenes. Bitmask sizes are exact (calc). Cells: 1440p measured; 4K scaled from 1440p by the growth measured at 1024 spread lights (estimate).
+
+| Option | 1024 lights, 1440p | 4096 lights, 1440p | 1024 lights, 4K | 4096 lights, 4K |
+|---|---|---|---|---|
+| MS16 | 2.0 | 8.2 | 4.4 | 17.7 |
+| MS32 | 0.6 | 2.5 | 1.2 | 4.9 |
+| A64 | 0.6 | 1.3 | 1.3 | 2.8 |
+| A32 | 2.2 | 4.9 | 4.8 | 10.6 |
+| A64Z64 | 1.0 | 2.3 | 2.2 | 4.7 |
+| A32Z64 | 3.7 | 8.4 | 8.3 | 18.4 |
+| A64Z64 to reserve, id pool doubled | 1.5 | 4.0 | 3.3 | 8.4 |
+
+- **A64Z64 has the smallest worst case** (measured), 8 % behind the fastest option with either kind of layers.
+- **MS32 is fastest in all four clustered setups with coherent layers** (measured), but up to 29 % behind elsewhere. It also needs a depth sort on the CPU, 0.2 ms at 4096 lights, which is not in the tables.
+- **Why bitmasks lose with spread lights** (measured, search-only pass, 4096 spread, coherent layers). MS32 needs 0.22 ms more than A32 in this pass, and 0.21 ms of that is the search alone. With clustered lights the search costs the same, and the cheaper bitmask build decides.
+- **Why 64 slices** (measured). They shorten the lists and make reads faster. 128 slices were slower than 64 in every setup tested, because the build costs more than the reads save.
+- **A flaw found on the way** (measured). A shared light mask sized for 65 536 lights raised the 4K build of A32 from 0.106 to 0.134 ms and that of A32Z64 from 0.122 to 0.200 ms. The mask must be sized for the real light budget.
+
+### 16-bit light ids, and 4096 lights at 4K
+
+Measured with the GPU clock **not** pinned (7 repeats, options interleaved), so compare only within a row and not with the tables above. Total GPU ms with coherent layers; MB = memory in use.
+
+| Lights, placement, size | A64Z64, 32-bit ids | A64Z64, 16-bit ids | MS32 | MB, 32-bit | MB, 16-bit |
+|---|---|---|---|---|---|
+| 1024 spread, 1440p | 0.438 | 0.442 | 0.437 | 0.7 | 0.6 |
+| 1024 clustered, 1440p | 0.470 | 0.490 | 0.459 | 0.7 | 0.6 |
+| 4096 spread, 1440p | 0.629 | 0.635 | 0.751 | 2.3 | 1.4 |
+| 4096 clustered, 1440p | 0.901 | 0.919 | 0.838 | 1.7 | 1.2 |
+| 4096 flower field, 1440p | 0.747 | 0.750 | 0.787 | 1.2 | 0.8 |
+| 1024 spread, 4K | 0.755 | 0.756 | 0.760 | 1.6 | 1.4 |
+| 4096 spread, 4K | 1.108 | 1.109 | 1.461 | 4.8 | 3.1 |
+| 4096 clustered, 4K | 1.229 | 1.260 | 1.138 | 3.6 | 2.5 |
+
+- **16-bit ids cost 0 to 2.5 %** (measured). The 1024 clustered row shows 4 %, but its repeats differ by about 30 %, so it does not count.
+- **At 4096 lights and 4K the ranking stays the same** (measured): cells are clearly faster with spread lights, bitmasks 7 to 10 % faster with clustered ones.
+
+### Pool overflow
+
+A camera drives 30 m through the lights (15 m/s at 60 Hz) while the pool is too small. Each frame is compared with a frame that has enough room. 1280x720, 4096 lights, opaque surfaces only, values in 8-bit levels. "Jumping" = worst frame, share of pixels whose error changes by more than 8 levels.
+
+| Scene, room per cell | Method | Mean error | Mean flicker | Jumping |
+|---|---|---|---|---|
+| spread, 8 | none | 7.7 | 1.04 | 20 % |
+| spread, 8 | drop least important | 9.2 | 0.62 | 4.1 % |
+| spread, 8 | shrink all ranges | 3.0 | 0.12 | 0.06 % |
+| spread, 16 | none | 0.04 | 0.009 | 2.1 % |
+| spread, 16 | shrink all ranges | 0.33 | 0.019 | 0.002 % |
+| flower field, 4 | none | 20.1 | 4.31 | 29 % |
+| flower field, 4 | shrink all ranges | 5.7 | 1.37 | 9.9 % |
+| clustered, 8 | none | 0 | 0 | 0 % |
+| clustered, 8 | shrink all ranges | 1.6 | 0.21 | 1.4 % |
+
+- **Clustered**: without repair the cells that lost their lists held no opaque surface, so nothing was visible. Fog and transparents would show it (not tested).
+- **Demand on the drive at 1440p** (ids per cell): spread 8.0 to 19.4, clustered 5.8 to 7.7. Room for 32 never overflowed.
+- **Cost without overflow** (7 repeats, clock not pinned, paired): +0.006 ms at 256 lights, +0.010 at 1024, +0.012 to 0.013 at 4096; the 4096 rows are noisy.
+- **Cost of a repair**: about 0.3 to 0.45 ms at 1440p (noisy).
+- **Not tested**: transparents and fog, 4K, real scenes, several views.
+
+### Limits of this run (code review, 2026-12-25)
+
+An independent review by reading found no error that makes a timing or an exactness check wrong. Keep in mind:
+
+- **Sorted lights**: only the MS and S options read depth-sorted lights. The cells read them unsorted, which probably costs the cells some shading time. Cells with sorted lights were not timed. Search-only times are not affected.
+- **CPU sort**: the sort and the upload of the sorted lights are not in the build times of MS and S.
+- **CSV columns** `pool_cap_ids` and `pool_used_ids` count `u32` words; with 16-bit ids a word holds two. The figures on this page are converted.
+
+### Light budget
+
+Very high light counts are not the target (owner, 2026-12-25): distant lights should fade, merge or move into cached radiance. The numbers support that. In the 4096-light flower field (A32Z64, coherent layers), about 0.51 ms is lighting, 0.37 ms the search and 0.32 ms the build (measured; lighting = shaded pass minus search-only pass). At 16 384 lights the build alone takes 1.10 ms (measured with the larger mask). The lighting in the spike is a simple model, so real materials cost more.
+
+Other engines limit lights too: Doom Eternal takes the shorter of the tile and cluster list per pixel, id Tech 8 allows 64 lights per cell, and MegaLights spends a fixed number of samples per pixel ([Doom Eternal](https://advances.realtimerendering.com/s2020/RenderingDoomEternal.pdf), [id Tech 8](https://advances.realtimerendering.com/s2025/content/SOUSA_SIGGRAPH_2025_Final.pdf), [MegaLights](https://advances.realtimerendering.com/s2025/content/MegaLights_Stochastic_Direct_Lighting_2025.pdf)). None of the sources gives a light count at which to switch structures.
+
+### First series: all bitmask and range variants
+
+This series chose MS32 as the bitmask candidate. It has no 64-slice cells.
+
+**Total GPU ms with coherent layers** (build + opaque + coherent layers + fog, median of 7; bold = lowest):
+
+| Lights, placement, size | MS16 | MS32 | M16 | M32 | S16 | S32 | A64 | A32 |
+|---|---|---|---|---|---|---|---|---|
+| 256 spread, 1440p | 0.358 | 0.353 | 0.349 | 0.352 | **0.340** | 0.342 | 0.373 | 0.352 |
+| 256 clustered, 1440p | **0.354** | 0.379 | 0.360 | 0.385 | 0.366 | 0.390 | 0.396 | 0.393 |
+| 1024 spread, 1440p | 0.445 | **0.442** | 0.521 | 0.485 | 0.485 | 0.472 | 0.475 | 0.463 |
+| 1024 clustered, 1440p | **0.540** | 0.544 | 0.606 | 0.580 | 0.639 | 0.622 | 0.637 | 0.591 |
+| 4096 spread, 1440p | 1.345 | 1.320 | 1.941 | 1.676 | 1.904 | 1.815 | 1.234 | **1.142** |
+| 4096 clustered, 1440p | 1.438 | **1.409** | 1.749 | 1.571 | 1.935 | 1.801 | 1.745 | 1.572 |
+| 1024 spread, 4K | 0.931 | 0.906 | 0.989 | 0.933 | 0.920 | 0.898 | **0.844** | 0.877 |
+| 1024 clustered, 4K | 0.901 | **0.893** | 0.972 | 0.941 | 0.983 | 0.956 | 0.949 | 0.972 |
+
+**Total GPU ms with random layers** (build + opaque + random layers + fog, median of 7; bold = lowest):
+
+| Lights, placement, size | MS16 | MS32 | M16 | M32 | S16 | S32 | A64 | A32 |
+|---|---|---|---|---|---|---|---|---|
+| 256 spread, 1440p | 0.403 | 0.403 | 0.401 | 0.402 | 0.393 | 0.395 | 0.410 | **0.389** |
+| 256 clustered, 1440p | **0.383** | 0.405 | 0.392 | 0.412 | 0.386 | 0.411 | 0.430 | 0.433 |
+| 1024 spread, 1440p | 0.572 | 0.571 | 0.769 | 0.728 | 0.645 | 0.629 | 0.551 | **0.534** |
+| 1024 clustered, 1440p | **0.644** | 0.658 | 0.771 | 0.737 | 0.821 | 0.811 | 0.708 | 0.687 |
+| 4096 spread, 1440p | 2.184 | 2.200 | 4.649 | 4.436 | 2.489 | 2.404 | 1.637 | **1.563** |
+| 4096 clustered, 1440p | 2.199 | 2.189 | 2.912 | 2.738 | 2.865 | 2.760 | 2.138 | **1.952** |
+| 1024 spread, 4K | 1.165 | 1.150 | 1.479 | 1.438 | 1.276 | 1.251 | **1.020** | 1.036 |
+| 1024 clustered, 4K | 1.030 | 1.031 | 1.179 | 1.160 | 1.204 | 1.194 | **1.002** | 1.033 |
+
+The spread between repeats is at most 1.8 %. The CPU sort of MS and S is not in the tables: about 0.004 ms at 256 lights, 0.02 ms at 1024 and 0.2 ms at 4096 (measured).
+
+- **No single winner** (measured). With coherent layers at 1440p, A32 is 13 % faster than MS32 at 4096 spread lights, and MS32 is 12 % faster than A32 at 4096 clustered lights.
+- **Why** (measured per pass). Bitmasks are cheaper to build, cells are cheaper to read. At 4096 spread, MS32 saves 0.11 ms in the build and loses 0.28 ms in the reads. At 4096 clustered it saves 0.15 ms in the build and reads in about the same time.
+- **S is slow at 4096 lights** because a first-to-last range also covers lights that do not touch the bin: 24.7 lights tested per opaque sample against 9.9 (A32) and 10.8 (M32), with 5.4 really lit (measured, 4096 spread).
+- **Normal clock** (measured, MS16, MS32, A64 and A32 only, 7 repeats). The order at 4096 lights is the same. 33 of 224 runs were more than 10 % slower than the fastest repeat, across all four options, so the pinned numbers are the ones to compare.
+
+### Flower field, CPU counts
+
+A flat field with one small light per square metre (range 2 m), 1440p, no GPU involved. **Tested** = lights a ground sample has to test on average; about 10 really light it. **MB** = memory the structure uses.
+
+| Visible lights (field reaches) | A32, 32 slices | A32, 64 slices | A32, 128 slices | MS32 | MS16 |
+|---|---|---|---|---|---|
+| 4 096 (63 m) | 35.5, 4.2 MB | 27.4, 7.2 MB | 23.4, 13.1 MB | 20.1, 2.5 MB | 19.7, 8.2 MB |
+| 16 384 (126 m) | 39.0, 4.5 MB | 29.5, 7.5 MB | 24.6, 13.3 MB | 20.2, 9.9 MB | 19.7, 32.7 MB |
+| 65 536 (253 m) | 47.1, 5.4 MB | 33.7, 8.3 MB | 27.5, 14.1 MB | 21.9, 39.6 MB | 21.2, 130.8 MB |
+
+- **32 depth slices are too coarse for this scene** (measured count): distant lights pile up in thick cells, up to 864 in one. 128 slices nearly halve the tested lights. The final series therefore adds 64 slices.
+- **Bitmask memory grows with the light count times the tile count**, cell memory hardly grows (calc and measured count).
+- **Limits of the count.** Lights are assigned by their bounding rectangle on screen, slightly more generous than the shader and the same for all options. Fewer tested lights is not a time.
+
+### Not covered
+
+Real scene geometry and textures, shadows, moving lights, fading or merging of distant lights, other GPUs.
+
+## Re-measurement with optimized shaders (2026-12-26)
+
+Covers two decisions only: the HZB build (OC13, run (b) and the build part of spike round b item 2) and the shading bins (OC16, second half of run (g)). It replaces those times. **All other times on this page that the Setup marks as invalid stay invalid.** One GPU: Radeon RX 9070 XT, driver 26.12.1.
+
+**In short.**
+
+- **OC13 (per-level chain with the min/max sampler) is confirmed.** It beats every tiled D variant in 7 of 7 repeats beyond the spread at all three sizes, including tile shaders rewritten for this run.
+- **OC16 (one indirect dispatch per shading bin): no clear winner above 8 bins.** At 8 bins per-bin wins. At 32 and 128 bins a flattened dispatch with a ready group-to-bin table beats per-bin with GPU-side bin records in 7 of 7 repeats, but that lead comes from a fixed jump of about 16 microseconds per frame whose cause was not found, not from cost per item. The cost of building the table was not measured.
+- **Owner (2026-12-26):** OC13 stays as ruled. OC16 stays at one dispatch per bin for now; W15.3 times both options again with the real shading pass, table build included ([design 18.15.0](gpu-driven-design.md#18150-rulings-2026-12-19)).
+
+### Method
+
+- Host RelWithDebInfo. Shaders optimized with `spirv-opt`; the loader refuses unoptimized SPIR-V. GPU clock pinned (Radeon Developer Panel, Device Clocks "Stable").
+- 7 repeats, each 200 timed frames after 50 warm-up frames. The value of a repeat is the median of its frames. Options are interleaved (HZB: the starting option rotates; shading: the order is reversed in every other repeat), one GPU run at a time, validation off.
+- CPU load is logged during every run. A run above 80 % load is set aside and repeated. HZB series: 294 used, 27 set aside, load of the used runs 10 to 80 %. Shading series 1: 21 used, 1 set aside, load of the used runs 43 to 80 %. Shading series 2: 21 used, 0 set aside, load of the used runs 23 to 77 %. The load did not move the GPU times (correlation at most 0.13 in these series).
+- **An option is faster only if it wins all 7 paired repeats by more than the spread.** Spread = maximum minus minimum of the 7 repeat medians; the larger spread of the two options counts.
+- Before timing, every option ran with validation on, from the smallest case up: no validation message, and every output equal to the CPU reference bitwise. HZB: 9 size and direction cases from 64 x 64 to 4K for the new options, 6 for the original ones, both reduction directions. Shading: 2, 8, 17, 32, 128 and 255 bins.
+- An earlier series with only the original shaders gave the same medians within 0.8 % (HZB) and 0.3 % (shading). In shading series 2, two options moved: `flat` at 32 bins by 21 % and `flat-even` at 128 bins by 5 % (see the jump below).
+
+### HZB build (OC13)
+
+The original D shaders were badly suited to this GPU, so both sides were rewritten to make the comparison fair. New options:
+
+| Option | What it is |
+|---|---|
+| A2 | A with one gather instead of 4 loads per output texel |
+| A2 + C | A + C with one min/max sample; extra samples only at odd edges |
+| D2 128 / D2 256 | tiled build with 128 or 256 threads per 64 x 64 depth tile, gather reads, constant strides, border tiles in their own dispatch, new round 2 |
+| D2-q | tiled build with subgroup-clustered min/max instead of workgroup memory, one barrier |
+| ... + C | the same with the min/max sampler |
+
+Columns: **Old** = value from run (b), ms (unoptimized, 3 repeats). **New** = median of the 7 repeat medians, ms per frame for two builds. **Spread** as above, ms. **Against A + C** = median paired difference, ms; plus means slower than A + C. **A + C faster** = repeats of 7 in which A + C was faster. **Beyond spread** = those of them by more than the spread. Rows are sorted by the new median.
+
+| Size | Option | Old | New | Spread | Against A + C | A + C faster | Beyond spread |
+|---|---|---|---|---|---|---|---|
+| 1917 x 1077 | A2 + C | - | 0.0420 | 0.0002 | -0.0006 | 0 | 0 |
+| 1917 x 1077 | **A + C (ruled)** | 0.053 | 0.0426 | 0.0001 | - | - | - |
+| 1917 x 1077 | A2 | - | 0.0445 | 0.0002 | +0.0019 | 7 | 7 |
+| 1917 x 1077 | D2-q + C | - | 0.0466 | 0.0004 | +0.0040 | 7 | 7 |
+| 1917 x 1077 | D2 256 + C | - | 0.0469 | 0.0009 | +0.0043 | 7 | 7 |
+| 1917 x 1077 | D2 256 | - | 0.0487 | 0.0014 | +0.0062 | 7 | 7 |
+| 1917 x 1077 | D2-q | - | 0.0490 | 0.0002 | +0.0064 | 7 | 7 |
+| 1917 x 1077 | A | 0.049 | 0.0497 | 0.0027 | +0.0071 | 7 | 7 |
+| 1917 x 1077 | D2 128 + C | - | 0.0536 | 0.0002 | +0.0111 | 7 | 7 |
+| 1917 x 1077 | D2 128 | - | 0.0551 | 0.0002 | +0.0125 | 7 | 7 |
+| 1917 x 1077 | D 256 | 0.118 | 0.0880 | 0.0018 | +0.0454 | 7 | 7 |
+| 1917 x 1077 | D 128 + C | 0.135 | 0.1018 | 0.0002 | +0.0593 | 7 | 7 |
+| 1917 x 1077 | D 128 | 0.109 | 0.1078 | 0.0002 | +0.0652 | 7 | 7 |
+| 1917 x 1077 | D-q | 0.187 | 0.3548 | 0.0004 | +0.3122 | 7 | 7 |
+| 2560 x 1440 | A2 + C | - | 0.0526 | 0.0002 | -0.0003 | 0 | 0 |
+| 2560 x 1440 | **A + C (ruled)** | 0.064 | 0.0529 | 0.0002 | - | - | - |
+| 2560 x 1440 | A2 | - | 0.0561 | 0.0002 | +0.0032 | 7 | 7 |
+| 2560 x 1440 | D2-q + C | - | 0.0623 | 0.0004 | +0.0094 | 7 | 7 |
+| 2560 x 1440 | A | 0.062 | 0.0630 | 0.0002 | +0.0101 | 7 | 7 |
+| 2560 x 1440 | D2 256 + C | - | 0.0638 | 0.0006 | +0.0110 | 7 | 7 |
+| 2560 x 1440 | D2-q | - | 0.0639 | 0.0005 | +0.0111 | 7 | 7 |
+| 2560 x 1440 | D2 256 | - | 0.0653 | 0.0006 | +0.0124 | 7 | 7 |
+| 2560 x 1440 | D2 128 + C | - | 0.0753 | 0.0004 | +0.0224 | 7 | 7 |
+| 2560 x 1440 | D2 128 | - | 0.0768 | 0.0006 | +0.0240 | 7 | 7 |
+| 2560 x 1440 | D 256 | 0.106 | 0.1058 | 0.0002 | +0.0529 | 7 | 7 |
+| 2560 x 1440 | D 128 + C | 0.151 | 0.1180 | 0.0005 | +0.0651 | 7 | 7 |
+| 2560 x 1440 | D 128 | 0.161 | 0.1200 | 0.0002 | +0.0672 | 7 | 7 |
+| 2560 x 1440 | D-q | 0.136 | 0.2307 | 0.0024 | +0.1778 | 7 | 7 |
+| 3840 x 2160 | A2 + C | - | 0.0812 | 0.0004 | -0.0006 | 0 | 0 |
+| 3840 x 2160 | **A + C (ruled)** | 0.078 | 0.0818 | 0.0002 | - | - | - |
+| 3840 x 2160 | A2 | - | 0.0847 | 0.0097 | +0.0029 | 6 | 0 |
+| 3840 x 2160 | A | 0.094 | 0.0958 | 0.0007 | +0.0140 | 7 | 7 |
+| 3840 x 2160 | D2-q + C | - | 0.1081 | 0.0008 | +0.0262 | 7 | 7 |
+| 3840 x 2160 | D2-q | - | 0.1103 | 0.0004 | +0.0286 | 7 | 7 |
+| 3840 x 2160 | D2 256 + C | - | 0.1146 | 0.0020 | +0.0328 | 7 | 7 |
+| 3840 x 2160 | D2 256 | - | 0.1168 | 0.0008 | +0.0351 | 7 | 7 |
+| 3840 x 2160 | D2 128 + C | - | 0.1422 | 0.0008 | +0.0603 | 7 | 7 |
+| 3840 x 2160 | D2 128 | - | 0.1452 | 0.0033 | +0.0634 | 7 | 7 |
+| 3840 x 2160 | D 128 + C | 0.130 | 0.1801 | 0.0013 | +0.0984 | 7 | 7 |
+| 3840 x 2160 | D 256 | 0.183 | 0.1827 | 0.0011 | +0.1009 | 7 | 7 |
+| 3840 x 2160 | D 128 | 0.191 | 0.1920 | 0.0029 | +0.1100 | 7 | 7 |
+| 3840 x 2160 | D-q | 0.209 | 0.4119 | 0.0044 | +0.3302 | 7 | 7 |
+
+Spike round b (9 repeats, unoptimized) had A / A + C at 0.0488 / 0.0414 (1917 x 1077), 0.0616 / 0.0506 (1440p) and 0.0936 / 0.0774 (4K).
+
+- **Old and new are not directly comparable.** The old runs had unoptimized shaders, 3 repeats and a GPU clock that was not pinned. Some old values are lower than the new ones (D-q; D 128 + C at 4K), probably for the clock (inference).
+- The rewrite made D 1.3 to 2 times faster, D-q 3.6 to 7 times. The best D variant still needs 9 % (1917 x 1077), 18 % (1440p) and 32 % (4K) more time than A + C.
+- **Why D loses (measured).** One build at 4K: round 1 of the best D variant takes 0.050 ms and round 2 0.004 ms; the whole A + C chain takes 0.041 ms. Round 1 alone is already slower, so a better round 2 cannot turn the result at 4K.
+- A2 + C is about 1 % faster than A + C. In the table it misses the rule at 1440p (6 of 7 beyond the spread). It is the same option with a better shader, not a different decision.
+- A2 at 4K had one fast run and so a wide spread. A second series of only A + C, A2 + C and A2 (7 repeats, load 25 to 49 %) gave the same medians within 0.0001 ms and spreads of at most 0.0002 ms. In it, A2 + C beat A + C and A2 lost to A + C in 7 of 7 repeats at all three sizes.
+- Not tried: the per-level chain for the large levels with one workgroup for the small ones. The parts suggest a possible gain of about 0.002 ms per build at 4K (inference).
+
+### Shading bins (OC16)
+
+Same synthetic work as run (g): a 64-step integer hash per item. Options:
+
+| Option | What it is |
+|---|---|
+| per-bin | one indirect dispatch per bin; item count and output base come as push constants from the CPU. Too kind to per-bin: in the engine these numbers are made on the GPU |
+| per-bin2 | the same, but the shader reads count and base from a GPU buffer. The fair per-bin |
+| flat | one dispatch; each group finds its bin with a binary search |
+| flat-k16 | one dispatch; two-step 16-way search |
+| flat-table | one dispatch; each group reads its bin from a ready table. **Building that table each frame is not timed, so this is a best case** |
+| flat-even | flat without idle groups; only built for 128 bins |
+
+Columns: **Old** = run (g), ms (unoptimized, 3 repeats). For each of the two series (7 repeats each): **median** in ms, **spread** in ms, and **against per-bin2** = median paired difference in ms, minus means faster than per-bin2; in brackets the repeats of 7 won / lost against per-bin2 by more than the spread.
+
+| Bins | Option | Old | Series 1 median | Spread | Against per-bin2 | Series 2 median | Spread | Against per-bin2 |
+|---|---|---|---|---|---|---|---|---|
+| 8 | per-bin | 0.0153 | 0.0150 | 0.0000 | -0.0004 (7 / 0) | 0.0151 | 0.0000 | -0.0004 (7 / 0) |
+| 8 | per-bin2 | - | 0.0154 | 0.0001 | - | 0.0154 | 0.0001 | - |
+| 8 | flat | 0.0160 | 0.0158 | 0.0000 | +0.0004 (0 / 7) | 0.0158 | 0.0000 | +0.0004 (0 / 7) |
+| 8 | flat-k16 | - | 0.0161 | 0.0001 | +0.0007 (0 / 7) | 0.0161 | 0.0000 | +0.0007 (0 / 7) |
+| 8 | flat-table | - | 0.0157 | 0.0001 | +0.0002 (0 / 7) | 0.0156 | 0.0000 | +0.0002 (0 / 7) |
+| 32 | per-bin | 0.0656 | 0.0646 | 0.0002 | -0.0180 (7 / 0) | 0.0646 | 0.0002 | -0.0183 (7 / 0) |
+| 32 | per-bin2 | - | 0.0826 | 0.0020 | - | 0.0828 | 0.0023 | - |
+| 32 | flat | 0.0668 | 0.0842 | 0.0021 | +0.0015 (0 / 0) | 0.0667 | 0.0163 | -0.0162 (3 / 0) |
+| 32 | flat-k16 | - | 0.0812 | 0.0022 | -0.0016 (0 / 0) | 0.0812 | 0.0022 | -0.0016 (0 / 0) |
+| 32 | flat-table | - | 0.0652 | 0.0001 | -0.0174 (7 / 0) | 0.0652 | 0.0001 | -0.0176 (7 / 0) |
+| 128 | per-bin | 0.1333 | 0.2583 | 0.0008 | -0.0192 (7 / 0) | 0.2578 | 0.0020 | -0.0194 (7 / 0) |
+| 128 | per-bin2 | - | 0.2776 | 0.0046 | - | 0.2772 | 0.0007 | - |
+| 128 | flat | 0.1578 | 0.2917 | 0.0026 | +0.0143 (0 / 7) | 0.2917 | 0.0014 | +0.0143 (0 / 7) |
+| 128 | flat-k16 | - | 0.3042 | 0.0098 | +0.0269 (0 / 7) | 0.2903 | 0.0011 | +0.0127 (0 / 7) |
+| 128 | flat-table | - | 0.2562 | 0.0022 | -0.0214 (7 / 0) | 0.2563 | 0.0010 | -0.0208 (7 / 0) |
+| 128 | flat-even | - | 0.2728 | 0.0253 | -0.0050 (0 / 0) | 0.2865 | 0.0066 | +0.0093 (0 / 6) |
+
+- **8 bins:** both per-bin options beat every flat option in 7 of 7 repeats, by 0.0002 to 0.001 ms.
+- **Flat with a search:** at 128 bins flat and flat-k16 lose to per-bin2 in 7 of 7 repeats. At 32 bins there is no winner by the rule.
+- **flat-table:** beats per-bin2 in 7 of 7 repeats at 32 bins (0.017 ms) and 128 bins (0.021 ms). It does not beat per-bin with push constants.
+- **Old value at 128 bins.** The work did not change, but the old 0.1333 ms means twice the items per second of every other row, old or new; its old p95 (0.2646 ms) fits the new median. The old clock was not pinned; that is the likely cause (inference).
+
+**Where the gap comes from: a fixed jump per frame.** Per-frame times show that some options take about 16 microseconds more in most frames, and none in the others, with the same shader, command buffer and addresses. Extra run: 7 processes per bin count, 400 frames each. Columns: **Median** = median of the 7 process medians, ms. **Without the jump** = median of the frames within 0.008 ms of the fastest frame of the process, ms. **Frames with a jump** = share of all frames that are at least about 0.008 ms above that value.
+
+| Bins | Option | Median | Without the jump | Frames with a jump |
+|---|---|---|---|---|
+| 32 | per-bin | 0.0646 | 0.0646 | 0 % |
+| 32 | flat | 0.0667 | 0.0659 | 37 % |
+| 32 | per-bin2 | 0.0828 | 0.0653 | 97 % |
+| 32 | flat-k16 | 0.0811 | 0.0657 | 97 % |
+| 32 | flat-table | 0.0651 | 0.0651 | 0 % |
+| 128 | per-bin | 0.2579 | 0.2546 | 19 % |
+| 128 | flat | 0.2910 | 0.2740 | 95 % |
+| 128 | flat-even | 0.2860 | 0.2552 | 97 % |
+| 128 | per-bin2 | 0.2769 | 0.2564 | 98 % |
+| 128 | flat-k16 | 0.2896 | 0.2556 | 99 % |
+| 128 | flat-table | 0.2557 | 0.2520 | 21 % |
+
+- At 32 bins all options lie within 2 % of each other without the jump; per-bin2 has it in 97 % of its frames, per-bin and flat-table never.
+- At 128 bins the picture is the same but less sharp: several jumps can add up in one frame, and flat also pays for its idle groups.
+- A sweep from 8 to 64 bins (one process each): no jump up to 16 bins. per-bin2 has it from 20 bins, flat-k16 and flat from 32 (the looped flat-k16 from 28). From 20 to 64 bins per-bin2 stays 18 to 19 microseconds behind per-bin, while per-bin itself grows from 0.042 to 0.130 ms. So it is a fixed delay, not a cost per item.
+- **The cause is not known.** Not the instruction count: with a real loop instead of the unrolled hash (options "-L", table below) the jump stays. Probably not the shader or table address: 16 copies of per-bin2 at other addresses all gave the same median (0.0805 to 0.0829 ms at 32 bins, 0.2747 to 0.2776 ms at 128 bins), though the driver may share code between identical pipelines. A guess is how the GPU launches or spreads the waves; a capture in Radeon GPU Profiler could show it.
+- Whether a real shading pass has this jump is open. The measured lead of flat-table over per-bin2 is therefore not a safe reason for or against either option.
+
+Looped hash (series 2 only). Columns as above, compared with per-bin2-L:
+
+| Bins | Option | Median | Spread | Against per-bin2-L |
+|---|---|---|---|---|
+| 8 | per-bin-L | 0.0219 | 0.0001 | -0.0003 (7 / 0) |
+| 8 | per-bin2-L | 0.0223 | 0.0001 | - |
+| 8 | flat-k16-L | 0.0229 | 0.0001 | +0.0006 (0 / 7) |
+| 8 | flat-table-L | 0.0225 | 0.0000 | +0.0002 (0 / 7) |
+| 32 | per-bin-L | 0.0931 | 0.0004 | -0.0145 (7 / 0) |
+| 32 | per-bin2-L | 0.1076 | 0.0003 | - |
+| 32 | flat-k16-L | 0.1058 | 0.0005 | -0.0018 (7 / 0) |
+| 32 | flat-table-L | 0.0934 | 0.0008 | -0.0142 (7 / 0) |
+| 128 | per-bin-L | 0.3670 | 0.0006 | -0.0316 (7 / 0) |
+| 128 | per-bin2-L | 0.3985 | 0.0032 | - |
+| 128 | flat-k16-L | 0.4000 | 0.0011 | +0.0015 (0 / 1) |
+| 128 | flat-table-L | 0.3674 | 0.0026 | -0.0312 (7 / 0) |
+
+### Not covered
+
+- Other GPUs. Both results are from one RDNA4 card.
+- The cost of building the group-to-bin table for flat-table, and the cause of the jump.
+- Normal clocks: all new times are at the pinned clock, so the ratio of shader to memory speed can differ in normal use. The clock was not logged.
+- Real shading: the work is a synthetic hash without textures, and all bins use the same pipeline, so pipeline changes between bins are not in the per-bin times.
+- The occlusion-test side of the min/max sampler, raster bins, and every other run of this page.
+
+**ASL gap.** ASL has no texture gather and no subgroup operations, so all rewritten shaders are GLSL.

@@ -1,6 +1,6 @@
 # GPU-Driven Renderer (Design)
 
-**Status**: design. Part 4 (W15.7, dynamic-instance culling hierarchy, section 20) drafted, reviewed and ruled 2026-12-20 (OC22 to OC27, all "for now", see 20.13.0); run (a3) measured and ruled 2026-12-20 (flat stays default, W15.9 deferred, see 20.10 and 20.13.0). Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (*text fix 2026-12-20, verification: the owner rounds ran on 2026-12-20, see 18.15.0; Part 2 was accepted on 2026-12-20 with the text fixes of an independent review, W15.4 done*) (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Parts 2 (W15.4) and 3 (W15.5) are later sections of this page (sections 18 and 19). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
+**Status**: design. Part 4 (W15.7, dynamic-instance culling hierarchy, section 20) drafted, reviewed and ruled 2026-12-20 (OC22 to OC27, all "for now", see 20.13.0); run (a3) measured and ruled 2026-12-20 (flat stays default, W15.9 deferred, see 20.10 and 20.13.0). Part 2 (W15.4, culling and draw generation, section 18) drafted 2026-12-19 and revised the same day after an adversarial review (B1 to B3, S1 to S19, N1 to N16 applied), owner calls OC11 to OC21 ruled 2026-12-19 (see 18.15.0; 18.15 lists which are decidable now and which wait for W15.8); the owner round runs after the W15.8 spike reports (*text fix 2026-12-20, verification: the owner rounds ran on 2026-12-20, see 18.15.0; Part 2 was accepted on 2026-12-20 with the text fixes of an independent review, W15.4 done*) (W15.4 split 2026-12-19 into W15.4, W15.7 hierarchy design, W15.8 spike, W15.9 hierarchy execute). Part 1 of 3 (W15.1, data contracts and binding) drafted 2026-12-18, revised the same day after an adversarial review (17 findings applied); all owner calls (section 14, OC1 to OC10) ruled 2026-12-18, several "for now" (section 14.0); the new work ids of section 17 (W11.8, W12.5, W02.21, W14.3, W18.9 to W18.11, W15.6) accepted 2026-12-18 and created as rows. Part 3 (W15.5, classification, resolve and light culling, section 19) drafted and reviewed 2026-12-25, owner calls OC28 to OC35 ruled 2026-12-25 (OC28 for now, after spike run (k)). Work chunk [W15.1](work.md) (system S15). Split ruled by the owner on 2026-12-18. Code read on `master` (`5bb414f18`, 2026-12-18) through a survey; paths are relative to `src/` of the engine repository.
 
 Markers: **Decided** = owner ruling, quoted with its source. **(Proposal)** = this page's call, open until the owner accepts the page. **Owner call** = section 14, with a recommendation. **Builder's call** = left to the implementer (section 15). **(verified)** = read in the engine code or an accepted page. **(spec)** = checked on docs.vulkan.org on 2026-12-18 (by the review of this page or by this revision), with the section or VUID. **(inference)** = follows from verified facts, not checked on its own. **(from knowledge, not verified)** = a hardware or specification claim not checked against a source. **(calc)** = arithmetic from the numbers on this page. Numbers that are guesses are marked "(estimate, measured in Wxx.y)".
 
@@ -87,7 +87,7 @@ struct InstanceTransform {            // 64 B large world, 48 B fixed mode; 16 B
 ```
 
 - The basis is the fold's `Matrix3` (large world 6.1): rotation times scale, including the shear a non-uniform parent scale produces under a rotated child. The record stores exactly what the fold computed, rounded to `float`. GPU and CPU evaluate the vertex transform with different contraction (ruling 8 allows fused multiply-add), so results agree to rounding, not bit for bit. A quaternion plus scale cannot represent the shear (inference from 6.1's matrix product).
-- `cameraRelative(cell, offset, camCell, camOffset)` (large world 7.1) gives the instance origin; the vertex is `origin + basis * p`. The 3x4 row form is one `float4` dot per output component (9 FMA). At 64 B and a 64 B-aligned table the record is one 64 B line (line sizes from knowledge, not verified: 64 B on AMD, 128 B lines with 32 B sectors on NVIDIA).
+- `cameraRelative(cell, offset, camCell, camOffset)` (large world 7.1; as built with the cell size as fifth argument) gives the instance origin; the vertex is `origin + basis * p`. The 3x4 row form is one `float4` dot per output component (9 FMA). At 64 B and a 64 B-aligned table the record is one 64 B line (line sizes from knowledge, not verified: 64 B on AMD, 128 B lines with 32 B sectors on NVIDIA).
 - The rows are the layout of `VkTransformMatrixKHR` ("a 3x4 row-major affine transformation matrix", `float matrix[3][4]`; spec, `VkTransformMatrixKHR` reference page), so the TLAS instance pass (section 10) copies them after the reference-cell shift.
 - Normals: `inverse-transpose(basis)` is computed in the shader as the adjugate (about 15 FMA, estimate, measured in W15.2) and normalised; no stored normal matrix. Uniform-scale instances (flag bit, OC10) skip it. A basis with negative determinant sets the `mirrored` flag so the raster bin flips the front face (part 2).
 - **Stamp in its own table.** The scene update serial of the last write is `InstanceStamps[i]`, not a record member: with the stamp inside, the fixed-mode record would be 52 B and pad to a 64 B stride under 16 B alignment (calc). The vertex shader reads the stamp only in passes that write motion vectors.
@@ -99,6 +99,8 @@ struct InstanceTransform {            // 64 B large world, 48 B fixed mode; 16 B
 Pure SoA (one buffer per field) costs the vertex shader several scattered loads per instance and the CPU several writes per change. Pure AoS makes culling read the whole instance (80 to 96 B with refs, OC10) when it needs only the transform and the flags, and makes every move dirty cold fields. The access groups are stable: culling reads transform plus refs; the vertex shader reads transform (and previous plus stamp for motion vectors); resolve reads refs and transform; block culling reads blocks only. One table per group (4.1) gives each pass whole cache lines it uses. Measured in W15.2: culling throughput at 1M instances against an AoS record (estimate: within 10 %, measured in W15.2).
 
 ### 4.4 Stable IDs, allocation, live counts, compaction (Proposal; owner call OC3)
+
+*As built 2026-12-26 (W15.12, PR [#583](https://github.com/Heliogrim/Heliogrim-Engine/pull/583), [GPU scene tables](../../systems/gpu-scene-tables/index.md)):* block classes are fixed, not a setting; there are no generation side buffer, block bounds, discontinuity flag, grid cell size or compaction threshold yet; a block's `count` is one past its highest live slot; a freed slot of a cell group stays unused until its block is freed; going over the maximum is a logged refusal, but running out of video memory while growing still panics (changes in W15.13).
 
 - **Instance id** = slot index, `u32`, `0xFFFFFFFF` invalid. The CPU holds `{ index, generation }` in the render model; the GPU sees only the index. Generations are host-only; a Dev side buffer keyed by index mirrors them for checks, as B8 12.9 does for tables.
 - **Blocks and size classes** (OC3 recommendation). Slots are allocated in blocks of a size class: 32, 64, 128 or 256 slots (per-world setting `instanceBlockClasses`; a world may set a single class; defaults estimate, measured in W15.2). A block belongs to one owner group: the static content of one W40 cell, or the dynamic pool. A hydrating cell takes the smallest class that holds its instances (several blocks above 256) and fills them in one bulk upload; unloading frees whole blocks. Dynamic-pool blocks use the largest class.
@@ -195,9 +197,13 @@ Scene updates and frames are not 1:1: a frame can redraw an update it already dr
 - Deformed geometry: `DeformRef::previous` (4.7), per the Q16.10 rule that every tier is evaluable for the previous frame.
 - The previous HZB is a render graph history resource (`previous()`, built and tested in `Engine.Graphics.RenderGraph.Test/NextGenFixtureTest.cpp:99-136`); its use is part 2.
 
+*As built 2026-12-26, PR [#612](https://github.com/Heliogrim/Heliogrim-Engine/pull/612), final with W02.21, accepted 2026-12-27 (call D2):* there is no host stamp array and no per-scene update count. Every upload that writes stamps takes the next value of one process-wide counter as its serial, and all its entries get it as their stamp. `savePrevious` is simply "not a discontinuity": every accepted upload is a drawn frame, so every slot in it is on its first upload since the last draw. The shader select (not built yet) still works because it only compares order: two uploads never share a serial, so a newer stamp is always larger than what a view has drawn, also after a target changes its scene. A target that has not drawn the scene yet starts at the serial of the open upload, so its first frame shows no motion instead of false motion. Scenes are told apart by a unique id, not by their address.
+
 Why not the previous view-relative transform: it is per view group, so it must be rewritten for every visible instance every frame or kept per group, and it exists only with the per-instance camera-relative buffer that ruling 21 makes an option measured in W15.2. The pick works with per-vertex conversion (the default) and with that option.
 
 **Open point (multi-cadence targets).** `InstancePrevious` is per scene, so it holds the transform at the scene's last draw. A view that draws less often (an editor viewport drawing every other frame) has an older `lastDrawnSerial`; for an instance that moved in both intervals it gets the motion of the last interval only, which under-estimates the motion. Its TAA history is not invalid for static content; only moved instances are affected. Options for part 3: the view's TAA rejects history for instances whose stamp is newer than the scene's previous drawn serial, or such views draw without TAA. Builder's call, part 3 names it.
+
+*As built 2026-12-26, PR [#612](https://github.com/Heliogrim/Heliogrim-Engine/pull/612):* with several targets of one scene, `InstancePrevious` is the state before the last accepted upload, not that target's own last draw.
 
 ## 7. Lights under ruling 22 (Proposal)
 
@@ -323,12 +329,20 @@ Interim, without the scene-layer ruling: C-A item 5 of the exploration, a real d
 
 ### 12.2 Dirty ranges to persistent tables
 
+*As built 2026-12-26 ([GPU scene tables](../../systems/gpu-scene-tables/index.md)):* mirrors and dirty tracking are on `master` (PR [#583](https://github.com/Heliogrim/Heliogrim-Engine/pull/583)). Scatter, stamps, the previous copy and the upload budget are on `master` too (PR [#612](https://github.com/Heliogrim/Heliogrim-Engine/pull/612)). Models still write their record on every update; W02.21 removes that.
+
 - Each table keeps the existing proven parts of `SparseInstancePooled`: a CPU mirror, one dirty bit per slot, any-thread writes under its lock, `takeUploads` and `requeue` for failed frames (`Engine.Graphics/Pool/SparseInstancePooled.hpp:373`, `:403`, `:464`). It drops the sparse buffer and the panic. Memory: mirrors of `InstanceTransform` and `InstanceRefs` plus the host stamps, 84 to 100 MB at 1M instances (calc, OC10); `InstancePrevious` has no mirror (section 6). Per-world settings bound it.
 - **Moved instances always go through `scene::scatter`.** A scatter entry is `{ u32 dst; u32 flags (savePrevious, discontinuity); payload }` in the slot's upload arena. One dispatch per table applies the list, does the previous copy of section 6 and writes the stamps; for each entry the cur-to-prev copy and the new write happen in the same thread, with at most one entry per slot per dispatch. Random single-instance moves at MMO scale cost one dispatch, not thousands of copy regions.
 - **Bulk writes.** Hydrate of a cell and cold changes (material, flags, masks) with dirty runs of at least `scatterRunBytes` (Builder's call, 4 KiB estimate, measured in W15.2) become `UploadBufferRCmd` regions. Hydrated instances are spawns (discontinuity): the run is written to `InstanceTransform` and `InstancePrevious` both.
 - **Budget**: `uploadBytesPerFrame` (per-world setting). Transform writes of moved instances are never deferred; bulk hydrate and cold changes spread over frames, and a block becomes visible (block flag) only when its last upload landed. *(Text fix 2026-12-20, verification: `CullNode` has no such bit; the flag is host-segment membership, see "Segments" in 18.4.)*
 - **Order**: the upload runs once per scene update, in the first graph that draws the scene after the update; later graphs in the same frame import the table at its resting state. The barrier at the end of the first graph covers later submissions on the same queue (from knowledge, as today's path relies on it).
 - **Lane rule.** `scene::scatter`, the upload copies, `scene::blockBounds` and `lights::toView` run on the graphics lane only. Q14.1 async hints do not apply to them until the per-queue retire tags of frame safety 5.3 (Proposal, not built) exist; B8 12.9 rejects table use on non-graphics lanes for the same reason.
+
+*As built 2026-12-26, PR [#612](https://github.com/Heliogrim/Heliogrim-Engine/pull/612); W15.26 changes parts of it:*
+
+- **Budget (call D3).** `uploadBytesPerFrame` (8 MiB by default) only defers instances the GPU cannot show yet: transform, previous transform, stamp and refs of a slot together, told by a per-slot `onGpu` bit. At least 256 such instances go out with each upload. Moves, teleports of drawn instances, removals and cold changes are never deferred, so moves have no limit: the worst case is 151 MB in one frame (2,097,152 entries of 72 B). Blocks are not held back with a deferred instance. Changed refs of the same instances come on top (about 218 MB together). Only the budget works this way. When a table or the buffer for the scatter entries cannot grow, the upload is held back until a growth succeeds, except for one thing: instances that were removed, or whose refs changed, get empty refs at once. No record on the GPU then names freed geometry, but an object with a changed mesh or material disappears until the growth succeeds.
+- **Cold tables (call D4).** Refs, blocks and the other tables always use copy regions, for every run length. Only transforms are scattered. New instances in a run of at least `scatterRunBytes` (4 KiB) are copied to both transform tables and the stamps instead.
+- **Scatter entries (call D7).** They pass through a device buffer owned by the tables, not straight from the upload arena, because arena data bound to a shader is capped at 4 KiB. The buffer keeps its largest size, up to 151 MB.
 
 ### 12.3 Readback declarations
 
@@ -339,7 +353,7 @@ Interim, without the scene-layer ruling: C-A item 5 of the exploration, a real d
 | Virtual-texture feedback | resolve and forward (part 3) | S17 | per-target size rule, 1 entry per 8x8 pixels (estimate, measured in W15.5) | W15.3, W17.2 |
 | Picking (instance id at a pixel) | visibility buffer and visible-item list | editor | 16 B | W44.3 (design W44.2) |
 
-All use the queue lanes `readback()` (C3, not built; proposed row W14.3, section 17). W15.2 needs it only for the Dev overflow counters; if W14.3 is not ready, the counters stay GPU-side and the Dev overlay reads them through a draw.
+All use the queue lanes `readback()` (C3, on `master` since 2026-12-22, W14.3). W15.2 needs it only for the Dev overflow counters; if W14.3 is not ready, the counters stay GPU-side and the Dev overlay reads them through a draw.
 
 ## 13. Render graph vocabulary, commands and device features W15 needs (Proposal)
 
@@ -354,7 +368,7 @@ All use the queue lanes `readback()` (C3, not built; proposed row W14.3, section
 | Buffer size rules | yes, `eSceneCount` with growth | visible lists, item lists, draw records, scatter lists | none |
 | Resource sets | vocabulary only | `BindlessSet` (imported, read, no per-element barriers); BLAS set (`eAccelBuildInput`) | **W15.2** builds imported read-only sets: bind, contract check, set-level access. **W11.8** (accepted 2026-12-18) adds reached sets and writer tables on that core (B8 12.8) |
 | Acceleration structures | vocabulary only | TLAS allocation, BLAS import | W12.3 (import, build command), W15.6 (graph-owned allocation) |
-| Host write and readback | not built | overflow counters (Dev) | W14.3 (queue lanes C3) |
+| Host write and readback | readback built 2026-12-22 | overflow counters (Dev) | W14.3 (queue lanes C3) |
 
 **Recorded commands (closed set additions).**
 
@@ -1004,7 +1018,7 @@ Each call: what, options, comparison, recommendation, why. Calls marked "pending
 
 Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or new need can reopen it. Call text below unchanged.
 
-*Text fix 2026-12-20, verification:* there are four blocks below (2026-12-19, the W15.8 round, spike round b, the W15.2 plan round). The current state is the last block that names a call: OC11 = B (flat batch) with the main view mixed into the shadow batch; OC12 = C; OC13 = A plus the C modifier on the build; OC14 = A (512); OC15 = A; OC16 plain indirect; OC17 = D; OC18 = A; OC19 = D with A; OC20 = A; OC21 = B. The numbered list of 2026-12-19 is kept as the record of the first round.
+*Text fix 2026-12-20, verification:* there are five blocks below (2026-12-19, the W15.8 round, spike round b, the W15.2 plan round, the re-measurement round of 2026-12-26). The current state is the last block that names a call: OC11 = B (flat batch) with the main view mixed into the shadow batch; OC12 = C; OC13 = A plus the C modifier on the build; OC14 = A (512); OC15 = A; OC16 plain indirect; OC17 = D; OC18 = A; OC19 = D with A; OC20 = A; OC21 = B. The numbered list of 2026-12-19 is kept as the record of the first round.
 
 1. **OC11 = C, for now (2026-12-19).** Hierarchical batch with per-level view-mask narrowing and the host overlap rule, as recommended; stays subject to its W15.8 run (a2).
 2. **OC12 = C, for now (2026-12-19).** Count, scan, scatter, as recommended; stays subject to its W15.8 run (c).
@@ -1025,7 +1039,7 @@ Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or n
 - OC13 = A, without the minmax (C) modifier; B (SPD) stays closed. (C is taken for the build in the spike round b, below.)
 - OC14 `rasterBinBudget` default = 512.
 - OC15 stays A, by the rule (pulling at most 2 % faster).
-- OC16: plain indirect for raster bins (DGC unmeasurable: enabling the DGC feature stops ordinary draws on driver 26.12.1, treated as a driver bug), per-bin shading dispatch (flattened 4 to 18 % slower). *Text fix 2026-12-20:* this is option A in its outcome, not D; the harness could not run single-pipeline sequences, which was D's condition, so the raster DGC measurement did not happen. Pipeline kinds 7.1 (flattened dispatch, answered by (g)'s shading bins) and 8.3 (explicit preprocess, not measured) are not re-pointed; the W12.5 row carries the note that the measurement waits for a driver that draws correctly with the feature enabled.
+- OC16: plain indirect for raster bins (DGC unmeasurable: enabling the DGC feature stops ordinary draws on driver 26.12.1, treated as a driver bug), per-bin shading dispatch (flattened 4 to 18 % slower; *replaced 2026-12-26: these times were invalid, see the re-measurement round below*). *Text fix 2026-12-20:* this is option A in its outcome, not D; the harness could not run single-pipeline sequences, which was D's condition, so the raster DGC measurement did not happen. Pipeline kinds 7.1 (flattened dispatch, answered by (g)'s shading bins) and 8.3 (explicit preprocess, not measured) are not re-pointed; the W12.5 row carries the note that the measurement waits for a driver that draws correctly with the feature enabled.
 - OC19 = A confirmed (main view 2.04x the visible count); caps sized from run (i).
 - OC20: by the rule, W19.1 designs B or C before CSM moves onto this culling. Re-check both cascades and local lights, with LODs and with B and C against A, once those exist.
 - OC21 = B (per-thread atomics); no ADR-0015 amendment.
@@ -1034,7 +1048,7 @@ Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or n
 **Spike round b owner round (2026-12-20)**, on the [round b results](gpu-driven-spike-results.md#spike-round-b-2026-12-20); both "for now":
 
 - **Phase-mode key (OC11, 18.3, 18.14).** The main view is mixed into the shadow batch: mixed won 9 of 9 repeats beyond the spread on all 7 view sets (14.7 to 35.7 %, including 4M and main far 100 m); pair-list peak +2.6 MB at 1M and +9.2 MB at 4M; data read about 40 % lower. *Corrected 2026-12-20 (design review):* the +2.6 and +9.2 MB are the peak of visible pairs (measured), not the allocation; the pair list grows by the whole main partition, about 17 to 20 MB at 1M and about four times that at 4M (calc, 18.3); the read falls by about 40 % at the 558 m far plane and by 22.1 % at 100 m (measured); the harness had no raster between the phases and built the HZB once. The ruling is unchanged. Re-check once the real frame graph runs a separate shadow-culling lane (critical-path cost not measurable on one queue). Upper bound, because the dynamic pool is flat in the harness. The OC11 = B ruling itself is not changed.
-- **OC13 C modifier (min/max sampler).** Taken for the HZB build: faster in 26 of 27 repeats, about 15 to 17 % within matching clock states (0.007 to 0.016 ms per frame); the strict spread rule fails only because the GPU ran in two clock states (for example the 1440p usual build 0.061 against 0.079 ms), so this call compares runs within the same clock state. The test side stays 4-tap (min/max test gained 1.1 % at 1440p and 0.8 % at 4K, not shown faster). Open check: the device needs `samplerFilterMinmax`; whether the ADR-0015 minimum spec guarantees it is not checked, so the ADR-0015 amendment is not claimed here. *Updated 2026-12-20: ADR-0015 does not guarantee it; the amendment is ruled in the W15.2 plan owner round below.* Evidence notes (design review): the per-clock-state values behind "15 to 17 %" are not tabulated (the results give one example), and the strict rule shows "-" in all three rows; round b's exactness check of the min/max read is trivial on a flat wall, and the build's exactness on varied depth and an odd extent comes from run (b).
+- **OC13 C modifier (min/max sampler).** Taken for the HZB build: faster in 26 of 27 repeats, about 15 to 17 % within matching clock states (0.007 to 0.016 ms per frame); the strict spread rule fails only because the GPU ran in two clock states (for example the 1440p usual build 0.061 against 0.079 ms), so this call compares runs within the same clock state (*replaced for the build 2026-12-26: confirmed by the strict rule, see the re-measurement round below*). The test side stays 4-tap (min/max test gained 1.1 % at 1440p and 0.8 % at 4K, not shown faster). Open check: the device needs `samplerFilterMinmax`; whether the ADR-0015 minimum spec guarantees it is not checked, so the ADR-0015 amendment is not claimed here. *Updated 2026-12-20: ADR-0015 does not guarantee it; the amendment is ruled in the W15.2 plan owner round below.* Evidence notes (design review): the per-clock-state values behind "15 to 17 %" are not tabulated (the results give one example), and the strict rule shows "-" in all three rows; round b's exactness check of the min/max read is trivial on a flat wall, and the build's exactness on varied depth and an odd extent comes from run (b).
 
 **Threshold audit (2026-12-20).** A read-only audit of the 24 fixed-percentage or fixed-ms bars of 18.14 and 20.10 against the per-repeat raw data, by the new measurement rule (wins in all 3 repeats by more than the repeat spread, see 20.10). Items that would flip: (1) phase-mode key (OC11, 18.3): mixing the main view into the shadow batch saved 0.040 ms against a 0.1 ms bar; it needs a re-measure on B with two phases. (2) OC21 A (aggregation): stays B; the gain (0.078 ms on sorted input) does not survive into the frame total (*text fix 2026-12-20: at the decision mix; at 1 000 instances per section the total moves from 6.28 to 6.19 ms, run (c). B also follows from 18.14's (j) rule, 0.1 ms at 1 000 per section, which the results page says is missing*). (3) OC13 C modifier (min/max sampler at 4K): one repeat showed 2.1 %; re-measure with more repeats. (4) OC12 B: depends on how the bar is read (totals: B 2.2 % faster; scan plus scatter against compaction: B 31 % faster). The rulings are not flipped. A spike round re-measures (1) and (3). OC1 to OC10 were not audited. 3 repeats on one GPU (RX 9070 XT) are not statistically strong.
 
@@ -1054,6 +1068,11 @@ Owner rulings, recorded in three rounds. "For now" means provisional: W15.8 or n
 - **Raster bins** draw today's forward effect until W15.3.
 - **Split.** W15.2 is split into chunks W11.9 and W15.10 to W15.22 (rows in [work](work.md)).
 - **After the whole-design verification (owner, 2026-12-20).** `maxPerStageDescriptorStorageBuffers` and `maxDescriptorSetStorageBuffers` join the ADR-0015 list (section 13), first user W15.10; the required value is the largest set-1 storage-buffer count of any W15.2 pass, and the ADR text changes with W15.10. The admission check row W15.23 is an execute chunk after W15.0. The texel read with an explicit level stays a proposed W11.5 item (B11, chunk W11.10) that gates no chunk.
+
+**Re-measurement owner round (2026-12-26)**, on the [re-measurement](gpu-driven-spike-results.md#re-measurement-with-optimized-shaders-2026-12-26) with optimized shaders, a pinned clock and 7 repeats (one GPU, RX 9070 XT):
+
+- **OC13 = A plus the C modifier on the build: confirmed.** It beats every tiled D variant, rewritten ones included, in 7 of 7 repeats beyond the spread at 1917 x 1077, 1440p and 4K; the best D needs 9 to 32 % more time. The shader of 18.7 (one sample per inner 2 x 2 block, extra samples only at odd edges) is about 1 % faster than the spike's first A + C shader.
+- **OC16, shading bins: one indirect dispatch per bin stays, for now.** Per-bin wins at 8 bins. At 32 and 128 bins a flattened dispatch with a ready group-to-bin table is faster, but through a fixed jump of about 16 microseconds per frame of unknown cause, and the cost of building the table was not measured. W15.3 times both again with the real shading pass, table build included. Raster bins are not touched (plain indirect).
 
 #### OC11. Multi-view batching and per-view eligibility (pending W15.8 run (a2)) (Decided C, 2026-12-19)
 
@@ -1351,16 +1370,313 @@ All use existing W ids; no new id is proposed. Applied only when the owner accep
 - **ADR-0015**: amended only by the calls that pick it (OC13 C modifier, OC13 D-q quad bit, OC15 C, OC21 A). *Result: only the OC13 C modifier was picked; the amendment (`samplerFilterMinmax`, `filterMinmaxSingleComponentFormats`) is ruled in 18.15.0 and lands with W15.16.*
 - **Research gap** ([research](research.md), Gaps): the HZB build details of Haar and Aaltonen are still not read; this part used the SPD page and repository, AMD's patent, Tavrin's wgpu-depth-pyramid and nepheline PR 59 (read 2026-12-19). The gap stays open until W15.8.
 
-## 19. Part 3: classification, resolve and light culling
+## 19. Part 3: classification, resolve and light culling (W15.5)
 
-Written in W15.5. Seams W15.1 hands it:
+Written in W15.5, done 2026-12-25, revised the same day after an adversarial review and a builder check, owner calls OC28 to OC35 ruled 2026-12-25 (OC28 for now, after spike run (k)). Scope: the [W15.5 row](work.md). Execute row: [W15.3](work.md); its plan is written after W16.1, so this part has no plan. Inputs not reopened: Q15.2 to Q15.4, Q14.8, Q14.9, Q16.1, Q16.6, Q16.8, 14.0, 18.15.0, 20.13.0. Markers as in Parts 1 and 2. Code read on `master` (`9c06847da`, 2026-12-25); files under `assets/` are not tracked by git, so those lines are from the working copy. Only light culling (19.8) was measured, in run (k) of the spike; every other cost is (calc), (estimate) or quoted from a named source.
 
-- Visibility payload `{ item, triangle }` (2x32 now, R64 packing at S18 stage 3), item entry `{ instance, ref }` from the visible-item list, legacy triangle fetch from `GeometrySection` (section 5).
-- `MaterialSlots` index space and the interim record; `BindlessSet` classes and the fallback descriptors (section 11); the custom-data built-in (OC10, with W16.1).
-- `ViewLights` per view group for light culling (section 7).
-- The virtual-texture feedback readback slot and the picking readback (section 12.3).
-- Fragment `PrimitiveId` gate (section 5, OC8).
-- TAA history handling for views that draw less often than the scene (section 6 open point).
+### 19.0 Frame shape (Proposal)
+
+```hg-diagram
+flowchart LR
+    V["visibility payload,<br/>depth"] --> CL["shade::count, reserve,<br/>scatter"]
+    IT["visible-item list"] --> CL
+    CL --> RS["resolve bins<br/>one indirect dispatch each"]
+    CL --> GO["engine bins: geometry-only,<br/>background"]
+    RS --> G["thin G-buffer, motion,<br/>emissive in scene colour"]
+    GO --> G
+    VL["ViewLights"] --> LC["lights::cull<br/>per view"]
+    LC --> LG["lights::grid<br/>cell lists"]
+    G --> SH["light::shade"]
+    LG --> SH
+    LG -.-> RS
+    SH --> FO["forward: opaque exceptions,<br/>sky, transparents"]
+    LG --> FO
+    LG -.-> FOG["fog light injection<br/>(W21.1)"]
+    RS -.-> FB["virtual-texture feedback<br/>(W17.2)"]
+```
+
+- **Which views.** Every view that draws through `visBin` (18.8: primary, editor and reflection views) has a payload, shading bins and a G-buffer (Q15.4, one path). 18.2 names only main views and editor viewports, and OC19's memory estimate assumes one such view; neither excludes reflection views. Those run without temporal history.
+- **Grid before resolve.** The dotted edge from the light grid to the resolve is for W16.1's decals, which change the surface before it is stored.
+- **Path split.** A material is **deferred-class** (resolve writes the G-buffer, `light::shade` lights it) or **forward-class** (19.6). The compiler's analysis picks it (Q16.6); the author never does.
+- **Clear value.** The visibility target clears to item `0xFFFFFFFF`. The visible-item list capacity stays below it, so the value never names an item. Such pixels go to the background bin (19.1).
+
+### 19.1 Classification and shading bins (Proposal)
+
+- **Bin.** A shading bin is one resolve pipeline. The key comes from the material slot: `SlotShadeBin[slot]`, `u32`, written by the host when a material instance is bound, beside `SlotBins` (18.9). The GPU reads it, unlike `SlotBins`.
+- **Pixel to bin.** `item` gives `{ instance, ref }` (section 5); `InstanceRefs.materialBase + section(ref)` gives the slot; the slot gives the bin. Three dependent reads after the payload, repeated by the scatter pass.
+- **Engine bins.** Two bins belong to the engine. **Geometry-only** takes the pixels of forward-class materials (19.6). **Background** takes pixels with no item: it writes a "background" class id and the motion of the sky (camera rotation only). So every G-buffer texel is written each frame and nothing needs a clear. An item id past the list capacity (the Dev sentinel of 18.8) goes to a Dev debug bin and never indexes the list.
+- **Deformed geometry.** One slot can be used by static and skinned instances, so the bin does not name the deformation. See 19.2.
+- **Passes** (count, reserve, scatter; the shape Nanite presented at GDC 2024, [1]):
+  1. `shade::count`: one workgroup per 8x8 pixels. Equal bins are merged in workgroup memory before the atomic add, because OC21 = B leaves no subgroup arithmetic.
+  2. `shade::reserve`: one thread per bin. It takes the bin's first index and writes the indirect arguments in the 2D form of 18.2. The 2D form is needed: 4K has 129 600 groups of 64 pixels, above 65535 (calc).
+  3. `shade::scatter`: writes the pixel entries. Pixels of one 8x8 block stay together; blocks land in any order. Nanite also places full blocks first to help image compression; that is left out until a measurement asks for it.
+- **Entry**: `u32`, `x : 14 | y : 14 | mask : 4`. The mask is reserved (written as 1) so that quad entries or software variable-rate shading can come later without a new list format.
+- **No overflow.** The list holds one entry per pixel, 14.7 MB at 1440p (calc), and every pixel enters exactly one bin.
+- **Dispatch.** One indirect dispatch per bin (ruled: 18.15.0, run (g) found the flattened form 4 to 18 % slower). The host skips bins with no live slot. A live bin with no pixel costs an empty dispatch, about 0.2 us on PC in [1]; `shadeBinBudget` is 512 (estimate, measured in W15.3), so the worst case is about 0.1 ms per view (calc from [1]). Over budget, the editor reports the materials that create bins, as 18.9 does; the engine does not merge.
+- **Not chosen**: per-tile material lists (Hable's variant, [2]). They need no per-pixel list, but a tile with several materials is dispatched once per material and rejects pixels in the shader. No measurement of the two on the same content was found.
+
+### 19.2 Resolve: barycentrics and attribute fetch (Proposal)
+
+- **Triangle.** Legacy items read three indices at `firstIndex + 3 * (128 * chunk + triangle)` (section 5), then only the vertex fields the material uses, through the `u32[]` decode helper of 18.11. Cluster items (S18) replace this one function.
+- **Positions.** The three positions are brought into camera-relative space with the shared built-in (large world 7.1), then into clip space, exactly as the vertex shader does.
+- **Deformation tiers** (Q16.10). One function returns the current and previous positions of a triangle and branches on `InstanceRefs::deform` (4.7). Static: the mesh. Skinned and large: the positions the tier owner's pre-pass wrote. Bounded dynamic: the material's own deformation function, compiled into its resolve pipeline. **W15.3 builds static only**; each other tier adds its branch with its owner.
+- **Hardware tessellation has no resolve path.** `PrimitiveId` then names the patch, not the triangle (spec), so the payload cannot find it again. Q15.2 and 18.9 name tessellation as a geometry variant that runs before the visibility buffer, so what such a material does until S18 is OC35.
+- **Facing.** The sign of the determinant of the same clip matrix, flipped for `mirrored` instances, says whether the back face is seen. Two-sided materials flip the normal then. Normals use the inverse transpose of the instance basis. Test: a mirrored, two-sided, non-uniformly scaled mesh.
+- **Barycentrics** come from the homogeneous form (the inverse of the 3x3 matrix of clip `x, y, w`), which needs no clipping for triangles that cross the near plane (from knowledge, not verified). They are perspective-correct, and their screen derivatives follow from the same matrix. We write our own code from the maths; the licence of Hable's listing was not checked.
+- **Motion.** The same barycentrics applied to the previous positions (section 6, `DeformRef::previous`) give the previous clip position. Output is the format post-processing asks for: `R16G16Sfloat`, UV delta, current to previous, unjittered. Barycentrics use the jittered projection the raster used; motion uses the unjittered ones.
+- **Normal mapping.** Today's tangent frame comes from `dFdx` and `dFdy` of position and UV (`assets/shader/shared/lighting.brdf.asl:162`). The analytic derivatives give the same per-triangle frame, so the resolve can match the forward reference. Moving to vertex tangents is W16.1's choice.
+
+### 19.3 Texture derivatives (Proposal; owner call OC30)
+
+- **Rule.** Every texture sample in a resolve uses explicit gradients. Screen neighbours in a compute resolve may belong to another object, so differences between them pick wrong mips.
+- **Source.** The gradient of the interpolated attributes comes from 19.2. Tiling, rotation and world projection follow by the chain rule. W15.3 supports attributes scaled and offset by values constant over the triangle; W16.1 decides how the material compiler carries the chain rule through a graph.
+- **Materials without an analytic gradient** (a texture coordinate read from another texture, parallax, author code the compiler cannot differentiate): OC30.
+- **Limits.** The gradient is exact for the pixel's own triangle. On triangles smaller than a pixel it ignores the neighbours; grazing triangles give very large gradients, which the sampler's anisotropy limit and a clamp bound.
+- **Test** (from the tracking issue): filtering through analytic gradients matches hardware derivatives within a tolerance on the test pattern.
+
+### 19.4 Thin G-buffer (Proposal; owner calls OC31, OC33)
+
+The lighting-stage block owns it (Q14.8). Channels are declared logically (Q14.9); this is the physical mapping until automatic packing exists.
+
+| Target | Format | Content | B per pixel |
+|---|---|---|---|
+| `gNormalRough` | `A2B10G10R10_UNORM` | octahedral normal 10:10, roughness 10, 2 bits spare | 4 |
+| `gBase` | `R8G8B8A8_UNORM` | base colour with a manual sRGB curve, ambient occlusion | 4 |
+| `gParams` | `R8G8B8A8_UNORM` | metalness, reflectance, class id and flags, 8 bits spare for W16.1 | 4 |
+| `sceneVelocity` | `R16G16_SFLOAT` | motion (19.2) | 4 |
+| `gLayer` (optional) | `R8G8B8A8_UNORM` | meaning set by the class id: clearcoat, sheen or subsurface values | 4 |
+
+- **Size.** 16 B per pixel, 59.0 MB at 1440p; 20 B and 73.7 MB with `gLayer` (calc). `gLayer` exists only while a live material needs it (a graph switch).
+- **Emissive** goes straight into `sceneColor` (`R16G16B16A16Sfloat`, exists) and lighting adds to it, so it needs no target.
+- **Normal precision.** 20-bit octahedral has 0.084 degrees mean and 0.235 degrees maximum error ([3], measured for its signed encoding; assumed equal for ours).
+- **Writes.** Whole texels, all channels, from compute. The targets carry no colour-attachment usage, because AMD advises against mixing it with storage usage [4]. Behaviour on NVIDIA was not found.
+- **Exception**: `sceneColor` keeps both usages, because `light::shade` writes it from compute and the forward pass draws into it.
+- **Subsurface** (in Q16.1's fixed set) needs the diffuse light in its own image for the blur. That is one optional output of `light::shade`, present only while a subsurface material is live; W16.1 picks its format (OC31).
+- **Author outputs** (Q14.8, for example an exported mask) stay outside: extra graph resources written by the same dispatch.
+- **Boundary to W16.1**: W16.1 fills the class ids, the spare bits and the content of `gLayer`. Beyond `gLayer` and the subsurface output it adds no target without a new owner call.
+
+### 19.5 Lighting pass (Proposal)
+
+- `light::shade` is one compute pass over all deferred-class pixels: directional lights with today's cascades, the cell's local lights (19.8), image-based lighting. It skips the "forward" and "background" class ids. It writes **scene-referred linear** colour, as post-processing expects.
+- **Consequence.** Today `brdf.fs.asl:24` and `sky.fs.asl:13` tone-map and gamma-encode inline. W15.3 moves today's curve into one final pass, unless S23's tone map has landed first.
+- Splitting the pass by class id (one dispatch per lighting model) waits until W16.1's models exist and a measurement shows a gain.
+
+### 19.6 Forward-class materials and the forward seam (Proposal)
+
+- **Who** (Q15.2, Q16.8, Q15.4): transparents, and opaque materials with an exotic model: one that reads lights itself, or one that needs a second normal (QSG.24). Ordinary materials never go here (OC30).
+- **Opaque forward-class sections still draw into the visibility pass.** They write depth and payload like the rest, so culling, the HZB and picking see one scene. They are drawn a second time in the forward pass with depth test equal and no depth write.
+- **Where the second draw comes from.** Each forward pipeline gets its own `visBin`: the bin key of 18.9 gains "forward pipeline, or none". The commands, counts and draw records of that bin already exist for both phases, so the forward pass replays them with the forward pipeline: one `drawIndexedIndirectCount` per phase and count-draw. No new culling, scan or scatter. Cost: such materials no longer share an opaque bin, each counts against `rasterBinBudget`, and the command buffers live until the forward pass.
+- **Equal depth needs identical positions.** Both vertex shaders must use one position function marked `invariant`. ASL has no `invariant` marking today (19.11). The spec text that guarantees this across two pipelines was not found, so W15.3 tests it first. The alternative is `LessOrEqual` with a small bias.
+- **Geometry-only bin.** Their pixels go to the engine bin that writes motion, the geometric normal and a "forward" class id. Temporal passes and ambient occlusion therefore see every opaque pixel, and the forward pass writes `sceneColor` only.
+- **Shared data.** Forward passes read the same `ViewLights`, light grid, `BindlessSet`, `MaterialSlots` and surface function as the resolve. This is the seam W22.1 builds on; hair and water are owned elsewhere.
+- **Masked materials** need nothing here: the visibility pass discards (18.9). Its cost is measured in W15.3, as the tracking issue asks.
+
+### 19.7 Material table boundary to W16.1 (Proposal)
+
+This part needs three things per material slot, and W16.1 owns the rest of the record: the shading bin (`SlotShadeBin`), the class id, and whether the material is forward-class.
+
+- **Uber shader (R3).** How many materials share one resolve pipeline is W16.1's decision. This part only fixes that one pipeline is one bin, and that the bin count is a budget with a Dev counter.
+- **Room for the open layer stack** (OC32; the list is a Proposal, W16.1 confirms it):
+  - Lighting code gets a surface through one ASL function that returns a closure count and closure `i`. The fixed layers fill it today; no lighting code names a layer.
+  - Only the resolve writer and that function know how `gParams` flags and `gLayer` are encoded. Other passes read normal, roughness and motion only.
+  - One class id is reserved for "open stack", so a pixel can later point to larger storage without a new target layout.
+  - `light::shade` may later run per class id with the same count, reserve and scatter passes as 19.1.
+- **Decals.** A cell header (19.8) has a decal count beside the light count; decal ids follow the light ids in the pool. `lights::grid` writes 0 until W16.1 fills it. Decal projection and order are W16.1's.
+- **Custom data** (OC10) is read by the material through W16.1's built-in, with the instance id from the item entry.
+
+### 19.8 Light culling (QSG.7; owner calls OC28, OC34)
+
+- **Light record.** `ViewLights` stays 64 B (section 7). The unused lanes of `GlslLight` take a `type` and the two cone cosines. Today a light has no type, a spot is guessed from its direction, and `SpotLightModel.cpp:34` uploads zeros. Without this, culling cannot treat spots.
+- **`lights::cull`**, per view: tests every live `ViewLights` entry of the view's group against the frustum and appends survivors to `VisibleLights` (`u32` ids, capacity `maxVisibleLights`, a project setting, default and maximum 4096; lights beyond it are dropped and counted). Directional lights go to a separate short list that every pixel loops over.
+- **`lights::grid`** (OC28 = A): cells of 64x64 pixels and 64 depth slices, 58 880 cells at 1440p and 130 560 at 4K (calc). One workgroup covers 4x4x4 cells: it first tests the visible lights against the whole block, then each thread tests its own cell against the survivors. Loops run over the visible lights, never up to the limit. A cell stores two `u32`, `first` and `lights (16) | decals (16)`, and its ids in one shared pool.
+- **16-bit ids.** An id is an index into `VisibleLights`, so 16 bits are enough. Two ids share one `u32`; a cell allocates whole words, so two cells never write the same word. No device feature is needed.
+- **Memory** per view (calc): cells x (8 bytes + 2 bytes x density). **Density** = average lights per cell the pool has room for, a project setting (owner: 8, 16, 32, 64 or 128, default 32). It is an average, not a limit per cell. The setting shows the memory each choice reserves per view at the current render resolution.
+
+  | Density | 8 | 16 | 32 | 64 | 128 |
+  |---|---|---|---|---|---|
+  | 1440p | 1.4 MB | 2.4 MB | 4.2 MB | 8.0 MB | 15.5 MB |
+  | 4K | 3.1 MB | 5.2 MB | 9.4 MB | 17.8 MB | 34.5 MB |
+
+  Measured with 4096 lights at 1440p: about 8 at the start position, up to 19 on a camera drive through the spread lights. The default of 32 leaves about 1.6 times that.
+- **No occlusion skip.** Cells behind the opaque surface are built too. Fog filters between slices and reuses last frame's volume, so an unlit cell behind a surface could show. Skipping them is a later optimisation.
+- **Budget** (QSG.7): two per-view numbers, `maxVisibleLights` and the density, with Dev counters. Nothing is ever written out of bounds. The directional list holds 4 (estimate) and has its own counter.
+- **When the pool runs full** (owner ruling 2026-12-25): what does not fit is dropped. A cell that finds no room gets an empty list, so it loses **all** its lights. The counter has then passed the end, so every cell built after it loses its lights too, even one that would still fit. Which cells lose depends on thread order, so the picture can flicker.
+  - No protection is built. It would add cost and complexity for a case that the default density did not reach on run (k)'s two synthetic camera drives at 1440p. Real scenes are untested.
+  - The counter keeps counting past the end, so Dev shows how much room was missing and warns the author. The remedy is a higher density.
+  - A tested backup exists: W15.25 ([work](work.md), [results](gpu-driven-spike-results.md#pool-overflow)). It is taken up only if real scenes hit the limit.
+- **Access.** Consumers use shared ASL functions that iterate the lights of a pixel and view depth. A later change of structure stays behind it.
+- **Shadowed local lights** are S19. **Lights at ray hits outside the view** need a world-space grid; that is S20's.
+
+### 19.9 Depth slices shared with fog (QSG.15; owner call OC29)
+
+- One ASL function maps **view depth** (along the camera axis, not distance) to a slice: slice 0 covers everything nearer than `sliceNear`, the rest are spaced logarithmically up to `sliceFar`, and the last slice also takes everything beyond.
+- The function is shared; the parameters are not. Lights cover the whole view, fog usually a shorter range, so slice borders do **not** line up in depth. A fog cell uses the light cell at its centre.
+- The light cell's pixel size is a whole multiple of the fog cell's, so a fog cell never straddles two light cells in XY.
+- Fog light injection (W21.1) reads the light grid at the cell's position. That answers which light list fog uses.
+
+### 19.10 Remaining seams
+
+- **Cell-aware shader functions** (large world 7.5, with W16.1). Triplanar, noise and wind need a repeating world position, not an absolute one. `wrapped_position(cell, local, periodMm)` returns the position modulo the period. `local` is the instance offset plus the rotated vertex, relative to the instance's cell, so it does not depend on the camera. The cell part is integer arithmetic in millimetres: `((cell mod P) * (size mod P)) mod P`, with a floor modulo for negative cells. It is exact for every whole-millimetre period up to 65.5 m, because the product then fits 32 bits (calc); a longer period must divide the cell size. Material validation enforces that. Gradients come from `local`. Noise takes integer lattice coordinates from the same split.
+- **Virtual-texture feedback** (section 12.3). A fixed grid of one `u32` per 8x8 pixels, 57 600 entries or 230 KB at 1440p (calc). The grid is cleared each frame. In each block one pixel, moving every frame, writes its request if its material has a virtual texture; no atomic is needed in the resolve, because one thread owns each entry. A shipped terrain renderer uses a fixed grid of this kind [5]; the moving pixel is from knowledge. A material with several virtual textures picks one per frame. S17 owns the entry encoding. **Not measured in W15.5** as 12.3 said: the density needs real page traffic, so the measurement moves to W17.2. Forward writes also land there, since they need `fragmentStoresAndAtomics` and an atomic store.
+- **Picking** (W44.3) copies one payload texel and its item entry; no change here.
+- **`PrimitiveId` gate** (OC8): W15.3 declares `MeshShadingEXT` if both vendors and lavapipe accept it in a vertex-pipeline fragment shader, else `geometryShader` joins ADR-0015, as OC8 ruled.
+- **Views that draw less often than the scene** (section 6 open point; Builder's call, named here as section 6 asked). When a view's `lastDrawnSerial` differs from the scene's previous drawn serial, that view draws the frame without temporal history. It is one host condition and affects editor viewports only. Consequence: a viewport drawn every other frame has no temporal smoothing while the scene keeps changing. Rejecting history per instance is the upgrade if the flicker disturbs.
+
+### 19.11 What ASL and the renderer lack today
+
+Checked in `src/Engine.Accel.Lang/Ir` on 2026-12-25. W15.3 cannot start without items 1 to 4. Bit casts, which the vertex decode needs, exist (`bitcast<T>`).
+
+| # | Gap | Needed by | Proposed home |
+|---|---|---|---|
+| 1 | Integer textures and a texel read (all texture types are float; no fetch) | reading the visibility payload, depth and G-buffer | widen B11 (W11.10) to integer textures |
+| 2 | `sample` with explicit gradients; plain `sample` in compute silently reads mip 0 | every resolve sample | new W11.5 item, with an error for plain `sample` in compute |
+| 3 | Storage-image formats `rgb10_a2` and `rg16f` (the parser accepts `rgba8`, `rgba16f`, `r32f`, `r32ui`; the SPIR-V table also lacks `rgb10_a2`) | G-buffer writes | same item as 2 |
+| 4 | Sparse sampling with explicit gradients (`sample_sparse` in compute also reads mip 0) | matching today's normal map, which samples a sparse image | same item as 2 |
+| 5 | Fragment `primitive_id` (issue #497) | visibility pass | #497 |
+| 6 | `invariant` position | forward opaque with depth equal | same item as 2, or the bias of 19.6 |
+
+- The renderer also ignores `Material` today and binds the first material's three textures for every draw (`SceneView.cpp:318`). "Ten material permutations" in W15.3 needs the `MaterialSlots` path to be live first.
+- **Where the ten permutations come from** (Builder's call): the material compiler (W16.2) is built after W15.3. So they are ten hand-written ASL surface functions, each compiled into a resolve and a forward pipeline, with class and bin set by hand.
+
+### 19.12 Memory at 1440p (calc)
+
+| Resource | Size |
+|---|---|
+| Visibility payload (existing) | 29.5 MB |
+| Pixel lists | 14.7 MB |
+| G-buffer and motion, without / with `gLayer` | 59.0 / 73.7 MB |
+| Light grid (density 32) | 4.2 MB |
+| Virtual-texture feedback | 0.23 MB |
+
+Together about 108 MB **per view** without `gLayer` (calc), so several open editor viewports multiply it. All are transient except motion, if temporal passes keep it. The pixel lists are free after the resolve, so the graph can alias them.
+
+### 19.13 Risks and what is not verified
+
+- **The deferred path costs a fixed amount.** Run (f): 0.321 ms against 0.243 ms forward at 2 triangles per mesh on the RX 9070 XT, with trivial shading. Whether deferred wins on real materials is measured in W15.3. Q15.2 stands; S22 revisits.
+- **Light culling is compared on one GPU only.** No published controlled comparison was found for 2021 to 2026, so run (k) is the only one (OC28).
+- **Not verified**: storage-image compression on NVIDIA; the best write block size on RDNA (AMD's and Epic's slides disagree for wave32); storage support of the 19.4 formats on the target GPUs; homogeneous barycentrics at the near plane.
+- **Patents** (search only, claims mostly not read, no legal conclusion):
+  - AMD family US20130328873A1, US10803655B2, US12136165B2, listed as active: culling lights per screen tile, one member with depth cells. It may touch **every** option of OC28. Worth a legal look before release.
+  - Shading from a visibility buffer: US20130271465A1, WO2025058866A1, EP4778033A1, US20150287240A1, US10430996B2, US6717576B1. Search hits; status and claims not read.
+  - NVIDIA US20140176575A1 (tiled deferred shading): page did not load.
+- **Licences**: Unreal, Unity and Hable code was used for technique only. Do not copy it.
+
+### 19.14 Owner calls (Part 3)
+
+#### 19.14.0 Rulings (owner, 2026-12-25)
+
+The call texts below are unchanged except OC28.
+
+- **OC28 = A, for now.** Cells of 64 x 64 pixels and 64 depth slices with 16-bit light ids, up to 4096 visible lights. To be re-measured on the baseline GPU in W15.24.
+- **OC29 = yes.** One slice function, separate resolutions.
+- **OC30 = C, for now.**
+- **OC31 = A, as a start.**
+- **OC32: Q16.1 stands, with a condition.** The open stack is planned, so design and implementation must not rule it out and must leave room to roll it out later. 19.7 lists what that asks of this part.
+- **OC33 = A.** ADR-0015 is amended once W15.3 has confirmed the feature on both vendors and lavapipe.
+- **OC34 = A.** New row W15.24.
+- **OC35 = A.** Tessellated materials wait for S18.
+
+#### OC28. Light culling structure (QSG.7)
+
+- **What**: how a pixel, a transparent surface or a fog cell finds its local lights.
+
+| | A: 3D cells with light lists | B: 2D tiles plus depth bins, bitmasks | C: both, take the shorter list |
+|---|---|---|---|
+| Serves resolve, transparents and fog | one structure | bins shared, but a second tile mask without depth rejection | cells for all, tiles for opaque |
+| Memory at 1440p (calc) | about 4 MB, fixed pool | 16 px tiles: 1.8 MB at 1 K visible lights, 7.4 MB at 4 K, plus bins | sum of both |
+| Reads per pixel | one header plus the lights found | one tile word and one bin word per 32 visible lights | both |
+| Engine needs | nothing new | bit-scan built-ins; per-bin masks avoid a sort | as B |
+| Weakness | a fixed pool: too many lights are dropped; distant cells get large and collect small lights | memory and read cost grow with visible lights; loose for transparents and fog | most code and two builds |
+| Known use | Unreal; Unity HDRP (transparents) | Call of Duty 2017; Unity URP | Doom Eternal |
+
+- **Recommendation** (2026-12-25, after [run (k)](gpu-driven-spike-results.md#run-k-light-culling-structures-oc28)): **A, with cells of 64 x 64 pixels and 64 depth slices** instead of 32, under a light budget.
+- **Why** (measured, 10 setups, 7 repeats, RX 9070 XT): with 32-bit ids it is never more than 8 % behind the fastest option; with the ruled 16-bit ids up to 11 % (4096 clustered lights, 4K, clock not pinned). B is fastest in the clustered setups with smooth transparent layers, but up to 29 % behind elsewhere, and 48 % with random layers. B's search is what costs it: at 4096 spread lights that is 0.21 of the 0.22 ms it loses to 32 px cells on transparent layers.
+- **Condition**: the budget is sized for up to 4096 visible lights (owner target, 2026-12-25); most scenes should stay well below. At 4096 lights the option is 3 to 6 % behind the fastest with smooth layers (measured, 1440p, 32-bit ids); at 4K the ranking against B is the same. Beyond a distance, lights fade, merge or move into cached radiance. How is not designed yet.
+- **What would change it**: scenes that are mostly clustered lights, or a different result on the baseline GPU (W15.24).
+- **Earlier drafts**: the first draft recommended A for simplicity and was withdrawn after the owner's objection, because the evidence then favoured B.
+- **For B**: it separates lights by exact depth; memory in the bins is small; Call of Duty measured 5.2 ms against 5.7 ms for plain tiles on PS4 (no 3D cells in that test); Doom Eternal added tiles to its clusters because small distant lights ended up in single big cells.
+- **For A**: one structure serves the resolve, transparents and fog; the read cost follows the lights found, not the visible count. Unreal uses it, after reworking its grid build (over 0.6 to under 0.2 ms in its demo).
+- **Settled by**: a spike in the W15.8 harness, A against B, at 256, 1 K and 4 K visible lights, with clustered and spread lights, opaque and fog reads, build and read cost separately, under the measurement rule of 20.13.0. For 4 K, A's capacities are raised so that nothing is dropped.
+
+#### OC29. One slice function for lights and fog (QSG.15)
+
+- **What**: whether light grid and fog volume share their depth slicing.
+- **Recommendation**: yes, function and near rule shared, resolutions separate (the page's default).
+- **Why**: fog reads the light grid per cell; one function keeps the lookup simple. Under OC28 = B only the XY alignment remains.
+
+#### OC30. Materials whose texture gradient cannot be derived
+
+- **What**: how a resolve gets the mip level when, for example, a texture coordinate is read from another texture (flow maps, parallax).
+- **Options**: A: such a material goes to the forward pass, where the hardware supplies derivatives. B: shade 2x2 pixel groups and take differences, as Nanite does. C: run only the coordinate part of the material three times, for the pixel and for its right and lower neighbour position **on the same triangle**, and take the difference.
+- **Recommendation**: C.
+- **Why**: ordinary materials stay on the one path you ruled (Q15.4 keeps forward for transparency and exotic lighting), and C needs no second draw, no helper pixels and no device feature. Cost: the coordinate part runs three times. A would conflict with Q15.4. B is what the evidence shows shipped; it is the upgrade if C is measured too slow. No source for C's cost was found.
+
+#### OC31. G-buffer layout, no second normal (QSG.24)
+
+- **What**: accept the 16 B layout of 19.4, plus 4 B only when a layered material is live, plus a separate diffuse-light image only when a subsurface material is live, and no slot for a second normal.
+- **Options**: A: as in 19.4. B: always 20 B, simpler, 14.7 MB more at 1440p. C: A plus a second normal, 4 B more for every pixel.
+- **Recommendation**: A (no second normal is the page's default).
+- **Why**: the published layouts we found sit at about 12 to 20 B. Few materials need a second normal, and they can go forward.
+
+#### OC32. Open closure stack now (Q16.9)
+
+- **What**: you want authors to build their own lighting models (Q16.9). Your ruling Q16.1 says fixed layers now, open stack later. The two pull against each other. Should W16.1 open the stack already?
+- **Options**: A: keep Q16.1; the class id, spare bits and `gLayer` are the seam for later. B: open now with a fixed store: what fits 16 or 20 B is deferred, larger is forward-class. C: open now with storage that grows per pixel, as Unreal's Substrate does (12 to 76 B in its published examples).
+- **Recommendation**: A, your existing ruling. If you want it open now, B rather than C. The page has no default.
+- **Why**: W15.3 waits for W16.1, so a bigger W16.1 delays the whole renderer. Under Q16.8 author models from closures run in the engine light loop, so B also needs a lighting dispatch per class or generated code in `light::shade`, and complex opaque materials are drawn twice. C adds a header, a per-tile complexity pass and a cost that grows with every layer. With A, an author can still write a model that reads lights itself; it goes forward (Q16.8).
+
+#### OC33. ADR-0015 gains `shaderStorageImageExtendedFormats`
+
+- **What**: compute may only write `A2B10G10R10` and `R16G16_SFLOAT` images where this feature is present.
+- **Options**: A: require it. B: pack by hand into `R32_UINT`, which needs no feature. C: use `R16G16B16A16_SFLOAT` for both, which is always writable but adds 8 B per pixel.
+- **Recommendation**: A, once W15.3 confirms it on both vendors and lavapipe.
+- **Why**: normals and motion are sampled by later passes, and packed integers cannot be filtered. The feature covers both formats (spec). B is the fallback.
+
+#### OC34. Light culling as its own chunk
+
+- **What**: W15.3 owns light culling and waits for W16.1. Culling needs no material table.
+- **Options**: A: split it out as W15.24 (spike of OC28, light record, `lights::cull`, `lights::grid`, used by today's forward shader), after W15.14, which builds `Views`. It reads today's light buffer in the `ViewLights` layout until W15.20 provides `ViewLights`. B: leave it in W15.3.
+- **Recommendation**: A.
+- **Why**: it can start earlier, lifts today's limit of 8 lights, fixes spot lights, and makes W15.3 smaller.
+
+#### OC35. Tessellated materials until S18
+
+- **What**: your ruling Q15.2 gives materials with tessellation or displacement a geometry variant that runs before the visibility buffer. If that variant uses the hardware tessellator, the resolve cannot find the triangle again (19.2). Q16.10 plans runtime cluster tessellation in S18.
+- **Options**: A: no hardware tessellation in the visibility pass; such a material fails to load with a clear message until S18. B: a compute pass before the visibility pass writes the tessellated triangles into a buffer, which then draws and resolves like any mesh. C: such materials go forward.
+- **Recommendation**: A.
+- **Why**: S18 replaces B, so B would be built twice. C sends materials with ordinary lighting forward, against Q15.4. Displacement without new triangles still works through the deformation tiers of 19.2. If you need tessellated content before S18, choose B.
+
+### 19.15 Is this the best?
+
+The lean parts are deliberate: one list format, one light structure, one fallback path for everything unusual. The weakest point is that fallback. If many opaque materials end up forward-class, they are drawn twice and the deferred path loses its value. W15.3 should therefore count forward-class pixels in Dev; a high share reopens OC32. The alternative that avoids the second draw is to light such materials in compute straight from the visibility buffer. It stays on file, because Q15.2 rules exotic opaque materials forward and nothing is measured yet.
+
+**Builder's calls**: names; workgroup sizes; the ten test permutations (19.11); static geometry only in W15.3 (19.2); the forward replay (19.6); the merge method in `shade::count`; `sliceNear` and `sliceFar`; block survivor limit in `lights::grid` (the spike had none: a shared bitmask with one bit per possible visible light); `invariant` or bias; the no-history rule of 19.10.
+
+### 19.16 Row changes (Proposal, for the owner)
+
+- **W15.3**: loses light culling (OC34 = A). Gains the G-buffer, shading bins, geometry-only bin, linear scene colour with a final tone-map pass, a live `MaterialSlots` path, the forward replay (18.9's bin key gains the forward pipeline), and the counters of 19.1 and 19.15. Depends on 19.11 items 1 to 5.
+- **W15.24** (new, OC34 = A): execute, after W15.14.
+- **W15.25** (new, deferred by the owner 2026-12-25): backup for a full light pool.
+- **W11.5**: one new item (19.11 items 2, 3, 4, 6: gradients, sparse gradients, formats, `invariant`); B11 widens to integer textures.
+- **W16.1**: inherits 19.7, the class ids, spare bits and `gLayer`, the chain rule in the material compiler (19.3), the wrap function (19.10), and the result of OC32.
+- **W17.2**: measures the feedback density and adds forward writes.
+- **W21.1**: reads the light grid and shares the slice function (OC29).
+
+### 19.17 Sources
+
+Read 2026-12-25 through research agents, in the parts cited; the Drobot timings of OC28 were checked against the slides.
+
+1. Wihlidal, *Nanite GPU-Driven Materials*, GDC 2024. <https://media.gdcvault.com/gdc2024/Slides/GDC+slide+presentations/Nanite+GPU+Driven+Materials.pdf>
+2. Hable, *Visibility Buffer Rendering with Material Graphs*, 2021. <http://filmicworlds.com/blog/visibility-buffer-rendering-with-material-graphs/>
+3. Cigolle et al., *A Survey of Efficient Representations for Independent Unit Vectors*, JCGT 2014. <https://jcgt.org/published/0003/02/01/paper.pdf>
+4. AMD, *RDNA Performance Guide*. <https://gpuopen.com/learn/rdna-performance-guide/>
+5. Etienne, *Large-Scale Terrain Rendering in Call of Duty*, SIGGRAPH Advances 2023. <https://advances.realtimerendering.com/s2023/Etienne(ATVI)-Large%20Scale%20Terrain%20Rendering%20with%20notes%20(Advances%202023).pdf>
+6. Hillaire, de Rousiers, *Substrate*, SIGGRAPH Advances 2023. <https://advances.realtimerendering.com/s2023/2023%20Siggraph%20-%20Substrate.pdf>
+7. Drobot, *Improved Culling for Tiled and Clustered Rendering*, SIGGRAPH Advances 2017. <https://advances.realtimerendering.com/s2017/2017_Sig_Improved_Culling_final.pdf>
+8. Geffroy et al., *Rendering the Hellscape of Doom Eternal*, SIGGRAPH Advances 2020. <https://advances.realtimerendering.com/s2020/RenderingDoomEternal.pdf>
+9. *MegaLights: Stochastic Direct Lighting*, SIGGRAPH Advances 2025 (Unreal light grid). <https://advances.realtimerendering.com/s2025/content/MegaLights_Stochastic_Direct_Lighting_2025.pdf>
+10. G-buffer layouts: Lagarde, de Rousiers, *Moving Frostbite to PBR*, 2014 <https://seblagarde.files.wordpress.com/2015/07/course_notes_moving_frostbite_to_pbr_v32.pdf>; Valient, *Killzone 2*, 2007 <https://www.guerrilla-games.com/media/News/Files/Develop07_Valient_DeferredRenderingInKillzone2.pdf>.
+11. Unity Graphics repository (URP Forward+, HDRP light lists; Unity Companion License, technique only). <https://github.com/Unity-Technologies/Graphics>
 
 ## 20. Part 4: dynamic-instance culling hierarchy (W15.7)
 
@@ -1508,7 +1824,7 @@ A follow-up run in the W15.8 harness (it has run (a)'s and (a2)'s cull shaders a
 
 Decision rules (thresholds are estimates for the owner to confirm):
 
-- **Measurement rule (owner, 2026-12-20).** An option counts as faster if it wins in all 3 repeats by more than the repeat spread (largest minus smallest repeat value) at the configuration that matters; there is no fixed percentage. Memory, bandwidth, scalability and noise are weighed too, and every call states that 3 repeats on one GPU (RX 9070 XT) are not statistically strong. The bars below were written before this rule; they stay visible as "former bar" and are no longer the test.
+- **Measurement rule (owner, 2026-12-20; repeats amended 2026-12-25).** An option counts as faster if it wins in all repeats (at least 7) by more than the repeat spread (largest minus smallest repeat value) at the configuration that matters; there is no fixed percentage. Memory, bandwidth, scalability and noise are weighed too, and every call states that the number of repeats, and that one GPU (RX 9070 XT) is not statistically strong evidence. The bars below were written before this rule; they stay visible as "former bar" and are no longer the test. Amended 2026-12-25: 7 repeats are the baseline, more depending on the test and setup; results measured before this used 3.
 - **OC22 and OC25.** `sortedLeaves` becomes default if it is faster than flat by the measurement rule on the 21-view set, 1M, 50 % moving, and not slower on the 1-view set. Otherwise flat stays default, W15.9 deferred, and the trigger is recorded: the dynamic count or batch count where (a3)'s 4M or cap-8 rows turn. If C's saving in the cull passes is below its own build cost on every view set and size, F goes to the owner (OC22). Former bar: frame total (build plus batches) at least 10 % below flat on the 21-view set, and not slower than flat by more than 0.02 ms on the 1-view set.
 - **Cache.** `DynCull` is kept if it is faster by the measurement rule against deriving bounds in the build, 1M 50 % moving. Former bar: saves more than 0.02 ms per frame.
 - **OC24.** Refit is adopted if it is faster than rebuild-every-frame at 4M by the measurement rule, with leaf box volume growing less than 2x over the interval at vehicle speed. Former bar: saves more than 0.05 ms per frame.
@@ -1561,7 +1877,7 @@ Run (a3) rulings (owner, 2026-12-20, after the [run (a3) results](gpu-driven-spi
 8. **Option F (2026-12-20).** The host grid is not designed now. It is the first thing to try if dynamic culling ever shows as a cost.
 9. **OC24 (2026-12-20).** If leaves are ever built: refit every 4 frames (confirmed by the owner 2026-12-20; every 8 also stays under 2x by its median of repeats, 1.987x, only repeat 3 reaches 2.001x).
 10. **OC23 (2026-12-20, restated).** If leaves are ever built: 64 m sub-cells (`b = 2` at the design's 256 m cells), leaf size back to the default `L = 64`, no size bit. This replaces "`b = 1`, `L = 32`", which was set at 128 m cells; at 256 m cells `b = 2`, `L = 64` is faster (0.837 against 0.916 ms, 21 views). The `DynCull` cache would be kept (by the 20.10 rule).
-11. **Measurement rule (owner, 2026-12-20).** An option counts as faster if it wins in all 3 repeats by more than the repeat spread at the configuration that matters, no fixed percentage; memory, bandwidth, scalability and noise are weighed too; every call states that 3 repeats on one GPU (RX 9070 XT) are not statistically strong. See 20.10 (old fixed bars kept as "former bar") and the threshold audit in 18.15.0.
+11. **Measurement rule (owner, 2026-12-20; repeats amended 2026-12-25).** An option counts as faster if it wins in all repeats (at least 7) by more than the repeat spread at the configuration that matters, no fixed percentage; memory, bandwidth, scalability and noise are weighed too; every call states that the number of repeats, and that one GPU (RX 9070 XT) is not statistically strong evidence. See 20.10 (old fixed bars kept as "former bar") and the threshold audit in 18.15.0.
 
 #### OC22. Shape of the dynamic-instance hierarchy (pending (a3)) (Decided C, 2026-12-20)
 
