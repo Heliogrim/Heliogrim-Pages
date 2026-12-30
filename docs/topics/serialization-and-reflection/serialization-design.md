@@ -794,7 +794,7 @@ The SoA `@count` needs no call: `@count` is a `u64`, not a container, so it is a
 
 ## 15. Post-materialize reference resolution (W01.7)
 
-**Accepted by the owner 2026-12-22 ("for now": provisional).** Written 2026-12-03, reviewed 2026-12-22; not built yet. **Refreshed 2026-12-21 against master `a45afed7e`**: identity part 2 is merged and Q-016 is ruled, so call 10 and conflict K3 are closed; world partition call 27 (accepted for now) fixes the load unit for cells; new calls 20 and 21 (15.16 lists every change). Issue [#246](https://github.com/Heliogrim/Heliogrim-Engine/issues/246). This section adds one resolve step after a load unit is built, and the matching generic write on save. It does not change sections 1 to 13. It does not build on section 14 (not accepted, A-006); the text form needs no hook of its own, because it hydrates through the same `Structure<T>::hydrate` (seam only).
+**Accepted by the owner 2026-12-22 ("for now": provisional).** Written 2026-12-03, reviewed 2026-12-22. **Status: implemented** (W01.8, on `master` since 2026-12-25, [#547](https://github.com/Heliogrim/Heliogrim-Engine/pull/547); [actors system page](../../systems/actors/index.md#references-in-a-level-load)). **Refreshed 2026-12-21 against master `a45afed7e`**: identity part 2 is merged and Q-016 is ruled, so call 10 and conflict K3 are closed; world partition call 27 (accepted for now) fixes the load unit for cells; new calls 20 and 21 (15.16 lists every change). Issue [#246](https://github.com/Heliogrim/Heliogrim-Engine/issues/246). This section adds one resolve step after a load unit is built, and the matching generic write on save. It does not change sections 1 to 13. It does not build on section 14 (not accepted, A-006); the text form needs no hook of its own, because it hydrates through the same `Structure<T>::hydrate` (seam only).
 
 Code facts below were read on master `54e630cc8`. On 2026-12-21 the diff to `a45afed7e` was read for `Engine.ACS`, `Engine.Serialization/Load`, `Engine.Level` and `Universe`: `Engine.Level` and `Universe` are unchanged; the facts that moved are corrected in place (15.16). Other line numbers may be off by a few lines. Paths are under `src/`.
 
@@ -928,14 +928,14 @@ Resolve cannot fail the load. It only warns and marks, so homing before it does 
 
 **Home and publish split** (owner call 2). The concern of registering with the scene belongs to the universe, which already does it for a whole level in `commitLevel`. So:
 
-- `Level::homeActor(mref<VolatileActor<>>) -> ptr<Actor>` (declared in `Level.hpp`, defined in `Level.cpp`) is today's `addActor` without the registration at `Level.cpp:111-114`.
+- `Level::homeActor(mref<VolatileActor<>>) -> ptr<Actor>` (private, reached by the level load through `ACCESS_STRUCTURE`, since on its own it leaves an actor in the level but not in the scene; declared in `Level.hpp`, defined in `Level.cpp`) is today's `addActor` without the registration at `Level.cpp:111-114`.
 - `Level::addActor` stays for other callers and becomes `homeActor` plus the registration, so their behaviour does not change.
 - `Universe::publishActors(std::span<const ptr<Actor>>)` (declared in `Universe.hpp`, defined in `Universe.cpp`) registers the components of the given actors with the scene; `commitLevel` calls it over `getActors()`, so one loop serves both.
 - The level load (`Level.Structured.cpp`) calls `homeActor` per staged actor, keeps the returned pointers, runs the pass, then calls `publishActors` on `target_.getUniverse()` when it has one. When it has none (both production callers, 15.2), `commitLevel` publishes later and needs no change.
 
 **When home fails** (owner call 16). `homeActor` returns `nullptr` when no domain is left or the domain is full (`Level.cpp:94-103`); the actor is destroyed. The load keeps the `nullptr` in its homed list so staged indices stay aligned, then: the pass skips every entry whose owner is that actor; a ref from another actor to it misses and warns (15.7); the level is marked as carrying unknown data, so its save is refused. Today the same case drops the actor silently (F7); the mark is F7's fix and lands as its own commit (15.11).
 
-Ruling 51 says loads create actors "in their final domain when it is known". If a later change does that, home becomes empty for those actors and the order still holds.
+Ruling 51 (amended 2026-12-25) lets a load create actors in their final domain only if nothing else can see them before the unit is accepted. A level load is accepted or rejected as a whole, and the registry has no "created, not published" state, so it stages volatile actors and homes them. For a unit that creates in place (a cell group), home is empty and the order still holds.
 
 ### 15.5 Hook shape: one mechanism for both paths
 
@@ -1048,7 +1048,7 @@ Further cases:
 - **Empty or invalid guid** (owner call 18): no warning, no mark.
 - **Save of a dangling ref** (owner call 13): `checkSaveAllowed` refuses with `save-refused`; a note names the actor guid and the field.
 
-**Location.** The entry does not keep a path. The pass builds the `path` of `warnAt` from the owner's guid, the holder (component guid or entry key) and the ref field's name from `StructureRefs<T>::refs`, for example `Level / actor 1f2e… / camera / target` (owner call 7). A layout ref has no name (`Layout<T>::refs` holds member pointers only); its path ends in the entry key and `ref #<ordinal>`.
+**Location.** The entry does not keep a path. The pass builds the `path` of `warnAt` from the owner's guid, the holder (component guid or entry key) and the ref field's name from `StructureRefs<T>::refs`, for example `actor 1f2e… / camera / target` (owner call 7). The path has no level prefix; the diagnostic carries the level file url instead. For an archetype slot ref the entry only holds the slot-wide ordinal, so `ArchetypeOps::refEntryKey` turns the ordinal into the entry key that names the slot. A layout ref has no name (`Layout<T>::refs` holds member pointers only); its path ends in the entry key and `ref #<ordinal>`.
 
 **Where two records disagree** (a mistyped target): the warning is placed at the referencing field (above). A note names the target record: its guid and the type it actually has. No runtime class name exists (15.2), so by default the note gives both types as type-id hex, for example `target actor 9a0b… has type 0x5c1e…, expected 0x77a0…` (owner call 17). A miss gets the note `no live actor has guid 9a0b…`.
 
@@ -1092,7 +1092,7 @@ Every task is gated on acceptance of this section (**hard**), and on the owner c
 
 1. `Registry::findHandle(ActorGuid)` over the guid table, with a unit test.
 2. `PendingRefs` (list, owner cursor, mark, rebind, truncate), the `LoadContext` slot for it (a forward-declared `acs::PendingRefs`), `ResolvedTarget`, `needs_resolve_v`, `archetype_needs_resolve_v`, `resolvePending`, `reportUnresolved`, and `LoadContext::warnAt`, with diagnostics and marking (15.5, 15.7).
-3. `StructureRefs<T>`, `structure_refs_of`, the structured saved form of `ActorRef`/`ComponentRef`, the generic read and push after `hydrate` in `ActorScheme`, `ComponentScheme` and `hydrate_entry`, the generic write after `serialize` in the `FnSets` lambdas and `serialize_entry`, the holder rebind after `addComponent`, `findEntry`, and the generated `findDanglingRef`. Adds the test types to `Heliogrim.Test`.
+3. `StructureRefs<T>`, `structure_refs_of`, the structured saved form of `ActorRef`/`ComponentRef`, the generic read and push after `hydrate` in `ActorScheme`, `ComponentScheme` and `hydrate_entry`, the generic write before `serialize` in the `FnSets` lambdas and `serialize_entry`, the holder rebind after `addComponent`, `findEntry`, and the generated `findDanglingRef`. Adds the test types to `Heliogrim.Test`.
 4. F7 fix: the level load marks the level when `addActor` returns `nullptr` (own commit).
 5. Level unit: `Level::homeActor` and `Universe::publishActors`; in `Level.Structured.cpp`, always own the list, set the owner cursor, truncate on a failed record, home, keep the homed pointers, run the pass, publish when the level has a universe; `checkSaveAllowed` calls `findDanglingRef`.
 6. F3 fix: `ops.resolveLayout` is set only for archetypes with assets, and `resolve_layout` validates once (own commit).
