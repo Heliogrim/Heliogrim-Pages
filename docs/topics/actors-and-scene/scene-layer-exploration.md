@@ -42,7 +42,7 @@ Conventions:
 
 - Models hold a raw `nmpt<SceneComponent> _owner` (`src/Engine.Render.Scene/RenderSceneSystemModel.hpp:42`, `src/Engine.Physics.Scene/PhysicsSceneSystemModel.hpp:43`). `relocate` rebinds it at `ActorHousekeeping` (`src/Engine.ACS.Schedule/ActorHousekeepingStage.cpp:33-45`).
 - Render removal is a scan of all models against the batch; the code comments it as naive (`RenderSceneSystem.cpp:87-105`). It marks the model deleted, and `postprocess` erases it. `ScenePostProcess` runs after `RenderTick` in the same frame (`src/Engine.Graphics.Schedule/RenderTickStage.cpp:131-141`). This is only safe because render runs inside the frame.
-- Likely defect, by reading: `PhysicsSceneSystem::postprocess` erases models whose `owner() == nullptr` (`PhysicsSceneSystem.cpp:76-84`), but nothing in `Engine.Physics.Scene*` sets `_owner` to null (a `git grep` for `_owner` finds only the constructor and `relocate`). Destroyed physics models would then never be erased, and the next `update()` would dereference `_body`, which `destroy` set to `None` (`BoxShapeCollisionModel.cpp:65-77, 100-110`). Not confirmed by a run.
+- Likely defect, by reading: `PhysicsSceneSystem::postprocess` erases models whose `owner() == nullptr` (`PhysicsSceneSystem.cpp:76-84`), but nothing in `Engine.Physics.Scene*` sets `_owner` to null (a `git grep` for `_owner` finds only the constructor and `relocate`). Destroyed physics models would then never be erased, and the next `update()` would dereference `_body`, which `destroy` set to `None` (`BoxShapeCollisionModel.cpp:65-77, 100-110`). Not confirmed by a run. Fixed by PR [#454](https://github.com/Heliogrim/Heliogrim-Engine/pull/454), 2026-12-16.
 - Component memory is released through `Registry::releaseActorComponent -> Housekeeping::storePendingRelease` (`src/Engine.ACS/Registry.cpp:32-34`). Whether a removal queued after the last broadcast of a frame can be committed after that release was not traced.
 - Generational handles exist: `acs::Handle` with 12-bit space, 20-bit generation and 32-bit index, plus a global `Epoch` (`src/Engine.ACS/Handle/Handle.hpp`, `Epoch.hpp`). The scene systems do not use them. Superseded by ruling 52 (2026-12-01): the target drops the generation for a uid plus location.
 
@@ -74,7 +74,7 @@ Conventions:
 - `CompositePipeline` restarts the whole graph when the last node completes (`src/Engine.Scheduler/Pipeline/CompositePipeline.cpp:276-285, 309-328`). There is no sub-graph loop, so "0..n fixed steps per frame" has no carrier yet.
 - Completion is per stage, through `pending` counters per node. `JoinCounter` and `Signal` exist (`src/Engine.Scheduler/Waitable/`) but no stage uses them.
 - Each scene stage statically dispatches one repetitive task per universe context; `dynamicDispatch` is empty in all of them.
-- Physics steps once per frame with the frame delta on `JPH::JobSystemSingleThreaded` and builds a 10 MB temp allocator per tick (`src/Engine.Physics.Schedule/PhysicsTickStage.cpp:28-51`).
+- Physics steps once per frame with the frame delta on `JPH::JobSystemSingleThreaded` and builds a 10 MB temp allocator per tick (until PR [#502](https://github.com/Heliogrim/Heliogrim-Engine/pull/502), 2026-12-20; now on fibers, see [Physics](../../systems/physics/index.md)) (`src/Engine.Physics.Schedule/PhysicsTickStage.cpp:28-51`).
 - The three actor tick stages and both physics callback stages are stubs (`src/Engine.ACS.Schedule/ActorTickStagePrePhysics.cpp:42-47`, `ActorPhysicsStageOverlap.cpp:21-23`).
 
 ---

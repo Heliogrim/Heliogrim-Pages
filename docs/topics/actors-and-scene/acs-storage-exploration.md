@@ -32,7 +32,7 @@
 
 ## 2. How a pooled actor gets a handle and a space
 
-**Note 2026-12-01.** Sections 2, 7 and 8 describe the code and the first draft. Rulings 50 to 52 replace two things in them: a handle no longer changes at mount, unmount or a cell change (its domain is fixed at creation), and the generation gives way to a uid compare. Also replaced (owner, 2026-11-30 and 2026-12-01): loads create in their final domain when it is known, not in space 0; a live actor that changes domain keeps its key, and stale refs self-heal through the uid-keyed move map of ruling 51; a domain is never freed with live actors (that is a bug, reported, asserted in debug, then force-destroyed), so a space release does not walk and destroy as below; serials replace the ordinal (52); `CachedActorPointer` is decommissioned (49). Section 11 and the build chunks hold the current form.
+**Note 2026-12-01.** Sections 2, 7 and 8 describe the code and the first draft. Rulings 50 to 52 replace two things in them: a handle no longer changes at mount, unmount or a cell change (its domain is fixed at creation), and the generation gives way to a uid compare. Also replaced (owner, 2026-11-30 and 2026-12-01): loads create in their final domain only if nothing else can see the actors before the load unit is accepted, else they stage as volatile (amended 2026-12-25); a live actor that changes domain keeps its key, and stale refs self-heal through the uid-keyed move map of ruling 51; a domain is never freed with live actors (that is a bug, reported, asserted in debug, then force-destroyed), so a space release does not walk and destroy as below; serials replace the ordinal (52); `CachedActorPointer` is decommissioned (49). Section 11 and the build chunks hold the current form.
 
 The `HandleTable` entry stores a raw address, a generation and two state bits; it is not bound to a cluster region. So the cheapest form is: a pooled actor takes an entry in its space's table, and the entry's address is the actor's value inside the pool page.
 
@@ -208,7 +208,7 @@ All rulings 44 to 55 are owner-ruled; actor system 4.5 holds the text that count
 
 - **Moves between domains**: no automatic trigger is wired now; the design allows one later (pressure and budget). The old slot is freed at once; stale refs self-heal through the uid-keyed move map (ruling 51).
 - **Teardown**: the universe or level despawns its actors before freeing its domains. A domain freed with live actors is a bug: reported with a debug assert, then the actors are force-destroyed so resources release. Compaction never destroys; it moves live actors first.
-- **Loads** create actors in their final domain when it is known.
+- **Loads**: A load creates actors in their final domain only if nothing else can see them before the load unit is accepted. Otherwise it stages them as volatile and homes them once the unit is accepted. (Amended 2026-12-25, owner.)
 - **Location split**: 12 domain bits, 20 slot bits (about 4,096 domains of about 1M actors per process); not tight, because domains are process-local. The 32 spare bits of the actor key stay reserved.
 - **Actors without a domain** (`VolatileActor`, homeless actors): answered by ruling 54.
 
@@ -219,7 +219,7 @@ Numbers are kept so references stay valid; calls the owner settled are struck.
 1. `resolveComponent` stays the one plug point and takes the component key; the pooled branch is a gather through the component list, the sealed branch tries the offset cache first.
 2. One `DenseMap<ActorGuid, actor key>` per registry, both kinds, written when the guid is final; `contains(ActorGuid)` uses it. Invariant with call 3 as in ruling 44.
 3. The pool keeps its guid key internally; resolve never uses it.
-4. Pooled creation takes a domain (loads: the final domain when known, owner-settled above). A failed hydrate destroys the staged actors, their entries and their guid-table entries. Staged actors are volatile and hold no references until homed: ruling 54 (call 4 resolved).
+4. Pooled creation takes a domain (loads: per ruling 51 as amended 2026-12-25). A failed hydrate destroys the staged actors, their entries and their guid-table entries. Staged actors are volatile and hold no references until homed: ruling 54 (call 4 resolved).
 5. Struck: owner-settled as teardown above. W02.20.2 still checks it against `Level`'s destructor, which was not read for this page.
 6. `SpawnLightActor` undo moves to `ActorRef`.
 7. No reserved handles for promotion; the redirect is set at the barrier.

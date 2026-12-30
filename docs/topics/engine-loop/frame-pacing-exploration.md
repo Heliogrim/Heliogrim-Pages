@@ -300,7 +300,7 @@ No other conflict found between the quoted rulings. Q02.13 reads the same in the
 
 ## 10. Findings (to file as issues; not designed around)
 
-- **F1. Physics runs at 1/1000 of real time.** `Timing.cpp:24` stores seconds; `getDeltaTime(std::chrono::seconds)` at `Timing.cpp:31-33` divides by 1000 again; `PhysicsTickStage.cpp:34` passes that to Jolt, which takes seconds. Unchanged in #343.
+- **F1. Physics runs at 1/1000 of real time.** `Timing.cpp:24` stores seconds; `getDeltaTime(std::chrono::seconds)` at `Timing.cpp:31-33` divides by 1000 again; `PhysicsTickStage.cpp:34` passes that to Jolt, which takes seconds. Unchanged in #343. Filed as [#601](https://github.com/Heliogrim/Heliogrim-Engine/issues/601).
 - **F2. OS blocking waits on a worker fiber.** `RenderTarget.cpp:408` (`waitForFences`, `UINT64_MAX`) and `VkSurfaceSwapchain.cpp:182-184` (`acquireNextImageKHR`, `UINT64_MAX`) run inside the `RenderTick` task on a worker fiber. #343 keeps the acquire in `drive()`.
   - #343 (`e3db167a0`) has more `waitForFences(UINT64_MAX)` calls in `RenderTarget.cpp`: `:517` in `next()` (the legacy per-frame path, master `:408`); `:159` and `:165` in `tidy()` (teardown); `:266` in `transitionToTarget` and `:470` in `transitionImmediately()` (swapchain change).
   - Only `:517` runs per frame. Which thread runs the others: not verified.
