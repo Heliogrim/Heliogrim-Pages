@@ -15,7 +15,7 @@
 
 Within a rank the newer item wins and the older one is marked superseded. Across ranks the higher rank holds even when the lower item is newer: apply the higher one and add a question to [questions for the owner](questions.md) naming both. Reasoning: [consolidation plan, 2.3](../guides/docs-consolidation-plan.md#23-decisions).
 
-## Architecture decision records (15)
+## Architecture decision records (17)
 
 | ADR | Status |
 |---|---|
@@ -34,8 +34,10 @@ Within a rank the newer item wins and the older one is marked superseded. Across
 | [ADR-0013: Versioned, Forward-Only Releases from Immutable Tags](adr/0013-versioned-forward-only-releases.md) | accepted |
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](adr/0014-security-policy.md) | accepted |
 | [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](adr/0015-gpu-minimum-spec.md) | accepted |
+| [ADR-0016: Audio Graphs Execute as Recorded Command Buffers](adr/0016-audio-block-recording.md) | accepted |
+| [ADR-0017: Audio Signals Carry Their Domain](adr/0017-audio-domain-tagged-signals.md) | accepted |
 
-## Owner rulings (50 sections)
+## Owner rulings (51 sections)
 
 Sections that hold owner rulings. Numbering is per page or series, so cite a ruling with its page.
 
@@ -73,6 +75,7 @@ Sections that hold owner rulings. Numbering is per page or series, so cite a rul
 | [OC9. TLAS instance buffer: B8-4 against large-world ruling 17 (Decided A for now, 2026-12-18)](../topics/render-graph-gpu-driven/gpu-driven-design.md#oc9-tlas-instance-buffer-b8-4-against-large-world-ruling-17-decided-a-for-now-2026-12-18) | render-graph-gpu-driven |
 | [18.12 Per-instance camera-relative switch point (ruling 21) (Proposal)](../topics/render-graph-gpu-driven/gpu-driven-design.md#1812-per-instance-camera-relative-switch-point-ruling-21-proposal) | render-graph-gpu-driven |
 | [18.15.0 Rulings (2026-12-19)](../topics/render-graph-gpu-driven/gpu-driven-design.md#18150-rulings-2026-12-19) | render-graph-gpu-driven |
+| [19.14.0 Rulings (owner, 2026-12-25)](../topics/render-graph-gpu-driven/gpu-driven-design.md#19140-rulings-owner-2026-12-25) | render-graph-gpu-driven |
 | [20.5 Bounded rounds (pipeline-kinds ruling 13)](../topics/render-graph-gpu-driven/gpu-driven-design.md#205-bounded-rounds-pipeline-kinds-ruling-13) | render-graph-gpu-driven |
 | [20.13.0 Rulings (2026-12-20)](../topics/render-graph-gpu-driven/gpu-driven-design.md#20130-rulings-2026-12-20) | render-graph-gpu-driven |
 | [Owner rulings on the round (2026-12-20, for now)](../topics/render-graph-gpu-driven/gpu-driven-spike-results.md#owner-rulings-on-the-round-2026-12-20-for-now) | render-graph-gpu-driven |
