@@ -4,6 +4,7 @@
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../../sources/research-editor-quality.md) sections 3, 5 and 6 (all unverified) and the 2026-10-29 session notes on picking.
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
+**Designs**: [play, pause and stop in the editor](play-state-design.md); [startup, new levels and the viewport's view](level-startup-design.md).
 
 ## Target
 
