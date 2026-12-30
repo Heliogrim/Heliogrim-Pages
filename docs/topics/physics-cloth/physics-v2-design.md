@@ -10,6 +10,8 @@ Binding, not reopened here: Q34.1 (double precision accepted at or below 10% cos
 
 ## 2. Today
 
+State before PR [#502](https://github.com/Heliogrim/Heliogrim-Engine/pull/502) (2026-12-20). What is built now: [Physics](../../systems/physics/index.md).
+
 - `Engine.Physics`: the `Physics` core module registers Jolt's allocator, factory and types, owns `JPH::PhysicsSystem` instances with their layer hooks (`acquireSystem`, limits hard-coded: 1,024 bodies, 65,536 pairs, 10,240 contacts) and mounts `PhysicsPipeline`. `ContactListener` and `BodyActivationListener` are TODOs.
 - `Engine.Physics.Scene`: `PhysicsSceneSystem` is a `SceneSystem` that exposes `JPH::PhysicsSystem` and `JPH::BodyInterface` directly; `PhysicsSceneSystemModel` (create, update, readback, destroy) is implemented by `BoxShapeCollisionModel` and `SphereShapeCollisionModel`, which build Jolt shapes and static bodies themselves from universe transforms.
 - `Engine.Physics.Schedule`: `PhysicsTickStage` creates a 10 MiB `TempAllocatorImpl` and a `JobSystemSingleThreaded` per tick and steps every universe's system; `PhysicsReadbackStage` calls `readback`. A 4,096-body pile needs a 108 MiB block, and Jolt aborts the process when the allocator is too small (exploration section 8).
