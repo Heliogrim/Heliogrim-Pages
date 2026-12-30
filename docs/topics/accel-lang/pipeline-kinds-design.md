@@ -142,7 +142,7 @@ struct PassPipelineDesc {
 	accel::FixedState state;            // empty for compute
 	Opt<PipelineHandle> fallback = None;
 	accel::PipelineKind kind = accel::PipelineKind::eGraphics;   // derived, never authored
-	Opt<MaterialFunctionSetRef> material = None;   // seam: always None until W16.1
+	Opt<MaterialFunctionSetRef> material = None;   // seam: filled by W16.9, see the note below
 	// Deferred (ruling 18): bool indirectBindable, set by a pass that executes through DGC
 };
 ```
@@ -152,7 +152,7 @@ The new fields come after the existing four **(reviewer call)**: the three place
 - **Who sets `kind`.** For engine passes, the graph compile derives it from the entry kinds of the block's effect: a compute entry gives `eCompute`; task or mesh plus fragment gives `eMesh`; vertex through fragment gives `eGraphics`. Any other mix is a diagnostic. `EntryKind` and `StageFlagBits` have no task or mesh value today (`src/Engine.Accel.Lang/Ir/Module.hpp:11-18`, `src/Engine.Accel.Effect/Stage/StageFlags.hpp:8-17`); W11.5 B2 adds them. So plan 1 derives only `eCompute` and `eGraphics`, and plan 2 adds the `eMesh` rule **(reviewer call)**. The stage flags are readable without a compile: `AccelerationEffect::getStages()` and `Stage::getFlagBits()` (`src/Engine.Accel.Effect/AccelerationEffect.hpp:45`, `Stage/Stage.hpp:32`). So one function next to the enum in `Accel.Effect` derives the kind, and all three build sites call it **(reviewer call)**. For materials, W16.1's analysis derives it from domain, closures and coverage, deformation tier, geometry source and the consuming pass (ruling 3). A block builder has no method to set the kind.
 - **Linking.** `Accel.Compile` merges the block template with the material function set when one is present. Without one, it compiles the block as today. The composed source is what `VariantKey` hashes, so one material in several passes yields one key and one pipeline per pass.
 - **Who reads the new fields (reviewer call, from the code).** `PipelineCache::request` (`PipelineCache.cpp:82`) copies `kind` into the `PipelineStateKey` (both places, `:137` and `:171`) and into every `BackendRequest` it builds (`:153` from the request; `:402` and `:501` from `entry_.key.kind`). `indirectBindable` takes the same path later (Deferred). The cache's `PreKey` holds effect and state only (`:86`); it needs no kind in Plan 1 because the kind follows from the effect, and gains it when W16.1 lets one effect yield two kinds. `EffectRef` stays `smr<const accel::AccelerationEffect>` (`src/Engine.Graphics.RenderGraph/Declare/Declaration.hpp:72`). The field is not renamed (ruling 22).
-- **Seam.** `MaterialFunctionSetRef` is declared as an empty type in `Accel.Effect` with no producer. It is not part of the key or the `PreKey` until W16.1 gives it content. W16.1 gives it content. Engine passes never set it.
+- **Seam.** `MaterialFunctionSetRef` is declared as an empty type in `Accel.Effect` with no producer. It is not part of the key or the `PreKey` until W16.1 gives it content. W16.1 gives it content. Engine passes never set it. *(2026-12-27: W16.9 gave the type content, and it is now part of the shader key and the `PreKey`; engine passes still do not set it. See [material functions](../../systems/accel/compiler.md#material-functions-w169).)*
 
 ## 7. Dispatch model
 

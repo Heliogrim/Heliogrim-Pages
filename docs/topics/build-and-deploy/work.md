@@ -52,6 +52,8 @@ Placement: `Engine.Config/{ProcessRole,Capabilities}`, `Heliogrim.Roles/`, `Engi
 ### W58.2 Implement roles, capabilities, null device and server loop · execute · after W58.1
 
 - **Done when**: the server role runs a headless simulation of the reference scene in CI and reports health; `Engine.Core.Game` no longer includes GFX or the platform backend.
+- **Audio** (W38.2, in review, not merged): the `Audio` module is what `hasAudio` has to gate; today every process that boots the engine opens the output.
+- Registering the audio pipeline moves from `EditorEngine` and `GameEngine` into the role composition.
 
 ### W58.3 Worker role and coordinator · execute · after W58.2, W02.5
 

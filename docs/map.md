@@ -12,15 +12,24 @@
 | [Accel IR and Passes](systems/accel/ir.md) | system | experimental |  |
 | [Actors and Components](systems/actors/index.md) | system | experimental |  |
 | [Animation Pipeline](systems/animation-pipeline/index.md) | system | planned |  |
+| [Audio](systems/audio/index.md) | system | experimental |  |
+| [Deferred Changes](systems/deferred-changes/index.md) | system | implemented for requests (`ApplyQueue`), merged 2026-12-25 with PR #566; the scene queue fix came wi … |  |
 | [Diagnostics](systems/diagnostics/index.md) | system | experimental |  |
+| [Engine Modules](systems/engine-modules/index.md) | system | implemented for registration, ordering, module access and the stop phases |  |
+| [Text and Type Conventions](systems/engine-modules/text-and-types.md) | system | implemented |  |
+| [GPU Scene Tables](systems/gpu-scene-tables/index.md) | system | experimental |  |
 | [GPU Test Harness](systems/gpu-test-harness/index.md) | system | experimental |  |
+| [Import Pipeline](systems/import-pipeline/index.md) | system | experimental |  |
 | [Systems](systems/index.md) | system |  |  |
+| [Materials](systems/materials/index.md) | system | experimental (assets and compile path, merged 2026-12-27; nothing draws with them yet) |  |
 | [Memory](systems/memory/index.md) | system | implemented for render recording and reflow; PR #438, merged 2026-12-15 (24 commits, tip `5bc5d7b8a` … |  |
 | [Micropoly Renderer](systems/micropoly-renderer/index.md) | system | planned |  |
 | [Observability (tracing)](systems/observability/index.md) | system | implemented for spans, counters, the trace file, capture control, the `Heliogrim-Tool.Trace` convert … |  |
 | [Package commits](systems/package-commits/index.md) | system | implemented (Windows; merged 2026-11-28) |  |
+| [Physics](systems/physics/index.md) | system | implemented for boxes and spheres, queries, contact records and body tiers; merged 2026-12-20 with P … |  |
 | [Reactors: A Guide for Game Code (W02.18)](systems/reactors/guide.md) | system | guide, written 2026-11-29 for readers who were not part of the design |  |
 | [Reactors](systems/reactors/index.md) | system | experimental (core only: registration, build pass, record path, barrier; no stage runner, no schedul … |  |
+| [GPU Resources and Frames in Flight](systems/render-graph/gpu-resources.md) | system | implemented on `master`. The GPU scene tables that will use the indirect draws and the bindless set  … |  |
 | [Render Graph](systems/render-graph/index.md) | system | implemented (v2 on `master`) |  |
 | [Affine Threads](systems/scheduler/affine-threads.md) | system | implemented |  |
 | [Scheduler Reference Measurements](systems/scheduler/benchmarks.md) | system | reference |  |
@@ -32,7 +41,9 @@
 | [Waitables and Locks](systems/scheduler/waitables.md) | system | implemented |  |
 | [Storage](systems/storage/index.md) | system | implemented for synchronous reads and writes, and since PR #180 (merged into `feat/wip` 2026-11-16,  … |  |
 | [System Page Template](systems/template.md) | template | implemented \| experimental \| planned |  |
+| [Editor Components](systems/uikit/editor-components.md) | system | implemented |  |
 | [Uikit](systems/uikit/index.md) | system | implemented for the runtime core (incremental layout, phase-typed invalidation), routing and focus,  … |  |
+| [World Partition Cells](systems/world-partition/index.md) | system | experimental, first slice, merged 2026-12-26 with PR #525 |  |
 
 ## Topics: research, work, explorations, designs
 
@@ -53,12 +64,15 @@
 | [Actors and Scene](topics/actors-and-scene/index.md) | hub | plan | actors-and-scene |
 | [Pointer Sets for Small and Medium Datasets (Exploration)](topics/actors-and-scene/pointer-sets-exploration.md) | exploration | closed (2026-11-04) | actors-and-scene |
 | [Cross-Actor Mutation: Tick Rule, Sends and Reactors (Design, W02.18)](topics/actors-and-scene/reactor-design.md) | design | design, written 2026-11-29 from the owner's rulings 1 to 42 in actor system 4.5 (work chunk W02.18) | actors-and-scene |
+| [How scene change numbers work](topics/actors-and-scene/scene-change-numbers.md) | exploration | explanation | actors-and-scene |
+| [How Scene Changes Are Recorded: Options and Cost (Exploration, W02.21)](topics/actors-and-scene/scene-change-options-exploration.md) | exploration | exploration written 2026-12-28 | actors-and-scene |
+| [Scene Change Stream (Design, W02.21)](topics/actors-and-scene/scene-change-stream-design.md) | design | design accepted 2026-12-27 (owner, for now, as a starting point; work chunk W02.21) | actors-and-scene |
 | [Scene Layer and Spatial Index (Exploration)](topics/actors-and-scene/scene-layer-exploration.md) | exploration | exploration | actors-and-scene |
 | [Animation](topics/animation/index.md) | hub | plan | animation |
 | [Research: Animation](topics/animation/research.md) | research | research | animation |
 | [Work: Animation](topics/animation/work.md) | work | plan | animation |
 | [Audio and DSP (Exploration)](topics/audio/audio-dsp-exploration.md) | exploration | exploration | audio |
-| [Audio Runtime (Design)](topics/audio/audio-runtime-design.md) | design | design draft, not approved | audio |
+| [Audio Runtime (Design)](topics/audio/audio-runtime-design.md) | design | design, approved by the owner 2026-12-23 (W38.0) | audio |
 | [Audio](topics/audio/index.md) | hub | plan | audio |
 | [Research: Audio](topics/audio/research.md) | research | research | audio |
 | [Work: Audio](topics/audio/work.md) | work | plan | audio |
@@ -67,6 +81,7 @@
 | [Research: Build System, Packaging and Headless Roles](topics/build-and-deploy/research.md) | research | research | build-and-deploy |
 | [Work: Game-Project Build System and Headless Roles](topics/build-and-deploy/work.md) | work | plan | build-and-deploy |
 | [Affine Threads (Design)](topics/concurrency-fibers/affine-thread-design.md) | design | design, draft 2026-11-09 (work chunk W02.3, issue #84) | concurrency-fibers |
+| [Deferred Changes (Design, W02.22)](topics/concurrency-fibers/deferred-apply-design.md) | design | design accepted 2026-12-25 (work chunk W02.22) | concurrency-fibers |
 | [Fiber Scheduler Iteration (Exploration)](topics/concurrency-fibers/fiber-scheduler-exploration.md) | exploration | exploration | concurrency-fibers |
 | [Focus-Dependent Worker Priority (Design)](topics/concurrency-fibers/focus-worker-priority-design.md) | design | design Proposal, draft 2026-12-03, fix round 1 applied 2026-12-03, waiting for owner acceptance | concurrency-fibers |
 | [Concurrency: Fibers, Task Graph and Thread Bridges](topics/concurrency-fibers/index.md) | hub | plan | concurrency-fibers |
@@ -95,6 +110,8 @@
 | [Editor UI and UX (Exploration)](topics/editor-ui/editor-ui-exploration.md) | exploration | exploration | editor-ui |
 | [Editor UI Design](topics/editor-ui/index.md) | hub | plan | editor-ui |
 | [Editor Workflows: Picking and Gizmos, Actions and Undo, Asset Search, Test Automation](topics/editor-workflows/index.md) | hub | plan | editor-workflows |
+| [Editor Startup, New Levels and the Viewport's View](topics/editor-workflows/level-startup-design.md) | design | direction accepted by the owner 2026-12-28; details marked **Proposal** are open | editor-workflows |
+| [Play, Pause and Stop in the Editor](topics/editor-workflows/play-state-design.md) | design | design accepted by the owner 2026-12-28; points marked **Builder's call** were not discussed one by  … | editor-workflows |
 | [Research: Editor Workflows](topics/editor-workflows/research.md) | research | research | editor-workflows |
 | [Work: Editor Workflows: Picking and Gizmos, Actions v2, Asset Search, Test Automation](topics/editor-workflows/work.md) | work | plan | editor-workflows |
 | [Engine Loop (Exploration)](topics/engine-loop/engine-loop-exploration.md) | exploration | exploration | engine-loop |
@@ -112,6 +129,7 @@
 | [Research: Localisation](topics/localization/research.md) | research | research | localization |
 | [Work: Localisation](topics/localization/work.md) | work | plan | localization |
 | [Materials, Emissive, Transparency and Post-Processing](topics/materials-post/index.md) | hub | plan | materials-post |
+| [Material system v2 (W16.1)](topics/materials-post/material-v2-design.md) | design | accepted by the owner 2026-12-26; the items marked **Default** are accepted for now | materials-post |
 | [Post-processing chain design](topics/materials-post/post-processing-design.md) | design | design | materials-post |
 | [Research: Materials v2, Transparency and Post-Processing](topics/materials-post/research.md) | research | research | materials-post |
 | [Work: Materials v2, Transparency, Post-Processing](topics/materials-post/work.md) | work | plan | materials-post |
@@ -141,6 +159,7 @@
 | [Research: Procedural Generation](topics/procedural-generation/research.md) | research | research | procedural-generation |
 | [Work: Procedural Generation](topics/procedural-generation/work.md) | work | plan | procedural-generation |
 | [CI Design](topics/quality-and-process/ci-design.md) | design | design written 2026-12-03, waiting for owner acceptance | quality-and-process |
+| [CLI Foundation Design](topics/quality-and-process/cli-design.md) | design | implemented (PR #562, merged 2026-12-26) | quality-and-process |
 | [Coding Standard Design](topics/quality-and-process/coding-standard-design.md) | design | design, written 2026-12-03, waiting for owner acceptance | quality-and-process |
 | [C++ Modules (Design)](topics/quality-and-process/cxx-modules-design.md) | design | implemented | quality-and-process |
 | [Engine Module Access (Design)](topics/quality-and-process/engine-module-access-design.md) | design | implemented | quality-and-process |
@@ -148,6 +167,7 @@
 | [Quality and Process](topics/quality-and-process/index.md) | hub | plan | quality-and-process |
 | [Research: Quality and Process](topics/quality-and-process/research.md) | research | research | quality-and-process |
 | [Shader performance adapter design](topics/quality-and-process/shader-perf-adapter-design.md) | design | design | quality-and-process |
+| [Source Linter Design](topics/quality-and-process/source-linter-design.md) | design | design, written 2026-12-26; all owner calls in section 7 decided 2026-12-26 | quality-and-process |
 | [Work: Quality and Process](topics/quality-and-process/work.md) | work | plan | quality-and-process |
 | [Geometry Pool Addressing (Design)](topics/render-graph-gpu-driven/geometry-pool-addressing-design.md) | design | design, draft 2026-12-09, owner-proxy review 2026-12-09 (accept with changes, folded in), all owner  … | render-graph-gpu-driven |
 | [GPU-Driven Renderer (Design)](topics/render-graph-gpu-driven/gpu-driven-design.md) | design | design | render-graph-gpu-driven |
@@ -202,6 +222,7 @@
 
 | Page | Type | Status | Topic |
 |---|---|---|---|
+| [What Changed in December 2026](plan/changes-2026-12.md) | plan | summary of what reached engine `master` between 2026-12-05 (`f4ed2f8db`) and 2026-12-26 (`094d2f3bc` … |  |
 | [Gap Analysis: Engine Against the Targets](plan/gap-analysis.md) | plan | plan |  |
 | [Battle Plan](plan/index.md) | plan | plan |  |
 | [Legal register: licences, patents, formats, data, trademarks](plan/legal-register.md) | plan |  |  |
@@ -232,6 +253,8 @@
 | [ADR-0013: Versioned, Forward-Only Releases from Immutable Tags](decisions/adr/0013-versioned-forward-only-releases.md) | adr | accepted |  |
 | [ADR-0014: Security Policy: Private Reports, Latest Release Supported](decisions/adr/0014-security-policy.md) | adr | accepted |  |
 | [ADR-0015: GPU Minimum Spec, Admitted by Feature Check](decisions/adr/0015-gpu-minimum-spec.md) | adr | accepted |  |
+| [ADR-0016: Audio Graphs Execute as Recorded Command Buffers](decisions/adr/0016-audio-block-recording.md) | adr | accepted |  |
+| [ADR-0017: Audio Signals Carry Their Domain](decisions/adr/0017-audio-domain-tagged-signals.md) | adr | accepted |  |
 | [Architecture Decision Records](decisions/adr/README.md) | decisions |  |  |
 | [ADR-NNNN: Decision Title](decisions/adr/template.md) | decisions | accepted \| deprecated \| superseded by ADR-NNNN |  |
 | [Questions for the Owner](decisions/questions.md) | questions | plan |  |
@@ -286,6 +309,7 @@
 | Page | Type | Status | Topic |
 |---|---|---|---|
 | [Brand Identity](guides/brand-identity.md) | guide | accepted by the owner on 2026-11-16 (editor UI brainstorm) |  |
+| [Compiler Cache](guides/compiler-cache.md) | guide | implemented for C and C++ under clang-cl |  |
 | [Design System and Identity](guides/design-system.md) | guide |  |  |
 | [Docs Consolidation Plan](guides/docs-consolidation-plan.md) | guide | plan, approved 2026-12-05 (section 6) |  |
 | [Working on These Docs](guides/docs-workflow.md) | guide |  |  |

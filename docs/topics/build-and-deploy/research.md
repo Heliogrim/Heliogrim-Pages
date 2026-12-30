@@ -41,6 +41,8 @@ Skipped: package format and codec choice (closed in the storage work, see [stora
 
 ## Distributed and cached builds  (Serves: W53.2, W62.1; CI cost)
 
+What the engine build uses today (a patched sccache with clang-cl) is in the [compiler cache guide](../../guides/compiler-cache.md).
+
 - sccache is Apache-2.0, supports MSVC `cl` (including response files) and lists clang, but clang-cl appears only in its C++20 modules section: `-fmodule-file` and `-x c++-module` with `-fmodule-output` work, "but not through `-Xclang` or `-clang:`". Clang `-fmodules` and prebuilt-module-path flags skip the cache. Backends: local disk, S3, R2, Redis, GCS, Azure, GitHub Actions cache, WebDAV; multi-level with backfill. For MSVC-style debug info use `/Z7`, or with CMake 3.25+ `CMAKE_MSVC_DEBUG_INFORMATION_FORMAT` Embedded with CMP0141 NEW (otherwise `/Zi` PDBs defeat caching). Hits need identical absolute paths unless `SCCACHE_BASEDIRS` is set; worktree builds therefore need that variable.
 - sccache-dist (icecream-style): Windows clients allowed, but builders must be 64-bit Linux or FreeBSD, Windows clients must ship a cross-compilation toolchain by hand, and clang-cl is not covered. Not a fit for a Windows-first clang-cl pipeline without a spike.
 - ccache: clang-cl is "Level B" (known to work in many scenarios, not tested before releases); its platform page does not mention modules. Licence not stated on the page; upstream is GPL-3.0-or-later (from memory, not opened), which fails the permissive rule for vendoring and is awkward as a tool dependency.

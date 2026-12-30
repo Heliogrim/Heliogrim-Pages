@@ -100,20 +100,9 @@ Issue column: existing issues are linked by number; `new` means an issue is crea
 | S63 | Coding standard and quality bar: written standard, review checklist, contract comments | M1 | none | [quality-and-process](../topics/quality-and-process/index.md) | [#143](https://github.com/Heliogrim/Heliogrim-Engine/issues/143) |
 | S64 | Documentation system: reference generation, system pages per shipped system | M1 onward | none | [quality-and-process](../topics/quality-and-process/index.md) | [#144](https://github.com/Heliogrim/Heliogrim-Engine/issues/144) |
 
-## Progress (checked 2026-11-10)
+## Progress
 
-Every battle-plan issue carries a comment "Battle-plan sync from Heliogrim-Pages (2026-11-10)" with its chunk statuses, decisions and engine state; this table is the same state per system. Systems not listed have no chunk started. Chunk detail lives on the [work pages](work-packages.md); the generated [progress board](progress.md) is current where this table is not.
-
-| ID | Chunks done | Engine state |
-|----|-------------|--------------|
-| S02 | W02.1, W02.2, W02.3 | W02.2 in PR [#159](https://github.com/Heliogrim/Heliogrim-Engine/pull/159) (`feat/scheduler-waitables`, merged 2026-11-11, on `master` since 2026-11-24; #157 closed). W02.3 in PR [#164](https://github.com/Heliogrim/Heliogrim-Engine/pull/164), merged into #159 2026-11-11. Found on the way: #160 to #163; real-input checks (drag, resize, dialog) still owed. W02.4 done 2026-11-11; W02.5 plan half in PR [#175](https://github.com/Heliogrim/Heliogrim-Engine/pull/175) on `master` (task graph runs the frame, auto worker count), its relaxation half blocked behind W02.8 and W02.6 (2026-11-13). Next: W02.8, W02.6, W02.0 |
-| S03 | W03.1, W03.2, W03.3, W03.4 | W03.2 in PR [#169](https://github.com/Heliogrim/Heliogrim-Engine/pull/169), merged 2026-11-13, on `master`; editor shader-load check and #24 with the owner. W03.4 in PR [#180](https://github.com/Heliogrim/Heliogrim-Engine/pull/180), merged 2026-11-16, on `master` (IOCP `IoSystem`, `queryAsync`/`mutateAsync`); editor run done. Q03.5 and Q03.6 decided |
-| S10 | none | W10.3 code done 2026-11-10: spelled-out bundle names (`Engine.Physics`, `Engine.Graphics*`, `Editor.Graphics*`, `Engine.Audio`) in PR #167, merged 2026-11-11, on `master`. W10.1 code done 2026-11-10: header diet without PCH in stacked PR #168, merged 2026-11-11, on `master`; clean build-time number open. Both unmerged |
-| S11 | W11.1 region borrows (#82) | Milestone 2 and the region borrows (PR [#156](https://github.com/Heliogrim/Heliogrim-Engine/pull/156)) are on `master` (checked 2026-11-13). W11.0 code done 2026-11-13: #148 fix on `fix/asl-reserved-names` (unpushed), [design page](../topics/accel-lang/accel-lang-design.md) written |
-| S37 | W37.0 | Nothing vendored. Detail-mesh sample cache patch and spike source untracked under `docs/superpowers/patches/`. Owner call open: offer the patch upstream. W37.1 waits on W27.1, W40.1 |
-| S39 | W39.0 | No engine change. SDL 3.2.22 to 3.4.x upgrade is task 1 of the W39.1 plan |
-| S56 | W56.0 (desk study) | No engine change. Prototype half waits on W55.3 |
-| S64 | W64.4 (seeded) | [Glossary](../glossary.md) with about 130 terms; hover terms open |
+The [progress board](progress.md) shows the state per system and is generated from the chunk headings on the [work pages](work-packages.md). What is built and how to use it: [systems](../systems/index.md).
 
 ## Existing issues absorbed by systems
 

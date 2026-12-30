@@ -47,9 +47,9 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
 - **Output**: `physics-exploration.md` with numbers; ADR drafts in section 12 of that page.
 - **Questions**: Q34.1 (answered by numbers unless the owner overrides).
 
-### W34.1 Physics v2 design · design · after W34.0, W07.1, W40.1
+### W34.1 Physics v2 design · design · done 2026-12-19 (owner calls P1 to P8 ruled)
 
-- **Result** (2026-12-19): [Physics v2 design](physics-v2-design.md). Owner calls P1 to P8 ruled 2026-12-19 (section 10 of the design): engine types at the seam with Jolt behind it at compile time, Jolt's thread pool as test reference only, the bridge caps in-flight tasks at the physics width (for now), panic stop rule with a scheduler stopping query, dense worker slot for contact buffers, own temp allocator with fallback, origin per world without rebase (for now), tier-switch spike moved to W34.2. Plan not written yet.
+- **Result** (2026-12-19): [Physics v2 design](physics-v2-design.md). Owner calls P1 to P8 ruled 2026-12-19 (section 10 of the design): engine types at the seam with Jolt behind it at compile time, Jolt's thread pool as test reference only, the bridge caps in-flight tasks at the physics width (for now), panic stop rule with a scheduler stopping query, dense worker slot for contact buffers, own temp allocator with fallback, origin per world without rebase (for now), tier-switch spike moved to W34.2. Built from it: PR [#502](https://github.com/Heliogrim/Heliogrim-Engine/pull/502) (W34.2). Not designed yet: the physics components, characters, vehicles and ragdolls; they need a plan before W34.3.
 
 - **Goal**: wrapper layer, worlds per cell group, components, shape factory, query service, deterministic profile, server scope with the adaptive body tiers (Q34.2).
 - **Output**: `physics-v2-design.md`; plan (shapes and queries first, then characters, vehicles, ragdolls).
@@ -63,7 +63,10 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
     - Repeat the deciding pair on the engine's shared-library build, which uses `/Ob1`; the spike used a static library with `/Ob2`.
     - Determinism flags per compiler for W34.4: on clang-cl the Jolt option adds no `-ffp-contract=off` and no `/fp:precise`, and FMA changes results.
 
-### W34.2 Implement job bridge, shapes, queries, double positions · execute · after W34.1, W07.2
+### W34.2 Implement job bridge, shapes, queries, double positions · execute · in progress (wrapper layer on `master`; trace and picking open)
+
+- **Result so far** (PR [#502](https://github.com/Heliogrim/Heliogrim-Engine/pull/502), merged 2026-12-20): engine types in front of Jolt, `FiberJobSystem` in the engine loop, shapes, queries, double positions. System page: [Physics](../../systems/physics/index.md).
+- **Open**: no physics spans in the trace, so the fan-out is not visible; no caller uses the query service for picking, and a `BodyHandle` leads to no component; the numbers of the tier-switch spike are not recorded; the step gets a delta time that is 1,000 times too small ([frame pacing, F1](../engine-loop/frame-pacing-exploration.md#10-findings-to-file-as-issues-not-designed-around)).
 
 - **First task**: spike the body tier switch (Q34.2, moved from W34.1 by owner call P8): switch cost per body, contact events across a switch, a 10k-body switch burst against the step budget.
 
@@ -76,6 +79,12 @@ Placement: `Engine.Physics.Jolt/{FiberJobSystem,PhysicsWorld,ShapeFactory}`, `En
 ### W34.4 Deterministic profile and replay hash · execute · after W34.2, W59.2
 
 - **Done when**: a physics scene replays with identical hashes in the deterministic profile.
+
+### W34.5 Physics reads the scene change stream · execute · in progress (first step started 2026-12-27; the rest after W02.25)
+
+- **Goal**: [scene change stream](../actors-and-scene/scene-change-stream-design.md) section 7. Before the step only changed bodies are written; afterwards only bodies that moved are read back.
+- **First step**: reading back only moved bodies needs none of the other chunks.
+- **Done when**: a body whose component did not change is neither visited nor written, counted in a test; resting spheres fall asleep; step time before and after.
 
 ### W35.1 Cloth design · design · after W34.2, W36.2
 

@@ -11,17 +11,18 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 | Page | Status | Scope |
 |------|--------|-------|
+| [Material system v2](material-v2-design.md) | <span class="hg-status design">design</span> accepted 2026-12-26, defaults for now | Layer model, material table and parameter blocks, G-buffer bits, compile path, requirements, import mapping, work split W16.2 to W16.9 |
 | [Post-processing chain design](post-processing-design.md) | <span class="hg-status design">design</span>  | |
 
 ## Target
 
-- **Materials v2**: layered physically based materials with a small fixed layer count, emissive as a first-class input that lights the scene through GI, parameter naming aligned with glTF and OpenPBR, requirement back-propagation into pass enablement. Photoreal and stylised looks are material and post choices on one renderer.
+- **Materials v2**: layered physically based materials with a small fixed layer count, emissive as a first-class input that lights the scene through GI, the engine's own parameter names with OpenPBR as the reference (Q16.2), requirement back-propagation into pass enablement. Photoreal and stylised looks are material and post choices on one renderer.
 - **Transparency**: order-independent transparency for glass, water and smoke; refraction; correct interaction with fog, shadows and GI.
 - **Post-processing ("video effects")**: HDR output, tone mapping, colour grading, bloom, depth of field, motion blur, temporal anti-aliasing and upscaling, blending modes, all as graph fragments.
 
 ## Current state (checked 2026-11-07)
 
-- `Engine.Graphics.Material` (16 files): `Material`, `MaterialPrototype`, `MaterialEffect`, `EffectUsagePattern` (ctx, dyn, static bindings; dyn is a stub), `MaterialParameterStorageTable`, `MaterialFactory`. The PBR shaders (`lighting.brdf.asl`, `pbr.asl`, `gbuffer.fs.asl`) implement a single-layer metal-roughness model with IBL.
+- `Engine.Graphics.Material`: `Material`, `MaterialPrototype`, `MaterialEffect`, `MaterialParameterStorageTable`, `MaterialFactory`. `EffectUsagePattern` was removed on 2026-12-27; prototype and instance assets and their compile path are described on the [Materials](../../systems/materials/index.md) page. The PBR shaders (`lighting.brdf.asl`, `pbr.asl`, `gbuffer.fs.asl`) implement a single-layer metal-roughness model with IBL.
 - `PostProcessPass` and `tonemap.asl` exist; no grading, bloom, DoF or motion blur; no HDR swapchain; no motion vectors.
 - Blend state exists per pipeline; no OIT.
 
@@ -39,8 +40,8 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 ### S16 Material system v2
 
-- Material model: base layer (metal-roughness with specular control), optional clearcoat, optional sheen, optional subsurface approximation, emissive (colour and intensity in nits), transparency class (opaque, masked, blend, OIT), displacement for micropolygon and terrain. Layers compose at compile time in ASL (function inlining), never runtime branches.
-- Parameters: typed blocks per update frequency (per material, per instance) mapped to the GPU material table (S15); naming follows glTF and OpenPBR so importers map one to one.
+- Material model: base layer (metal-roughness with specular control), optional clearcoat, optional sheen, optional subsurface approximation, emissive (colour and intensity in nits), transparency class (opaque, masked, blend, OIT), displacement for micropolygon and terrain. Layers compose at compile time in ASL (function inlining). Specialised variants have no runtime branches; the general shader and the lighting pass may branch on what a pixel stores ([design](material-v2-design.md)).
+- Parameters: typed blocks per update frequency (per material, per instance) mapped to the GPU material table (S15); the names are the engine's own, OpenPBR is the reference for their meaning, and importers map glTF onto them ([Q16.2](work.md#decisions-2026-11-09)).
 - Requirement back-propagation: each material effect exports requirements (lights, shadow maps, GI probes, refraction buffer); `MaterialPrototype` aggregates them; the render graph enables passes from the union (no translucent materials, no OIT passes; no emissive, no emissive light list).
 - Emissive feeds GI (S20) through an emissive surface list built by the material classification pass.
 - Material graphs in the editor (`Editor.Graphics.Graphs`) compile to ASL through the visual-scripting compiler (S47) once it exists; until then materials are ASL plus parameter sets.
@@ -64,7 +65,6 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 ## Open decisions
 
-- Deferred G-buffer resolve or forward-from-visibility-buffer (shared with S15).
 - OIT technique after the measurement.
 - Upscaler vendor SDKs (licence and Vulkan support).
 - Multiple-scattering energy compensation table for the base layer (Kulla and Conty or Turquin). Filament uses the Turquin form in the DFG LUT at negligible cost ([source](../../sources/research-siggraph-2019-2023.md#filament)). Primary sources verified 2026-11-23: Kulla and Conty, Turquin's note, and Fdez-Agüera JCGT 2019 for IBL ([energy compensation](../../sources/research-open-topics.md#brdf-energy-compensation)).

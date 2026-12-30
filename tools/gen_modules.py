@@ -19,15 +19,16 @@ FOLDER = re.compile(r'(?:LIB|APP)_FOLDER\s+"(?:\$\{IDE_FOLDER\})?([^"]*)"')
 DEP = re.compile(r"::([A-Za-z0-9_.]+)")
 
 
-INC = re.compile(r'^\s*#\s*include\s*[<"]([A-Za-z0-9_.]+)/', re.M)
+# `#include <Bundle/...>` or `import Bundle;` (named modules carry the bundle name)
+INC = re.compile(r'^\s*(?:#\s*include\s*[<"]([A-Za-z0-9_.]+)/|(?:export\s+)?import\s+([A-Za-z0-9_.]+)\s*;)', re.M)
 
 
 def includes(root: Path, name: str, known):
-    """Modules whose headers this module includes, read from #include <Module/...> lines."""
+    """Modules this module includes or imports."""
     found = set()
     for f in (root / "src" / name).rglob("*"):
-        if f.suffix in (".hpp", ".cpp", ".inl", ".h", ".c", ".ixx"):
-            found |= set(INC.findall(f.read_text(encoding="utf8", errors="replace")))
+        if f.suffix in (".hpp", ".cpp", ".inl", ".h", ".c", ".ixx", ".ccm"):
+            found |= {a or b for a, b in INC.findall(f.read_text(encoding="utf8", errors="replace"))}
     return sorted((found & known) - {name})
 
 
@@ -75,7 +76,7 @@ def main():
     chip = lambda g: f'<a href="#{slug(g)}">{label(g)}</a>'
 
     L = ["# Module Map", "",
-         f'<span class="hg-status summary">generated</span> from the CMake targets and `#include` lines at commit `{sha}`. Do not edit by hand; run `python -I tools/gen_modules.py <engine checkout>`.', "",
+         f'<span class="hg-status summary">generated</span> from the CMake targets and the `#include` and `import` lines at commit `{sha}`. Do not edit by hand; run `python -I tools/gen_modules.py <engine checkout>`.', "",
          f"{len(prod)} modules in {len(groups)} groups, plus {len(tests)} test targets. A group is the IDE folder a module is filed under in CMake. Pick a group to see its modules and what each one uses.", "",
          '<div class="hg-modgrid">']
     for g in sorted(groups):
@@ -97,7 +98,7 @@ def main():
             u = uses(k)
             L.append(f"| `{k}`{' (app)' if prod[k]['kind'] == 'app' else ''} | {', '.join('`' + short(x) + '`' for x in u) if u else '-'} |")
         L.append("")
-    L += ["## Notes", "", "- *Uses* merges what the headers include with what CMake declares; the two disagree in places because CMake under-declares.",
+    L += ["## Notes", "", "- *Uses* merges what the sources include or import with what CMake declares; the two disagree in places because CMake under-declares.",
           "- `Common` is used by nearly everything and is not repeated.", f"- Test targets: {', '.join('`' + t + '`' for t in sorted(tests))}.", ""]
     out.write_text("\n".join(L) + "\n", encoding="utf8", newline="\n")
     print(f"{len(prod)} modules, {len(groups)} groups, {len(edges)} edges -> {out}")

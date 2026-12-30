@@ -2,6 +2,7 @@
 
 **Systems**: S49, S50, S51 · **Track** D · **Milestone** M3 to M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../../sources/research-simulation.md) section 4 (Unreal Interchange landing page verified) and [tooling](../../sources/research-tooling.md) sections 5 and 7 (Unreal plugin descriptor and Git LFS specification verified).
+**Built**: [Import pipeline](../../systems/import-pipeline/index.md) (system page: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
 
@@ -21,7 +22,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 ## Current state (checked 2026-11-07)
 
-- Import: assimp through `Editor.Graphics.Loader` and `AutoImportAction`; GUIDs exist in the asset system; no watcher, no reimport policy, no glTF-specific path.
+- Import: assimp through `Editor.Graphics.Loader` and `AutoImportAction`; GUIDs exist in the asset system; no watcher, no reimport policy. A glTF import core exists since 2026-12-08 but is not connected to the editor yet ([import pipeline](../../systems/import-pipeline/index.md)).
 - No plugin system; no VCS integration.
 
 ## Research summary

@@ -8,7 +8,7 @@
 
 | Existing input | What it already settles | Still open or in tension |
 |---|---|---|
-| `Editor.Graphics.Loader` (assimp), `AutoImportAction`, issue #146 (archive kind problem in the import action) | Import exists with a known defect | The translator pipeline replaces the action's internals; #146 is folded into W49.1 |
+| `Editor.Graphics.Loader` (assimp), `AutoImportAction`, issue #146 (archive kind problem in the import action) | Import exists; #146 is fixed (2026-12) | The translator pipeline replaces the action's internals; #146 is folded into W49.1 |
 | [Serialisation work](../serialization-and-reflection/work.md) S41 | Text manifest, LFS pointers, blob store | VCS diff and lock targets |
 | [Reflection work](../serialization-and-reflection/work.md) S09 | Module-init registration | Plugins register through it |
 | [Editor workflows work](../editor-workflows/work.md) S46 | File watcher shared | `Engine.Filesystem.Watcher` owned there, consumed here |
@@ -47,7 +47,10 @@ Placement: `Editor.Import/{Translator,ImportPipeline,AssetFactory,ReimportPolicy
 - **Questions**: Q49.1 decided 2026-12-05 (owner): FBX through `ufbx` only, no Autodesk SDK; W49.1 audits assimp's formats and drops it by default unless a needed format has no other path (OBJ gets its own translator in W49.3).
 - **Ready 2026-12-05**: the W03.7 texture storage rulings (texture storage design section 14) fix the texture format import writes. W01.7 does not gate this chunk (asset guids resolve inline, W01.7 call 9); a scene, prefab or level built from a glTF hierarchy is a later step. Check: placement of re-importable assets whose content streams from an external container (texture storage call 17).
 
-### W49.2 Implement glTF translator, pipeline, factory, reimport · execute · after W49.1, W03.7 (watcher-driven reimport joins after W46.2)
+### W49.2 Implement glTF translator, pipeline, factory, reimport · execute · in progress (translator, steps and record on `master`; factory and reimport open)
+
+- **Result so far**: the pipeline core is on `master` (PR [#406](https://github.com/Heliogrim/Heliogrim-Engine/pull/406) 2026-12-08, record edits and diagnostics PR [#421](https://github.com/Heliogrim/Heliogrim-Engine/pull/421) 2026-12-15): neutral scene, glTF translator with skins, morphs and clips, the steps, the import record with change detection, `applyFix`. Only tests use it: there is no asset factory, no import service, no package write of the record, and the editor still imports through assimp. [#146](https://github.com/Heliogrim/Heliogrim-Engine/issues/146) and [#315](https://github.com/Heliogrim/Heliogrim-Engine/issues/315) are closed; [#149](https://github.com/Heliogrim/Heliogrim-Engine/issues/149) is open for the hard guid collision, [#362](https://github.com/Heliogrim/Heliogrim-Engine/issues/362) for the unchecked mesh indices of the assimp path. System page: [Import pipeline](../../systems/import-pipeline/index.md).
+- **Order**: watcher-driven reimport joins after W46.2.
 
 - **Done when** (narrowed 2026-12-05, design call 9): saving a glTF and reimporting refreshes mesh, textures and materials with GUIDs, settings and overrides kept; skins, morphs and clips are parsed into the neutral scene; #146, #149, #315 and #362 closed.
 

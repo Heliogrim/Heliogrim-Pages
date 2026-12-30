@@ -98,18 +98,32 @@ nav:
           - Affine threads: systems/scheduler/affine-threads.md
           - Task graph: systems/scheduler/task-graph.md
           - Reference measurements: systems/scheduler/benchmarks.md
+      - Deferred changes: systems/deferred-changes/index.md
       - Storage: systems/storage/index.md
+      - World partition: systems/world-partition/index.md
+      - Import pipeline: systems/import-pipeline/index.md
       - Memory: systems/memory/index.md
       - Observability: systems/observability/index.md
       - Package commits: systems/package-commits/index.md
       - Diagnostics: systems/diagnostics/index.md
+      - Engine modules:
+          - systems/engine-modules/index.md
+          - Text and type conventions: systems/engine-modules/text-and-types.md
       - Actors: systems/actors/index.md
       - Reactors:
           - systems/reactors/index.md
           - Reactors, game-code guide: systems/reactors/guide.md
       - GPU test harness: systems/gpu-test-harness/index.md
-      - Render graph: systems/render-graph/index.md
-      - Uikit: systems/uikit/index.md
+      - Render graph:
+          - systems/render-graph/index.md
+          - GPU resources: systems/render-graph/gpu-resources.md
+      - GPU scene tables: systems/gpu-scene-tables/index.md
+      - Materials: systems/materials/index.md
+      - Physics: systems/physics/index.md
+      - Audio: systems/audio/index.md
+      - Uikit:
+          - systems/uikit/index.md
+          - Editor components: systems/uikit/editor-components.md
       - Micropoly renderer: systems/micropoly-renderer/index.md
       - Animation pipeline: systems/animation-pipeline/index.md
       - Page template: systems/template.md
@@ -122,6 +136,8 @@ nav:
           - Work packages: topics/quality-and-process/work.md
           - CI (design): topics/quality-and-process/ci-design.md
           - Coding standard (design): topics/quality-and-process/coding-standard-design.md
+          - CLI foundation (design): topics/quality-and-process/cli-design.md
+          - Source linter (design): topics/quality-and-process/source-linter-design.md
           - C++ modules (design): topics/quality-and-process/cxx-modules-design.md
           - Engine module access (design): topics/quality-and-process/engine-module-access-design.md
           - GPU test harness (design): topics/quality-and-process/gpu-test-harness-design.md
@@ -141,6 +157,7 @@ nav:
           - Fiber scheduler iteration (exploration): topics/concurrency-fibers/fiber-scheduler-exploration.md
           - Scheduler lanes and priority (exploration): topics/concurrency-fibers/lane-policy-exploration.md
           - Affine threads (design): topics/concurrency-fibers/affine-thread-design.md
+          - Deferred changes (design): topics/concurrency-fibers/deferred-apply-design.md
           - Scheduler lanes and priority (design): topics/concurrency-fibers/lane-policy-design.md
           - Focus worker priority (design): topics/concurrency-fibers/focus-worker-priority-design.md
           - Promise and future (design): topics/concurrency-fibers/promise-future-design.md
@@ -162,6 +179,9 @@ nav:
           - NPC brain tick (exploration): topics/actors-and-scene/brain-tick-exploration.md
           - Pointer sets (exploration): topics/actors-and-scene/pointer-sets-exploration.md
           - Scene layer and spatial index (exploration): topics/actors-and-scene/scene-layer-exploration.md
+          - How scene changes are recorded (exploration): topics/actors-and-scene/scene-change-options-exploration.md
+          - Scene change stream (design): topics/actors-and-scene/scene-change-stream-design.md
+          - How scene change numbers work: topics/actors-and-scene/scene-change-numbers.md
           - Sealed actor archetypes (design): topics/actors-and-scene/actor-archetypes-design.md
           - Reactors (W02.18) (design): topics/actors-and-scene/reactor-design.md
       - Storage and streaming:
@@ -205,6 +225,7 @@ nav:
           - topics/materials-post/index.md
           - Research: topics/materials-post/research.md
           - Work packages: topics/materials-post/work.md
+          - Material system v2 (design): topics/materials-post/material-v2-design.md
           - Post processing (design): topics/materials-post/post-processing-design.md
       - Micropolygon:
           - topics/micropolygon/index.md
@@ -279,6 +300,8 @@ nav:
       - Editor workflows:
           - topics/editor-workflows/index.md
           - Research: topics/editor-workflows/research.md
+          - Startup, new levels and the viewport's view (design): topics/editor-workflows/level-startup-design.md
+          - Play, pause and stop (design): topics/editor-workflows/play-state-design.md
           - Work packages: topics/editor-workflows/work.md
       - Visual scripting and HMR:
           - topics/visual-scripting-hmr/index.md
@@ -315,6 +338,7 @@ nav:
       - Roadmap: plan/roadmap.md
       - Progress board: plan/progress.md
       - Work packages: plan/work-packages.md
+      - Changes in December 2026: plan/changes-2026-12.md
       - Timeline: plan/timeline.md
       - Legal register: plan/legal-register.md
   - Decisions:
@@ -336,6 +360,8 @@ nav:
       - "0013: versioned releases": decisions/adr/0013-versioned-forward-only-releases.md
       - "0014: security policy": decisions/adr/0014-security-policy.md
       - "0015: GPU minimum spec": decisions/adr/0015-gpu-minimum-spec.md
+      - "0016: audio block recording": decisions/adr/0016-audio-block-recording.md
+      - "0017: audio signal domains": decisions/adr/0017-audio-domain-tagged-signals.md
       - Template: decisions/adr/template.md
   - Sources:
       - sources/index.md
@@ -383,6 +409,7 @@ nav:
       - Writing an exploration: guides/writing-explorations.md
       - Writing an ADR: guides/writing-adrs.md
       - Work and release workflow: guides/work-and-release.md
+      - Compiler cache: guides/compiler-cache.md
       - Design system: guides/design-system.md
       - Brand identity: guides/brand-identity.md
   - Contribute:

@@ -2,7 +2,7 @@
 
 **Systems**: S10, S26, S61, S62, S63, S64 · **Track** F · **Milestone** M1 onward
 **Status**: <span class="hg-status summary">plan</span>. Research from [UI, editor, tooling, quality](../../sources/research-editor-quality.md) section 8 (all claims there are unverified; see its caveat).
-**Built**: [GPU test harness](../../systems/gpu-test-harness/index.md) (system pages: how to use what exists).
+**Built**: [GPU test harness](../../systems/gpu-test-harness/index.md), [Engine modules](../../systems/engine-modules/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
 ## Pages
@@ -14,6 +14,8 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 | [Engine module access](engine-module-access-design.md) | <span class="hg-status closed">closed</span> implemented 2026-11-24 (PR #248) | Replaces the `Engine` service-locator getters and their cross-module forward declarations with per-module atomic slots (`Graphics::get()`, `engine::module<T>()`) published by the `Modules` registry; prerequisite for phase-2 named modules |
 | [CI Design](ci-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance | |
 | [Coding Standard Design](coding-standard-design.md) | <span class="hg-status design">design</span> written 2026-12-03, waiting for owner acceptance | |
+| [CLI Foundation Design](cli-design.md) | <span class="hg-status closed">closed</span> implemented 2026-12-26 (PR #562) | |
+| [Source Linter Design](source-linter-design.md) | <span class="hg-status design">design</span> written 2026-12-26, waiting for owner acceptance | |
 | [C++ Modules](cxx-modules-design.md) | <span class="hg-status closed">closed</span> implemented | |
 | [GPU test harness design](gpu-test-harness-design.md) | <span class="hg-status design">design</span>  | |
 | [Shader performance adapter design](shader-perf-adapter-design.md) | <span class="hg-status design">design</span>  | |
@@ -60,7 +62,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 
 - Build matrix: clang-cl Debug and RelWithDebInfo; a Linux clang job as soon as a headless target links (S58), for TSan.
 - Jobs: configure, build editor and all tests, run tests, clang-tidy on changed files, ASan+UBSan test run nightly, libFuzzer targets for a fixed time per loader nightly, performance scenarios with percentile bands.
-- Caches: sccache for objects, a content-addressed test asset cache. Build time is itself a tracked metric (S10).
+- Caches: sccache for objects (on the workstation: [compiler cache](../../guides/compiler-cache.md)), a content-addressed test asset cache. Build time is itself a tracked metric (S10).
 
 ### S26 GPU render test harness
 

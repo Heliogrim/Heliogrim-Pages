@@ -2,6 +2,7 @@
 
 **Systems**: S34, S35 · **Track** C · **Milestone** M4
 **Status**: <span class="hg-status summary">plan</span>. Research from [simulation](../../sources/research-simulation.md) sections 1 and 2 (Jolt documentation verified; solver literature unverified).
+**Built**: [Physics](../../systems/physics/index.md) (system page: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 **Work**: [work packages and owner decisions](work.md).
 
@@ -20,6 +21,8 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 - **Cloth and soft bodies**: XPBD cloth with character collision and LOD; cloth never feeds gameplay.
 
 ## Current state (checked 2026-11-07)
+
+Since 2026-12-20 the engine has its own layer in front of Jolt, with queries, double positions and jobs on fibers: [Physics](../../systems/physics/index.md). The list below is the state before that.
 
 - Jolt vendored as a shared library with `CROSS_PLATFORM_DETERMINISTIC` off, `OBJECT_LAYER_BITS` 16, exceptions and RTTI off, Vulkan debug renderer on. `Engine.Physics` initialises it; `Engine.Physics.Scene` is a `SceneSystem` with a registry; `Engine.Physics.Scene.Model` has box and sphere collision models reading `getUniverseTransform`; `Engine.Physics.Schedule` has a stage. No characters, vehicles, constraints, heightfields or queries exposed.
 

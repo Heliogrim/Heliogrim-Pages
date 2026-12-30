@@ -1,7 +1,7 @@
 # Actors and Components
 
 **Status**: <span class="hg-status design">experimental</span>
-**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) on `master`, 2026-12-05. Checked against the code: Overview, Quick start, Concepts, Recipes, Reference, the Walkthrough, Pitfalls, Debugging, Limits and the How-it-works sections on declaring, defining and registering an archetype, slot memory, handles and references, lifecycle and housekeeping order. Not rechecked at this commit: the `SceneComponentQueue` filtering details, the byte-copy details of `ops.relocate`, the CMake globbing note and the scene systems' `remove`-by-address fix (text kept from the `a7252c7f` check of 2026-11-16). Snippets are copied from `Heliogrim.Test`, `Heliogrim.Actors` and `Editor.*` at the commit.
+**Verified against**: engine commit [`f4ed2f8db`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7) on `master`, 2026-12-05. [References in a level load](#references-in-a-level-load) and the limits on references describe W01.8 at engine commit [`962076f1c`](https://github.com/Heliogrim/Heliogrim-Engine/commit/962076f1c) on `master`, 2026-12-25 ([#547](https://github.com/Heliogrim/Heliogrim-Engine/pull/547)). Three points are from engine commit [`8b499b96d`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60), 2026-12-26 (checked by reading the code; nothing was built or run): a component needs its own metaclass ([#415](https://github.com/Heliogrim/Heliogrim-Engine/pull/415)), a live guid is rejected ([#454](https://github.com/Heliogrim/Heliogrim-Engine/pull/454)) and the cost of a level load ([#573](https://github.com/Heliogrim/Heliogrim-Engine/pull/573)). Checked against the code: Overview, Quick start, Concepts, Recipes, Reference, the Walkthrough, Pitfalls, Debugging, Limits and the How-it-works sections on declaring, defining and registering an archetype, slot memory, handles and references, lifecycle and housekeeping order. Not rechecked at this commit: the `SceneComponentQueue` filtering details, the byte-copy details of `ops.relocate`, the CMake globbing note and the scene systems' `remove`-by-address fix (text kept from the `a7252c7f` check of 2026-11-16). Snippets are copied from `Heliogrim.Test`, `Heliogrim.Actors` and `Editor.*` at the commit.
 **Modules** (see the [module map](../../architecture/modules.md)): `Engine.ACS` (public API: [`Actor/Actor`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.ACS/Actor/Actor.hpp), [`Actor/ActorRef`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.ACS/Actor/ActorRef.hpp), [`Archetype/*`](https://github.com/Heliogrim/Heliogrim-Engine/tree/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.ACS/Archetype), [`Component/HierarchyComponent`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.ACS/Component/HierarchyComponent.hpp), [`Component/ComponentRef`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.ACS/Component/ComponentRef.hpp); [`Registry`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.ACS/Registry.hpp), `Cluster/`, `Handle/`, `Housekeeping`), `Heliogrim.Actors` (the shipped archetypes: geometry, camera, lights), `Engine.ACS.Schedule` (actor stages), `Engine.Level` ([`Level`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Level/Level.hpp)), `Engine.Core` (`Universe`), `Heliogrim` ([`hg::Universe`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Heliogrim/Universe/Universe.hpp)), `Engine.Scene.Game` (`SceneComponentQueue`). Up to `a7252c7f` the actor API lived in `Heliogrim/Actor/`; it moved to `Engine.ACS/Actor/` and `Heliogrim.Actors/`.
 **Related**: [Sealed actor archetypes (design)](../../topics/actors-and-scene/actor-archetypes-design.md), [Actor system (exploration)](../../topics/actors-and-scene/actor-system.md), PR [#81](https://github.com/Heliogrim/Heliogrim-Engine/pull/81) (archetypes), PRs [#176](https://github.com/Heliogrim/Heliogrim-Engine/pull/176) and [#177](https://github.com/Heliogrim/Heliogrim-Engine/pull/177) (scene removal fixes), PR [#76](https://github.com/Heliogrim/Heliogrim-Engine/pull/76) (`Arci<T>`).
 **Identity model**: [ACS pool and storage (exploration, W02.20)](../../topics/actors-and-scene/acs-storage-exploration.md) and rulings 44 to 55 in [actor system](../../topics/actors-and-scene/actor-system.md) 4.5 (the rulings win where pages disagree). Cross-actor writes: [reactors](../reactors/index.md).
@@ -116,7 +116,7 @@ stateDiagram-v2
     Mounted --> [*]: Level::destroyActor / hg::Universe::destroyActor / level destroyed
 ```
 
-There is no way back from mounted to volatile (ruling 55): a mounted actor is destroyed, never detached. A `VolatileActor<T>` owns a volatile actor and destroys it when dropped. A mounted actor is owned by its level. A destroyed archetype slot is retired, not freed, until the next housekeeping, so a raw pointer taken earlier in the frame never aliases a new occupant.
+There is no way back from mounted to volatile (ruling 55): a mounted actor is destroyed, never detached. A `VolatileActor<T>` owns a volatile actor and destroys it when dropped. A mounted actor is owned by its level; the actors of a streamed cell belong to `CellStreaming` and are not in the level's list ([world partition](../world-partition/index.md)). A destroyed archetype slot is retired, not freed, until the next housekeeping, so a raw pointer taken earlier in the frame never aliases a new occupant.
 
 ### Threads and phases
 
@@ -397,6 +397,7 @@ Rules the templates enforce with `static_assert`:
 - `ActorLayout` takes exactly one root slot, and the root cannot be an array.
 - Slot options are `Count<N>` (1 to 65535, default 1) and `Children<Slot...>`, at most one of each, in any order. Names are non-empty and contain no `/`.
 - Every slot type must derive from `HierarchyComponent` and be constructible from `(ComponentGuid, CachedActorPointer, ptr<HierarchyComponent> parent)`.
+- Every slot type must declare its own metaclass with `InheritMeta<Self, Base>` ([`HasOwnMetaClass`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Reflect/Inherit/Concept.ccm#L49-L51)). Without it the component reports itself as its base and typed lookups miss it. `addComponent` on a pooled actor and `ComponentScheme` have the same requirement, so the mistake is a compile error on all three paths.
 - A name may appear twice in different branches; `get<"x">()` then fails as ambiguous and you write the path (`get<"body/camera">()`). Two slots with the same full path fail to compile.
 
 `get<"name">()` returns `Type&` for a single slot and a fixed-size view for a `Count<N>` slot. A slot inside an array is reached through its element: `get<"wheels">()[i].get<"hub">()`. Each access compiles to "actor address minus a constant".
@@ -517,6 +518,8 @@ sequenceDiagram
 
 **Create.** `CreateActor<T>()` on an archetype allocates one slot in the volatile domain and runs `construct`. It does not touch any scene. `CreateActor(class_, SerializedActor)` first checks that the record has the type, guid, label and components keys and the right type id, then creates and hydrates; a rejected record never holds a slot.
 
+**A guid can only live once.** `Registry::createActor<T>(domain, guid, initializer)` returns `nullptr` when a pooled actor of type `T` with that guid is alive, and leaves the first actor untouched (a debug assert comes first; test `GuidTableDeathTest.CreateActorWithLiveGuidKeepsFirst`). The check is per type: if an actor of another type holds the guid, the new actor is created, but the guid table keeps the first one and logs "Duplicate actor guid ..." (also a debug assert). A level load checks all guids before it homes anything and rejects the whole load.
+
 **Mount.** `Level::addActor` relocates an archetype actor from another space into the level's region (`ops.relocate`, then `retire` on the old slot), inserts it into the level's actor set, sets its level and, if the level is committed to a universe, registers its components. It returns the new address. `hg::Universe::addActor` does the same on the root level and returns `ActorRef::of(...)`.
 
 A pooled actor is not moved on mount: it only takes a new key in the level's domain, keeping its uid. If no domain is left, or the domain is full, `addActor` returns `nullptr` and the actor is destroyed with the `VolatileActor` it was passed in.
@@ -544,6 +547,28 @@ Only one producer exists: `Registry::debugMoveRequest(domain, class, chunk)` bui
 
 Mount moves (`moveActor`) do not go through the barrier and produce no table: they happen while the actor is not registered with any scene. A move out of a level domain writes a move-map entry instead.
 
+### References in a level load
+
+An `ActorRef` or `ComponentRef` field saved in a level is bound once every actor of that load exists, so it may point to an actor later in the file. Reasons and owner calls: [serialization design §15](../../topics/serialization-and-reflection/serialization-design.md#15-post-materialize-reference-resolution-w017).
+
+**Declaring.** A type lists its ref fields. Structured load and save use `access::StructureRefs<T>::refs` (`{name, member}` pairs). The layout path uses `access::Layout<T>::refs`. An archetype actor declares refs in its slot types, not on the actor, and a slot type with both lists must name the same members in the same order. A derived type lists its base's refs too. Static asserts check these rules. A type without refs gets no resolve code.
+
+**Saved form.** Under the field name: an `ActorRef` is the target actor guid. A `ComponentRef` is `actor` plus `entry` (entry key, for an archetype slot) or `component` (component guid). An empty ref writes nothing. Generic scheme code writes the refs before it calls the type's `serialize`.
+
+**Load order** (`Engine.Level/Level.Structured.cpp`):
+
+1. **Read.** Each actor record is deserialized. After each `hydrate`, one entry per saved ref goes into the load's `acs::PendingRefs` list; the field stays empty. An entry holds no address: owner index, holder, ordinal, target, bind function, field name and expected type. A failed actor or component record drops its entries. A rejected load stops here.
+2. **Home.** Every staged actor gets its home in the level. If one gets none, the level is marked and its entries are skipped.
+3. **Resolve.** `resolvePending` finds each target by guid (`Registry::findHandle`), then the component, checks the type and writes the handle or key. A field that code already filled is left alone.
+4. **Report.** `reportUnresolved` warns once per failed entry and marks the owning actor.
+5. **Publish.** `Universe::publishActors` registers the components with the scene.
+
+**Cost.** Load time grows linearly with the number of actors: the record sequence continues from the last record it read ([`SeqSlot::getRecord`](https://github.com/Heliogrim/Heliogrim-Engine/blob/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60/src/Engine.Serialization/Structure/SeqSlot.cpp#L98-L147)), and the duplicate checks use hash sets. Read a sequence front to back; going back to an earlier index starts again at the first record. PR [#573](https://github.com/Heliogrim/Heliogrim-Engine/pull/573) measured 16,000 actors in RelWithDebInfo at about 0.22 s, from 4.2 s before.
+
+**Layout path.** `ops.resolveLayout` pushes the same entries for a layout dump; its caller owns the list and calls the two pass functions. The op is `nullptr` for an archetype with neither asset refs nor refs. Call it only after `loadLayout` succeeded on the same input. Today only tests call it.
+
+**Warnings and save.** A missing actor, a missing component or a wrong type gives `unresolved-reference` (SER 16) at `actor <guid> / <holder> / <field>`, with a note about the target. The holder is the entry key, `actor` or the component guid; a layout ref has the field `ref #<ordinal>`. `checkSaveAllowed` then refuses the save (`save-refused`) because the actor is marked. It also refuses when a non-empty ref's target is gone, with a note naming the actor and the field. A load without a pending list marks an actor that has saved refs.
+
 ## Debugging
 
 - `registry.handleOf(actor)` gives the key; `handle.domain()` tells volatile (`volatileDomain`, `0`) from mounted, `handle.uid()` is the identity. `registry.resolve(handle)` and `resolveComponent(componentKey, typeId)` show whether a ref should resolve.
@@ -558,6 +583,7 @@ Mount moves (`moveActor`) do not go through the barrier and produce no table: th
 
 ## Limits and known issues
 
+- **References (W01.8)**: they are bound only by a level load. A target that is not mounted at that moment (another level or cell that loads later) warns and there is no retry. Editor undo and re-load are not covered. `resolve_layout` has no bounds check of its own. No test covers a load where only some actors get a home.
 - **Ticks do not run.** `ops.tick` is generated when the archetype (or a base) has `tick()`, but `ActorTickStage` only reads `getComponents()` (`// TODO: Tick actor`); nothing calls it.
 - **No compaction.** The barrier and tables work end to end, but the only move producer is `debugMoveRequest`, used by tests.
 - **`CloneActorInto` is `todo_panic`.** `removeComponents` no longer exists at `f4ed2f8db`; `destroyComponent` removes one component of a pooled actor.

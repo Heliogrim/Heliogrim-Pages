@@ -126,8 +126,9 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Done when**: the compute fixture of [design 12.12](accel-lang-design.md#1212-tests) reads through a slab table and writes through an atomic on a writer table in both tiers, `spirv-val` passes, and the GPU function-tier tests of 12.12 pass on the owner's machine.
 - **Before**: W18.10, W15.6, W12.5.
 
-### W11.9 Implement B5 nonuniform descriptor indices · execute · after W11.5 (B5)
+### W11.9 Implement B5 nonuniform descriptor indices · execute · done 2026-12-22 (PR [#522](https://github.com/Heliogrim/Heliogrim-Engine/pull/522), on `master`)
 
+- **Result**: descriptor arrays, `nonuniform` and ASL0077 to ASL0081 are on `master` with tests for each point below. A render graph pass cannot bind a storage-image array with more than one element yet ([#496](https://github.com/Heliogrim/Heliogrim-Engine/issues/496)). System page: [ASL](../../systems/accel/asl.md).
 - **Goal** (W15.2 split, owner 2026-12-20): implement accepted B5 ([accel-lang design 8.1 to 8.9](accel-lang-design.md#8-w115-b5-nonuniform-descriptor-indices)): descriptor arrays `T[N]` and `T[]` of textures, samplers and storage images, `nonuniform(expr)`, ASL0077 to ASL0081, per-value uniformity with owner defaults 8.10 #7 and #8, `NonUniform` lowering and capabilities. The language work is reviewable alone and has its own tests (precedent W11.8 for B8). First consumer: the `BindlessSet` in W15.11.
 - **Done when**: 8.9's Lang, Compile and GPU tests pass; a storage-image array compiles (closes the spike's `ASL0057` gap for arrays).
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
@@ -141,7 +142,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 ### W12.1 Pipeline kinds design · design · done 2026-12-08 (design approved by the owner as the start for Plan 1)
 
 - **Goal**: compute, mesh and task, ray query, work-graph placeholder across `Accel.Compile`, `Accel.Pipeline`, `Driver.Vulkan`; first consumers in order (the vector UI renderer, particles, mesh test, ray-query shadow; [design ruling 8](pipeline-kinds-design.md#4-rulings-decided-owner-2026-12-08-unless-dated-otherwise)). The ray-tracing pipeline and SBT are W12.4.
-- **Output**: [Pipeline kinds design](pipeline-kinds-design.md) (proposed, not accepted, 2026-12-08); plan.
+- **Output**: [Pipeline kinds design](pipeline-kinds-design.md) (accepted as the start for Plan 1, 2026-12-08); plan.
 - **Questions**: Q12.1, Q12.2 (shared with S15 minimum spec).
 - **Scope (owner, 2026-12-08)**: compute, mesh and task, ray query and the work-graph enum value. The ray-tracing pipeline and its SBT move to W12.4, because they wait for W11.5 B4 and no first consumer needs them. W12.1 leaves room for pipelines that combine several modules ([design 6.1](accel-lang-design.md)).
 - **Contract (owner, 2026-12-08, Q16.6)**: a pass requests `(pipeline kind, block stage template, material function set)` and `Accel.Compile` links them; one material yields several pipelines, one per consuming pass (visibility raster, shadow depth, material resolve, forward for translucency, later ray-tracing hit groups). The kind follows from the domain, the closure and coverage analysis, the deformation tier, the geometry source and the consuming pass; the material author never picks it.
@@ -150,6 +151,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 
 ### W12.2 Implement compute and indirect dispatch · execute · done 2026-12-10 (engine PR [#426](https://github.com/Heliogrim/Heliogrim-Engine/pull/426) merged, on `master`, `18eab97e1`)
 
+- **Result**: tests cover the smoke, indirect and barrier chain points below; no engine pass uses compute yet. System page: [Accel compiler](../../systems/accel/compiler.md).
 - **Goal** (owner, 2026-12-08, refocused): the compute pipeline kind end to end (`Accel.Pipeline` type, `Driver.Vulkan` creation, kind in cache key and `BackendRequest`, compute `linkVk` parity with graphics), render-graph compute passes with direct and indirect dispatch, barrier chains with known sizes, `maintenance4` with a one-field feature record (ruling 24) and the `PassPipelineDesc` change. See [execution split](pipeline-kinds-design.md#16-execution-split). *Amended 2026-12-09: not in Plan 1; ships with B10 (see ruling 19).*
 - **Done when**: a synthetic compute smoke test (known input, output compared with CPU-computed values), an indirect-dispatch chain and a known-size barrier chain run through the render graph and the pipeline cache in harness tests, on the owner's machine first. The build list is [design 16.1](pipeline-kinds-design.md#161-plan-1-build-list-reviewer-call-from-the-code-at-774ea199f).
 - **Moved (2026-12-10)**: `maintenance4` and the one-field feature record are not in the merged Plan 1; they moved to W11.5 B10 (ruling 19 amendment) and are unblocked by geometry-pool design chunks G0 and G2.
@@ -182,7 +184,7 @@ Placement: `Engine.Accel.Lang/Ir/Spirv/`, `Engine.Accel.Lang/Ir/Pass/`, `Engine.
 - **Open (2026-12-10)**: Q13.1 (pipeline library) waits on a first-use hitch measurement with the W13.2 counter.
 - **Owner input (2026-11-24)**: prototype unification ([materials](../render-graph-gpu-driven/rendering-composition-exploration.md#materials-proposal)) reduces the number of variants and dispatches; it meets variant deduplication and the uber fallback here.
 
-### W13.2 Implement the cache · execute · done 2026-12-04 (merged with render graph v2, PRs #364 and #343; branch PR #293)
+### W13.2 Implement the cache · execute · done 2026-12-04 (on `master` with render graph v2, PRs #364 and #343; branch PR #293)
 
 - **System page**: [Accel compiler integration, pipeline cache](../../systems/accel/compiler.md#pipeline-cache-w132)
 - **Result**: [pipeline cache design 13](pipeline-cache-design.md#13-as-built-w132-2026-11-30).

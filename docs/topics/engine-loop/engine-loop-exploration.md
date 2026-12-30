@@ -26,7 +26,7 @@ Seventeen stages, one strict chain (task graph design 8). All lanes critical exc
 | 16 | `ActorHousekeeping` | | Registry, SceneBase |
 | 17 | `::Core::TickEnd` | | |
 
-`RenderTick` selects the render targets from the `RenderSceneManager` and records each one (`RenderTickStage::tickTargets`); views read a render-side scene system (`render::RenderSceneSystem`) that the scene broadcast feeds. Physics steps Jolt on `JobSystemSingleThreaded` once per frame with the frame delta.
+`RenderTick` selects the render targets from the `RenderSceneManager` and records each one (`RenderTickStage::tickTargets`); views read a render-side scene system (`render::RenderSceneSystem`) that the scene broadcast feeds. Physics steps Jolt on `JobSystemSingleThreaded` (until PR [#502](https://github.com/Heliogrim/Heliogrim-Engine/pull/502), 2026-12-20; now on fibers, see [Physics](../../systems/physics/index.md)) once per frame with the frame delta.
 
 ## 2. The intended frame (owner, 2026-11-14)
 
@@ -236,6 +236,8 @@ This answers the owner's overload question: nodes of the simulation subgraph are
 
 **Movie and video output with a pacemaker.** The pacemaker sets the frame time to exactly 1/output fps, independent of render cost. With a fixed step the movie runs the same simulation as the session it was authored and previewed in; changing the output rate changes only the sampling; 60 Hz at 24 fps alternates two and three steps per output frame, deterministically (a multiple such as 120 Hz splits evenly). With a variable step at dt = 1/output fps the output rate becomes a parameter of the simulation (at 24 fps dt is 41.7 ms, different physics from the 60 Hz session, and Jolt needs more collision steps). Unreal's Movie Render Queue and Unity's Recorder use a fixed frame rate with temporal sub-sampling [unverified, not checked in this research].
 
+*Owner, 2026-12-26 ([scene change stream](../actors-and-scene/scene-change-stream-design.md)):* a movie or a game locked to a frame rate sets its simulation step to that rate, with sub-steps if needed, so simulation and graphics run in lockstep. This replaces keeping the 60 Hz step at 24 fps.
+
 **Deferred (owner, 2026-11-14): motion-blur sub-frames.** Sampling several sub-frames per output frame, by interpolation between steps or by a higher simulation rate, is kept in mind but not designed now: the implementation overhead does not pay for games and gameplay. Movie mode first means only a pacemaker replacing wall time for the accumulator.
 
 ### 5.1b What a 60 Hz fixed step does to the loop
@@ -245,6 +247,8 @@ This answers the owner's overload question: nodes of the simulation subgraph are
 - **Timing.** `core::Timing` splits into simulation time (fixed dt, step index, dilates past the cap) and frame time (variable delta, interpolation fraction). User code in the actor ticks reads the fixed dt; UI, editor and audio smoothing read frame time.
 - **Input.** Latched once per frame and consumed by the first step of that frame; a frame with no step carries it to the next step, up to one step later (16.7 ms). Camera look and other latency-critical input stay per frame.
 - **Change management** (scene layer exploration 7.2). The flush after the step loop coalesces the changes of 0 to n steps into one set per frame consumer. A frame with no step flushes nothing and only advances the interpolation fraction. Interpolation needs the previous and current transform of moving objects, so the render replica keeps two transform states and a transform patch carries its step id.
+
+  *Amended 2026-12-26 ([scene change stream](../actors-and-scene/scene-change-stream-design.md) section 8):* render reads once after the last step and blends from the pose of its own last read. Patches carry no step id; render keeps the step numbers of its last two reads. A frame without a step reads too, so edits show while the simulation is paused (corrected 2026-12-28).
 - **Depth.** The stages themselves barely change. The changes sit in the scheduler pipeline (loop), timing (two clocks), input (latch and consume), the render replica (two states, interpolation) and physics (fixed dt in `PhysicsTickStage` instead of the frame delta).
 
 ### 5.1c Per-frame user code, input and latency (owner questions, 2026-11-14)
@@ -363,6 +367,8 @@ Suggested: the side array, written only by setters. Details:
 2. **Change groups, not fields**: transform, render state, replicated gameplay state; schemas name the group of each field. Field-level difference comes from the encoder's baseline compare.
 3. **Epochs, not bare steps.** Within a step, the pre-physics and post-physics broadcasts both see writes stamped with step s. An epoch counter advanced at each sync point (pre-physics broadcast, readback, post-physics broadcast) separates them; the step of an epoch is a small table. Physics sets its last-seen to the readback epoch, so its own readback writes do not echo back into Jolt, while post-physics user writes (later epoch) still reach it.
 4. **No chunk-level mark at first.** Writers would contend on one cache line per chunk. Scanning all slot marks costs about 3.2 MB per scan at 100k entities × 8 groups, roughly 0.2 ms; only the two patchers scan the whole scene. Per-connection compares run against the network replica, which carries the step stamps it was patched with.
+
+   *Amended 2026-12-26 ([scene change stream](../actors-and-scene/scene-change-stream-design.md)):* each chunk holds the newest number of its slots from the start. For point 3: physics also queues the kinematic children of bodies it moved, because it skips its own number.
 5. **Hierarchy**: a child's universe transform changes when an ancestor moves, without a write to the child. See 5.2e: subtree epochs upward, world resolved per consumer replica.
 
 #### 5.2e Hierarchy: how others propagate, and a proposal (2026-11-15, accepted pending measurement, see 5.2j)
@@ -387,6 +393,9 @@ Every engine turns an ancestor write into a change of each descendant's *world* 
 **Proposal: locals are the only scene truth, consumers resolve world in their own replica.**
 
 1. **Subtree epoch upward** (Bevy's mark as a number): a write stamps the slot's local epoch and raises `subtreeEpoch` on each ancestor until one already holds the current epoch. Unlike a bit, it is never cleared, and each consumer prunes at its own `lastSeen`: a subtree with `subtreeEpoch <= lastSeen` is skipped whole. That fits several consumers with different cadences, which a bit does not. Concurrent raisers within one epoch all store the same value, so a relaxed load-compare-store is enough. Epochs only advance at sync points without writers. `std::atomic::fetch_max` is C++26, so it is not used.
+
+   *Amended 2026-12-26 ([scene change stream](../actors-and-scene/scene-change-stream-design.md)):* nothing is stamped upwards. Readers start at the topmost moved component and visit everything below it.
+
 2. **Network replicates local transforms plus the parent link.** The client resolves world itself. An attached child generates no traffic when its parent moves. This needs interest management to include ancestors of replicated children (they are almost always in range anyway).
 3. **Render patches carry local transform and parent, and the render replica resolves world.** It does that in a parent-before-child ordered array of its own, the Bitsquid layout: the scene's archetype chunks cannot be ordered by hierarchy, but a replica owns its layout. The pass is linear and parallel per root or per depth level, and only subtrees with a newer epoch are walked. A further step is a GPU compute pass per depth level from local transforms plus parent indices. That has no primary evidence, so it is a prototype item with a CPU baseline.
 4. **Physics resolves world only for its bodies.** Dynamic bodies are almost always roots; kinematic children (doors on ships) take the chain from the physics patcher's own resolve.

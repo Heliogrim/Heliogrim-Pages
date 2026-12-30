@@ -184,7 +184,7 @@ Key arrays are namespace-scope `static constexpr` (`of` is `consteval`). Name ar
 
 ### The frame today
 
-Eighteen stages in the editor; seventeen in the game engine, which mounts no Reflow. With the declared edges the frame is one strict chain, so nothing in the engine frame fans out yet and the conflict check finds no unordered pair. `CorePipeline::Teardown` (PR #264) joined the frame after the table was first written; `InputTick`, `::Reflow::Tick` and `RenderTick` now order after it.
+Nineteen stages in the editor; eighteen in the game engine, which mounts no Reflow. The table shows the frame before PR [#525](https://github.com/Heliogrim/Heliogrim-Engine/pull/525) (2026-12-26), which added `::Core::Cell::CellStreaming` between 4 and 5: it reads `Timing` and writes `Registry`, `SceneBase` and `CellResidency` ([world partition](../world-partition/index.md)). With the declared edges the frame is one strict chain, so nothing in the engine frame fans out yet and the conflict check finds no unordered pair. `CorePipeline::Teardown` (PR #264) joined the frame after the table was first written; `InputTick`, `::Reflow::Tick` and `RenderTick` now order after it.
 
 | # | Stage | Reads | Writes | Declared edges |
 |---|-------|-------|--------|----------------|
@@ -207,7 +207,7 @@ Eighteen stages in the editor; seventeen in the game engine, which mounts no Ref
 | 17 | `ActorHousekeeping` | | `Registry`, `SceneBase` | after 16, 11 |
 | 18 | `::Core::TickEnd` (`EmptyPipelineStage`) | | | after 16, 17 |
 
-All 18 run in the Frame lane.
+All of them run in the Frame lane.
 
 ```hg-diagram
 flowchart LR
@@ -282,7 +282,7 @@ sequenceDiagram
 - **Completion**: the task signal that reaches zero calls `complete()`. It decrements `pending` of each successor and dispatches the one that reached zero, then decrements `remaining`. The call that takes `remaining` to zero ends the frame: under stop it sets `stoppedBit` in `_activeCalls`, otherwise it starts the next frame. Every decrement is `acq_rel`, so a successor sees what its predecessors wrote on other workers.
 - **`stop()`** sets `_stopping` and waits on the `_stopped` signal. The frame in flight runs to its end. `_activeCalls` counts runner calls inside `complete()`; the last one to leave after the stop bit is set fires `_stopped`, so once `stop()` returns no worker is inside the runner and the pipeline may be destroyed. It then calls `Schedule::resetReserve()`: a stopped pipeline has no Frame demand left to reserve for.
 - **Serial mode**: `setMaxInFlight(1)` dispatches nodes one at a time in `order`. Only 0 (unbounded) and 1 are accepted (`assertrt`, marked `shortcut:` in source), and only while no frame runs. Nothing in the engine sets it today.
-- **Dynamic tasks**: `scheduler::execOnStage(task, stage)` ends in `CompositePipeline::pushTask`, which queues the task on the stage's slot. It runs inside that stage's node on the stage's next dispatch, so the graph orders it like the stage itself. The one engine caller at `f4ed2f8db` is `TeardownStage::waitRemovedUniversesDrained`, which hops onto the Teardown stage to wait for the removed universes to drain (see [Recipes](#queue-work-into-a-stage-from-outside-the-frame)).
+- **Dynamic tasks**: `scheduler::execOnStage(task, stage)` ends in `CompositePipeline::pushTask`, which queues the task on the stage's slot. It runs inside that stage's node on the stage's next dispatch, so the graph orders it like the stage itself. At `f4ed2f8db` the one engine caller was `TeardownStage::waitRemovedUniversesDrained` (since then `EditorInit.cpp` calls it too); it hops onto the Teardown stage to wait for the removed universes to drain (see [Recipes](#queue-work-into-a-stage-from-outside-the-frame)).
 
 ### Lanes
 
@@ -325,7 +325,7 @@ Pitfalls:
 - **Universe contexts**: the scene stages (`SceneBroadcastStage`, `SceneUpdateStage`, `ScenePostProcessStage`) create one static task per universe context that exists at `start()` and do not see contexts added later. The physics and actor stages walk the contexts inside their task every frame.
 - **`GraphError` is not a `Diagnostic`.** The log prints numbers for kind and key.
 - **Headless roles**: without Graphics, `RenderTick` is gone and nothing paces the frame.
-- **Teardown**: stop-time destruction of frame-visible state runs on the `CorePipeline::Teardown` stage, which runs ahead of `RenderTick`, the Reflow flow and `InputTick`, so access keys exclude it from frame readers (PR #264, [stop teardown exploration](../../topics/engine-loop/engine-stop-teardown-exploration.md)).
+- **Teardown**: since PR [#478](https://github.com/Heliogrim/Heliogrim-Engine/pull/478) (2026-12-19) the engine modules stop between two frames, see [engine modules](../engine-modules/index.md). Before that, all stop-time destruction of frame-visible state ran on the `CorePipeline::Teardown` stage, which runs ahead of `RenderTick`, the Reflow flow and `InputTick`, so access keys exclude it from frame readers (PR #264, [stop teardown exploration](../../topics/engine-loop/engine-stop-teardown-exploration.md)).
 
 ## Changing it
 

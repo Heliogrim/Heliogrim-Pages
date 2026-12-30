@@ -118,7 +118,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Goal**: measure no compression, zlib (vendored), LZ4, zstd and GDeflate (the format DirectStorage decompresses on the GPU; open specification, permissive reference implementation) on the project's assets at 64 KiB chunks; record each candidate's licence; decide the chunk size and whether DirectStorage PC's GPU decompression is worth a backend. Commercial codecs (Oodle) are out.
 - **Output**: results in `architecture/storage-exploration.md`; answers Q03.3 by measurement.
 
-### W03.6 IO tuning: package read path · execute · code done 2026-11-24, [PR #238](https://github.com/Heliogrim/Heliogrim-Engine/pull/238) open into `master`
+### W03.6 IO tuning: package read path · execute · done 2026-11-24 ([PR #238](https://github.com/Heliogrim/Heliogrim-Engine/pull/238) merged the same day, on `master`)
 
 - **Result**: engine branch `feat/io-read-tuning` off `feat/wip` `d1bd944e`, seven signed commits, [PR #238](https://github.com/Heliogrim/Heliogrim-Engine/pull/238). `IoLimits { maxInFlight = 32, maxInFlightBytes = 2 MiB }` replaces `kMaxInFlight = 64`; both limits are settings (`cfg::StorageConfigProperty`), read by `StorageModule::setup`. `IoOpenMode::eUnbuffered` opens with `FILE_FLAG_NO_BUFFERING` (read only; read-write stays rejected); `IoFileBlob` reads in requests of at most 256 KiB and bounces misaligned ranges through one 4 KiB-aligned buffer. Both package query chains open their file stage unbuffered; plain file queries and every mutation stay buffered. Tests: IO.Dispatcher 20 (new: over-budget requests, `setLimits` before start, unbuffered reads at any offset, length and address on both backends), Storage 110, Storage.Package 7. A missing include in `AsyncStorageTest.cpp` on `feat/wip` is fixed in its own commit.
 - **Measurements**: [storage exploration](storage-exploration.md) 6.4. No throughput loss against the W03.5 spike; the burst check picked a 2 MiB byte budget.
@@ -126,7 +126,8 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Plan**: engine checkout `docs/superpowers/plans/2026-11-24-io-read-tuning.md` (untracked), executed inline.
 - **Review**: `/review-branch` (six lenses) before the PR; accepted findings folded in, rejections listed in the PR.
 - **Follow-up**: `WindowedBlob` windows are not sector-aligned, so each 8 MiB window read bounces (allocation and copy); align window starts and the window buffer.
-- **Open (owner)**: review and merge the PR; an editor run (asset loading over unbuffered packages).
+- **System page**: [Storage](../../systems/storage/index.md) (limits, unbuffered package reads, measured throughput).
+- **Open (owner)**: an editor run (asset loading over unbuffered packages), if it has not happened since the merge.
 
 - **Goal**: the in-flight cap defaults to 32 and becomes a setting (kept as a constructor argument, read from config). Package chunks are read unbuffered (`FILE_FLAG_NO_BUFFERING`, sector-aligned buffers, offsets and lengths); metadata and editor files stay buffered. Adjacent wanted chunks coalesce into requests of about 256 KiB, never past what was requested (Q03.9). There is a byte budget in flight next to the 32-request cap.
 - **Burst check (Q03.9)**: a mixed burst of bulk low-priority reads (start or level-load sized) with high-priority reads arriving during it, at byte budgets of 1, 2, 4 and 8 MiB. Record the burst makespan and the high-priority p50 and p99 per budget, then pick the default.
@@ -140,7 +141,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Then**: re-check the codec on the new corpus (Q03.3 left the shipping codec open).
 - **Result**: [texture storage design](texture-storage-design.md) #85, in review. A texture is a chunked archive of 64 KiB tiles (Vulkan sparse block shapes), one tile per LZ4HC 9 chunk, found by (mip, layer, tile) through a per-archive chunk table; coarse mips and a small-mip tail first; a `TextureLayout` interface per format with the legacy KTX path behind it; failures as diagnostics; codec re-check method for cook and shipping. Owner calls 1 to 16 open.
 
-### W03.8 Crash-safe package commits · explore+design · explored 2026-11-26 ([storage exploration](storage-exploration.md#7-crash-safe-package-commits-w038-2026-11-26) section 7); Q03.11 to Q03.13 ruled 2026-11-26; design accepted 2026-11-26 ([storage design](storage-design.md#3-crash-safe-package-commits) section 3); W03.9 ready
+### W03.8 Crash-safe package commits · explore+design · done 2026-11-26 ([storage exploration](storage-exploration.md#7-crash-safe-package-commits-w038-2026-11-26) section 7; Q03.11 to Q03.13 ruled; [storage design](storage-design.md#3-crash-safe-package-commits) section 3 accepted)
 
 - **Result (2026-11-26, autonomous run)**: today's in-place commit corrupts the package at 4 of 8 kill points. Copy and replace (POSIX rename) and append and flip both stay old-or-new at every kill point. Replace costs about what today's commit costs on NVMe (4 GiB: 9.6 s against 10.6 s, flushed); flip takes 16 ms. Proposal: replace now with no format change; flip for editable packages as a format change, triggered by measured save latency; no backup variant; block clone only as a compaction speed-up.
 
@@ -160,7 +161,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Follow-ups** (direct, owner 2026-11-27): [#266](https://github.com/Heliogrim/Heliogrim-Engine/issues/266) Integral128 std trait specializations, then land the package fuzz target and run it; an ASan/UBSan build once the toolchain produces one; [#267](https://github.com/Heliogrim/Heliogrim-Engine/issues/267) `LfsSyncBlob` aborts on an unopenable package path (gap G10), error value instead; POSIX in W03.14.
 - **System page**: [Package commits](../../systems/package-commits/index.md)
 
-### W03.10 Implement stage 2: package format v2, append and flip, compaction · execute · done 2026-12-06 ([PR #394](https://github.com/Heliogrim/Heliogrim-Engine/pull/394), merged as b0a63de74); issue [#269](https://github.com/Heliogrim/Heliogrim-Engine/issues/269); [as built](../../systems/package-commits/index.md#as-built-w0310)
+### W03.10 Implement stage 2: package format v2, append and flip, compaction · execute · done 2026-12-06 ([PR #394](https://github.com/Heliogrim/Heliogrim-Engine/pull/394), on `master` as b0a63de74); issue [#269](https://github.com/Heliogrim/Heliogrim-Engine/issues/269); [as built](../../systems/package-commits/index.md#as-built-w0310)
 
 - **Issue**: [#269](https://github.com/Heliogrim/Heliogrim-Engine/issues/269)
 
@@ -192,6 +193,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Goal**: the fluent pipeline builder for streaming agreed in [storage exploration](storage-exploration.md) section 2 ("two front ends, one engine"): pipes that compile down to the core primitives, first of them the W03.7 chunk reader (batch of tiles, coalesce into runs, aligned read on the caller's queue, decode). Real-time asset streaming goes through it; the pipes and their backend are internal to the storage system.
 - **Consumers**: W17.1 virtual texturing, W40 cell streaming, W18 micropolygon pages, audio.
 - **Owner (2026-12-05)**: the design needs a revision whenever a use case is added; it is highly sensitive to what each consumer provides.
+- **Use case: cells (W40.2)**: cell packages are read through their own `IoQueue`: unbuffered reads of at most 256 KiB, cancel by tag, a shared byte budget, no codec. Moves to the W03.7 chunk reader / W03.15 pipes are pending.
 
 ### W03.16 Simplify the resource loader chain · design · after W03.7 T7, W49.3, with W03.15
 
@@ -206,7 +208,7 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Output**: [memory model design](memory-model-design.md); plan (after acceptance).
 - **Questions**: Q08.1.
 
-### W08.2 Implement `Engine.Memory` and adopt in render commands, storage, cells · execute · done for render and reflow (merged 2026-12-15, PR #438)
+### W08.2 Implement `Engine.Memory` and adopt in render commands, storage, cells · execute · done for render and reflow (merged 2026-12-15, PR #438, on `master`)
 
 - **Scope (owner, 2026-12-10)**: the first pass adopts render recording and reflow only ([design](memory-model-design.md) section 11); storage, cells, reactor and tasks follow in later chunks.
 
@@ -216,7 +218,8 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
   - Reflow: the command buffer keeps its capacity across reset; `UiInputs` rings are kept per target. Scheduler: `Fiber::watchDepth` and `WatchScope`.
   - Gate: `Engine.Memory.Gate` counting `operator new` hook, built only in a RelWithDebInfo gate tree (`HELIOGRIM_ALLOC_GATE=ON`, `dist/allocgate`). The AllocGate 100-frame test passes with 0 watched allocations per frame for scene and UI (quads only, no font registry in the test); before the fixes 21 and 7. Steady frames make 0 upstream page requests.
   - Covers [#374](https://github.com/Heliogrim/Heliogrim-Engine/issues/374), #375, #376, #377, #327, #379; exemptions tracked in #432.
-  - Not done: trace counters (plan task 14) wait for PR #424; texture budgets, the editor idle report and the game-module ownership rule from #90 are later chunks; the UI gate's text path is open; clang-tidy not run.
+  - Trace counters (plan task 14): done 2026-12-17 with PR [#455](https://github.com/Heliogrim/Heliogrim-Engine/pull/455); each frame marker carries the render tag's counters.
+  - Not done: headless telemetry (W04.3), texture budgets, the editor idle report and the game-module ownership rule from #90 are later chunks; the UI gate's text path is open; clang-tidy not run.
 - **Done when**: memory per subsystem is reported in the trace and in headless telemetry.
 
 ### W40.1 World partition design · design · done 2026-12-20 (accepted by the owner for now; [design](world-partition-design.md), plan `docs/superpowers/plans/2026-12-03-world-partition.md`, revision against the rework pending)
@@ -227,7 +230,10 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 - **Questions**: Q40.1, Q40.2, Q40.3.
 - **Result**: [world partition design](world-partition-design.md) #120, accepted for now 2026-12-20 after a rework against the rendering, large-world precision, ACS identity, package v2, physics v2 and terrain/nav tile rulings (owner calls 24 to 29 decided; call 25: `CellStreamer` is a core-owned stage, not a scene system). Draft summary (2026-12-03): Fixed 256 m leaves (world setting) under a quadtree index; 2D columns with authored height layers and connections; cell lifecycle with a `CellStreaming` stage before `ActorReactPrePhysics`; groups published whole, nearest first; one placement domain per resident cell; cell = one leaf package with archive-level deltas until S41; `Level` as a named cell set. Owner calls 1 to 12 open (VSBVH reference asked in call 3; `ActorRef` stays None after reload per rulings 46/52, call 5); W40.2 gated on W02.20 part 2 and Q-016 where named.
 
-### W40.2 Implement cells, streaming and persistence · execute · after W40.1, W03.4, W01.2
+### W40.2 Implement cells, streaming and persistence · execute · in progress (first slice on `master`; hydration, saving and measurement open)
+
+- **Result so far** (PR [#525](https://github.com/Heliogrim/Heliogrim-Engine/pull/525), merged 2026-12-26): cells, the streaming stage, cell packages and the Cells panel. No production code sets a cell manifest, a streaming source or a package backend, so nothing streams in a running engine yet. System page: [World partition](../../systems/world-partition/index.md).
+- **Open**: plan steps 8b, 9, 10, 13 to 16 and 18. The gate for 8b is met (W01.8); hydrating an actor that already has its home still asserts. None of the *Done when* points below is met yet: no fly-over test, cells from packages activate empty, nothing calls the cell save, render assets are always requested.
 
 - **Done when**: camera fly-over of a 10 km² grid loads and unloads cells within budget; `ActorRef` resolves to `None` while unloaded; a cell edit writes only its delta; server role activates cells without a GPU (S58 for the last item).
 
@@ -239,10 +245,16 @@ Placement: `Engine.Storage.Backend/{IoRequest,IoQueue,IoBackend,Iocp}.{hpp,cpp}`
 ### W40.4 Soft references and forced loading · design · after W01.7, W40.2
 
 - **Goal** (owner, 2026-12-21, from W01.7 call 2): references to objects in other domains, cells or levels that are not loaded, and a way for game code to force-load or request the target.
-- **Starting point**: `PersistentActorRef` ([design](world-partition-design.md) 5.4) keeps the guid and finds the target after a reload; `CellStreaming::pin(CellKey)` on `feat/world-partition` keeps a cell loaded, today for the editor. Missing: a way from a guid to the cell that holds it.
+- **Starting point**: `PersistentActorRef` ([design](world-partition-design.md) 5.4) keeps the guid and finds the target after a reload; `CellStreaming::pin(CellKey)` (on `master`) keeps a cell loaded, today for the editor. Missing: a way from a guid to the cell that holds it.
 - **Direction** (owner, 2026-12-21: "as rec, own design chunk"): a request returns a handle, and the target stays loaded while the handle is held.
 - **To settle**: the guid-to-cell index and its upkeep on save and on moves; when a target counts as ready (homed or active); release and budget; targets in other levels and packages; whether a component can be the target; behaviour on a server; the name; whether the cell save rule for ordinary cross-cell `ActorRef` fields stays (W01.7 call 21, accepted for now).
 - **Output**: a section in the world partition design; plan.
+
+### W40.5 Owner editor run of the Cells panel · explore · after W40.2
+
+- **Goal**: the Cells panel (`editor.cells`, registered in `EditorInit.cpp`; it can pin and unpin a cell) is opened and checked in the editor by the owner; no agent has launched it.
+- **Done when**: the panel opens from the panel list, shows the cells and their states for the current universe, follows a pin and an unload, and closes and reopens without errors; findings are filed as issues.
+- **Waits for** W40.2: until something sets a cell manifest the panel stays empty, so only opening and closing it can be checked today.
 
 ### W17.1 Virtual texture design · design · after W03.3, S15 W15.1, W15.5 (feedback pass)
 

@@ -2,7 +2,7 @@
 
 **Systems**: S02 (also #77 Arci) · **Track** A · **Milestone** M1
 **Status**: <span class="hg-status summary">plan</span>. Research from [runtime](../../sources/research-runtime.md) section 1 (EEVDF kernel docs and DirectStorage completion model verified; Gyrling, Chase-Lev and P1364 unverified). The [fiber scheduler exploration](fiber-scheduler-exploration.md) records the current scheduler's gaps and the coroutine bridge options.
-**Built**: [Scheduler](../../systems/scheduler/index.md) (system pages: how to use what exists).
+**Built**: [Scheduler](../../systems/scheduler/index.md), [Deferred changes](../../systems/deferred-changes/index.md) (system pages: how to use what exists).
 **Research**: [evidence base with Should / Can / Revisit / Ignore verdicts](research.md) (2026-12-01).
 
 ## Pages
@@ -14,6 +14,7 @@ Explorations, designs and reviews for this topic. The [map](../../map.md) lists 
 | [Scheduler waitables](scheduler-waitable-design.md) | <span class="hg-status design">design</span> draft 2026-11-08 | Parking, events, join counter, fiber mutexes; follows the fiber scheduler exploration |
 | [Promise and future](promise-future-design.md) | <span class="hg-status design">design</span> draft 2026-11-08 | Move-only promise and future over the scheduler event, task-scheduled chaining, Send constraint |
 | [Affine threads](affine-thread-design.md) | <span class="hg-status design">design</span> draft 2026-11-09 | One owned-thread seam for the platform pump and IO: inbox, OS waker, `post` returning a future, modal-safe drain |
+| [Deferred changes](deferred-apply-design.md) | <span class="hg-status design">design</span> accepted 2026-12-25, first part built (work chunk [W02.22](work.md), [system page](../../systems/deferred-changes/index.md)) | One model for changes that take effect later: four groups by what they wait for, and one shared queue for requests to a system |
 | [Task graph](task-graph-design.md) | <span class="hg-status design">design</span> draft 2026-11-11, reviewed 2026-11-12 | Declared stages `{ name, reads, writes, lane, after, before }`, a checked builder (cycles, conflicts), a counting runner with a TLA+ model, lanes stamped on the task; every frame stage with its sets |
 | [Fiber scheduler iteration](fiber-scheduler-exploration.md) | <span class="hg-status exploration">exploration</span> | Waiting, wake lists, task dependencies |
 | [Scheduler Lanes and Priority](lane-policy-design.md) | <span class="hg-status design">design</span> accepted by the owner on 2026-11-18 as the starting point to iterate on (work chunk [W02.14](work.md), issue [#84](https://github.com/Heliogrim/Heliogrim-Engine/issues/84)) | |

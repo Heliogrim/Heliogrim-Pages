@@ -230,6 +230,8 @@ Code tables at `f4ed2f8db`, one `consteval` accessor each:
 | `RG` | `render::graph::codes::rg` | 22 | [`Engine.Graphics.RenderGraph/Declare/Declaration.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Graphics.RenderGraph/Declare/Declaration.hpp#L19-L48) |
 | `EDT` | `editor::codes::edt` | 2 | [`Editor.Action/Diagnostic/Codes.hpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Editor.Action/Diagnostic/Codes.hpp) |
 
+Later additions, not in the table: at `8b499b96d` `ASL` has 81 rows (in `Diagnostic/Codes.ccm`, `ASL0077` to `ASL0081` are for [descriptor arrays](../accel/asl.md)) and `RG` has 26; `CEL` (cells, 6 rows, `Engine.Cell`, [world partition](../world-partition/index.md)).
+
 ## Performance
 
 There are no measured numbers on this page. The design's measurement (W05.1, clang-cl) is that the success path of a `Result<T, Diagnostic>` compiles to a compare, two stores and a return, with no call or allocation ([design 5.1](../../topics/diagnostics-and-crash/diagnostics-design.md#51-measured-the-success-path-is-a-plain-value-return)). `sizeof(Diagnostic) == sizeof(void*)` is pinned by a `static_assert` in [`DiagnosticTest.cpp`](https://github.com/Heliogrim/Heliogrim-Engine/blob/f4ed2f8db42bc435538a092bd5d386cfc8adcdf7/src/Engine.Diagnostics.Test/DiagnosticTest.cpp#L49). Building one allocates the boxed data, and each label adds one allocation; both happen on the failure path only.
@@ -532,7 +534,7 @@ W05.3, merged 2026-12-15 (PR [#421](https://github.com/Heliogrim/Heliogrim-Engin
 
 **Serialisation.** A truncated archive reports `SER` with `ByteOffset`, whose blob now names the archive (the url), with the field path in a note when non-empty; it falls back to the field path when the url is empty. Render goldens pin `STO` and `SER`.
 
-The empty `Engine.Resource.Import` bundle is removed (the importers live in `Editor.Import`).
+The empty `Engine.Resource.Import` bundle is removed. The importers in use live in `Engine.Graphics` and `Engine.Audio`; the new [import pipeline](../import-pipeline/index.md) lives in `Editor.Import`.
 
 **Not built yet.** Editor diagnostics panel, fix button and code links (W05.5). Production import service calling the pipeline, and `ResolveMaterials` plus the `AssetFactory` override path that make the stored override take effect (W49.2). The `IMP0015` fix therefore only edits the record today.
 

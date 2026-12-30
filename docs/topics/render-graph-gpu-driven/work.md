@@ -66,7 +66,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 ### W07.2 Implement double world positions · execute · after W07.1
 
 - **Done when**: a test world 100 km from the origin renders without jitter, shown by differential tests that store no reference data (no golden video, ruling 12); transforms fold translation in double. `Engine.Math` becomes its own bundle in the module-splits run (#75), not in W07.2 (rulings 10 and 11).
-- **Note (owner, 2026-12-20)**: W15.10 to W15.19 run before W07.2 on an interim (large-world record layout, today's float translation, cell 0); only W15.20 waits for W07.2. The W07.2 step order is amended for now ([large-world design 16](large-world-design.md#16-migration-order-for-w072)). The physics wrapper in review already adds `WorldPosition`.
+- **Note (owner, 2026-12-20)**: W15.10 to W15.19 run before W07.2 on an interim (large-world record layout, today's float translation, cell 0); only W15.20 waits for W07.2. The W07.2 step order is amended for now ([large-world design 16](large-world-design.md#16-migration-order-for-w072)). The physics wrapper (PR [#502](https://github.com/Heliogrim/Heliogrim-Engine/pull/502), on `master` since 2026-12-20) already adds `WorldPosition`.
 
 ### W14.1 Render graph v2 design · design · done 2026-11-25
 
@@ -76,7 +76,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Result**: [Render graph v2 design](render-graph-v2-design.md), accepted by the owner 2026-11-25 after a builder check and a review of design and plan. Owner decisions in the design and the [exploration](rendering-composition-exploration.md): Q14.3 to Q14.11 and Q15.4 (blocks in declarative C++, shape hysteresis, settings recompile, switches one-of with diverge zones, release delay, reorder-only optimiser, material outputs as own resource set, channel packing designed but off, dynamic rendering after a benchmark, side-by-side migration with a legacy rename). Plan untracked in the engine checkout: `docs/superpowers/plans/2026-11-25-render-graph-v2.md` (22 tasks: legacy split, device-free core with next-generation fixtures, Accel storage access, device layer, migration, measurements).
 - **Owner input (2026-11-24)**: the owner's picture of the whole rendering system is recorded in [Rendering composition](rendering-composition-exploration.md): engine shape, effect blocks and materials feed one demand-driven graph that owns resources and gets an optimiser step. Proposed for this chunk, not confirmed: block format, [demand flow](rendering-composition-exploration.md#demand-flow-proposal), [resources](rendering-composition-exploration.md#resources-and-intermediates-proposal), [optimiser](rendering-composition-exploration.md#optimiser-proposal); follow-up questions Q14.3 to Q14.8 are [listed there](rendering-composition-exploration.md#open-questions-for-the-owner).
 
-### W14.2 Implement render graph v2 and migrate existing passes · execute · done 2026-12-04 (merged: PRs [#364](https://github.com/Heliogrim/Heliogrim-Engine/pull/364) and [#343](https://github.com/Heliogrim/Heliogrim-Engine/pull/343))
+### W14.2 Implement render graph v2 and migrate existing passes · execute · done 2026-12-04 (on `master`: PRs [#364](https://github.com/Heliogrim/Heliogrim-Engine/pull/364) and [#343](https://github.com/Heliogrim/Heliogrim-Engine/pull/343))
 
 - **Result**: [system page](../../systems/render-graph/index.md) describes the merged system; [design 13a](render-graph-v2-design.md#13a-rulings-and-changes-from-the-w142-run-merged-2026-12-04) lists the rulings. Built, not wired: `Demand`, host tasks, `Unwritten` runtime actions, event-driven switches. Not delivered against #94: parallel recording proof (#302), image match (replaced by per-block checks). Legacy graph deleted 2026-12-05 (#298, PR #369). Open: #299 to #342, #355 to #362; frame-safe resource access is #360.
 
@@ -84,9 +84,13 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Done when**: the existing passes run as declarations; validation layer reports no synchronisation errors; transient memory drops measurably.
 - **Owner input (2026-11-24)**: the graph allocates its own resources with a stable, delayed release; the two-generation cache that already exists is unwired, see the [reality check](rendering-composition-exploration.md#current-code-reality-check). BRDF-IBL is the owner's example of a block that is skipped when no material uses it.
 
-### W14.3 Implement host read (queue lanes C3) · execute · after W14.2
+### W14.3 Implement host read (queue lanes C3) · execute · in progress (readback, engine access and test migration on `master`; slot-age check open, W15.13 is merged)
 
+- **Result so far** (PR [#523](https://github.com/Heliogrim/Heliogrim-Engine/pull/523), merged 2026-12-22): host-read access, `readback()`, the readback ring, the run policy and the host barrier. System page: [GPU resources](../../systems/render-graph/gpu-resources.md).
+- **Result, second part** (PR [#606](https://github.com/Heliogrim/Heliogrim-Engine/pull/606), merged 2026-12-26): the `rendered` hook of `GraphFrameDriver` receives the `FrameResult`, so engine renderers can use readbacks; `ComputeKindTest` reads back through `readback()` and waits on the frame's timeline value. The wait in `FunctionTier` was never a `waitIdle` readback: it already waits on the queue timeline.
+- **Open**: the condition below (no check or test for reused slots yet; it can start, W15.13 is merged). For C7: `Engine.Graphics.Gpu.Test` had 144 `waitIdle` calls before #606, not 108, and has 141 after it. 33 of them still guard a readback, 76 are teardown waits, and 32 fit neither column of the C7 row (owner call in #606).
 - **Goal** (accepted 2026-12-18, from [W15.1 section 17](gpu-driven-design.md#17-left-for-later-and-row-changes-applied-2026-12-18)): chunk C3 of the [queue lanes and host access design](queue-lanes-host-access-design.md#8-migration-one-plan-per-chunk): `Access::eHostRead`, `readback()` for buffers and images, the readback ring at adoption, the `eWhenReadbackSlotFree` run policy, the `FrameResult` readback list, the host barrier and `ReadbackProbe`; `SceneGpu::readImage` and `IblHelpers` move to it. Consumers: the Dev overflow counters (W15.2), editor picking (W44.3), virtual-texture and page feedback (W18.7); C7 (test migration) follows it. It needs a single lane only.
+- **Condition (owner, 2026-12-25)**: slots of the GPU scene tables are reused as soon as the freeing frame retires. Record the frame in which a slot was handed out, and ignore readback results from older frames, for instance and geometry ids. Test it with a slot that is freed and reused while a readback is in flight.
 - **Output**: code on its own branch; section in the render graph system page.
 - **Done when**: the tests that read back today read back by awaiting the frame's timeline value, with no `waitIdle` (queue lanes C3 done-when).
 
@@ -138,12 +142,13 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Gate (2026-12-20)**: go or no-go on run (a3): `sortedLeaves` must beat flat by the 10 % rule of design 20.10 (OC25), otherwise W15.9 is deferred with a recorded trigger.
 - **Plan**: written after W15.7 is accepted; W15.7 is accepted, the plan waits for (a3).
 
-### W15.5 Visibility-buffer classification, resolve and light culling design · design · after W15.1
+### W15.5 Visibility-buffer classification, resolve and light culling design · design · done 2026-12-25 (OC28 to OC35 ruled, OC28 for now; [design](gpu-driven-design.md#19-part-3-classification-resolve-and-light-culling-w155))
 
-- **Goal**: third part of the split GPU-driven design (see W15.1). Classification and shading bins; resolve (barycentrics, derivatives, attribute fetch); the thin G-buffer (QSG.24, closure budget Q16.9, ownership Q14.8); the boundary of the uber shader per material class (R3) to W16.1; the material table boundary to W16.1; cell-aware shader functions (large-world 7.5, joint with W16.1); light culling (QSG.7, froxels or tiles with Z-binning; QSG.15 froxel slice shared with W21.1; the execute row that owns it is W15.3); virtual-texture feedback writes from resolve and forward (S17); the decal-list slot only (decals are W16.1); the forward-pass seam only (transparency W22.1, hair and water are owned elsewhere).
+- **Goal**: third part of the split GPU-driven design (see W15.1). Classification and shading bins; resolve (barycentrics, derivatives, attribute fetch); the thin G-buffer (QSG.24, closure budget Q16.9, ownership Q14.8); the boundary of the uber shader per material class (R3) to W16.1; the material table boundary to W16.1; cell-aware shader functions (large-world 7.5, joint with W16.1); light culling (QSG.7, froxels or tiles with Z-binning; QSG.15 froxel slice shared with W21.1; the execute row that owns it is W15.24, OC34); virtual-texture feedback writes from resolve and forward (S17); the decal-list slot only (decals are W16.1); the forward-pass seam only (transparency W22.1, hair and water are owned elsewhere).
 - **Output**: sections of [gpu-driven-design.md](gpu-driven-design.md); the W15.3 plan is written after W16.1.
 - **Questions**: QSG.7, QSG.15, QSG.24, Q16.9; Q15.2 and Q15.3 as decided inputs (decided 2026-11-09, see the Decisions table below).
 - **Owner input (2026-11-24)**: intermediates such as the G-buffer belong to the system, not to materials (Q14.8). See [layers](rendering-composition-exploration.md#layers-proposal).
+- **Result**: draft written 2026-12-25 ([design, section 19](gpu-driven-design.md)), revised the same day after an adversarial review and a builder check. OC28 to OC35 were ruled 2026-12-25 (19.14.0), OC28 (light culling) for now, after spike run (k). A full light pool drops what does not fit (19.8); the tested repair is kept as a backup, W15.25. Remaining row changes are proposed in 19.16.
 
 ### W15.2 Implement GPU tables, culling and indirect draws · execute · after W15.19, W15.17
 
@@ -155,42 +160,53 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Scope (OC26 = B, 2026-12-20, [design 20.15](gpu-driven-design.md#2015-row-changes-proposal-for-the-owner))**: the host's per-cell dynamic instance counts and `DynCellIndex` for OC19's dynamic term (they serve OC19 without W15.9's leaves); taken here if W15.2's re-measure of run (i) shows the dynamic term above 30 % of a view's bound, otherwise with W15.9 (OC26).
 - **Done when**: a 1M-instance scene is culled and drawn by indirect draws; CPU submission time is near constant in instance count.
 
-### W15.10 Indirect commands, W15.2 device features and limits, legacy pool clamp · execute · after W14.2, W14.3
+### W15.10 Indirect commands, W15.2 device features and limits, legacy pool clamp · execute · done 2026-12-23 (PR [#542](https://github.com/Heliogrim/Heliogrim-Engine/pull/542), on `master`)
 
+- **Result**: the three commands, the split path and the startup check by feature name are tested. The clamp is tested only as a calculation, not on lavapipe: the pinned build has no sparse binding ([#529](https://github.com/Heliogrim/Heliogrim-Engine/issues/529)). System page: [GPU resources](../../systems/render-graph/gpu-resources.md).
 - **Goal**: add the closed-set commands W15.2 needs and the features and limits they use, with the ADR-0015 amendment of OC8. W15.10 adds only the checks for its own features; the full ADR-0015 admission check is W15.23 (OC-P6 = A). Its own limits include `maxPerStageDescriptorStorageBuffers` and `maxDescriptorSetStorageBuffers` (owner, 2026-12-20: both join the ADR-0015 list with this chunk as first user; required value is the largest set-1 storage-buffer count of any W15.2 pass, [design 13](gpu-driven-design.md#13-render-graph-vocabulary-commands-and-device-features-w15-needs-proposal)); its first step confirms both values on the pinned lavapipe build.
 - **Also (OC-P5, owner 2026-12-20)**: the Dev-only GPU timestamp query for the measurement points, taken from W26.4's scope and built through `RenderCommandBuffer` as W26.4 will use it.
 - **Done when**: the three commands record and execute; the split path runs; the clamp holds on lavapipe; a device without one of the three features fails startup with its name.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
-### W15.11 Imported read-only resource sets and the BindlessSet · execute · after W11.9, W14.2, W14.3
+### W15.11 Imported read-only resource sets and the BindlessSet · execute · done 2026-12-24 (PR [#555](https://github.com/Heliogrim/Heliogrim-Engine/pull/555), on `master`)
 
+- **Result**: resource sets and `BindlessSet` are on `master` with GPU tests; no production code fills the set yet. [#556](https://github.com/Heliogrim/Heliogrim-Engine/issues/556) moves its freed slots to the `RetireQueue`. System page: [GPU resources](../../systems/render-graph/gpu-resources.md).
 - **Goal**: build the render graph 4a resource-set core (imported, read-only: bind, contract check, set-level access) and the device-owned `BindlessSet` at set 0 with the 64 B `GpuDrivenPush` range (11.1 to 11.3), as amended N1.
 - **Done when**: an N1 pass samples textures through set 0 by `nonuniform` index; a texture rename and a free during in-flight frames never rewrite a pending descriptor; legacy passes (shadow `u32 cascade` push) still render.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
-### W15.12 GPU scene tables, block allocation, the cameraRelative built-in and the measurement scene · execute · after W15.10
+### W15.12 GPU scene tables, block allocation, the cameraRelative built-in and the measurement scene · execute · done 2026-12-26 (PR [#583](https://github.com/Heliogrim/Heliogrim-Engine/pull/583), on `master`)
+
+- **Result**: the tables, the block allocator, `cameraRelative` and the million-instance scene are on `master`. The upload came with W15.13. Conditions for W15.13, W15.18 and W14.3 are in the PR text. System page: [GPU scene tables](../../systems/gpu-scene-tables/index.md).
 
 - **Goal**: create `GpuSceneTables` per render scene with the records of 4.1 and 4.5, the cull-class tables `CullClasses` and `GeometryCullClass` of 18.6 (OC17 = D; read by W15.14's node distances and W15.21's tests) and the allocator of 4.4, and the one ASL built-in `cameraRelative` (large world 7.1) so every later pass converts positions in one place. Build the 1M measurement scene and its runner, since this is the first chunk that measures on it. Runs on the interim of OC-P2 = B: large-world record layout, today's float translation, cell 0.
 - **Done when**: tables fill from a test scene through the seam; growth keeps content; the built-in passes large world test 1 (function tier); the legacy `staticInstancePool` path is untouched and still renders.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
-### W15.13 Scatter upload, previous copy and interim dirty marks · execute · after W15.12
+### W15.13 Scatter upload, previous copy and interim dirty marks · execute · done 2026-12-27 (PR [#612](https://github.com/Heliogrim/Heliogrim-Engine/pull/612), on `master`)
 
 - **Goal**: move instance changes to the GPU tables per design 6 and 12.2 and stop the per-update full rewrite (12.1 interim).
 - **Done when**: moving, teleporting and respawning instances in a test scene give `InstancePrevious` and `InstanceStamps` equal to a CPU model of section 6, including two updates between two draws and a redrawn update.
-- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+- **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-26-gpu-scene-scatter.md`.
+- **Result** (in review, not merged): the scene view uploads the tables; moves go through `scene::scatter`, which also keeps the previous transform; deviations D2 to D7 stay after W02.21 (accepted 2026-12-27); W15.26 builds on them. System page: [GPU scene tables](../../systems/gpu-scene-tables/index.md).
+- **Open**: measurements on an optimized build; skipping unchanged models (W02.21).
 
 ### W15.14 Views, the node list and block bounds · execute · after W15.13, W15.11
 
 - **Goal**: give the GPU the per-view data and the node bounds culling reads: `Views` with the 18.3 fields, the node list host segment (no `NodeChildren` and no cell nodes under OC11 = B), `scene::blockBounds` with node distances, the escaped list, and the OC19 host size bound. Shadow views (cascades, local lights) are view kinds of `Views` from this chunk on.
 - **Done when**: every block bound read back equals a CPU reference of the derivation; the Dev bound check counts 0 violations on the test scene and 1 on a deliberately shrunk CPU bound; the host bound of each view is at least the CPU reference visible count, including a scene with escaped static instances.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+- **From W15.13** (PR [#612](https://github.com/Heliogrim/Heliogrim-Engine/pull/612)): a block can hold instances whose upload is still deferred, so bounds must run again when one lands. A view's first frame has no history. While the scatter pipeline is missing, a target sends its first upload once and holds the next ones back. Moves have no limit (151 MB in one frame). With several targets of one scene, `previous` is the state before the last accepted upload. While a table cannot grow, removed and changed instances have empty refs, so an object with a changed mesh or material is gone for that time. Uploads depend on `DepthBlock` (a target without it never gets an upload accepted), and only one `SceneViewSource` per device can have an open geometry upload.
 
 ### W15.21 Cull nodes and instances: the flat batch cull · execute · after W15.14
 
 - **Goal**: cull every instance for a batch of views on the GPU, without occlusion: `cull::prepare`, `cull::nodes`, `cull::instances` (single phase), node and instance tests in the order of 18.6, the LOD hook, the host batching rule, the mixed batch of round b with shadow views in it, and the conversion of GPU-grown counters into indirect dispatch arguments.
 - **Done when**: for 1, 5 and 21 views, including a mixed batch of the main view and 4 synthetic cascade views, the per-view visible (instance, view) set equals a CPU reference exactly; 0 overflow; escaped instances emit once; an instance on an excluded layer never emits; the leaf list holds every host-segment leaf exactly once; the indirect arguments written by the appending threads (18.2) give correct dispatches at 0, 1, 65535, 65536 and above 65535 groups, and with a cursor past capacity.
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
+- **State 2026-12-30** (branch `feat/gpu-instance-cull`, not merged): the passes and their tests are written. All 17 small tests pass on the GPU: dispatch arguments, node culling and instance culling with up to 40 views. The 1M measurement has not run yet.
+- **Decided 2026-12-29**: the passes run only in tests and the measurement runner until W15.18. The visible list holds `{ instance, lod }` per view. `selectLod` returns 0 for now, since every geometry has one LOD. Above 32 views, views that see the same static blocks share a batch; up to 32 the given order stays.
+- **Dev checks**: a shader variant counts per view why instances were rejected (flags, layers, distance, volume, size) and how many entries a view got twice. The normal shader has no extra binding.
+- **For W15.15**: an LOD needs at most one byte, so instance and LOD could share 4 bytes (owner's idea). Check this for the 20-byte entry that replaces the visible list.
 
 ### W15.15 Draw generation: pairs, scan, scatter and item reservation · execute · after W15.21
 
@@ -209,6 +225,7 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Goal**: two-phase occlusion for two-phase views: phase 1 against the previous HZB, `hzb::build` (OC13 A, per-level chain, with the C min/max sampler modifier for the build only), `cull::retest`, phase 2 draws, the history; 4-tap occlusion test; invalid history and cut handling. Carries the ADR-0015 amendment for `samplerFilterMinmax` and `filterMinmaxSingleComponentFormats` (OC-P3 = A); its first step confirms the feature bits and the HZB format feature on the pinned lavapipe build. Two HZB builds per frame (OC-P4), with the one-against-two measurement point here.
 - **ASL**: the 4-tap test reads four texels with `sample_lod` and a nearest sampler at texel centres, and the HZB uses separate set-1 bindings (design 18.7, text fix 2026-12-20). W11.10 (texel read with an explicit level, proposed W11.5 item B11) replaces the read later and does not gate this chunk; the tests stay unchanged.
 - **Done when**: every HZB level equals a CPU reference bitwise at 1917 x 1077, 1440p and 4K, MAX and MIN reductions; the two-phase visible set equals the CPU reference (phase 2 rescues disocclusion in the same frame); a camera cut draws only instances above `cutOccluderMinSize` in phase 1 and stays exact after phase 2.
+- **Measured (2026-12-26, one GPU: RX 9070 XT; owner: OC13 stays)**: OC13 confirmed with optimized shaders. A plus C beats every D variant, rewritten ones included, in 7 of 7 repeats at three sizes; the best D needs 9 to 32 % more time. A build shader with one min/max sample and extra samples only at odd edges is about 1 % faster still. See the [re-measurement](gpu-driven-spike-results.md#re-measurement-with-optimized-shaders-2026-12-26).
 - **Plan**: chunk plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-20-gpu-tables-culling.md`.
 
 ### W15.17 Dev overflow counters through readback · execute · after W15.15, W14.3
@@ -239,11 +256,36 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 
 - **Goal** (owner ruling OC-P6 = A of the W15.2 plan, 2026-12-20): the full startup check of the [GPU minimum spec](gpu-minimum-spec.md) section 3.2 feature set, and the replacement of the wholesale core 1.0 feature copy (`Device.cpp:253-258`) with explicit enables. W15.10 adds only the checks for its own features; feature enables still land with their first user (pipeline-kinds ruling 24).
 
-### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W15.5, W16.1 (material table layout)
+### W15.24 Implement local-light culling · execute · after W15.14
+
+- **Goal** (owner ruling OC34, 2026-12-25): light type and cone angles in the light record, `lights::cull`, and the light structure ruled in OC28 behind one access function ([design, 19.8 and 19.9](gpu-driven-design.md)). First user is today's forward shader. It reads today's light buffer in the `ViewLights` layout until W15.20 provides `ViewLights`.
+- **Requirement from W16.1 (accepted 2026-12-26)**: the ids inside a cell are sorted, so that overlapping decals keep their order ([materials design, 8](../materials-post/material-v2-design.md)).
+- **Output**: code on its own branch.
+- **Done when**: more than 8 local lights and real spot lights render through the forward shader, matching a loop over all lights in the harness; `maxVisibleLights` and the density (8, 16, 32, 64, 128) are project settings and the density shows its memory per view at the current render resolution; capacity overflows are counted in Dev and logged as a warning; the light structure is re-measured on the baseline GPU.
+- **State 2026-12-30** (branch `feat/local-light-culling`, not merged): culling, light grid and forward shading written. On the RX 9070 XT the grid and the shaded image match a loop over all lights, and overflow drops lights and counts them. The cost measurement is not run yet.
+- **Decided 2026-12-30** (owner): `lights::cull` writes one bit per light and a second small pass compacts them in pool order, for now. Cone values are half angles in degrees. The depth slices run from 0.5 m to 1000 m as constants for now; the measurement compares a start of 0.1, 0.5 and 1 m.
+- **Open**: measured on the RX 9070 XT only. The re-measure on the baseline GPU waits until other people can run benchmarks and report the files.
+
+### W15.25 Backup for a full light pool: shrink all light ranges · execute · deferred (owner 2026-12-25)
+
+- **Goal**: reduce flicker by shrinking the light ranges when the id pool of `lights::grid` is too small ([design, 19.8](gpu-driven-design.md)).
+- **Take it up when**: the Dev counter reports overflow in real scenes at an acceptable density. The owner then decides what it may cost.
+- **Solution, tested in spike run (k)** ([results](gpu-driven-spike-results.md#pool-overflow)), all in the frame that overflows, as indirect passes:
+    1. The build compares its demand with the pool. Half a word per cell before the pool is full, it writes the arguments of the passes below; otherwise they stay zero. Starting only at the first overflow made the factor jump from 1 to 0.98.
+    2. Histogram: for every light and cell pair, the smallest range factor (256 steps) at which the light still reaches the cell.
+    3. Limit: the largest factor whose pairs fit into the pool, minus half a word per non-empty cell for 16-bit ids. Interpolate within the first bucket that does not fit, so the factor moves without steps.
+    4. Rebuild the lists with that factor, then multiply all light ranges by it, so shading fades to the new edge.
+- **Known problems**: it shrinks **every** light, also those in the main view when only unseen cells overflow (clustered scene: visible change where the plain version showed none). It does not remove flicker everywhere: in the flower field up to 9.9 % of the pixels still jump in the worst frame, and with spread lights at density 16 the mean error rises from 0.04 to 0.33. It costs 0.006 to 0.013 ms while not needed and about 0.3 to 0.45 ms when it runs (1440p). Not tested: transparents, fog, 4K, several views, a look by eye.
+- **Rejected**: dropping the least important lights; large lights still pop.
+- **Code**: engine repository, branch `explore/light-pool-repair` (`112d5253e`, local, not pushed). The steps above are enough to rebuild it.
+
+### W15.3 Implement visibility buffer and material resolve · execute · after W15.2, W15.5, W15.24, W16.1 (material table layout)
 
 - **Scope (from W15.1, accepted 2026-12-18)**: the storage usage of the legacy buffers (if W15.2 did not add it), the fragment `PrimitiveId` gate of OC8, and the item-based resolve fetch.
 - **Scope (from W15.4, accepted 2026-12-20)**: the `u32[]` decode of `vertex_t` as a shared helper (18.11 of [the design](gpu-driven-design.md#18-part-2-culling-and-draw-generation)); its first user is the resolve fetch, since W15.2 draws with fixed-function fetch (OC15 = A).
-- **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness; light culling (W15.5) runs and feeds the resolve and forward passes.
+- **Scope (owner, 2026-12-26)**: the range allocator for material blocks, slot ranges, texture slots and lighting profiles, freeing through the retire queue ([material design 2.1](../materials-post/material-v2-design.md)). W16.2 uses it for the table writer.
+- **Done when**: ten material permutations resolve from the visibility buffer and match the forward reference in the harness; light culling (W15.24) runs and feeds the resolve and forward passes.
+- **Measured (2026-12-26, one GPU: RX 9070 XT)**: OC16 for shading bins has no clear winner above 8 bins. **Owner: one indirect dispatch per bin stays for now.** Per-bin wins at 8 bins; at 32 and 128 bins a flattened dispatch with a ready group-to-bin table is faster, but only through a fixed jump of about 16 microseconds per frame of unknown cause, and the table build was not timed. **To do in this chunk:** time both options with the real shading pass, with the cost of building the table each frame, and look at single frame times, not only medians. See the [re-measurement](gpu-driven-spike-results.md#re-measurement-with-optimized-shaders-2026-12-26).
 - **Plan**: written after W16.1 is accepted (W15.3 runs after W16.1).
 
 ### W15.6 Implement GPU TLAS from the instance table · execute · after W15.12, W12.3, W11.5 (B3), W11.8
@@ -251,6 +293,16 @@ Placement: `Engine.Graphics.RenderGraph/{PassDecl,GraphBuilder,CompiledGraph}`, 
 - **Goal** (accepted 2026-12-18, from [W15.1 sections 9 and 10](gpu-driven-design.md#10-tlas-from-the-instance-table-and-graph-owned-acceleration-structures-proposal)): the BLAS builder for legacy meshes (BLAS policy of section 10), the `blasTable` address table, the `rt::instances` pass writing the frame-transient TLAS instance buffer (OC9 = A), graph-owned acceleration-structure allocation (pipeline kinds ruling 14), and the build-input, scratch and device-address buffer usages. The TLAS is the first B8 consumer in S15.
 - **Output**: code on its own branch; section in the render graph system page.
 - **Done when**: a TLAS built from the instance table of a test scene is traced by the ray-query test of W12.3 and matches a CPU-built reference; skipped with a recorded reason on lavapipe. Runs before W19.4.
+
+### W15.26 Render reads the scene change stream · execute · after W15.13, W02.25
+
+- **Goal**: [scene change stream](../actors-and-scene/scene-change-stream-design.md) section 8, first version. Render reads once per frame after the last step; a waiting list for meshes, materials and refused instances; a counter for meshes reloaded in place; the discontinuity flag comes from the teleport list, collected once per read without a lock.
+- **Done when**: a model that did not change is neither visited nor written, counted in a test; a mesh that loads late and one reloaded in place both appear; a teleport leaves no motion.
+
+### W15.27 GPU blocks per cell · execute · after W15.26, W40.2 cell loading ([#656](https://github.com/Heliogrim/Heliogrim-Engine/issues/656))
+
+- **Goal**: [world partition 4.8](../storage-streaming/world-partition-design.md), owner call 24, and OC3. The first record of a cell allocates its instance blocks for the total count, each group fills its part. Today every static mesh goes to the dynamic pool.
+- **Done when**: a cell published in three groups lies in blocks of one size class and is allocated once; a cell that is unloaded half-way and becomes active again keeps its blocks; a block with an escaped instance stays until that instance dies; actors without a cell stay in the dynamic pool.
 
 ## Decisions (2026-11-09)
 
