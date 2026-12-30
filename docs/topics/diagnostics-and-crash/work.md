@@ -90,8 +90,10 @@ Placement: `Engine.Diagnostics/{Code,Location,Diagnostic,Sink}.hpp`, `Engine.Obs
 - **Output**: `architecture/observability-design.md` with measured gate and span cost; plan.
 - **Questions**: Q04.1, Q04.2, Q04.3.
 
-### W04.2 Implement spans, counters, trace writer, viewer import · execute · in progress (started 2026-12-09, branch `feat/observability`)
+### W04.2 Implement spans, counters, trace writer, viewer import · execute · in progress (spans, counters and trace tool on `master`; percentile CI job and audio hook open)
 
+- **Result so far**: spans, counters and the trace file (PR [#424](https://github.com/Heliogrim/Heliogrim-Engine/pull/424), 2026-12-15), memory gauges (PR [#455](https://github.com/Heliogrim/Heliogrim-Engine/pull/455), 2026-12-17), the converter with a worker view (PR [#472](https://github.com/Heliogrim/Heliogrim-Engine/pull/472), 2026-12-17). `Heliogrim-Tool.Trace stats` computes the percentiles. System page: [Observability](../../systems/observability/index.md).
+- **Open**: the CI job that runs it ([#422](https://github.com/Heliogrim/Heliogrim-Engine/issues/422)); the audio runtime does not use the span API yet ([audio design 10.5](../audio/audio-runtime-design.md#105-observability-hook)).
 - **Done when**: a frame trace with fiber lanes opens in the chosen viewer; CI computes frame-time percentiles from the file; the audio design's hook compiles against the API.
 
 ### W04.3 OTLP export and server metrics · design+plan · after W04.2, S58

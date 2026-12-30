@@ -1,7 +1,7 @@
 # Observability (tracing)
 
 **Status**: <span class="hg-status accepted">implemented</span> for spans, counters, the trace file, capture control, the `Heliogrim-Tool.Trace` converter and its worker view ([#461](https://github.com/Heliogrim/Heliogrim-Engine/issues/461), PR [#472](https://github.com/Heliogrim/Heliogrim-Engine/pull/472) merged). Task names on runs and park-site tags are not built.
-**Verified against**: engine commit [`d985dace6`](https://github.com/Heliogrim/Heliogrim-Engine/commit/d985dace69345e45dd7760bf3256ebf5b2540689) (`master`), 2026-12-17. Snippets are taken from `Engine.Observability.Schedule` and the `Engine.Observability.Test` suites at that commit.
+**Verified against**: engine commit [`d985dace6`](https://github.com/Heliogrim/Heliogrim-Engine/commit/d985dace69345e45dd7760bf3256ebf5b2540689) (`master`), 2026-12-17. Snippets are taken from `Engine.Observability.Schedule` and the `Engine.Observability.Test` suites at that commit. The memory gauges ([#455](https://github.com/Heliogrim/Heliogrim-Engine/pull/455)) at [`8b499b96d`](https://github.com/Heliogrim/Heliogrim-Engine/tree/8b499b96d6371a6e79a3ddb4b3a64bb49f6bde60), 2026-12-26 (checked by reading the code; nothing was built or run).
 **Modules**: `Engine.Observability`, `Engine.Observability.Schedule`, `Engine.Observability.Tool`, app `Tool.Trace.Main` (target `Heliogrim-Tool.Trace`); callers in `Engine.Core.Schedule`, `Editor.Main`.
 **Related**: [observability design](../../topics/diagnostics-and-crash/observability-design.md) (the reasons), [exploration](../../topics/diagnostics-and-crash/observability-exploration.md), [ADR 0002](../../decisions/adr/0002-trace-profiler.md), [scheduler fibers and workers](../scheduler/fibers-and-workers.md), [memory](../memory/index.md) (publishes `mem.*` gauges).
 
@@ -48,7 +48,7 @@ const obs::CoarseSpan<"Loop.TickTiming"> span {};
 | Ring | One `TraceRing` per thread: single producer, overwrites the oldest record, never allocates. Slots are claimed on the first record and released when the thread exits. |
 | Counter, gauge | `Counter<T>::add` (sum) and `Gauge<T>::set` (last value). Always on; sampled into the file once per `markFrame`. |
 | Tier | Build-time: `Coarse` has `CoarseSpan` only. `Labeled` adds debugger labels (`LabeledSpan`). `Full` adds `DetailSpan`. |
-| Frame marker | `markFrame(index)` writes a frame record and one counter record per metric; the frame driver calls it. |
+| Frame marker | `markFrame(index)` updates the memory gauges, then writes a frame record and one counter record per metric; the frame driver calls it. It returns at once when no capture runs, so the [memory gauges](../memory/index.md#memory-in-a-trace) (`mem.render.*`, `mem.audio.*`) only move during a capture. |
 | Run | One stretch a fiber ran on a worker: Resume until the next park, yield or done in that worker's ring. |
 
 Tier defaults come from the build type (`HELIOGRIM_TRACE_TIER=Auto`): Release and MinSizeRel `Coarse`, RelWithDebInfo `Labeled`, everything else `Full`. Set `Coarse`, `Labeled` or `Full` to override.
