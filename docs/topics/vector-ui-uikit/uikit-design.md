@@ -387,7 +387,7 @@ This replaces `Window::requestLayer`, which appends a `Host` as an extra window 
 ### 4. Focus and keyboard
 
 - **Focus scopes** are section 5 contexts (delivered by W43.7; W43.6 builds them as plain router state first): application, window, panel (a tab's content) and dialog. Each scope remembers its last focused widget.
-- **Active window** follows OS focus. Clicking a panel focuses the clicked widget if it is focusable, otherwise the panel's remembered widget, otherwise the panel itself. Focus never moves on its own when work finishes or a toast appears.
+- **Active window** follows OS focus. Clicking a panel focuses the clicked widget if it is focusable, otherwise the panel's remembered widget, otherwise the panel itself. (As built, a click on empty space focuses the panel and forgets the remembered widget.) Focus never moves on its own when work finishes or a toast appears.
 - **Key routing**: a key event tunnels from the window root to the focused widget and bubbles back (section 9). A focused text field consumes editing keys first (settled 2026-11-24). Unhandled keys then resolve shortcuts from the innermost scope outward: widget, panel (the editor: Ctrl+S saves this editor's document), window, application (Ctrl+Shift+S saves all). The binding table itself is W45.1; until then W43.13 binds Ctrl+S, Ctrl+Shift+S and Ctrl+W directly at their scopes.
 - **Tab order**: Tab and Shift+Tab move within the focused panel scope in structural order, with overrides; they wrap inside the scope. Inside a modal dialog focus is trapped. *Author's call*: Ctrl+Tab and Ctrl+Shift+Tab switch tabs in the focused tab stack; F6 and Shift+F6 cycle panels in the window.
 - **Focus restore**: opening a popup or dialog records the focused widget; closing restores it. If that widget is gone, focus goes to its nearest surviving ancestor in the same scope, then the panel.
@@ -397,7 +397,7 @@ This replaces `Window::requestLayer`, which appends a `Host` as an extra window 
 ### 5. Popups
 
 - A popup is placed from an **anchor**: a rectangle in window coordinates (a widget's bounds or the pointer), a preferred side and alignment. If it does not fit inside the window's client area it flips to the opposite side, then shifts along the edge; it never leaves the window (OS-level popups are a non-goal).
-- Popups close on outside click, Escape, owning window losing OS focus, or their anchor widget unmounting. A nested popup (submenu) chains to its parent; closing a parent closes its children.
+- Popups close on outside click, Escape, owning window losing OS focus (not built, [#251](https://github.com/Heliogrim/Heliogrim-Engine/issues/251)), or their anchor widget unmounting. A nested popup (submenu) chains to its parent; closing a parent closes its children.
 - `InputSelect`, context menus and the asset picker (W43.9) use this placement; W43.6 moves `InputSelect` and context menus onto it.
 
 ### 6. Drag state

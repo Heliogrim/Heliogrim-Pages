@@ -262,7 +262,7 @@ Mockup: properties-v3 (an actor with asset and color pickers open, a light, the 
 - **Asset picker** popup: query with type token (`steel t:Material`), tabs Matches / Recent / Used in scene / Favourites, best match first, wrong-type assets greyed under "Wrong type for this slot", key hints (↑↓ move, Enter assign, Alt preview in scene).
 - **Mutually exclusive options** as full-width segments (Shadows Off / Static / Dynamic).
 - **Color picker**: Temperature / RGB / HSV tabs, Kelvin bar with named stops (candle, day, sky), hex field, recents, eyedropper. The row shows Kelvin and hex.
-- **Intensity with unit dropdown**: lux, lumen, candela. *Builder default*: lux for directional lights, lumen or candela for point and spot.
+- **Intensity with unit dropdown**: lux, lumen, candela. *Builder default*: lux for directional lights, lumen or candela for point and spot. **Decided** (2026-12-28): number and unit share one frame with a thin line between them, and the focus ring goes around the whole field. The mockup still shows two boxes.
 - **Direction helper**: a globe with azimuth and elevation fields.
 - **Sliders and dual-range sliders** (Distance 0.1 to 320 m).
 - **Cascade split**: a bar of cascade ends on the distance axis with draggable borders, plus a linear-to-log slider.

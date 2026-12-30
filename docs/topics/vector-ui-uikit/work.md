@@ -110,7 +110,7 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
     - **Render-version early exit:** propagation stops at the first ancestor that already has the version. When the u16 tick wraps, every widget's versions reset, so the tree renders fully once every 2^16 ticks.
     - **Numbers (Debug, live editor):** the idle reflow tick is ~1.1 ms on the base and 60 to 90 µs on the branch, with 0 layout calls in idle frames. What remains is the O(n) ticker walk.
     - **Tests:** Engine.Reflow.Test 86 pass, 1 skip that is older than the branch.
-    - **Still open:** the input widgets (#27 to #36) are not uikit components yet. Leaf writes (`get<>().update()`, `DataWatcher`) still mark by hand, which is a `shortcut:` until the step 2 bindings. Asset-browser scroll is broken on the base too (#204).
+    - **Still open:** the input widgets (#27 to #36) are not uikit components yet. Leaf writes (`get<>().update()`, `DataWatcher`) still mark by hand, which is a `shortcut:` until the step 2 bindings. Asset-browser scroll is broken on the base too (#204, fixed 2026-11-24).
 - **Result (inputs, 2026-11-24)**: two commits off `master` `286b99d23`, merged as PR #247:
     - **Reflow:** `InputDataAttributes` into `Engine.Reflow.Attributes/Data/Base`, `InputChangeEvent` into `Engine.Reflow/Event`, its name into `ReflowEventNames` (out of `EditorUiEventNames`).
     - **Uikit:** `InputText`, `InputFloat`, `InputIntegral`, `InputToggle`, `InputVec` into `Engine.Reflow.Uikit/Molecule/Input`, namespace `engine::reflow::uikit`; hand marks kept until step 2. Callers `PropertyServiceInit` and `InputAsset` updated.
@@ -132,16 +132,16 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
 - **Done when**: design section accepted; plan for W43.6.
 - **Result (2026-11-24)**: brainstorm with the owner, prior-art research ([editor shell prior art](../../sources/research-editor-shell.md), search summaries only) and a builder check: [Shell model](uikit-design.md#shell-model-w435-2026-11-24). Owner rulings: one main window by default, per-user layout remembering every panel's window, dock place, collapsed state and window monitor; documents open where their kind last lived, as a new tab; modal dialogs lock the whole editor; toasts bottom right of the main window with history in the footer; Ctrl+S per editor, Ctrl+Shift+S all, Ctrl+W focuses the next tab. Multi-window scene rendering split out as W43.15. Accepted by the owner 2026-11-25; W43.6 plan in the engine checkout (`docs/superpowers/plans/2026-11-25-routing-focus-core.md`, untracked).
 
-### W43.6 Routing and focus core · execute · done 2026-11-26 (merged [PR #253](https://github.com/Heliogrim/Heliogrim-Engine/pull/253))
+### W43.6 Routing and focus core · execute · done 2026-11-26 (on `master`, [PR #253](https://github.com/Heliogrim/Heliogrim-Engine/pull/253))
 
 - **Goal**: Section 9 router replaces the dispatcher; panels ported; router-set states; tab order, modality, layer stack. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: Tab cycles property inputs; a popup blocks input below and returns focus on close.
 - **System page**: [Uikit](../../systems/uikit/index.md)
 - **Result (code, 2026-11-25)**: 16 commits on `feat/routing-focus-core` off `master` `9f18ed0f7` (local, not pushed), plan executed task by task with a review per task. `EventRouter` replaces `EventDispatcher`: hit path over ordered layer bands, tunnel and bubble with replies, pointer capture across windows, router-set hover and press, focus scopes with Tab order and focus restore, anchored popups with chaining, application-wide modals with queue and nesting; editor panels are focus scopes; `InputSelect` and context menus open as popups. Tests: Engine.Reflow.Test 146/146 (56 new), Editor.UI.Test 6 pass. Branch review: no blockers, 9 major groups.
 - **Result (review fixes, 2026-11-25)**: the owner had every review finding fixed or ruled out; fixes folded into the commits that introduced the code (17 commits). Fixed: a select flipped over its own field closed on every option click; the release of a dismissing click still clicked what lay below; focus could land on an unmounted or foreign widget; hover handling kept a pointer across handlers that (un)register windows; menu items and selects closed popups on a destroyed manager at shutdown; presses are per mouse button; a release outside every window reaches its owner; opening a modal ends the pointer capture; an Escape that closes a modal keeps the uncovered popups. Tests: Engine.Reflow.Test 159/159, Editor.UI.Test 6 pass. Pushed as [PR #253](https://github.com/Heliogrim/Heliogrim-Engine/pull/253). Follow-ups: [#251](https://github.com/Heliogrim/Heliogrim-Engine/issues/251) (close popups on OS focus loss, no platform event yet), [#252](https://github.com/Heliogrim/Heliogrim-Engine/issues/252) (`Window::setContent` detaches the current content when set again). Moved to W43.13: a modal opened from a menu restores focus to the window content, and a modal raised from an unanchored popup inside a modal queues. Open: owner editor run, owner PR review and re-sign.
-- **Result (merged, 2026-11-26)**: style pass folded into the commits that introduced the code; merged into `master` as `821780e0`. Follow-ups [#251](https://github.com/Heliogrim/Heliogrim-Engine/issues/251) and [#252](https://github.com/Heliogrim/Heliogrim-Engine/issues/252) stay open.
+- **Result (merged, 2026-11-26)**: style pass folded into the commits that introduced the code; merged into `master` as `821780e0`. Follow-ups [#251](https://github.com/Heliogrim/Heliogrim-Engine/issues/251) and [#252](https://github.com/Heliogrim/Heliogrim-Engine/issues/252) stay open (#252 was fixed 2026-11-28).
 
-### W43.7 Authoring core: attribute sets, cascade, contexts, descriptions · execute · done 2026-11-26 (merged [PR #254](https://github.com/Heliogrim/Heliogrim-Engine/pull/254))
+### W43.7 Authoring core: attribute sets, cascade, contexts, descriptions · execute · done 2026-11-26 (on `master`, [PR #254](https://github.com/Heliogrim/Heliogrim-Engine/pull/254))
 
 - **Goal**: Authoring half of migration step 2; combined state styles; focus scopes as contexts. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: existing widgets render unchanged through the cascade; a description widget shows combined states.
@@ -166,26 +166,31 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
         - an owner editor run (rendering unchanged; right-click menus)
         - an MSVC build of the description code
         - owner questions Q1 (state precedence) and Q2 (no input or shortcut context in this chunk)
-    - **Deferred**: named tokens, variants, the resolve cache, the per-component schema, the inspector records, `ForEach`/`Show`/`.key` (W43.11), and inputs as descriptions (W43.10).
+    - **Deferred**: named tokens, variants, the resolve cache, the per-component schema, the inspector records, `ForEach`/`Show`/`.key` (planned in W43.11, moved to the new properties panel, C6, [#631](https://github.com/Heliogrim/Heliogrim-Engine/issues/631)), and inputs as descriptions (W43.10).
 - **Result (merge, 2026-11-26)**: the review fixes and the owner's style pass were folded into the commits that introduced the lines; each of the 8 commits builds the editor and passes its Reflow tests (162 to 196), so the branch bisects. Merged into `master` as [PR #254](https://github.com/Heliogrim/Heliogrim-Engine/pull/254) (`394d250b`). Q1 and Q2 confirmed by the owner. Closes [#74](https://github.com/Heliogrim/Heliogrim-Engine/issues/74) (input and shortcut contexts move to S39).
     - **Still open after merge**: an owner editor run (rendering unchanged; right-click menus nearest first; grid cell placement) and an MSVC `cl` build of `Description.cpp`.
 
-### W43.8 Interaction baseline: text-edit core, states, validation feedback · execute · after W43.7
+### W43.8 Interaction baseline: text-edit core, states, validation feedback · execute · done 2026-12-25 (on `master`)
 
 - **Goal**: Caret, selection, clipboard, layouts, IME composition hook, in-field undo; state styling and invalid feedback on every input; `-` filter fix. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: every property field shows caret and selection, copy and paste works, invalid values are visible.
+- **System page**: [Editable fields](../../systems/uikit/index.md#editable-fields-w438).
+- **Result (2026-12-25)**: text-edit core ([PR #544](https://github.com/Heliogrim/Heliogrim-Engine/pull/544)), then the editor fields ([#546](https://github.com/Heliogrim/Heliogrim-Engine/issues/546)) in three parts: text and visuals ([PR #548](https://github.com/Heliogrim/Heliogrim-Engine/pull/548)), step and scrub ([PR #550](https://github.com/Heliogrim/Heliogrim-Engine/pull/550)), mixed values, changed dot and reset ([PR #567](https://github.com/Heliogrim/Heliogrim-Engine/pull/567)). Owner rulings: a typed value out of range is invalid and keeps the last value, only scrub and step clamp; Ctrl+Up/Down steps x10; no scrub delta in the field; without a default a field never counts as changed. Still open: drag-select and double-click word select ([#539](https://github.com/Heliogrim/Heliogrim-Engine/issues/539)), a disabled input that keeps focus still takes keys ([#482](https://github.com/Heliogrim/Heliogrim-Engine/issues/482)).
 
 ### W43.9 Drag and drop and asset fields · execute · after W43.7
 
 - **Goal**: In-window drag and drop; asset browser and hierarchy as sources; one asset field (icon, name, searchable picker, drop, reset) for materials, meshes, textures. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: dragging an asset onto its property field assigns it; the picker filters by name and type.
+- **Known gap**: `InputAsset::invokeOnDrop` does not check `isEnabled()`, so a disabled field takes a drop. The widget is not used yet and its layout functions are stubs.
 
-### W43.10 Input set: text area, GUID, checkbox, switch, radio, select, buttons (#27 to #36) · execute · after W43.8
+### W43.10 Input set: text area, GUID, checkbox, switch, radio, select, buttons (#27 to #36) · execute · in progress (buttons, checkbox and toggle on `master`)
 
+- **Result so far**: `KitButton`, `Checkbox`, `Toggle` and `SegmentGroup` are on `master` (PR [#510](https://github.com/Heliogrim/Heliogrim-Engine/pull/510), 2026-12-22). System page: [Editor components](../../systems/uikit/editor-components.md).
+- **Open**: checkbox ([#33](https://github.com/Heliogrim/Heliogrim-Engine/issues/33)), switch ([#34](https://github.com/Heliogrim/Heliogrim-Engine/issues/34)) and toggle ([#32](https://github.com/Heliogrim/Heliogrim-Engine/issues/32)) are only in the debug gallery and not bound to data; the select still lives in `Editor.UI`; no text area ([#31](https://github.com/Heliogrim/Heliogrim-Engine/issues/31)), radio group ([#36](https://github.com/Heliogrim/Heliogrim-Engine/issues/36)) or GUID field; none of them is a description yet.
 - **Goal**: Inputs rebuilt as descriptions; `InputSelect` and menus into uikit, one menu. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: all inputs from #27 to #36 are uikit components with states and tests.
 
-### W43.11 Data bindings: sources, pipes, bindings · execute · after W43.7
+### W43.11 Data bindings: sources, pipes, bindings · execute · done 2026-12-27 (on `master`)
 
 - **Goal**: Data half of migration step 2; property panel rebinds in place; scene hierarchy as proof. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: no hand marks in inputs; selection change rebinds without a rebuild.
@@ -194,13 +199,15 @@ Placement: `Engine.Canvas/{CanvasCommand,CanvasBackend,AnimatedValue}`, `Engine.
 
 - **Goal**: Section 7 virtualiser for the asset browser, hierarchy and picker; keyed expansion and selection; table. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: a 100k-row asset list scrolls at full frame rate.
+- **From W43.11 (hierarchy)**: after Remove, select the next entry, else the one before (the selection is only cleared today); a right click selects the row; expansion survives undo and redo of a removed actor; list the members of streamed cells.
 
-### W43.13 Docking, dialogs, notifications · execute · implemented, awaiting owner review (branch feat/shell-docking, unpushed)
+### W43.13 Docking, dialogs, notifications · execute · done 2026-12-19 (on `master`)
 
 - **Goal**: Build the W43.5 shell; `SceneEditorView` on the dock tree. See [editor rework split](uikit-design.md#editor-rework-split-w433-2026-11-24).
 - **Done when**: panels rearrange and the layout survives a restart; a confirm dialog and a toast work.
 - **Plan (2026-12-10)**: 14 tasks in the engine checkout (`docs/superpowers/plans/2026-12-10-shell-docking.md`, untracked); worktree `shell-docking`, branch `feat/shell-docking` off `master` `9c7cb2a81`, nothing committed yet. Planning calls for owner review: P1 layout file as YAML through rapidyaml under `%LOCALAPPDATA%\Heliogrim\Editor`; P2 dock drag on router pointer capture until the W43.9 drag state exists; P3 `KeyboardEvent` key widened to the SDL keycode (F6); P4 a UI tick queue for thread-safe posts; P5 "Reset layout?" as the confirm dialog, save results and failing bindings as toasts; P6 no header bar, named layouts or toast animation; P7 tear-out last and separable. Gaps found: no display enumeration, no window geometry setters, no UI-thread queue, no settings store.
-- **Timeline**: 2026-12-10 plan written and 7 plan reviews. 2026-12-10 executed (tasks 1 to 13, subagent-driven), whole-branch review (6 lenses) and all fix batches (correctness, tests, reuse and style) done; 158 commits on `master` `9c7cb2a81`, head `3f64a5677`, unpushed, no PR. Task 14 (owner editor run) pending. System page: [Editor shell](../../systems/uikit/index.md#editor-shell-w4313-unmerged).
+- **Timeline**: 2026-12-10 plan written and 7 plan reviews. 2026-12-10 executed (tasks 1 to 13, subagent-driven), whole-branch review (6 lenses) and all fix batches (correctness, tests, reuse and style) done; 158 commits on `master` `9c7cb2a81`, head `3f64a5677`, unpushed, no PR. Task 14 (owner editor run) pending. System page: [Editor shell](../../systems/uikit/index.md#editor-shell-w4313).
+- **Result (2026-12-19)**: merged as [PR #444](https://github.com/Heliogrim/Heliogrim-Engine/pull/444). The new shell chrome (islands, tab pills, header bar, footer) followed on 2026-12-20 ([PR #499](https://github.com/Heliogrim/Heliogrim-Engine/pull/499), [#495](https://github.com/Heliogrim/Heliogrim-Engine/issues/495)); its provisional values are tracked in [#500](https://github.com/Heliogrim/Heliogrim-Engine/issues/500). Still open: the header bar does not replace the Windows title bar yet ([#587](https://github.com/Heliogrim/Heliogrim-Engine/issues/587)).
 
 ### W43.15 Multi-window scene rendering · design · after W43.13
 
