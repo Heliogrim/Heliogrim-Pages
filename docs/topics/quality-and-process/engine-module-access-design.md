@@ -42,7 +42,7 @@ Importing the owners instead is not possible: Core sits below all of them, so th
   `addCoreModule<T>(key)` / `getCoreModule<T>()`, `removeRootModule<T>` / `removeCoreModule<T>`, keyed by
   `refl::TypeId<T>()`. `TypeId` hashes the compile-time type name (`ctid` over `ctname`), so it is the same in every
   module.
-- `GameEngine` and `EditorEngine` register all twelve modules there in `preInit`: root modules Platform, Resources,
+- `GameEngine` and `EditorEngine` register all twelve modules (thirteen since `Physics` and the later changes, see [engine modules](../../systems/engine-modules/index.md)) there in `preInit`: root modules Platform, Resources,
   Scheduler, Serialization, Storage; core modules Actors, Assets, Audio, Graphics, Input, Network, Physics.
 - Nobody reads them back: callers use the virtual getters. About 270 calls (`getActors` 74, `getGraphics` 67,
   `getAssets` 38, `getScheduler` 26, `getResources` 25, `getSerialization` 17, `getStorage` 12, `getInput` 10, rest

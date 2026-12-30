@@ -49,12 +49,23 @@
 - **Left for later** (#143): contract blocks on every other public type (W63.2 covers four bundle groups only).
 - **Proposed later chunk** (not numbered; the owner has not made it): hardened-bundle review of `Engine.Resource.Archive`, `Engine.Accel.Lang` and `Engine.Network` (#143 Done-when (c)). Neither W63.1 nor W63.2 covers it.
 
+### W63.3 CLI foundation and tool layout · design+execute · done (PR [#562](https://github.com/Heliogrim/Heliogrim-Engine/pull/562), merged 2026-12-26; #428 is the issue)
+
+- **Goal**: `Engine.Cli` (typed, bounded argument parsing), one CMake helper and layout for tool executables; the trace tool and the editor's `--trace` use it.
+- **Result**: [CLI foundation design](cli-design.md).
+
+### W63.4 Source linter · design+execute · in review ([design](source-linter-design.md) written 2026-12-26, waiting for owner acceptance; prototype in draft PR [#563](https://github.com/Heliogrim/Heliogrim-Engine/pull/563))
+
+- **Goal**: a tool that checks our own source rules deterministically and exits with 1 on a violation. It covers what clang-tidy cannot see or express (comments, file layout, include and import order, module and bundle rules); syntax-tree rules stay with W63.1.
+- **Inputs**: [CLI foundation](cli-design.md); `tools/check-branch.ps1`, `tools/format-includes.ps1`; the issue draft waits for the owner to submit it.
+- **Output**: design first (rule list, handling of existing violations), then the tool.
+
 ### W62.1 CI design · design+plan · in review (design and plan written 2026-12-03, waiting for owner acceptance; #38 is the issue)
 
 - **Goal**: job matrix, caching (sccache, asset cache), runner class, nightly layout, how bands are stored, the workstation evidence report format and its validation job (Q62.1).
 - **Output**: `architecture/ci-design.md`; plan with the workflow files.
 - **Questions**: Q62.1, Q62.2, Q62.3.
-- **Result (2026-12-03)**: [CI design](ci-design.md). Runner classes as named labels (`hostedWin`, `hostedLinux`, `workstation`, reserved `selfHosted`); `build-test.yml` with one always-run `gate` job, `tidy.yml` building only the changed objects before clang-tidy against a line-free multiset baseline, `nightly.yml` (sanitize, fuzz, gpu on lavapipe, perf, msvc-check, codeql, clean build time), `docs.yml`, and a fifth `evidence.yml` that validates `hg-evidence` YAML blocks posted on issues. Performance: the same-machine baseline on hosted runners is an in-job interleaved A/B against a stored `baselineCommit`, with A/A calibration deciding per scenario whether it gates (`ci/perf/<runnerClass>.yaml`). Five spikes (toolchain, sccache on modules, clang-tidy on modules, CodeQL, lavapipe). Open for the owner: Q-003 (#38 self-hosted servers), Q-A fuzz reproducer transport (no public upload meanwhile, ADR-0014), Q-B docs publishing (pull model, no secret), Q-C the A/B reading of the band rule. Plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-03-ci.md`.
+- **Result (2026-12-03)**: [CI design](ci-design.md). Runner classes as named labels (`hostedWin`, `hostedLinux`, `workstation`, reserved `selfHosted`); `build-test.yml` with one always-run `gate` job, `tidy.yml` building only the changed objects before clang-tidy against a line-free multiset baseline, `nightly.yml` (sanitize, fuzz, gpu on lavapipe, perf, msvc-check, codeql, clean build time), `docs.yml`, and a fifth `evidence.yml` that validates `hg-evidence` YAML blocks posted on issues. Performance: the same-machine baseline on hosted runners is an in-job interleaved A/B against a stored `baselineCommit`, with A/A calibration deciding per scenario whether it gates (`ci/perf/<runnerClass>.yaml`). Five spikes (toolchain, sccache on modules (since answered, see [compiler cache](../../guides/compiler-cache.md)), clang-tidy on modules, CodeQL, lavapipe). Open for the owner: Q-003 (#38 self-hosted servers), Q-A fuzz reproducer transport (no public upload meanwhile, ADR-0014), Q-B docs publishing (pull model, no secret), Q-C the A/B reading of the band rule. Plan untracked in the engine checkout: `docs/superpowers/plans/2026-12-03-ci.md`.
 
 ### W62.2 Implement build and test workflows · execute · after W62.1
 

@@ -112,10 +112,10 @@ GitHub cache: 10 GB per repository, entries unused for 7 days are evicted, a PR 
 | Toolchain | `toolchain-<hash ci/toolchain.yaml>` | LLVM, sccache, validation layer, lavapipe | about 1-2 GB *(unverified)* |
 | Vendor build | `vendor-<config>-<hash of vendor/**/CMakeLists.txt and pins>` | `vendor/*/bin`, `vendor/*/compile`, `vendor/*/include`, `vendor/*/.signature`, as the GitLab jobs did | third-party code changes rarely |
 | Test assets | `assets-<commit of vendor/assets>` | the fetched asset checkout | content-addressed by the asset repository commit (#142 "content-addressed test asset cache") |
-| Objects | sccache GHA backend (`SCCACHE_GHA_ENABLED=true`) | C objects today; C++ objects if Spike S2 passes | shares the 10 GB |
+| Objects | sccache GHA backend (`SCCACHE_GHA_ENABLED=true`) | C and C++ objects with the patched sccache ([compiler cache](../../guides/compiler-cache.md)); not tried in CI | shares the 10 GB |
 | Fuzz corpora | `corpus-<target>-<run id>`, restored by prefix | minimised corpus per target | nightly only; from W61.3 on, since the in-tree mutation driver keeps no corpus folder |
 
-**Object cache for C++.** Today `HELIOGRIM_USE_COMPILER_CACHE` launches only the C compiler through sccache, because sccache inlined the `@*.modmap` response files into one command line beyond the Windows limit (os error 206; `cmake/CompileOptions.cmake`). sccache 0.20.0 passes long command lines through a response file again, which fixes os error 206 (release notes, #3026), and the README lists partial support for C++20 named modules with Clang (`-fmodule-file=`, `-fmodule-output=`). Whether that covers clang-cl's driver mode is *unverified*. **Spike S2**: with sccache ≥ 0.20, set the C++ launcher on one bundle and check that hits occur and that an edited module interface invalidates its importers. If it passes, W62.2 adds a separate option for the C++ launcher, so the local default stays as it is until the owner switches it. If it fails, C++ objects are not cached. Restoring a Ninja tree with fake timestamps is rejected: it rebuilds wrongly or not at all when the cache and checkout disagree. ccache is no alternative (its manual: no C++20 module support).
+**Object cache for C++.** *Updated 2026-12-26; Spike S2 is answered on the workstation.* `HELIOGRIM_USE_COMPILER_CACHE` now launches C and C++ through sccache under clang-cl, named modules included, and an edited interface invalidates its importers. How it is set up, what it needs and its known problems: [compiler cache](../../guides/compiler-cache.md). The assumption that sccache 0.20 fixes the long command lines was wrong: module compiles still fail with os error 206, and the engine needs a patched sccache that is not released. CI therefore has to install that build, or run with `HELIOGRIM_USE_COMPILER_CACHE=OFF`. Restoring a Ninja tree with fake timestamps is rejected: it rebuilds wrongly or not at all when the cache and checkout disagree.
 
 ### 7.2 clang-tidy gate (`tidy.yml`)
 
@@ -270,7 +270,7 @@ CI-1 to CI-6 are new. Q-003 and Q-007 left these details open (owner, 2026-12-04
 | Spike | Question | Unblocks |
 |---|---|---|
 | S1 | LLVM 22 + MSVC STL on `windows-2025`, install time, disk fit | every `hostedWin` job |
-| S2 | sccache ≥ 0.20 on clang-cl named-module compiles: hits and invalidation | C++ object cache |
+| S2 | Answered 2026-12-20: works on clang-cl with a patched sccache ([compiler cache](../../guides/compiler-cache.md)). Left for CI: provide that build on the runner | C++ object cache |
 | S3 | clang-tidy on clang-cl commands with `@modmap` after building only the changed objects | `tidy.yml` |
 | S4 | CodeQL `build-mode: none` against a traced build | `codeql` job, later gate |
 | S5 | lavapipe on `windows-2025`: device list, float target, elevation, repeatability | `gpu` job (W26.3) |
